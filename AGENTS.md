@@ -36,7 +36,8 @@ container captures events, a few seconds after load.
   `sim.ts up --all` lifts that for read-only screenshots. Never send input in `--all` mode.
 - Launch demo threads in the demo project (`T3VEN_DEMO_PROJECT` in `.env.local`, a throwaway
   folder that `dev-env.sh` registers) on `claudeAgent/claude-haiku-5-5`, as
-  `scripts/launch-approval-demo.ts` does. Bun loads `.env.local` by itself. Keep them few.
+  `bun scripts/demo.ts launch <name>` does. Bun loads `.env.local` by itself. Keep them few, and
+  run `bun scripts/demo.ts cleanup` when you finish.
 - `~/Projects/t3code` is the T3 Code source. Read it for contracts. Never edit it. On bob it is
   checked out at the tag of the server that runs there.
 - Work runs on bob, a headless server with 20 cores, 62 GB of RAM and under 10 GB of free disk.

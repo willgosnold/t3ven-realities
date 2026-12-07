@@ -17,7 +17,7 @@ Layout: `src/t3/client.ts` is the only network code, `src/hud/model.ts` is pure
 
 Checks: `bun run typecheck`, `bun test`, `bun run build`, and
 `bun scripts/smoke.ts` (prints the live thread list, no simulator needed).
-`bun scripts/launch-approval-demo.ts` starts a thread that blocks on an approval.
+`bun scripts/demo.ts launch question` starts a demo thread that asks a question; `cleanup` archives them all.
 
 ## Sideload to the phone
 
