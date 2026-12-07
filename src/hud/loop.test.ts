@@ -169,7 +169,7 @@ describe("thread", () => {
   test("offers approval only when one is pending, and a tap opens it", () => {
     const plain = open(live(thread("a"))).state;
     expect(textOf(view(plain)).endsWith("[tap: approve] [2x: back]")).toBe(false);
-    expect(run(plain, tap).state.nav).toEqual(plain.nav);
+    expect(run(plain, tap).state.nav.at(-1)).toEqual({ kind: "actions", threadId: "a" });
 
     const pending = open(live(thread("a", { pendingRuntimeRequest: approval("r9") }))).state;
     expect(textOf(view(pending))).toStartWith("! approval needed: command");
@@ -181,7 +181,7 @@ describe("thread", () => {
     const t = thread("a");
     const opened = open(live(t));
     const fetchAt = (at: string): Effect => ({ type: "t3.fetchReply", threadId: "a", at });
-    expect(opened.effects).toEqual([fetchAt(t.updatedAt)]);
+    expect(opened.effects.filter((e): boolean => e.type === "t3.fetchReply")).toEqual([fetchAt(t.updatedAt)]);
     expect(textOf(view(opened.state))).toContain("(loading...)");
     expect(run(opened.state, { type: "scroll", edge: "bottom" }).effects).toEqual([]);
 

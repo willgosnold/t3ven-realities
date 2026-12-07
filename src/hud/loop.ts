@@ -1,4 +1,5 @@
 // The loop: update(state, msg) -> { state, effects } and view(state) -> Page. Pure.
+import { clearNotice, notify, withNotice } from "./notice.ts";
 import type { Page } from "./page.ts";
 import { screens } from "./screens/index.ts";
 import { applyShellItems } from "./shell.ts";
@@ -8,7 +9,7 @@ const moduleOf = <S extends Screen>(s: S) => screens[s.kind] as unknown as Scree
 
 export function view(state: State): Page {
   const s = top(state);
-  return moduleOf(s).view(state, s);
+  return withNotice(state, moduleOf(s).view(state, s));
 }
 
 /**
@@ -16,6 +17,7 @@ export function view(state: State): Page {
  * takes the msg, or the default applies: double pops, and exits at the root.
  */
 export function update(state: State, msg: Msg): Step {
+  if (msg.type === "notice") return notify({ state, effects: [] }, msg.text);
   const before = prune(slices(state, msg));
   const s = top(before);
   const step = moduleOf(s).update(before, s, msg) ?? fallback(before, msg);
@@ -24,8 +26,12 @@ export function update(state: State, msg: Msg): Step {
 
 function slices(state: State, msg: Msg): State {
   switch (msg.type) {
+    case "notice.clear":
+      return clearNotice(state, msg.id);
     case "t3.connection":
       return { ...state, connection: msg.status };
+    case "t3.question":
+      return { ...state, questions: new Map(state.questions).set(msg.requestId, msg.questions) };
     case "t3.reply":
       return { ...state, replies: new Map(state.replies).set(msg.threadId, { at: msg.at, reply: msg.reply }) };
     case "t3.shell":

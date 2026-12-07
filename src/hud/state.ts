@@ -3,6 +3,7 @@
 import type {
   ApprovalDecision,
   ConnectionStatus,
+  Question,
   Reply,
   RuntimeRequestId,
   ShellItem,
@@ -13,13 +14,26 @@ import { emptyShell, type Shell } from "./shell.ts";
 
 /** One member per screen. The registry in ./screens/index.ts maps each `kind` to its module. */
 export type Screen =
+  | { kind: "actions"; threadId: ThreadId }
   | { kind: "approve"; threadId: ThreadId; requestId: RuntimeRequestId }
   | { kind: "home" }
+  | { kind: "question"; threadId: ThreadId; requestId: RuntimeRequestId; picked: readonly string[]; full: boolean }
+  | { kind: "quick"; threadId: ThreadId }
   | { kind: "thread"; threadId: ThreadId };
 
 /** What a list row stands for. A tap carries the target of the row that was on the glasses. */
 export type Target =
+  | { kind: "action"; threadId: ThreadId; action: "interrupt" | "quick" | "settle" }
+  | { kind: "answer"; threadId: ThreadId; requestId: RuntimeRequestId; step: number; value: string }
   | { kind: "decide"; threadId: ThreadId; requestId: RuntimeRequestId; decision: ApprovalDecision }
+  | { kind: "quick"; threadId: ThreadId; text: string }
+  | { kind: "showAll"; requestId: RuntimeRequestId }
+  | { kind: "talk"; to: TalkTo }
+  | { kind: "thread"; threadId: ThreadId };
+
+/** Where spoken words go: a message to a thread, or a free-text answer to a question. */
+export type TalkTo =
+  | { kind: "answer"; threadId: ThreadId; requestId: RuntimeRequestId; questionId: string }
   | { kind: "thread"; threadId: ThreadId };
 
 /** Which input surface a gesture came from, when the event says. */
@@ -29,8 +43,12 @@ export type Msg =
   | { type: "double"; source?: Source }
   | { type: "hold.end"; source?: Source }
   | { type: "hold.start"; source?: Source }
+  | { type: "notice"; text: string }
+  | { type: "notice.clear"; id: number }
   | { type: "scroll"; edge: "top" | "bottom"; source?: Source }
   | { type: "t3.connection"; status: ConnectionStatus }
+  /** The questions of a request, read when its card opened. Null: the request is no longer pending. */
+  | { type: "t3.question"; requestId: RuntimeRequestId; questions: Question[] | null }
   | { type: "t3.reply"; threadId: ThreadId; at: string; reply: Reply | null }
   | { type: "t3.shell"; items: ShellItem[] }
   | { type: "tap"; target: Target | null; source?: Source };
@@ -40,8 +58,15 @@ export const INPUT_MSGS: ReadonlySet<Msg["type"]> = new Set(["double", "hold.end
 /** Plain data. A driver in src/app/drivers.ts runs each type. */
 export type Effect =
   | { type: "app.exit" }
+  | { type: "notice.expire"; id: number; ms: number }
+  | { type: "t3.answer"; threadId: ThreadId; requestId: RuntimeRequestId; answers: Record<string, string | string[]> }
+  | { type: "t3.fetchQuestion"; threadId: ThreadId; requestId: RuntimeRequestId }
   | { type: "t3.fetchReply"; threadId: ThreadId; at: string }
-  | { type: "t3.respond"; threadId: ThreadId; requestId: RuntimeRequestId; decision: ApprovalDecision };
+  | { type: "t3.interrupt"; threadId: ThreadId }
+  | { type: "t3.respond"; threadId: ThreadId; requestId: RuntimeRequestId; decision: ApprovalDecision }
+  | { type: "t3.send"; threadId: ThreadId; text: string }
+  | { type: "t3.settle"; threadId: ThreadId }
+  | { type: "t3.visit"; threadId: ThreadId; at: string };
 
 /** A fetched reply, tagged with the thread's `updatedAt` it was read at. */
 export interface ReplyEntry {
@@ -57,6 +82,10 @@ export interface State {
   issued: ReadonlySet<string>;
   /** The screen stack. The last one is on the glasses. */
   nav: Nav;
+  /** A short word in the strip's aside, such as `Sent`. Empty text shows nothing. See ./notice.ts. */
+  notice: { id: number; text: string };
+  /** Questions by request, read when a card opens. Null once answered here or gone at the server. */
+  questions: ReadonlyMap<RuntimeRequestId, readonly Question[] | null>;
   replies: ReadonlyMap<ThreadId, ReplyEntry>;
   shell: Shell;
 }
@@ -65,6 +94,8 @@ export const initialState = (): State => ({
   connection: "connecting",
   issued: new Set(),
   nav: [{ kind: "home" }],
+  notice: { id: 0, text: "" },
+  questions: new Map(),
   replies: new Map(),
   shell: emptyShell(),
 });
