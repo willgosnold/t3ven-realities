@@ -1,0 +1,85 @@
+// A Transcriber backed by the ear service (ear/). Uses the global WebSocket, so it runs in the
+// browser, in the Even app's webview and under bun.
+import { CLOSE_UNAUTHORIZED, decodeServerMessage, type ClientMessage } from "./protocol.ts";
+import { TranscriberError, type OpenOptions, type Pcm16, type Transcriber, type TranscriptionSession } from "./transcriber.ts";
+
+export interface EarConfig {
+  /** For example ws://127.0.0.1:8765 */
+  url: string;
+  secret: string;
+}
+
+export function earTranscriber(config: EarConfig): Transcriber {
+  return { open: (options = {}) => openSession(config, options) };
+}
+
+function openSession({ url, secret }: EarConfig, { onPartial, onError }: OpenOptions): TranscriptionSession {
+  let resolve!: (r: { text: string }) => void;
+  let reject!: (e: TranscriberError) => void;
+  const result = new Promise<{ text: string }>((res, rej) => ((resolve = res), (reject = rej)));
+  result.catch(() => {});
+
+  // Frames pushed before the socket opens wait here, so the caller can push from the first
+  // millisecond of the hold.
+  const pending: Pcm16[] = [];
+  let opened = false;
+  let ended = false;
+  let settled = false;
+  let serverError: string | null = null;
+
+  const ws = new WebSocket(url);
+  ws.binaryType = "arraybuffer";
+  const send = (m: ClientMessage) => ws.send(JSON.stringify(m));
+  // The mic hands over plain Uint8Arrays; the DOM typing also admits SharedArrayBuffer views.
+  const sendPcm = (pcm: Pcm16) => ws.send(pcm as Uint8Array<ArrayBuffer>);
+
+  const fail = (error: TranscriberError) => {
+    if (settled) return;
+    settled = true;
+    if (error.kind !== "cancelled") onError?.(error);
+    reject(error);
+    if (ws.readyState <= WebSocket.OPEN) ws.close(1000);
+  };
+
+  ws.onopen = () => {
+    opened = true;
+    send({ type: "start", secret });
+    for (const pcm of pending.splice(0)) sendPcm(pcm);
+    if (ended) send({ type: "end" });
+  };
+  ws.onmessage = (event) => {
+    if (settled || typeof event.data !== "string") return;
+    const m = decodeServerMessage(event.data);
+    if (!m) return;
+    if (m.type === "partial") onPartial?.(m.text);
+    else if (m.type === "error") serverError = m.text;
+    else {
+      settled = true;
+      resolve({ text: m.text });
+      ws.close(1000);
+    }
+  };
+  ws.onclose = (event) => {
+    if (event.code === CLOSE_UNAUTHORIZED) return fail(new TranscriberError("unauthorized", serverError ?? "the ear rejected the secret"));
+    if (!opened) return fail(new TranscriberError("unreachable", `cannot reach the ear at ${url}`));
+    fail(new TranscriberError("failed", serverError ?? `the ear closed the connection (${event.code})`));
+  };
+
+  return {
+    push(pcm) {
+      if (settled || ended) return;
+      if (opened) sendPcm(pcm);
+      else pending.push(pcm);
+    },
+    end() {
+      if (!ended && !settled) {
+        ended = true;
+        if (opened) send({ type: "end" });
+      }
+      return result;
+    },
+    cancel() {
+      fail(new TranscriberError("cancelled", "cancelled"));
+    },
+  };
+}
