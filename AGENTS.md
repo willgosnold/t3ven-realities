@@ -17,6 +17,7 @@ never shows on a desktop: on a headless machine it runs under Xvfb, and on Hyprl
 open on an invisible monitor.
 
     bun scripts/sim.ts up                  # prints ports; safe to rerun
+    bun scripts/sim.ts up --fake question  # against scripts/fake-t3.ts, no real threads at all
     bun scripts/sim.ts input click sleep=1500 double_click      # up down click double_click long_press long_press_release
     bun scripts/sim.ts shot docs/shots/<feature>/01-<name>.png  # the 576x288 glasses view
     bun scripts/sim.ts shot /tmp/phone.png --webview            # the phone page
