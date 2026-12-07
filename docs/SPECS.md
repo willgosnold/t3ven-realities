@@ -81,7 +81,14 @@ What each screen shows and does. `docs/VISION.md` holds the grammar these follow
       Cancel
 
 - Hold starts it from any screen. The strip always shows where the words will go.
-- Words appear while the operator speaks. Release ends recording and shows the final text.
+- There is always a tap path too, because a plain hold may not reach apps on real glasses:
+  `Talk` is the first row of Actions, and tapping T-3PO's row on Now starts listening, unless
+  T-3PO has something unseen, in which case the tap opens it.
+- Words appear while the operator speaks. Recording ends on release, on a tap, or after about
+  two seconds of silence, whichever comes first, and never runs past a minute. It never depends
+  on the release event alone, which can go missing.
+- The ear is given the operator's project names and thread titles as hints, so it spells them
+  right.
 - Tap sends. Double tap cancels. Hold again records over it.
 - Destination: Thread sends to that thread, a question on Decision answers it, Now sends to
   T-3PO.

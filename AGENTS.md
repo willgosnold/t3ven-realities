@@ -17,6 +17,7 @@ never shows on a desktop: on a headless machine it runs under Xvfb, and on Hyprl
 open on an invisible monitor.
 
     bun scripts/sim.ts up                  # prints ports; safe to rerun
+    bun scripts/sim.ts up --fake question  # against scripts/fake-t3.ts, no real threads at all
     bun scripts/sim.ts input click sleep=1500 double_click      # up down click double_click long_press long_press_release
     bun scripts/sim.ts shot docs/shots/<feature>/01-<name>.png  # the 576x288 glasses view
     bun scripts/sim.ts shot /tmp/phone.png --webview            # the phone page
@@ -36,7 +37,8 @@ container captures events, a few seconds after load.
   `sim.ts up --all` lifts that for read-only screenshots. Never send input in `--all` mode.
 - Launch demo threads in the demo project (`T3VEN_DEMO_PROJECT` in `.env.local`, a throwaway
   folder that `dev-env.sh` registers) on `claudeAgent/claude-haiku-5-5`, as
-  `scripts/launch-approval-demo.ts` does. Bun loads `.env.local` by itself. Keep them few.
+  `bun scripts/demo.ts launch <name>` does. Bun loads `.env.local` by itself. Keep them few, and
+  run `bun scripts/demo.ts cleanup` when you finish.
 - `~/Projects/t3code` is the T3 Code source. Read it for contracts. Never edit it. On bob it is
   checked out at the tag of the server that runs there.
 - Work runs on bob, a headless server with 20 cores, 62 GB of RAM and under 10 GB of free disk.
@@ -95,6 +97,21 @@ Verified against the typings and the simulator unless marked otherwise.
 - Network: fetch and WebSocket work. Origins must be listed in `app.json` under the `network`
   permission. Unverified on hardware: plain-http LAN or tailnet origins in a packaged build.
 
+### From the field
+
+From `docs/research/g2-gotchas.md`. Each says how far it is verified.
+
+- Phone lock (Even docs, not verified by us): a QR sideload dies when the WebView backgrounds. On iOS, JS, timers and sockets may stop. On Android the page may cold start. Use a private `.ehpk` for anything that must survive a lock, and persist with `bridge.setLocalStorage`, not browser `localStorage`.
+- Network whitelist (Even docs, not verified by us): one exact origin per entry, HTTPS, no wildcards or bare hosts, and a repack to change it. It is not a CORS bypass. Plain http is meant only for LAN dev.
+- Permissions (Even docs, not verified by us): `g2-microphone` for the glasses mic and `phone-microphone` for the phone mic. Review flags unused permissions.
+- Long press (verified in simulator 0.9.5): events 9 and 10 arrive as `sysEvent` on both list and text pages. The `context_menu` action sends `sysEvent` 4 on open and 5 on close. Even calls the gesture "tap then long press", the one that raises the OS menu. Whether a plain hold reaches the app is unverified on hardware, and the release can go missing.
+- Bridge calls (Even plugin, not verified by us): one flaky BLE hop can hang a call for about 30 s. Serialize every call, storage included, and time each one out after a few seconds.
+- Text brightness: `textColor` 0..4 on text containers (verified in typings). Adjacent levels barely differ on glasses (Even docs). Omitting it on upgrade keeps the current level.
+- Contextual menu (verified in typings): `menuObject` takes up to 10 items with labels of 32 bytes or less. A rebuild without it clears the menu. Menu clicks bypass `isEventCapture`.
+- Text page swipes (verified in simulator 0.9.5): `textEvent` 1 and 2 arrive even when the text fits, so the app can page its own text without overflowing the container.
+- Audio (verified in typings): `audioEvent.speakerRole` is `self`, `other` or `unknown`. It is an app-side guess and reads `unknown` on the phone mic.
+- The firmware font silently skips glyphs it lacks (author's hardware experience, not verified by us). Measuring with `@evenrealities/pretext` shows missing glyphs at about 4 px against 20 for real ones.
+
 ## T3 Code facts
 
 Verified against the T3 source and live servers 0.1.10 and 0.1.15 nightly. The server in
@@ -106,17 +123,42 @@ Verified against the T3 source and live servers 0.1.10 and 0.1.15 nightly. The s
   `ws://host/ws?orchestrationProtocol=2&wsTicket=<ticket>`. Frames are JSON, one object or an
   array: `{"_tag":"Request","id","tag","payload","headers":[]}` out, `Chunk` and `Exit` in.
   Reply `{"_tag":"Ack","requestId"}` to every `Chunk` or the stream stalls. Ping every 20 s.
+  `{"_tag":"Interrupt","requestId"}` ends a stream. The socket negotiates permessage-deflate.
 - `orchestration.subscribeShell` streams projects and threads. `requestCompletionMarker: true`
   is needed to get the `synchronized` item. A snapshot with `resolvedRepositoryIdentityRoots`
   only refreshes projects. Thread shells carry `status` and `pendingRuntimeRequest {id, kind}`.
-  `latestVisibleMessage` is always null.
+  `latestVisibleMessage` is always null. `omitIdleSubagents` cut the snapshot from 2.2 MB to
+  290 KB here. Archived threads leave the shell; `orchestration.getArchivedShellSnapshot` lists them.
+- Unseen: T3 Code marks a thread finished-unseen when its latest run completed after
+  `lastVisitedAt` (never-visited threads do not count), and failed-unseen when it failed after
+  that or was never visited. Interrupted and cancelled runs never count. `thread.visit` with
+  `visitedAt` = the shell's `updatedAt` clears it; `thread.mark-unread` sets `lastVisitedAt` 1 ms
+  before the completion.
 - `orchestration.subscribeThread {threadId}` streams one thread's items. HTTP reads under
   `/api/orchestration/threads/:id` (`/transcript`, `/bounded`, `/history`) need the header
-  `x-t3-orchestration-protocol: 2`.
+  `x-t3-orchestration-protocol: 2`. `THREAD_FEED_OPTIONS` and `BOUNDED_QUERY` in
+  `src/t3/feed.ts` are the bounded, compact forms; `bun scripts/measure-feed.ts` measures them.
+  `acceptCompactIds` shrinks the JSON but compresses worse, so it is off.
+- Streaming text is one `message.updated` (`streaming: true`), then `text-delta` items with
+  `target: "message"` and an `offset`. The last delta has `done: true`; no final
+  `message.updated` follows.
+- A runtime request links to its tool item: `nativeRequestRef.nativeId` equals the item's
+  `nativeItemRef.nativeId`. Claude sends no file content for a write before it is approved.
 - `orchestration.dispatchCommand` takes `message.dispatch`, `runtime-request.respond` and the
   rest of the command union in `packages/contracts/src/orchestrationV2.ts`.
-  `orchestration.launchThread` starts a thread.
-- Pairing: `t3 auth pairing create` gives a one-time token, exchanged at `POST /oauth/token`.
+  `orchestration.launchThread` starts a thread. `message.dispatch` needs `createdBy` and
+  `creationSource`. With `dispatchMode: start_immediately` and `deliveryIntent: "auto"` (T3 Code's
+  Enter key) a message to a running Claude turn steers it. The user message item's
+  `inputIntent` says what happened: `turn_start`, `steer` or `queued_turn`. A queued message
+  has no item until its run starts; its run carries `userMessageId`. `thread.stop` interrupts
+  the run and holds the queue.
+- The `t3` CLI (v0.1.0) has no `thread` command. `bun scripts/prove-live.ts` shows each
+  command's effect on a demo thread instead.
+- Pairing: `t3 pair` or `t3 auth pairing create` gives a one-time code, exchanged at
+  `POST /oauth/token` for a bearer session that lasts 30 days and does not renew. `src/config`
+  and `src/phone` own pairing and the phone page; see `docs/CONNECTING.md`.
+- bob's T3 server is reachable on the tailnet at `https://bob.tail3b824a.ts.net` (Tailscale
+  Serve, real certificate) and `http://100.81.1.81:3773`. Both are in `app.json`.
 - T3 has no speech-to-text on the server.
 - Claude auto-allows read-only shell commands. To force an approval in a demo thread, ask for a
   file write under `runtimeMode: "approval-required"`.

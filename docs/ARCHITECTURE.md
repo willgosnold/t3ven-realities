@@ -1,0 +1,62 @@
+# Architecture
+
+The HUD is one pure loop. Everything that happens is a `Msg`. `update(state, msg)` returns the
+next `State` and a list of `Effect`s. `view(state)` returns the `Page` of the screen on top.
+Drivers at the edge run the effects and report results back as more msgs.
+
+    glasses event -> route -> Msg -> update -> State, Effects -> drivers -> T3, bridge -> Msg
+                                                 State -> view -> Page -> layout, patch -> glasses
+
+- `src/hud/` is pure, with no SDK or network imports. `state.ts` holds `State`, `Screen`,
+  `Target`, `Msg`, `Effect` and the stack helpers `push`, `pop` and `replace`. `loop.ts` holds
+  `update` and `view`. `page.ts` holds `Page`, `layout` (which enforces ASCII, 20 rows of 63
+  bytes, 999 bytes of text) and `patch`. `shell.ts` holds the T3 shell and the `ATTENTION`
+  table: glyphs, sort order and strip counts in one place. A new glyph is a new row.
+- `src/app/` is the edge. `events.ts` turns glasses events into msgs and sends mic and IMU
+  frames to the `Streams` ports. `render.ts` paints. `drivers.ts` runs effects. `start.ts`
+  wires them together, and `src/main.ts` calls `startApp()`.
+
+## Rules the loop keeps
+
+- `update` order: data msgs (`t3.*`) update their slices. Screens whose `alive` is false are
+  popped. The top screen's `update` takes the msg, or returns nothing for the default: `double`
+  pops, and exits at the root. Then the top screen's new `wants` are issued.
+- A list row carries a `Target`. A tap carries the target of the row on the page that was on
+  the glasses, never a lookup in newer data. Put everything the action needs in the target.
+- `wants(state, screen)` lists the effects a screen needs while on top, such as fetches. Each one
+  is issued once, when it first appears. Actions go out from `update`.
+- Input paints at once. Data paints at most every 300 ms. `patch` sends `textContainerUpgrade`
+  when only text changed (about 59 ms on glasses) and `rebuildPageContainer` otherwise (slow,
+  flickers). Keep a screen's structure stable while its data moves: change text, not rows.
+- Keep every union and table in alphabetical order, so parallel branches touch different lines.
+- `src/hud/open.ts` decides where a tap on a thread leads (`openThread` from a list, `tapThread`
+  on the thread itself). Screens call it and never route by hand.
+
+## Add a screen
+
+1. Add a member to `Screen` in `src/hud/state.ts`: `| { kind: "reader"; threadId: ThreadId }`.
+2. Create `src/hud/screens/reader.ts` with `export const reader: ScreenModule<Reader> = { view,
+   update }`, plus `alive` and `wants` if it needs them. `src/hud/screens/thread.ts` uses all four.
+3. Import it and add `reader,` to the table in `src/hud/screens/index.ts`. Typecheck insists.
+4. Open it from another screen's `update` with `push(state, { kind: "reader", threadId })`. For a
+   list row that opens it, add a member to `Target` and put it on the row.
+5. Test it through `update` and `view` in `src/hud/screens/reader.test.ts`, like `loop.test.ts`.
+
+## Add an effect and its driver
+
+1. Add a member to `Effect` in `src/hud/state.ts`: `| { type: "t3.send"; threadId; text }`.
+2. Add a `"t3.send"` entry to `createDrivers` in `src/app/drivers.ts`. Typecheck insists. The
+   driver uses `ctx.client` or `ctx.bridge` and reports back with `ctx.dispatch(msg)`.
+3. For a result, add a member to `Msg`. Store it in a new `State` field, set in `initialState`
+   and in the `slices` switch in `src/hud/loop.ts`, or handle it in a screen's `update`.
+4. Return the effect from a screen's `update` or `wants`. Test that it is returned.
+5. For mic or IMU frames, call `ctx.streams.audio.subscribe(fn)` or `ctx.streams.imu.subscribe(fn)`
+   in the driver, and call the returned function to stop. Frames never go through `update`.
+
+## Add a lab page
+
+1. Copy `labs/pages.html` to `labs/<name>.html` and point its script at `/src/labs/<name>/main.ts`.
+2. In that file, paint pages with `createRenderer` as `src/labs/pages/main.ts` does, or run the
+   whole HUD with `const app = await startApp()` and use `app.dispatch`, `app.streams` and
+   `app.bridge`.
+3. Open it with `bun scripts/sim.ts up --path /labs/<name>.html`. Leave `vite.config.ts` alone.

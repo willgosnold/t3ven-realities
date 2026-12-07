@@ -1,0 +1,141 @@
+// The phone side of the app: holds the session, runs pairing, and keeps the page and the boot
+// code told. The boot code connects T3 with whatever `onSession` hands it and feeds live status back.
+import { checkSession, pair, parsePairing } from "../config/pairing.ts";
+import {
+  forgetSession,
+  loadSession,
+  saveSession,
+  sessionClock,
+  type DevEnv,
+  type Session,
+  type Store,
+} from "../config/session.ts";
+import { mountPhonePage } from "./page.ts";
+import { activeSession, type Live, type PhoneState } from "./state.ts";
+
+export interface PhoneOptions {
+  readonly root: HTMLElement;
+  readonly store: Store;
+  readonly dev?: DevEnv;
+  readonly fetch?: typeof fetch;
+  readonly now?: () => number;
+  /** A session to connect with, or null when there is none. Called on every change. */
+  onSession(session: Session | null): void;
+  /** Every state change, so the glasses can show `glassesText(state)`. */
+  onState?(state: PhoneState): void;
+}
+
+export interface PhoneApp {
+  /** Connection state and attention count from the T3 client. Ignored unless paired. */
+  setLive(live: Live): void;
+  /** The T3 client was refused. Asks the server, and shows "pair again" if the session is dead. */
+  recheck(): Promise<void>;
+  readonly state: () => PhoneState;
+}
+
+const CONNECTING: Live = { connection: "connecting", needsYou: null };
+const MAX_TIMER_MS = 2 ** 31 - 1;
+
+export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
+  const fetchFn = opts.fetch ?? ((input, init) => fetch(input, init));
+  const now = opts.now ?? Date.now;
+  let state: PhoneState = { kind: "unpaired", address: "", notice: null, keep: null };
+  let expiryTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const page = mountPhonePage(opts.root, {
+    pair: (address, code) => void submit(address, code),
+    pairAgain: () => {
+      const address = state.kind === "failed" ? state.address : "session" in state ? state.session.origin : "";
+      set({ kind: "unpaired", address, notice: null, keep: activeSession(state) });
+    },
+    keep: () => {
+      const keep = activeSession(state);
+      if (keep && state.kind !== "paired") set({ kind: "paired", session: keep, live: CONNECTING });
+    },
+    forget: () => void forget(),
+  });
+
+  function set(next: PhoneState) {
+    const before = state;
+    state = next;
+    page.render(state, now());
+    opts.onState?.(state);
+    const session = activeSession(state);
+    if (activeSession(before) !== session) {
+      opts.onSession(session);
+      watchExpiry(session);
+    }
+  }
+
+  /** Shows "pair again" the moment the clock runs out, even with the phone page closed. */
+  function watchExpiry(session: Session | null) {
+    clearTimeout(expiryTimer);
+    if (!session?.expiresAt) return;
+    expiryTimer = setTimeout(() => void recheck(), Math.min(MAX_TIMER_MS, Math.max(0, session.expiresAt - now())));
+  }
+
+  async function submit(address: string, code: string) {
+    if (state.kind === "pairing") return;
+    const parsed = parsePairing(address, code);
+    if (!parsed.ok) return page.fieldError(parsed.field, parsed.reason);
+    const keep = activeSession(state);
+    set({ kind: "pairing", origin: parsed.request.origin, keep });
+    const result = await pair(parsed.request, { fetch: fetchFn, now });
+    if (!result.ok) return set({ kind: "failed", error: result.error, address: parsed.request.origin, keep });
+    await saveSession(opts.store, result.session).catch((e) => console.warn(`[t3ven] could not store the session: ${e}`));
+    set({ kind: "paired", session: result.session, live: CONNECTING });
+  }
+
+  async function forget() {
+    if (state.kind !== "paired") return;
+    const { session } = state;
+    await forgetSession(opts.store).catch(() => {});
+    const notice =
+      session.source === "dev"
+        ? "The dev token from .env.local comes back on reload."
+        : `Forgot ${session.serverName}. The server keeps the session until it expires. To end it now, revoke "T3ven glasses" with t3 auth session revoke.`;
+    set({ kind: "unpaired", address: session.origin, notice, keep: null });
+  }
+
+  async function recheck() {
+    const session = activeSession(state);
+    if (!session) return;
+    const check = await checkSession(session, { fetch: fetchFn, now });
+    if (activeSession(state) !== session) return;
+    if (check.kind === "dead") {
+      if (session.source === "paired") await forgetSession(opts.store).catch(() => {});
+      return set({ kind: "ended", session, reason: check.reason });
+    }
+    if (state.kind === "paired" && check.kind === "live" && check.expiresAt !== null && check.expiresAt !== session.expiresAt) {
+      const updated: Session = { ...session, expiresAt: check.expiresAt };
+      await saveSession(opts.store, updated).catch(() => {});
+      set({ kind: "paired", session: updated, live: state.live });
+    }
+  }
+
+  const loaded = await loadSession(opts.store, opts.dev);
+  if (!loaded) set({ kind: "unpaired", address: "", notice: null, keep: null });
+  else if (sessionClock(loaded, now()) === "expired") {
+    await forgetSession(opts.store).catch(() => {});
+    set({ kind: "ended", session: loaded, reason: "expired" });
+  } else {
+    set({ kind: "paired", session: loaded, live: CONNECTING });
+    void recheck();
+  }
+
+  if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") void recheck();
+    });
+  }
+
+  return {
+    setLive(live) {
+      if (state.kind !== "paired") return;
+      if (state.live.connection === live.connection && state.live.needsYou === live.needsYou) return;
+      set({ ...state, live });
+    },
+    recheck,
+    state: () => state,
+  };
+}
