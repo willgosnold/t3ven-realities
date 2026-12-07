@@ -11,7 +11,8 @@
     "sim": "evenhub-simulator http://localhost:5173 --automation-port 9898"
   },
   "dependencies": {
-    "@evenrealities/even_hub_sdk": "0.0.16"
+    "@evenrealities/even_hub_sdk": "0.0.16",
+    "sherpa-onnx-node": "2.0.3"
   },
   "devDependencies": {
     "@evenrealities/evenhub-cli": "^0.3.1",
