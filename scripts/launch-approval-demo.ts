@@ -19,7 +19,7 @@ for (let i = 0; ; i++) {
       runtimeMode: "approval-required",
       interactionMode: "default",
       workspaceStrategy: { type: "root" },
-      initialMessage: { text: "Run the shell command `date` and tell me the output.", attachments: [] },
+      initialMessage: { text: "Create a file named g2-demo.txt containing the word hello, using your file write tool. Then say done.", attachments: [] },
     });
     break;
   } catch (e) {
