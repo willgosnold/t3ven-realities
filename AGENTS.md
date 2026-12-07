@@ -106,16 +106,37 @@ Verified against the T3 source and live servers 0.1.10 and 0.1.15 nightly. The s
   `ws://host/ws?orchestrationProtocol=2&wsTicket=<ticket>`. Frames are JSON, one object or an
   array: `{"_tag":"Request","id","tag","payload","headers":[]}` out, `Chunk` and `Exit` in.
   Reply `{"_tag":"Ack","requestId"}` to every `Chunk` or the stream stalls. Ping every 20 s.
+  `{"_tag":"Interrupt","requestId"}` ends a stream. The socket negotiates permessage-deflate.
 - `orchestration.subscribeShell` streams projects and threads. `requestCompletionMarker: true`
   is needed to get the `synchronized` item. A snapshot with `resolvedRepositoryIdentityRoots`
   only refreshes projects. Thread shells carry `status` and `pendingRuntimeRequest {id, kind}`.
-  `latestVisibleMessage` is always null.
+  `latestVisibleMessage` is always null. `omitIdleSubagents` cut the snapshot from 2.2 MB to
+  290 KB here. Archived threads leave the shell; `orchestration.getArchivedShellSnapshot` lists them.
+- Unseen: T3 Code marks a thread finished-unseen when its latest run completed after
+  `lastVisitedAt` (never-visited threads do not count), and failed-unseen when it failed after
+  that or was never visited. Interrupted and cancelled runs never count. `thread.visit` with
+  `visitedAt` = the shell's `updatedAt` clears it; `thread.mark-unread` sets `lastVisitedAt` 1 ms
+  before the completion.
 - `orchestration.subscribeThread {threadId}` streams one thread's items. HTTP reads under
   `/api/orchestration/threads/:id` (`/transcript`, `/bounded`, `/history`) need the header
-  `x-t3-orchestration-protocol: 2`.
+  `x-t3-orchestration-protocol: 2`. `THREAD_FEED_OPTIONS` and `BOUNDED_QUERY` in
+  `src/t3/feed.ts` are the bounded, compact forms; `bun scripts/measure-feed.ts` measures them.
+  `acceptCompactIds` shrinks the JSON but compresses worse, so it is off.
+- Streaming text is one `message.updated` (`streaming: true`), then `text-delta` items with
+  `target: "message"` and an `offset`. The last delta has `done: true`; no final
+  `message.updated` follows.
+- A runtime request links to its tool item: `nativeRequestRef.nativeId` equals the item's
+  `nativeItemRef.nativeId`. Claude sends no file content for a write before it is approved.
 - `orchestration.dispatchCommand` takes `message.dispatch`, `runtime-request.respond` and the
   rest of the command union in `packages/contracts/src/orchestrationV2.ts`.
-  `orchestration.launchThread` starts a thread.
+  `orchestration.launchThread` starts a thread. `message.dispatch` needs `createdBy` and
+  `creationSource`. With `dispatchMode: start_immediately` and `deliveryIntent: "auto"` (T3 Code's
+  Enter key) a message to a running Claude turn steers it. The user message item's
+  `inputIntent` says what happened: `turn_start`, `steer` or `queued_turn`. A queued message
+  has no item until its run starts; its run carries `userMessageId`. `thread.stop` interrupts
+  the run and holds the queue.
+- The `t3` CLI (v0.1.0) has no `thread` command. `bun scripts/prove-live.ts` shows each
+  command's effect on a demo thread instead.
 - Pairing: `t3 auth pairing create` gives a one-time token, exchanged at `POST /oauth/token`.
 - T3 has no speech-to-text on the server.
 - Claude auto-allows read-only shell commands. To force an approval in a demo thread, ask for a
