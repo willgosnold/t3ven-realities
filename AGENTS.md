@@ -97,6 +97,21 @@ Verified against the typings and the simulator unless marked otherwise.
 - Network: fetch and WebSocket work. Origins must be listed in `app.json` under the `network`
   permission. Unverified on hardware: plain-http LAN or tailnet origins in a packaged build.
 
+### From the field
+
+From `docs/research/g2-gotchas.md`. Each says how far it is verified.
+
+- Phone lock (Even docs, not verified by us): a QR sideload dies when the WebView backgrounds. On iOS, JS, timers and sockets may stop. On Android the page may cold start. Use a private `.ehpk` for anything that must survive a lock, and persist with `bridge.setLocalStorage`, not browser `localStorage`.
+- Network whitelist (Even docs, not verified by us): one exact origin per entry, HTTPS, no wildcards or bare hosts, and a repack to change it. It is not a CORS bypass. Plain http is meant only for LAN dev.
+- Permissions (Even docs, not verified by us): `g2-microphone` for the glasses mic and `phone-microphone` for the phone mic. Review flags unused permissions.
+- Long press (verified in simulator 0.9.5): events 9 and 10 arrive as `sysEvent` on both list and text pages. The `context_menu` action sends `sysEvent` 4 on open and 5 on close. Even calls the gesture "tap then long press", the one that raises the OS menu. Whether a plain hold reaches the app is unverified on hardware, and the release can go missing.
+- Bridge calls (Even plugin, not verified by us): one flaky BLE hop can hang a call for about 30 s. Serialize every call, storage included, and time each one out after a few seconds.
+- Text brightness: `textColor` 0..4 on text containers (verified in typings). Adjacent levels barely differ on glasses (Even docs). Omitting it on upgrade keeps the current level.
+- Contextual menu (verified in typings): `menuObject` takes up to 10 items with labels of 32 bytes or less. A rebuild without it clears the menu. Menu clicks bypass `isEventCapture`.
+- Text page swipes (verified in simulator 0.9.5): `textEvent` 1 and 2 arrive even when the text fits, so the app can page its own text without overflowing the container.
+- Audio (verified in typings): `audioEvent.speakerRole` is `self`, `other` or `unknown`. It is an app-side guess and reads `unknown` on the phone mic.
+- The firmware font silently skips glyphs it lacks (author's hardware experience, not verified by us). Measuring with `@evenrealities/pretext` shows missing glyphs at about 4 px against 20 for real ones.
+
 ## T3 Code facts
 
 Verified against the T3 source and live servers 0.1.10 and 0.1.15 nightly. The server in
