@@ -115,7 +115,7 @@ describe("threadRows", () => {
 describe("render", () => {
   test("list screen shows a header when not live and a placeholder when empty", () => {
     const empty = render(hudOf(emptyShell(), { connection: "offline" }));
-    expect(empty).toEqual({ kind: "list", name: "threads", items: ["-- offline, retrying --", "(no active threads)"] });
+    expect(empty).toEqual({ kind: "list", name: "threads", items: ["-- offline, retrying --", "(no active threads)"], targets: [null, null] });
   });
 
   test("thread screen strips markdown and fits 1000 chars with a footer", () => {
@@ -206,6 +206,20 @@ describe("onInput", () => {
       screen: { kind: "approve", threadId: "a", requestId: "old" },
     });
     expect(onInput(hud, { type: "click", index: 0 }).effects).toEqual([]);
+  });
+
+  test("a list click opens the thread that was on screen, even if rows reordered since", () => {
+    const before = shellOf(thread("a", { updatedAt: "2026-01-02" }), thread("b", { updatedAt: "2026-01-01" }));
+    const hud = hudOf(before);
+    const shown = render(hud);
+    const reordered = applyShellItems(before, [
+      { kind: "thread.updated", sequence: 11, location: "active", thread: thread("b", { updatedAt: "2026-01-03" }) },
+    ]);
+    const tapped = shown.kind === "list" ? shown.targets.indexOf("a") : -1;
+    expect(onInput({ ...hud, shell: reordered }, { type: "click", index: tapped }, shown).hud.screen).toEqual({
+      kind: "thread",
+      threadId: "a",
+    });
   });
 
   test("vanished thread falls back to the list", () => {

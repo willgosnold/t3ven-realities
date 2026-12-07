@@ -33,7 +33,7 @@ export interface Hud {
 }
 
 export type PageSpec =
-  | { kind: "list"; name: string; items: string[] }
+  | { kind: "list"; name: string; items: string[]; targets: (ThreadId | null)[] }
   | { kind: "text"; name: string; content: string };
 
 export type Input = { type: "click"; index: number } | { type: "double" };
@@ -197,12 +197,13 @@ const HEADERS: Record<ConnectionStatus, string | null> = {
 
 const EMPTY_ROW = "(no active threads)";
 
-/** The list screen's items. Header and placeholder rows are not selectable targets. */
-function listLayout(hud: Hud): { header: string | null; rows: ThreadRow[]; items: string[] } {
+/** The list screen. `targets[i]` is the thread behind `items[i]`; header and placeholder rows have none. */
+function listPage(hud: Hud): PageSpec & { kind: "list" } {
   const rows = threadRows(hud.shell);
   const header = HEADERS[hud.connection];
-  const body = rows.length ? rows.map((r) => r.label) : [EMPTY_ROW];
-  return { header, rows, items: header ? [header, ...body] : body };
+  const body = rows.length ? rows : [{ threadId: null, label: EMPTY_ROW }];
+  const all = header ? [{ threadId: null, label: header }, ...body] : body;
+  return { kind: "list", name: "threads", items: all.map((r) => r.label), targets: all.map((r) => r.threadId) };
 }
 
 /** Falls back to the nearest valid screen when a thread or approval has vanished. */
@@ -220,12 +221,17 @@ export function reconcile(hud: Hud): Hud {
 export function render(input: Hud): PageSpec {
   const hud = reconcile(input);
   const s = hud.screen;
-  if (s.kind === "list") return { kind: "list", name: "threads", items: listLayout(hud).items };
+  if (s.kind === "list") return listPage(hud);
 
   const thread = hud.shell.threads.get(s.threadId)!;
   if (s.kind === "approve") {
     const kind = pendingApproval(thread)?.kind ?? "";
-    return { kind: "list", name: truncateBytes(`ok ${kind}`, 16), items: [...APPROVE_ITEMS] };
+    return {
+      kind: "list",
+      name: truncateBytes(`ok ${kind}`, 16),
+      items: [...APPROVE_ITEMS],
+      targets: APPROVE_ITEMS.map(() => null),
+    };
   }
   return { kind: "text", name: "thread", content: threadText(hud.shell, thread) };
 }
@@ -255,7 +261,11 @@ function threadText(shell: Shell, t: ThreadShell): string {
 
 // ------------------------------------------------------------------ input
 
-export function onInput(input: Hud, event: Input): { hud: Hud; effects: Effect[] } {
+/**
+ * `shown` is the page on the glasses when the input happened. A list click resolves against it,
+ * not against the current rows, so a reorder between paint and tap never opens the wrong thread.
+ */
+export function onInput(input: Hud, event: Input, shown: PageSpec = render(input)): { hud: Hud; effects: Effect[] } {
   const hud = reconcile(input);
   const s = hud.screen;
   const go = (screen: Screen, effects: Effect[] = []) => ({ hud: { ...hud, screen }, effects });
@@ -263,9 +273,8 @@ export function onInput(input: Hud, event: Input): { hud: Hud; effects: Effect[]
 
   if (s.kind === "list") {
     if (event.type === "double") return { hud, effects: [{ type: "exit" }] };
-    const { header, rows } = listLayout(hud);
-    const row = rows[event.index - (header ? 1 : 0)];
-    return row ? go({ kind: "thread", threadId: row.threadId }) : stay;
+    const threadId = shown.kind === "list" ? shown.targets[event.index] : undefined;
+    return threadId && hud.shell.threads.has(threadId) ? go({ kind: "thread", threadId }) : stay;
   }
 
   if (event.type === "double") {

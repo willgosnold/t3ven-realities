@@ -135,7 +135,7 @@ async function main() {
   }
 
   function handle(input: Input) {
-    const out = onInput(hud, input);
+    const out = onInput(hud, input, last ?? render(hud));
     hud = out.hud;
     out.effects.forEach(run);
     flush(); // input feels instant; only the shell stream is throttled
