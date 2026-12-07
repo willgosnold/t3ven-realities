@@ -42,6 +42,9 @@ has not seen, `x` failed, `>` working, `!` waiting for an approval (rare), two s
 - Lead with the outcome. Never open on a wall of text.
 - Two gestures from wake to the outcome of the thread that matters most.
 - Voice is the main input. Anything that takes more than one tap should be sayable.
+- Steering is first class. The operator can redirect a working agent the moment the thought
+  arrives: open the thread, hold, speak. The words land in the running turn. They never wait in
+  a queue for the turn to end.
 - Input gets visible feedback at once. Never wait on the network to acknowledge a tap.
 - Nothing destructive without a visible confirm. Reads never ask.
 - No settings on the glasses. Settings live on the phone page of the app.

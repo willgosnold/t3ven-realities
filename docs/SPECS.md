@@ -85,6 +85,12 @@ What each screen shows and does. `docs/VISION.md` holds the grammar these follow
 - Tap sends. Double tap cancels. Hold again records over it.
 - Destination: Thread sends to that thread, a question on Decision answers it, Now sends to
   T-3PO.
+- Steering: words sent to a working thread go into its running turn, the way a message typed
+  into T3 Code mid-run does. An idle thread starts a new turn. Nothing is queued silently. The
+  strip says which will happen before sending (`steer ->` or `->`), and the thread's ticker
+  then shows the operator's own line (`you: also add a test`), so they can see it landed.
+- T-3PO relays too. "Tell the billing thread to skip the migration" from the home screen
+  steers that thread without opening it.
 - Every message sent from the glasses carries a short hidden suffix asking for a `HUD:` block
   of at most four plain lines.
 - No ear configured: the strip says `No ear. Set it up on your phone.` and nothing records.
