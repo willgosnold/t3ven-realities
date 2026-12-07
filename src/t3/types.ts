@@ -49,7 +49,15 @@ export interface ThreadShell {
   settledOverride: "settled" | "active" | null;
   archivedAt: string | null;
   parentThreadId: ThreadId | null;
+  // Optional only so older hand-built shells still type-check. The decoder always sets them.
+  /** When the operator last opened the thread, here or in T3 Code. */
+  lastVisitedAt?: string | null;
+  /** Finished or failed since the operator last opened it, by T3 Code's own rule. */
+  unseen?: Unseen | null;
 }
+
+/** `finished`: the latest run completed after the last visit. `failed`: it failed after it. */
+export type Unseen = "finished" | "failed";
 
 export interface ProjectShell {
   id: ProjectId;
@@ -74,4 +82,153 @@ export type ShellItem =
 
 export type ConnectionStatus = "connecting" | "live" | "offline";
 
-export type ApprovalDecision = "accept" | "acceptForSession" | "decline";
+export type ApprovalDecision = "accept" | "acceptForSession" | "acceptAlways" | "decline" | "cancel";
+
+// ---- Thread feed: what one thread's stream says, cut to what a 576x288 HUD can show. ----
+
+export type RunId = string;
+
+export type ActivityState = "running" | "done" | "failed";
+
+/** One line of the ticker: `Run: pnpm test`, `Edit model.ts`. ASCII. */
+export interface Activity {
+  id: string;
+  label: string;
+  state: ActivityState;
+}
+
+export interface QuestionOption {
+  label: string;
+  /** What to send back for this option. */
+  value: string;
+  description: string;
+}
+
+export interface Question {
+  id: string;
+  header: string;
+  question: string;
+  options: QuestionOption[];
+  multiSelect: boolean;
+  allowCustomAnswer: boolean;
+}
+
+export type PendingRequest =
+  | {
+      kind: "approval";
+      id: RuntimeRequestId;
+      requestKind: RuntimeRequestKind;
+      /** The full command for a command approval. */
+      command: string | null;
+      /** The file path for a file approval. */
+      file: string | null;
+      /** The first lines of the change, when the provider sent them before approval. */
+      preview: string[];
+      /** The provider's one-line summary, such as the file name. */
+      prompt: string | null;
+      decisions: ApprovalDecision[];
+    }
+  | { kind: "question"; id: RuntimeRequestId; questions: Question[] }
+  /** A request the glasses cannot answer, such as a sign-in. */
+  | { kind: "other"; id: RuntimeRequestId; requestKind: string };
+
+export interface FeedReply {
+  messageId: string;
+  text: string;
+  streaming: boolean;
+  createdAt: string;
+}
+
+// Decoded stream records. The reducer keeps these; screens read the ThreadFeed fields above them.
+
+export interface RunRecord {
+  id: RunId;
+  ordinal: number;
+  status: Exclude<ThreadStatus, "idle">;
+  /** The message that asked for this run. */
+  userMessageId: string;
+}
+
+export interface MessageRecord {
+  id: string;
+  role: "user" | "assistant" | "system";
+  text: string;
+  streaming: boolean;
+  createdAt: string;
+}
+
+export interface RequestRecord {
+  id: RuntimeRequestId;
+  kind: string;
+  pending: boolean;
+  /** The provider's id for the tool call this request gates. */
+  nativeId: string | null;
+  createdAt: string;
+}
+
+/** A tool call or other work item, with what an approval card needs. */
+export interface ToolRecord {
+  id: string;
+  ordinal: number;
+  nativeId: string | null;
+  activity: Activity;
+  command: string | null;
+  file: string | null;
+  preview: string[];
+  /** Set on the operator's own messages, with how the server took them. */
+  messageId: string | null;
+  delivery: Delivery | null;
+}
+
+/** What became of a sent message: it joined the running turn, began a turn, or waits in the queue. */
+export type Delivery = "steered" | "started" | "queued";
+
+export type PromptRecord =
+  | { kind: "approval"; requestId: RuntimeRequestId; prompt: string | null; decisions: ApprovalDecision[] }
+  | { kind: "question"; requestId: RuntimeRequestId; questions: Question[] };
+
+export type TurnRecord = ({ kind: "tool" } & ToolRecord) | PromptRecord;
+
+export type ThreadItem =
+  | { kind: "synchronized" }
+  | {
+      kind: "snapshot";
+      sequence: number;
+      runs: RunRecord[];
+      messages: MessageRecord[];
+      requests: RequestRecord[];
+      turns: TurnRecord[];
+    }
+  | { kind: "run"; sequence: number; run: RunRecord }
+  | { kind: "message"; sequence: number; message: MessageRecord }
+  | { kind: "request"; sequence: number; request: RequestRecord }
+  | { kind: "turn"; sequence: number; turn: TurnRecord }
+  | { kind: "delta"; sequence: number; messageId: string; offset: number; chunk: string; done: boolean }
+  /** An event the feed does not use. It still advances the sequence. */
+  | { kind: "skip"; sequence: number };
+
+export interface ThreadFeed {
+  threadId: ThreadId;
+  /** The last stream sequence applied. */
+  sequence: number;
+  /** True once the server said the snapshot and backlog are in. */
+  synchronized: boolean;
+  status: ThreadStatus;
+  /** The run in progress, if any. */
+  activeRunId: RunId | null;
+  /** Messages waiting for their own turn. A stop holds them until the next send. */
+  queued: number;
+  /** Recent work, newest last. */
+  activity: Activity[];
+  /** The latest assistant message. Its text grows while it streams. */
+  reply: FeedReply | null;
+  /** The oldest request waiting on the operator. */
+  pending: PendingRequest | null;
+  /** What the reducer keeps between updates. Screens read the fields above. */
+  records: {
+    runs: RunRecord[];
+    requests: RequestRecord[];
+    prompts: PromptRecord[];
+    tools: ToolRecord[];
+  };
+}
