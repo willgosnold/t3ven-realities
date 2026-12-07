@@ -91,7 +91,8 @@ async function main() {
       return bridge
         .createStartUpPageContainer(new CreateStartUpPageContainer(pageContainer(spec)))
         .then((r) => {
-          if (r !== 0) log(`startup page rejected: ${r}`);
+          // A reloaded page finds the host's startup page already created; take it over instead.
+          if (r !== 0) return bridge.rebuildPageContainer(new RebuildPageContainer(pageContainer(spec)));
         });
     }
     if (prev && prev.kind === "text" && spec.kind === "text" && prev.name === spec.name) {
