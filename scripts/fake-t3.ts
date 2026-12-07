@@ -1,0 +1,541 @@
+#!/usr/bin/env bun
+// A fake T3 Code server: the websocket ticket endpoint, the socket protocol, and the few HTTP
+// reads the app makes, playing scripted threads. Same script, same events in the same order.
+// Every thread is made up here; nothing comes from a real server.
+//
+//   bun scripts/fake-t3.ts [scenario] [--port 4999] [--speed 1]
+//
+// Scenarios: question, finished, failure, streaming, approval, all (default).
+// The token is not checked. Commands from the client drive the threads: answer the question,
+// steer or queue a message, stop, approve, settle, archive, visit, mark unread, launch.
+
+type Json = Record<string, unknown>;
+type Ws = import("bun").ServerWebSocket<unknown>;
+
+interface Sub {
+  ws: Ws;
+  requestId: string;
+}
+
+interface Thread {
+  id: string;
+  projectId: string;
+  title: string;
+  runs: Json[];
+  messages: Json[];
+  requests: Json[];
+  items: Json[];
+  lastVisitedAt: string | null;
+  settledAt: string | null;
+  archivedAt: string | null;
+  lastError: string | null;
+  updatedAt: string;
+  subs: Set<Sub>;
+  /** Bumped by a stop; a script that sees a new value ends. */
+  generation: number;
+  steer: string | null;
+  replies: Map<string, (response: Json) => void>;
+}
+
+/** What a scripted turn does, one step at a time. */
+interface Turn {
+  tool(type: string, fields: Json, ms?: number): Promise<void>;
+  say(text: string): Promise<void>;
+  ask(questions: Json[]): Promise<Json>;
+  approve(command: string): Promise<string>;
+  fail(message: string): Promise<never>;
+  wait(ms: number): Promise<void>;
+}
+type Script = (turn: Turn, text: string) => Promise<void>;
+
+const PROJECTS = [
+  { id: "proj-api", title: "api", workspaceRoot: "/fake/api" },
+  { id: "proj-web", title: "web", workspaceRoot: "/fake/web" },
+  { id: "proj-docs", title: "docs", workspaceRoot: "/fake/docs" },
+  { id: "proj-infra", title: "infra", workspaceRoot: "/fake/infra" },
+];
+
+class Stopped extends Error {}
+class Steered extends Error {}
+
+export interface FakeT3 {
+  origin: string;
+  port: number;
+  /** Resolves once every boot script reached its resting point. */
+  ready: Promise<void>;
+  stop(): void;
+}
+
+export function startFakeT3(scenario = "all", opts: { port?: number; speed?: number } = {}): FakeT3 {
+  const speed = opts.speed ?? 1;
+  const threads = new Map<string, Thread>();
+  const shellSubs = new Set<Sub>();
+  let seq = 1000;
+  // A clock that moves one second per event, so timestamps do not depend on wall time.
+  let tick = Date.parse("2026-12-07T10:00:00.000Z");
+  const now = () => new Date((tick += 1000)).toISOString();
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms * speed));
+
+  const send = (sub: Sub, values: unknown[]) => {
+    if (sub.ws.readyState === 1) sub.ws.send(JSON.stringify({ _tag: "Chunk", requestId: sub.requestId, values }));
+  };
+
+  // ---- Records and their wire forms ----
+
+  const activeRun = (t: Thread) => t.runs.filter((r) => ["starting", "running", "waiting"].includes(r.status as string)).at(-1);
+  const latestRun = (t: Thread) => t.runs.filter((r) => r.status !== "queued").at(-1);
+
+  function shellRow(t: Thread): Json {
+    const run = latestRun(t);
+    const pending = t.requests.find((r) => r.status === "pending");
+    return {
+      id: t.id,
+      projectId: t.projectId,
+      title: t.title,
+      status: activeRun(t)?.status ?? run?.status ?? "idle",
+      latestRunId: run?.id ?? null,
+      latestRunRequestedAt: run?.requestedAt ?? null,
+      latestRunStartedAt: run?.startedAt ?? null,
+      latestRunCompletedAt: run?.completedAt ?? null,
+      activeRunId: activeRun(t)?.id ?? null,
+      pendingRuntimeRequest: pending ? { id: pending.id, kind: pending.kind, createdAt: pending.createdAt, blocking: true } : null,
+      lastError: t.lastError,
+      lastVisitedAt: t.lastVisitedAt,
+      updatedAt: t.updatedAt,
+      settledAt: t.settledAt,
+      settledOverride: null,
+      archivedAt: t.archivedAt,
+      lineage: { parentThreadId: null },
+      latestVisibleMessage: null,
+    };
+  }
+
+  const projection = (t: Thread): Json => ({
+    thread: { id: t.id, projectId: t.projectId, title: t.title },
+    runs: t.runs,
+    messages: t.messages,
+    runtimeRequests: t.requests,
+    turnItems: [],
+    visibleTurnItems: t.items.map((item) => ({ position: item.ordinal, visibility: "local", sourceThreadId: t.id, sourceItemId: item.id, item })),
+  });
+
+  const threadSnapshot = (t: Thread) => ({ snapshotSequence: seq, projection: projection(t), historyCursor: null, hasMoreHistory: false, latestLocalTurnOrdinal: null });
+
+  function shellChanged(t: Thread) {
+    t.updatedAt = now();
+    const location = t.archivedAt ? "archive" : "active";
+    const values: Json[] = [{ kind: "thread.updated", sequence: ++seq, location, thread: shellRow(t) }];
+    if (t.archivedAt) values.unshift({ kind: "thread.removed", sequence: ++seq, location: "active", threadId: t.id });
+    for (const sub of shellSubs) send(sub, values);
+  }
+
+  function emit(t: Thread, type: string, payload: Json) {
+    const value = { kind: "event", sequence: ++seq, event: { type, payload } };
+    for (const sub of t.subs) send(sub, [value]);
+    shellChanged(t);
+  }
+
+  const upsert = (list: Json[], record: Json) => {
+    const i = list.findIndex((x) => x.id === record.id);
+    if (i < 0) list.push(record);
+    else list[i] = record;
+  };
+  const putRun = (t: Thread, run: Json) => (upsert(t.runs, run), emit(t, "run.updated", run));
+  const putItem = (t: Thread, item: Json) => (upsert(t.items, item), emit(t, "turn-item.updated", item));
+  const putMessage = (t: Thread, m: Json) => (upsert(t.messages, m), emit(t, "message.updated", m));
+  const putRequest = (t: Thread, r: Json) => (upsert(t.requests, r), emit(t, "runtime-request.updated", r));
+
+  let ordinal = 0;
+  const item = (t: Thread, runId: string, type: string, fields: Json): Json => {
+    const id = `item-${t.id}-${++ordinal}`;
+    return { id, threadId: t.id, runId, ordinal, type, status: "running", title: null, nativeItemRef: { nativeId: `native-${ordinal}` }, startedAt: now(), completedAt: null, ...fields };
+  };
+
+  // ---- Turns ----
+
+  function userMessage(t: Thread, runId: string, messageId: string, text: string, inputIntent: string) {
+    putMessage(t, { id: messageId, threadId: t.id, runId, role: "user", text, streaming: false, createdAt: now(), updatedAt: now() });
+    putItem(t, { ...item(t, runId, "user_message", { messageId, text, inputIntent, createdBy: "user" }), status: "completed" });
+  }
+
+  function turnFor(t: Thread, run: Json, generation: number): Turn {
+    const runId = run.id as string;
+    const check = () => {
+      if (t.generation !== generation) throw new Stopped();
+      if (t.steer !== null) throw new Steered();
+    };
+    const say = async (text: string) => {
+      check();
+      const id = `msg-${t.id}-${++ordinal}`;
+      const createdAt = now();
+      const chunks = text.match(/[\s\S]{1,60}/g) ?? [""];
+      putMessage(t, { id, threadId: t.id, runId, role: "assistant", text: chunks[0], streaming: chunks.length > 1, createdAt, updatedAt: createdAt });
+      let offset = chunks[0]!.length;
+      for (const [i, chunk] of chunks.slice(1).entries()) {
+        await sleep(120);
+        if (t.generation !== generation) throw new Stopped();
+        const done = i === chunks.length - 2;
+        const value = { kind: "text-delta", sequence: ++seq, target: "message", id, offset, chunk, occurredAt: now(), ...(done ? { done: true } : {}) };
+        for (const sub of t.subs) send(sub, [value]);
+        offset += chunk.length;
+      }
+      upsert(t.messages, { id, threadId: t.id, runId, role: "assistant", text, streaming: false, createdAt, updatedAt: now() });
+    };
+    const waitFor = (requestId: string) => new Promise<Json>((resolve) => t.replies.set(requestId, resolve));
+    return {
+      async tool(type, fields, ms = 900) {
+        check();
+        const it = item(t, runId, type, fields);
+        putItem(t, it);
+        await sleep(ms);
+        check();
+        putItem(t, { ...it, status: "completed", completedAt: now() });
+      },
+      say,
+      async ask(questions) {
+        check();
+        const requestId = `req-${t.id}-${++ordinal}`;
+        const request = { id: requestId, kind: "user_input", status: "pending", nativeRequestRef: null, createdAt: now(), resolvedAt: null };
+        putRequest(t, request);
+        const it = { ...item(t, runId, "user_input_request", { requestId, questions }), status: "waiting" };
+        putItem(t, it);
+        const response = await waitFor(requestId);
+        putRequest(t, { ...request, status: "resolved", resolvedAt: now(), answers: response.answers });
+        putItem(t, { ...it, status: "completed", completedAt: now() });
+        return (response.answers ?? {}) as Json;
+      },
+      async approve(command) {
+        check();
+        const cmd = item(t, runId, "command_execution", { input: command });
+        putItem(t, cmd);
+        const requestId = `req-${t.id}-${++ordinal}`;
+        const nativeId = (cmd.nativeItemRef as Json).nativeId;
+        const request = { id: requestId, kind: "command", status: "pending", nativeRequestRef: { nativeId }, createdAt: now(), resolvedAt: null };
+        putRequest(t, request);
+        const approval = { ...item(t, runId, "approval_request", { requestId, requestKind: "command", prompt: command }), status: "waiting" };
+        putItem(t, approval);
+        const response = await waitFor(requestId);
+        const decision = String(response.decision ?? "decline");
+        putRequest(t, { ...request, status: "resolved", resolvedAt: now(), decision });
+        putItem(t, { ...approval, status: "completed", completedAt: now() });
+        const allowed = decision.startsWith("accept");
+        if (allowed) await sleep(600);
+        putItem(t, { ...cmd, status: allowed ? "completed" : "failed", exitCode: allowed ? 0 : undefined, completedAt: now() });
+        return decision;
+      },
+      async fail(message) {
+        check();
+        putItem(t, { ...item(t, runId, "error", { failure: { message } }), status: "failed" });
+        t.lastError = message;
+        throw Object.assign(new Error(message), { failedRun: true });
+      },
+      wait: (ms) => sleep(ms).then(check),
+    };
+  }
+
+  /** Runs a turn to its end: completed, failed, stopped, or steered into a short new ending. */
+  async function runTurn(t: Thread, run: Json, script: Script, text: string) {
+    const generation = t.generation;
+    putRun(t, { ...run, status: "running", startedAt: now() });
+    const end = (status: string) => {
+      const current = t.runs.find((r) => r.id === run.id)!;
+      putRun(t, { ...current, status, completedAt: now() });
+    };
+    try {
+      await script(turnFor(t, run, generation), text);
+      end("completed");
+    } catch (e) {
+      if (e instanceof Stopped) return;
+      if (e instanceof Steered) {
+        const steer = t.steer!;
+        t.steer = null;
+        await turnFor(t, run, generation).say(`HUD: changed course.\nDoing this instead: ${steer}`).catch(() => {});
+        if (t.generation === generation) end("completed");
+      } else if ((e as { failedRun?: boolean }).failedRun) end("failed");
+      else throw e;
+    }
+    if (t.generation !== generation) return;
+    const next = t.runs.find((r) => r.status === "queued");
+    if (next) {
+      const m = t.messages.find((x) => x.id === next.userMessageId)!;
+      userMessage(t, next.id as string, m.id as string, m.text as string, "queued_turn");
+      await runTurn(t, next, reply, m.text as string);
+    }
+  }
+
+  function startRun(t: Thread, text: string, script: Script, messageId = `msg-${t.id}-${++ordinal}`): Promise<void> {
+    const run = { id: `run-${t.id}-${t.runs.length + 1}`, threadId: t.id, ordinal: t.runs.length + 1, status: "starting", userMessageId: messageId, requestedAt: now(), startedAt: null, completedAt: null };
+    putRun(t, run);
+    userMessage(t, run.id, messageId, text, "turn_start");
+    return runTurn(t, run, script, text).catch((e) => console.error(`[fake-t3] ${t.title}: ${String(e)}`));
+  }
+
+  function newThread(id: string, projectId: string, title: string): Thread {
+    const t: Thread = {
+      id, projectId, title, runs: [], messages: [], requests: [], items: [], lastVisitedAt: null, settledAt: null,
+      archivedAt: null, lastError: null, updatedAt: now(), subs: new Set(), generation: 0, steer: null, replies: new Map(),
+    };
+    threads.set(id, t);
+    return t;
+  }
+
+  // ---- Scripts ----
+
+  const read = (path: string) => ["dynamic_tool", { toolName: "Read", title: `Read ${path}`, input: { file_path: path } }] as const;
+  const run = (command: string) => ["command_execution", { input: `/bin/bash -lc '${command}'` }] as const;
+  const edit = (path: string) => ["file_change", { fileName: path }] as const;
+
+  const reply: Script = async (turn, text) => {
+    await turn.tool(...read("/fake/README.md"));
+    await turn.say(`HUD: done.\nYou asked: ${text}`);
+  };
+
+  const BOOT: Record<string, () => Promise<void>> = {
+    async question() {
+      const t = newThread("fake-question", "proj-web", "which migration first");
+      void startRun(t, "Plan the billing migrations.", async (turn) => {
+        await turn.tool(...read("/fake/web/db/migrations/0042_billing.sql"));
+        const answers = await turn.ask([{
+          id: "squash", header: "Migrations", question: "Squash the two billing migrations into one, or keep them separate?",
+          options: [{ label: "Squash", description: "One migration, simpler rollback." }, { label: "Keep separate", description: "Two steps, easier review." }],
+          multiSelect: false,
+        }]);
+        await turn.tool(...edit("/fake/web/db/migrations/0042_billing.sql"));
+        await turn.say(`HUD: migrations updated.\nYour answer: ${String(answers.squash)}.\nTests pass.`);
+      });
+      await settle();
+    },
+    async finished() {
+      const seen = newThread("fake-seen", "proj-docs", "update readme");
+      await startRun(seen, "Update the readme install steps.", async (turn) => {
+        await turn.tool(...edit("/fake/docs/README.md"), 0);
+        await turn.say("HUD: readme updated.\nInstall steps now use bun.");
+      });
+      seen.lastVisitedAt = now();
+      shellChanged(seen);
+      const t = newThread("fake-finished", "proj-api", "fix oauth redirect");
+      t.lastVisitedAt = now();
+      await startRun(t, "Fix the oauth redirect loop.", async (turn) => {
+        await turn.tool(...read("/fake/api/src/auth.ts"), 0);
+        await turn.tool(...edit("/fake/api/src/auth.ts"), 0);
+        await turn.tool(...run("pnpm test auth"), 0);
+        await turn.say("HUD: redirect loop fixed.\nThe callback kept the old state param.\n12 auth tests pass.\nReady for review.\n\nThe loop came from the callback handler reusing the state parameter from the first attempt, so every retry looked like a replay.");
+      });
+    },
+    async failure() {
+      const t = newThread("fake-failure", "proj-infra", "bump node");
+      await startRun(t, "Bump node to 24 in CI.", async (turn) => {
+        await turn.tool(...edit("/fake/infra/.github/workflows/ci.yml"), 0);
+        await turn.tool(...run("pnpm install"), 0);
+        await turn.fail("pnpm install failed: engine node>=24 not satisfied");
+      });
+    },
+    async streaming() {
+      const t = newThread("fake-streaming", "proj-web", "refactor billing");
+      const files = ["invoice", "tax", "currency", "discount", "ledger", "refund", "payout", "receipt"];
+      void startRun(t, "Refactor the billing module.", async (turn) => {
+        for (const f of files) {
+          await turn.tool(...read(`/fake/web/src/billing/${f}.ts`), 1200);
+          await turn.tool(...edit(`/fake/web/src/billing/${f}.ts`), 1200);
+          await turn.tool(...run(`pnpm test billing/${f}`), 1500);
+        }
+        await turn.say("HUD: billing refactored.\nEight modules now share one money type.\nAll billing tests pass.\n\n" +
+          "Each module used to carry its own rounding rules. They now go through one Money type with a single rounding mode, which removed three subtle off-by-one-cent bugs in refunds and payouts.");
+      });
+      await settle();
+    },
+    async approval() {
+      const t = newThread("fake-approval", "proj-api", "migrate staging");
+      void startRun(t, "Run the staging migration.", async (turn) => {
+        const decision = await turn.approve("pnpm db:migrate --env staging");
+        await turn.say(decision.startsWith("accept") ? "HUD: staging migrated." : "HUD: migration skipped.");
+      });
+      await settle();
+    },
+  };
+
+  /** Lets boot scripts run up to the point where they wait. */
+  const settle = () => new Promise((r) => setTimeout(r, 50));
+
+  // ---- Commands ----
+
+  function command(c: Json): Json {
+    const t = threads.get(String(c.threadId));
+    if (!t) throw new Error(`unknown thread ${String(c.threadId)}`);
+    switch (c.type) {
+      case "message.dispatch": {
+        const text = String(c.text);
+        const messageId = String(c.messageId);
+        const active = activeRun(t);
+        const mode = (c.dispatchMode as Json | undefined)?.type;
+        if (active && mode === "queue_after_active") {
+          const queued = { id: `run-${t.id}-${t.runs.length + 1}`, threadId: t.id, ordinal: t.runs.length + 1, status: "queued", queuePosition: 1, userMessageId: messageId, requestedAt: now(), startedAt: null, completedAt: null };
+          upsert(t.messages, { id: messageId, threadId: t.id, runId: queued.id, role: "user", text, streaming: false, createdAt: now(), updatedAt: now() });
+          putRun(t, queued);
+        } else if (active) {
+          userMessage(t, active.id as string, messageId, text, "steer");
+          t.steer = text;
+        } else void startRun(t, text, reply, messageId);
+        break;
+      }
+      case "runtime-request.respond": {
+        const resume = t.replies.get(String(c.requestId));
+        if (!resume) throw new Error("no such pending request");
+        t.replies.delete(String(c.requestId));
+        resume(c);
+        break;
+      }
+      case "thread.stop": {
+        const active = activeRun(t);
+        t.generation++;
+        t.replies.clear();
+        for (const r of t.requests.filter((x) => x.status === "pending")) putRequest(t, { ...r, status: "cancelled", resolvedAt: now() });
+        for (const it of t.items.filter((x) => x.status === "running" || x.status === "waiting")) putItem(t, { ...it, status: "interrupted" });
+        if (active) putRun(t, { ...active, status: "interrupted", completedAt: now() });
+        for (const q of t.runs.filter((r) => r.status === "queued")) putRun(t, { ...q, queueHeld: true });
+        break;
+      }
+      case "thread.settle":
+        t.settledAt = now();
+        shellChanged(t);
+        break;
+      case "thread.archive":
+        t.archivedAt = now();
+        shellChanged(t);
+        break;
+      case "thread.visit":
+        t.lastVisitedAt = String(c.visitedAt);
+        shellChanged(t);
+        break;
+      case "thread.mark-unread": {
+        const done = latestRun(t)?.completedAt;
+        t.lastVisitedAt = done ? new Date(Date.parse(String(done)) - 1).toISOString() : null;
+        shellChanged(t);
+        break;
+      }
+      default:
+        break;
+    }
+    return { sequence: seq };
+  }
+
+  function launch(p: Json): Json {
+    const t = newThread(`fake-launched-${threads.size + 1}`, String(p.projectId), String(p.title));
+    shellChanged(t);
+    void startRun(t, String((p.initialMessage as Json | undefined)?.text ?? ""), reply);
+    return { threadId: t.id, resumed: false, sequence: seq };
+  }
+
+  // ---- Transport ----
+
+  const exit = (ws: Ws, requestId: string, result: { value: unknown } | { error: string }) =>
+    ws.send(JSON.stringify({
+      _tag: "Exit",
+      requestId,
+      exit: "value" in result ? { _tag: "Success", value: result.value } : { _tag: "Failure", cause: [{ _tag: "Fail", error: { message: result.error } }] },
+    }));
+
+  const streams = new Map<string, { sub: Sub; set: Set<Sub> }>();
+
+  function onRequest(ws: Ws, f: Json) {
+    const requestId = String(f.id);
+    const payload = (f.payload ?? {}) as Json;
+    const sub = { ws, requestId };
+    switch (f.tag) {
+      case "orchestration.subscribeShell": {
+        shellSubs.add(sub);
+        streams.set(requestId, { sub, set: shellSubs });
+        const active = [...threads.values()].filter((t) => !t.archivedAt).map(shellRow);
+        send(sub, [{ kind: "snapshot", snapshot: { snapshotSequence: seq, threads: active, archivedThreads: [], projects: PROJECTS } }, { kind: "synchronized" }]);
+        return;
+      }
+      case "orchestration.subscribeThread": {
+        const t = threads.get(String(payload.threadId));
+        if (!t) return exit(ws, requestId, { error: "unknown thread" });
+        t.subs.add(sub);
+        streams.set(requestId, { sub, set: t.subs });
+        send(sub, [{ kind: "snapshot", ...threadSnapshot(t) }, { kind: "synchronized" }]);
+        return;
+      }
+      case "orchestration.dispatchCommand":
+        try {
+          return exit(ws, requestId, { value: command(payload) });
+        } catch (e) {
+          return exit(ws, requestId, { error: String(e) });
+        }
+      case "orchestration.launchThread":
+        return exit(ws, requestId, { value: launch(payload) });
+      case "orchestration.getArchivedShellSnapshot":
+        return exit(ws, requestId, { value: { snapshotSequence: seq, projects: PROJECTS, threads: [...threads.values()].filter((t) => t.archivedAt).map(shellRow) } });
+      default:
+        return exit(ws, requestId, { error: `the fake does not serve ${String(f.tag)}` });
+    }
+  }
+
+  const CORS = {
+    "access-control-allow-origin": "*",
+    "access-control-allow-headers": "authorization, content-type, x-t3-orchestration-protocol",
+    "access-control-allow-methods": "GET, POST, OPTIONS",
+  };
+  const json = (body: unknown, status = 200) => Response.json(body, { status, headers: CORS });
+
+  const server = Bun.serve({
+    port: opts.port ?? 0,
+    hostname: "127.0.0.1",
+    fetch(req, srv) {
+      const url = new URL(req.url);
+      if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
+      if (url.pathname === "/api/auth/websocket-ticket/rpc") return json({ ticket: "fake-ticket" });
+      if (url.pathname === "/ws") return srv.upgrade(req) ? undefined : new Response("upgrade failed", { status: 400 });
+      if (url.pathname === "/api/projects") return json({ projects: PROJECTS });
+      const m = /^\/api\/orchestration\/threads\/([^/]+)\/bounded$/.exec(url.pathname);
+      if (m) {
+        const t = threads.get(decodeURIComponent(m[1]!));
+        return t ? json(threadSnapshot(t)) : json({ error: "unknown thread" }, 404);
+      }
+      return json({ error: "not served by the fake" }, 404);
+    },
+    websocket: {
+      message(ws, msg) {
+        const parsed: unknown = JSON.parse(String(msg));
+        for (const f of (Array.isArray(parsed) ? parsed : [parsed]) as Json[]) {
+          if (f._tag === "Request") onRequest(ws, f);
+          else if (f._tag === "Interrupt") {
+            const s = streams.get(String(f.requestId));
+            if (s) s.set.delete(s.sub);
+            streams.delete(String(f.requestId));
+          }
+        }
+      },
+      close(ws) {
+        for (const [id, s] of streams) if (s.sub.ws === ws) (s.set.delete(s.sub), streams.delete(id));
+      },
+    },
+  });
+
+  const names = scenario === "all" ? Object.keys(BOOT) : [scenario];
+  for (const n of names) if (!BOOT[n]) throw new Error(`unknown scenario "${n}"; one of ${Object.keys(BOOT).join(", ")}, all`);
+  const ready = names.reduce((p, n) => p.then(() => BOOT[n]!()), Promise.resolve());
+
+  return {
+    origin: `http://127.0.0.1:${server.port}`,
+    port: server.port!,
+    ready,
+    stop() {
+      for (const t of threads.values()) t.generation++;
+      server.stop(true);
+    },
+  };
+}
+
+if (import.meta.main) {
+  const args = process.argv.slice(2);
+  const flag = (name: string) => {
+    const i = args.indexOf(`--${name}`);
+    return i >= 0 ? args[i + 1] : undefined;
+  };
+  const scenario = args.find((a, i) => !a.startsWith("--") && !args[i - 1]?.startsWith("--")) ?? "all";
+  const fake = startFakeT3(scenario, { port: Number(flag("port") ?? 0), speed: Number(flag("speed") ?? 1) });
+  await fake.ready;
+  console.log(`fake T3 (${scenario}) on ${fake.origin}`);
+}
