@@ -21,9 +21,9 @@ function applyOne(shell: Shell, item: ShellItem): Shell {
     case "synchronized":
       return shell;
     case "snapshot":
-      if (item.enrichment) {
-        return { ...shell, projects: new Map(item.projects.map((p) => [p.id, p])) };
-      }
+      // An enrichment carries only the projects whose repository identity it refreshed, and
+      // T3 Code's mergeShellSnapshotProjects never adds, drops or renames a project from one.
+      if (item.enrichment) return shell;
       return {
         sequence: item.snapshotSequence,
         threads: new Map(item.threads.map((t) => [t.id, t])),
