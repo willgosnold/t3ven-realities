@@ -54,7 +54,8 @@ container captures events, a few seconds after load.
 - Decode external data at the boundary into hand-written types. Trust the types inside.
 - Test behaviour through public functions with `bun test`. No tests of private helpers.
 - HUD text is ASCII. The hardware font is unverified for anything else.
-- Experiments go in `src/labs/<name>/` with a `labs/<name>.html` page, off by default.
+- Experiments go in `src/labs/<name>/` with a `labs/<name>.html` page, off by default. Every
+  html page under `labs/` and `dev/` is built automatically; do not edit `vite.config.ts`.
 
 ## Delivery
 
@@ -73,8 +74,14 @@ Verified against the typings and the simulator unless marked otherwise.
   `textContainerUpgrade` for text in place. Use the SDK constructors, not object literals.
 - A page holds up to 12 containers: at most 8 list or text, at most 4 image (20-288 wide,
   20-144 tall). Exactly one container has `isEventCapture: 1`. `containerName` is 16 chars max.
-- List: 20 items, 63 bytes each, no in-place update, firmware moves the selection. Text: 1000
-  chars on create or rebuild, 2000 on upgrade, about 27px per line.
+- List: 20 items, 63 bytes each, no in-place update, firmware moves the selection. Text: 999
+  bytes on create or rebuild, 2000 on upgrade, about 27px per line. At 1000 bytes the simulator
+  rejects the page and the bridge promise never settles, so cap text and never await a bridge
+  call without a timeout.
+- Cost on real glasses (measured by the g2-engine project, not by us): a text update in place
+  takes about 59 ms. An image tile takes 150 ms at best and seconds when it holds text. So
+  text containers are the fast path, and images are for small regions that change rarely.
+  Image containers cannot capture events. See `docs/labs/canvas.md`.
 - Events arrive through `bridge.onEvenHubEvent`. A list tap is `listEvent` with
   `currentSelectItemIndex`. Double tap, long press (9) and release (10), and taps on a text page
   are `sysEvent`. Text scroll boundaries are `textEvent`. A missing `eventType` means tap and a
