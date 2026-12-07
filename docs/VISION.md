@@ -5,15 +5,19 @@ the keyboard. It runs on Even Realities G2 glasses with the R1 ring.
 
 ## Thesis: attention, not chat
 
-The desk is for reading and writing. The glasses are for the moments in between. The machine
-taps you when it needs you, and you answer with one gesture or one sentence. This is not a small
-chat client. Every screen answers one of three questions:
+The desk is for reading and writing. The glasses are for the moments in between. This is not a
+small chat client. It is built for one operator, who runs every agent in full access. Agents
+almost never stop to ask permission. They finish, they fail, or they ask a question. So every
+screen answers one of three questions:
 
-1. **What needs me?** Glance. The answer is the first thing on screen.
-2. **What do I decide?** Approve, deny, answer or steer in two gestures or fewer.
-3. **What do I want next?** Hold and speak. New work starts.
+1. **What happened?** Glance. What finished, what failed and what is asking comes first.
+2. **What did it do?** The outcome in four lines, before anything else.
+3. **What next?** Hold and speak. Steer it, answer it, or start new work.
 
 A feature that serves none of the three does not ship.
+
+Approvals are rare here. They work, plainly, and get no polish. If one shows up it is allowed
+to be clumsy.
 
 ## Interaction grammar
 
@@ -30,13 +34,14 @@ Hold routes by context: on a thread it messages that thread, on a question it an
 home it goes to T-3PO, the concierge thread that starts new work. Tap-then-hold belongs to the
 system menu, so nothing uses it. Head gestures (nod yes, shake no) are a lab experiment.
 
-Status glyphs are ASCII and fixed: `!` needs approval, `?` asks a question, `>` working,
-`x` failed, two spaces for idle.
+Status glyphs are ASCII and fixed: `?` asks a question, `+` finished with a result the operator
+has not seen, `x` failed, `>` working, `!` waiting for an approval (rare), two spaces for idle.
 
 ## Taste rules
 
 - Lead with the outcome. Never open on a wall of text.
-- Two gestures from wake to resolving the most urgent item.
+- Two gestures from wake to the outcome of the thread that matters most.
+- Voice is the main input. Anything that takes more than one tap should be sayable.
 - Input gets visible feedback at once. Never wait on the network to acknowledge a tap.
 - Nothing destructive without a visible confirm. Reads never ask.
 - No settings on the glasses. Settings live on the phone page of the app.
@@ -48,7 +53,7 @@ Status glyphs are ASCII and fixed: `!` needs approval, `?` asks a question, `>` 
 
 - **Now** (home). Attention-sorted threads and a one-line status strip.
 - **Thread**. Live ticker of what the agent is doing, then its latest reply, outcome first.
-- **Decision**. An approval with the real command or diff, or a question with its choices.
+- **Decision**. An agent's question with its choices. Approvals get a plain list.
 - **Reader**. A long reply, paged.
 - **Actions**. Interrupt, quick replies, read, settle.
 - **Voice**. Listening, then the transcript, then confirm.

@@ -5,18 +5,22 @@ What each screen shows and does. `docs/VISION.md` holds the grammar these follow
 
 ## Now (home)
 
-    !1 ?1 >2                              live
+    ?1 +2 >1                              live
     * T-3PO
-    ! api: fix oauth redirect
     ? web: which migration first
+    + api: fix oauth redirect
+    + docs: update readme
     > web: refactor billing              4m
-      docs: update readme
+      infra: bump node
 
 - Strip: counts by glyph, then connection state. `All clear` replaces the counts when nothing
-  needs the operator.
+  is asking, failed or finished unseen.
 - Row: glyph, short project name, title, and elapsed time for a working thread.
-- Order: T-3PO pinned first, then approvals, questions, working, failed, the rest by recency.
-- Tap a `!` or `?` row: straight to its Decision card. Tap any other row: Thread.
+- `+` means finished with a result the operator has not opened. Opening the thread clears it,
+  here and in T3 Code itself, so the two stay in step.
+- Order: T-3PO pinned first, then questions, approvals, failed, finished unseen, working, the
+  rest by recency.
+- Tap a `?` row: straight to its question. Tap any other row: Thread.
 - Hold: talk to T-3PO. Double tap: exit.
 
 ## Thread
@@ -36,14 +40,6 @@ What each screen shows and does. `docs/VISION.md` holds the grammar these follow
 
 ## Decision
 
-    api: fix oauth redirect            ! command
-    Run:
-    pnpm db:migrate --env staging
-
-    > Allow
-      Allow for session
-      Deny
-
     web: which migration first           ? 1/2
     Squash the two migrations, or keep
     them separate?
@@ -51,13 +47,14 @@ What each screen shows and does. `docs/VISION.md` holds the grammar these follow
     > Squash
       Keep separate
 
-- Detail on top: the real command, or the file and the first lines of the change, or the
-  question. A list of choices below takes the input. If the detail is cut, add `Show all`.
-- Tap chooses. The card acknowledges at once (`Allowed`), without waiting for the server.
-- Hold on a question: answer by voice.
-- After a choice: go to the next thread that needs the operator. If there is none, go back to
-  where they came from. Double tap leaves the request pending and goes to Thread.
+- The question on top, its choices in a list below. If the question is cut, add `Show all`.
+- Tap chooses. The card acknowledges at once (`Sent`), without waiting for the server.
+- Hold: answer by voice, in your own words.
+- After an answer: go to the next thread that is asking. If there is none, go back to where
+  the operator came from. Double tap leaves the question pending and goes to Thread.
 - A request that vanishes or changes while on screen is never answered. The card falls back.
+- Approvals are rare for this operator and get no design work: the thread says an approval is
+  pending, a tap opens a plain list (Allow, Allow for session, Deny), and that is all.
 
 ## Actions
 
