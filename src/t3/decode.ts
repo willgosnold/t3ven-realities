@@ -1,4 +1,5 @@
 import type {
+  Unseen,
   PendingRuntimeRequest,
   ProjectShell,
   Reply,
@@ -27,15 +28,44 @@ function decodePending(v: unknown): PendingRuntimeRequest | null {
   };
 }
 
+const TERMINAL: ReadonlySet<string> = new Set(["completed", "interrupted", "failed", "cancelled", "rolled_back"]);
+const ms = (iso: string | null): number => (iso ? Date.parse(iso) : Number.NaN);
+
+/**
+ * T3 Code's sidebar rule (client-runtime threadStatus.hasUnseenCompletion and
+ * threadSettled.hasUnseenRunFailure): a failed latest run is unseen until a visit after it; a
+ * completed one is unseen when the thread was visited before and the run completed after that.
+ * Interrupted and cancelled runs never count.
+ */
+function unseenOf(v: Obj, status: ThreadStatus, lastVisitedAt: string | null): Unseen | null {
+  if (typeof v.latestRunId !== "string") return null;
+  const runStatus = status === "idle" ? "completed" : status;
+  const completedAt =
+    v.latestRunCompletedAt === undefined
+      ? status === "idle" || TERMINAL.has(status) ? str(v.updatedAt) || null : null
+      : strOrNull(v.latestRunCompletedAt);
+  const visited = ms(lastVisitedAt);
+  if (runStatus === "failed") {
+    const failedAt = ms(completedAt ?? strOrNull(v.latestRunStartedAt) ?? strOrNull(v.latestRunRequestedAt));
+    return !lastVisitedAt || Number.isNaN(failedAt) || Number.isNaN(visited) || failedAt > visited ? "failed" : null;
+  }
+  if (!completedAt || runStatus === "interrupted" || runStatus === "cancelled" || !lastVisitedAt) return null;
+  const done = ms(completedAt);
+  if (Number.isNaN(done)) return null;
+  return Number.isNaN(visited) || done > visited ? "finished" : null;
+}
+
 export function decodeThread(v: unknown): ThreadShell | null {
   if (!isObj(v) || typeof v.id !== "string") return null;
   const lineage = isObj(v.lineage) ? v.lineage : null;
   const override = v.settledOverride;
+  const status = (STATUSES.has(str(v.status)) ? v.status : "idle") as ThreadStatus;
+  const lastVisitedAt = strOrNull(v.lastVisitedAt);
   return {
     id: v.id,
     projectId: str(v.projectId),
     title: str(v.title),
-    status: (STATUSES.has(str(v.status)) ? v.status : "idle") as ThreadStatus,
+    status,
     pendingRuntimeRequest: decodePending(v.pendingRuntimeRequest),
     lastError: strOrNull(v.lastError),
     updatedAt: str(v.updatedAt),
@@ -43,6 +73,8 @@ export function decodeThread(v: unknown): ThreadShell | null {
     settledOverride: override === "settled" || override === "active" ? override : null,
     archivedAt: strOrNull(v.archivedAt),
     parentThreadId: lineage ? strOrNull(lineage.parentThreadId) : null,
+    lastVisitedAt,
+    unseen: unseenOf(v, status, lastVisitedAt),
   };
 }
 
