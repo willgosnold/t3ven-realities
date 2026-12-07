@@ -6,7 +6,7 @@ What each screen shows and does. `docs/VISION.md` holds the grammar these follow
 ## Now (home)
 
     !1 ?1 >2                              live
-    * Jarvis
+    * T-3PO
     ! api: fix oauth redirect
     ? web: which migration first
     > web: refactor billing              4m
@@ -15,9 +15,9 @@ What each screen shows and does. `docs/VISION.md` holds the grammar these follow
 - Strip: counts by glyph, then connection state. `All clear` replaces the counts when nothing
   needs the operator.
 - Row: glyph, short project name, title, and elapsed time for a working thread.
-- Order: Jarvis pinned first, then approvals, questions, working, failed, the rest by recency.
+- Order: T-3PO pinned first, then approvals, questions, working, failed, the rest by recency.
 - Tap a `!` or `?` row: straight to its Decision card. Tap any other row: Thread.
-- Hold: talk to Jarvis. Double tap: exit.
+- Hold: talk to T-3PO. Double tap: exit.
 
 ## Thread
 
@@ -87,17 +87,17 @@ What each screen shows and does. `docs/VISION.md` holds the grammar these follow
 - Words appear while the operator speaks. Release ends recording and shows the final text.
 - Tap sends. Double tap cancels. Hold again records over it.
 - Destination: Thread sends to that thread, a question on Decision answers it, Now sends to
-  Jarvis.
+  T-3PO.
 - Every message sent from the glasses carries a short hidden suffix asking for a `HUD:` block
   of at most four plain lines.
 - No ear configured: the strip says `No ear. Set it up on your phone.` and nothing records.
 
-## Jarvis
+## T-3PO
 
 The concierge. One pinned T3 thread with standing instructions: answer in at most five short
 plain lines, start coding work as worktree threads in the right project, wait for them, and
 report the outcome in a `HUD:` block. The app finds it or creates it on first use. Speaking on
-Now goes to Jarvis, so there is no project picker on the glasses. Resetting Jarvis is a button on
+Now goes to T-3PO, so there is no project picker on the glasses. Resetting T-3PO is a button on
 the phone page.
 
 ## Labs

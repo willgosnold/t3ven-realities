@@ -27,7 +27,7 @@ One gesture has one meaning on every screen. Temple and ring send the same gestu
 | Hold | Talk. Release ends it. The screen decides where the words go. |
 
 Hold routes by context: on a thread it messages that thread, on a question it answers it, on
-home it goes to Jarvis, the concierge thread that starts new work. Tap-then-hold belongs to the
+home it goes to T-3PO, the concierge thread that starts new work. Tap-then-hold belongs to the
 system menu, so nothing uses it. Head gestures (nod yes, shake no) are a lab experiment.
 
 Status glyphs are ASCII and fixed: `!` needs approval, `?` asks a question, `>` working,
