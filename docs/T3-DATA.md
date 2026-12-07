@@ -1,13 +1,8 @@
 # T3 data layer
 
-What a screen author uses to read T3 Code and act on it. All of it lives in `src/t3/`. Only
-`client.ts` touches the network. The rest are pure functions.
-
-## Connect
-
-`connectT3({ origin, token, onStatus, onShellItems? })` returns a `T3Client`. The shell rows it
-decodes (`ThreadShell`) carry `status`, `pendingRuntimeRequest` and `unseen`. `unseen` is
-`"finished"` or `"failed"` by T3 Code's own sidebar rule, or `null`.
+What a screen author uses to read T3 Code and act on it, in `src/t3/`. Only `client.ts` touches
+the network. `connectT3({ origin, token, onStatus, onShellItems? })` returns a `T3Client`. Shell
+rows carry `unseen`: `"finished"` or `"failed"` by T3 Code's own sidebar rule, or `null`.
 
 ## Read a thread
 
@@ -27,8 +22,6 @@ const stop = client.subscribeThread(id, (feed) => {
   else showTicker(feed.activity.slice(-4).map((a) => a.label)); // "Run: pnpm test", "You: also..."
 });
 ```
-
-`applyThreadItems(feed, items)` in `feed.ts` is the reducer behind it, fed by `decodeThreadItem`.
 
 ## Act
 
@@ -50,11 +43,17 @@ const { delivery } = await client.sendMessage({ threadId, text: "also add a test
 if (delivery === "queued") flash("Queued"); // mode: "auto" (default), "steer" or "queue"
 ```
 
-`client.listProjects()` lists projects. Opening a thread on the glasses should call
-`markVisited`, so T3 Code clears its unseen mark too.
+`client.listProjects()` lists projects. Opening a thread should call `markVisited`.
+
+## Fake server
+
+`scripts/fake-t3.ts` plays scripted threads over the real protocol, driven by the app's
+commands. Scenarios: `question`, `finished`, `failure`, `streaming` (steer, queue, stop),
+`approval`, and `all`. Run `bun scripts/sim.ts up --fake streaming` for the simulator. In a
+test, `startFakeT3("question", { speed: 0.02 })` returns `{ origin, ready, stop }`.
 
 ## Prove it
 
-`bun scripts/prove-live.ts [steer queue approval question unseen projects]` runs each command on
-demo threads it launches and prints the feed before and after. `bun scripts/measure-feed.ts`
-measures the bytes a thread read costs.
+`bun scripts/prove-live.ts` runs each command on live demo threads. `bun scripts/smoke.ts
+[--fake]` checks the shell and a feed. `bun scripts/demo.ts launch|show|cleanup` manages demo
+threads. `bun scripts/measure-feed.ts` measures the bytes a thread read costs.
