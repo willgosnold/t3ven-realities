@@ -10,7 +10,7 @@
     {
       "name": "network",
       "desc": "Talks to your T3 Code server",
-      "whitelist": ["http://127.0.0.1:3773"]
+      "whitelist": ["https://bob.tail3b824a.ts.net", "http://100.81.1.81:3773"]
     }
   ],
   "supported_languages": ["en"]
