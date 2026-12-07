@@ -25,6 +25,7 @@ import {
   type PageSpec,
 } from "./hud/model.ts";
 import { connectT3, type T3Client } from "./t3/client.ts";
+import { onlyTitled } from "./t3/filter.ts";
 
 const RENDER_THROTTLE_MS = 300;
 const REPLY_REFETCH_GAP_MS = 1500;
@@ -34,6 +35,7 @@ const TEXT_ID = 2;
 
 const origin = import.meta.env.VITE_T3_ORIGIN as string | undefined;
 const token = import.meta.env.VITE_T3_TOKEN as string | undefined;
+const titleFilter = (import.meta.env.VITE_T3_TITLE_FILTER as string | undefined) ?? "";
 
 const log = (msg: string) => {
   console.log(`[t3ven-realities] ${msg}`);
@@ -186,7 +188,7 @@ async function main() {
       scheduleRender();
     },
     onShellItems(items) {
-      hud = reconcile({ ...hud, shell: applyShellItems(hud.shell, items) });
+      hud = reconcile({ ...hud, shell: applyShellItems(hud.shell, onlyTitled(items, titleFilter)) });
       scheduleRender();
       syncReply();
     },

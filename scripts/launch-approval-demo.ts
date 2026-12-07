@@ -1,5 +1,6 @@
 // Launches a thread that will block on a tool approval, so the HUD has something to approve.
 import { connectT3 } from "../src/t3/client.ts";
+import { demoTag } from "./lib/tag.ts";
 
 const PROJECT_ID = "bce89d5a-cf0c-4a35-ba82-6539474e32fe";
 const origin = process.env.VITE_T3_ORIGIN;
@@ -14,7 +15,7 @@ for (let i = 0; ; i++) {
     result = await client.launchThread({
       commandId: crypto.randomUUID(),
       projectId: PROJECT_ID,
-      title: "g2 approval demo",
+      title: `${demoTag()}: approval`,
       modelSelection: { instanceId: "claudeAgent", model: "claude-haiku-5-5" },
       runtimeMode: "approval-required",
       interactionMode: "default",

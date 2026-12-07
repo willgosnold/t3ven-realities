@@ -4,6 +4,8 @@ An Even Realities G2 HUD cockpit for a running T3 Code server. The glasses list 
 T3 threads by attention (approval, question, running, failed), a tap shows a thread's
 latest reply, and a pending tool approval can be allowed or denied from the ring.
 
+Direction and rules: `docs/VISION.md` and `AGENTS.md`.
+
 Layout: `src/t3/client.ts` is the only network code, `src/hud/model.ts` is pure
 (state, render, input), `src/main.ts` wires them to the Even Hub SDK.
 
@@ -11,8 +13,7 @@ Layout: `src/t3/client.ts` is the only network code, `src/hud/model.ts` is pure
 
     bun install
     scripts/dev-env.sh        # writes .env.local: server origin + a fresh 30d token
-    bun run dev               # vite on :5173
-    bun run sim               # Even Hub simulator (opens a desktop window)
+    bun scripts/sim.ts up     # vite + Even Hub simulator on free ports (see AGENTS.md)
 
 Checks: `bun run typecheck`, `bun test`, `bun run build`, and
 `bun scripts/smoke.ts` (prints the live thread list, no simulator needed).

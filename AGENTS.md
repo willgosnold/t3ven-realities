@@ -1,0 +1,109 @@
+# t3ven-realities: agent guide
+
+An Even Realities G2 glasses app that drives a running T3 Code server. Read `docs/VISION.md`
+first. Its interaction grammar and taste rules bind every feature.
+
+## Setup and checks
+
+    bun install --ignore-scripts
+    scripts/dev-env.sh            # .env.local: T3 origin + token (a worktree copies the main checkout's)
+    bun run typecheck && bun test && bun run build     # CI runs the same three
+
+## Verify on the real surface
+
+"It compiles" and "tests pass" are not proof. Drive the app in the Even Hub simulator and look at
+the glasses. `scripts/sim.ts` gives each checkout its own vite and simulator on free ports. The
+windows open on an invisible monitor, so nothing appears on the operator's desktop.
+
+    bun scripts/sim.ts up                  # prints ports; safe to rerun
+    bun scripts/sim.ts input click sleep=1500 double_click      # up down click double_click long_press long_press_release
+    bun scripts/sim.ts shot docs/shots/<feature>/01-<name>.png  # the 576x288 glasses view
+    bun scripts/sim.ts shot /tmp/phone.png --webview            # the phone page
+    bun scripts/sim.ts console             # new app console lines
+    bun scripts/sim.ts down                # always run this when you finish
+
+Open every screenshot you take and read it. Commit the ones that prove the feature under
+`docs/shots/<feature>/` and reference them in the PR. The simulator ignores input until a
+container captures events, a few seconds after load.
+
+## Fences
+
+- **The T3 server is the operator's real workspace.** Reading is fine. Only act on threads you
+  launched yourself, whose titles start with this checkout's demo tag (`scripts/lib/tag.ts`).
+  Never approve, answer, message, interrupt, settle or archive any other thread.
+- The dev HUD shows only demo-tag threads, so simulated taps cannot reach real threads.
+  `sim.ts up --all` lifts that for read-only screenshots. Never send input in `--all` mode.
+- Launch demo threads in project `bce89d5a-cf0c-4a35-ba82-6539474e32fe` on
+  `claudeAgent/claude-haiku-5-5`, as `scripts/launch-approval-demo.ts` does. Keep them few.
+- `~/Projects/t3code` is the T3 Code source. Read it for contracts. Never edit it.
+- Tokens live in `.env.local` only. Never in git, logs, PR text or screenshots.
+- Install npm packages with `--ignore-scripts`. Add a dependency only when it earns its place.
+- Never `pkill -f` a pattern your own command line contains. Use `sim.ts down`.
+- Stay inside the files your brief names. If you must touch another area, keep it to a few
+  lines and say so in the PR.
+
+## Code rules
+
+- Pure core, effects at the edge. `src/hud/` has no SDK or network imports. `src/t3/` is the
+  only code that talks to T3. `src/main.ts` wires things to the SDK.
+- Decode external data at the boundary into hand-written types. Trust the types inside.
+- Test behaviour through public functions with `bun test`. No tests of private helpers.
+- HUD text is ASCII. The hardware font is unverified for anything else.
+- Experiments go in `src/labs/<name>/` with a `labs/<name>.html` page, off by default.
+
+## Delivery
+
+Branch `feat/<slug>` (or `lab/<slug>`), small commits titled `type(scope): subject`, push, and
+open a PR that is ready for review. PR body, 40 lines at most, with these headings in order,
+empty ones dropped: `Why`, `What changed`, `Scope`, `Tradeoffs`, `Blast Radius`, `Verification`.
+Do not merge. The orchestrator reviews and merges.
+
+## Even Hub facts (SDK 0.0.16, simulator 0.9.5)
+
+Verified against the typings and the simulator unless marked otherwise.
+
+- Screen 576x288, 16 green levels. Boot: `waitForEvenAppBridge()`, then
+  `createStartUpPageContainer` exactly once (a non-zero result after a reload means it already
+  exists: rebuild instead), then `rebuildPageContainer` for structure changes (it flickers) and
+  `textContainerUpgrade` for text in place. Use the SDK constructors, not object literals.
+- A page holds up to 12 containers: at most 8 list or text, at most 4 image (20-288 wide,
+  20-144 tall). Exactly one container has `isEventCapture: 1`. `containerName` is 16 chars max.
+- List: 20 items, 63 bytes each, no in-place update, firmware moves the selection. Text: 1000
+  chars on create or rebuild, 2000 on upgrade, about 27px per line.
+- Events arrive through `bridge.onEvenHubEvent`. A list tap is `listEvent` with
+  `currentSelectItemIndex`. Double tap, long press (9) and release (10), and taps on a text page
+  are `sysEvent`. Text scroll boundaries are `textEvent`. A missing `eventType` means tap and a
+  missing index means 0. `sysEvent.eventSource` tells right temple (1), ring (2), left temple (3).
+- Mic: `audioControl(true)` after the startup page exists. Frames arrive as
+  `audioEvent.audioPcm`: 16 kHz, signed 16-bit little-endian, mono. The simulator sends 100 ms
+  frames from a desktop input device.
+- Also in the SDK: `imuControl` with `IMU_DATA_REPORT` events, `setLocalStorage` and
+  `getLocalStorage`, `updateImageRawData`. `@evenrealities/pretext` measures text in the G2 font.
+- The app's web page is also a real touch page on the phone, inside the Even app.
+- Network: fetch and WebSocket work. Origins must be listed in `app.json` under the `network`
+  permission. Unverified on hardware: plain-http LAN or tailnet origins in a packaged build.
+
+## T3 Code facts (server 0.1.10 nightly)
+
+Verified against `~/Projects/t3code` and the live server.
+
+- Origin: `~/.t3/userdata/server-runtime.json`. HTTP auth: `Authorization: Bearer <token>`.
+  CORS allows any origin for bearer requests.
+- Socket: `POST /api/auth/websocket-ticket/rpc` returns `{ticket}` (5 minutes), then
+  `ws://host/ws?orchestrationProtocol=2&wsTicket=<ticket>`. Frames are JSON, one object or an
+  array: `{"_tag":"Request","id","tag","payload","headers":[]}` out, `Chunk` and `Exit` in.
+  Reply `{"_tag":"Ack","requestId"}` to every `Chunk` or the stream stalls. Ping every 20 s.
+- `orchestration.subscribeShell` streams projects and threads. `requestCompletionMarker: true`
+  is needed to get the `synchronized` item. A snapshot with `resolvedRepositoryIdentityRoots`
+  only refreshes projects. Thread shells carry `status` and `pendingRuntimeRequest {id, kind}`.
+  `latestVisibleMessage` is always null.
+- `orchestration.subscribeThread {threadId}` streams one thread's items. HTTP reads under
+  `/api/orchestration/threads/:id` (`/transcript`, `/bounded`, `/history`) need the header
+  `x-t3-orchestration-protocol: 2`.
+- `orchestration.dispatchCommand` takes `message.dispatch`, `runtime-request.respond` and the
+  rest of the command union in `packages/contracts/src/orchestrationV2.ts`.
+  `orchestration.launchThread` starts a thread.
+- Pairing: `t3 auth pairing create` gives a one-time token, exchanged at `POST /oauth/token`.
+- T3 has no speech-to-text on the server.
+- Claude auto-allows read-only shell commands. To force an approval in a demo thread, ask for a
+  file write under `runtimeMode: "approval-required"`.
