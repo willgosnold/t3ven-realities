@@ -5,11 +5,14 @@ import {
   initialHud,
   onInput,
   render,
+  replyNeeded,
   threadRows,
+  withReply,
   type Hud,
   type Shell,
 } from "./model.ts";
 import type { ShellItem, ThreadShell } from "../t3/types.ts";
+import { decodeLatestReply } from "../t3/decode.ts";
 
 let clock = 0;
 const thread = (id: string, over: Partial<ThreadShell> = {}): ThreadShell => ({
@@ -18,7 +21,6 @@ const thread = (id: string, over: Partial<ThreadShell> = {}): ThreadShell => ({
   title: id,
   status: "idle",
   pendingRuntimeRequest: null,
-  latestVisibleMessage: null,
   lastError: null,
   updatedAt: new Date(Date.UTC(2026, 0, 1, 0, 0, clock++)).toISOString(),
   settledAt: null,
@@ -120,8 +122,11 @@ describe("render", () => {
 
   test("thread screen strips markdown and fits 1000 chars with a footer", () => {
     const text = "# Title\n```ts\nconst a = `b`;\n```\nSee [the docs](http://x.y) and **bold** *it*.\n" + "z".repeat(3000);
-    const t = thread("a", { latestVisibleMessage: { id: "m", role: "assistant", text, updatedAt: "" } });
-    const hud = hudOf(shellOf(t), { screen: { kind: "thread", threadId: "a" } });
+    const t = thread("a");
+    const hud = withReply(hudOf(shellOf(t), { screen: { kind: "thread", threadId: "a" } }), "a", {
+      at: t.updatedAt,
+      reply: { role: "assistant", text },
+    });
     const page = render(hud);
     if (page.kind !== "text") throw new Error("expected text page");
     expect(page.content.length).toBeLessThanOrEqual(1000);
@@ -226,5 +231,32 @@ describe("onInput", () => {
     const hud = hudOf(emptyShell(), { screen: { kind: "thread", threadId: "gone" } });
     expect(onInput(hud, { type: "click", index: 0 }).hud.screen).toEqual({ kind: "list" });
     expect(render(hud).kind).toBe("list");
+  });
+});
+
+describe("replies", () => {
+  test("a thread screen needs its reply until one is stored at the thread's updatedAt", () => {
+    const t = thread("a");
+    const hud = hudOf(shellOf(t), { screen: { kind: "thread", threadId: "a" } });
+    expect(replyNeeded(hudOf(shellOf(t)))).toBeNull();
+    expect(replyNeeded(hud)).toEqual({ threadId: "a", at: t.updatedAt });
+    const page = render(hud);
+    expect(page.kind === "text" ? page.content : "").toContain("(loading...)");
+
+    const fetched = withReply(hud, "a", { at: t.updatedAt, reply: { role: "assistant", text: "done" } });
+    expect(replyNeeded(fetched)).toBeNull();
+
+    const moved = applyShellItems(fetched.shell, [
+      { kind: "thread.updated", sequence: 11, location: "active", thread: thread("a", { updatedAt: "2027-01-01T00:00:00Z" }) },
+    ]);
+    expect(replyNeeded({ ...fetched, shell: moved })).toEqual({ threadId: "a", at: "2027-01-01T00:00:00Z" });
+  });
+
+  test("the transcript decoder picks the newest assistant or user message", () => {
+    const entry = (type: string, text = "") => ({ position: 0, item: { type, text } });
+    const transcript = { items: [entry("user_message", "q"), entry("assistant_message", "answer"), entry("command_execution"), entry("reasoning", "hmm")] };
+    expect(decodeLatestReply(transcript)).toEqual({ role: "assistant", text: "answer" });
+    expect(decodeLatestReply({ items: [entry("user_message", "only me")] })).toEqual({ role: "user", text: "only me" });
+    expect(decodeLatestReply({ items: [] })).toBeNull();
   });
 });

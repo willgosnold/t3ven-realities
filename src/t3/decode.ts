@@ -1,6 +1,7 @@
 import type {
   PendingRuntimeRequest,
   ProjectShell,
+  Reply,
   ShellItem,
   ThreadShell,
   ThreadStatus,
@@ -28,7 +29,6 @@ function decodePending(v: unknown): PendingRuntimeRequest | null {
 
 export function decodeThread(v: unknown): ThreadShell | null {
   if (!isObj(v) || typeof v.id !== "string") return null;
-  const msg = isObj(v.latestVisibleMessage) ? v.latestVisibleMessage : null;
   const lineage = isObj(v.lineage) ? v.lineage : null;
   const override = v.settledOverride;
   return {
@@ -37,9 +37,6 @@ export function decodeThread(v: unknown): ThreadShell | null {
     title: str(v.title),
     status: (STATUSES.has(str(v.status)) ? v.status : "idle") as ThreadStatus,
     pendingRuntimeRequest: decodePending(v.pendingRuntimeRequest),
-    latestVisibleMessage: msg
-      ? { id: str(msg.id), role: str(msg.role), text: str(msg.text), updatedAt: str(msg.updatedAt) }
-      : null,
     lastError: strOrNull(v.lastError),
     updatedAt: str(v.updatedAt),
     settledAt: strOrNull(v.settledAt),
@@ -96,4 +93,18 @@ export function decodeShellItem(v: unknown): ShellItem | null {
     default:
       return null;
   }
+}
+
+const REPLY_TYPES = { assistant_message: "assistant", user_message: "user" } as const;
+
+/** The last assistant or user message in a `GET /api/orchestration/threads/:id/transcript` body. */
+export function decodeLatestReply(v: unknown): Reply | null {
+  const entries = isObj(v) && Array.isArray(v.items) ? v.items : [];
+  for (let i = entries.length - 1; i >= 0; i--) {
+    const entry = entries[i];
+    const item = isObj(entry) && isObj(entry.item) ? entry.item : null;
+    const role = item && REPLY_TYPES[str(item.type) as keyof typeof REPLY_TYPES];
+    if (role && str(item.text).trim()) return { role, text: str(item.text) };
+  }
+  return null;
 }

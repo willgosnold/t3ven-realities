@@ -17,6 +17,8 @@ import {
   onInput,
   reconcile,
   render,
+  replyNeeded,
+  withReply,
   type Effect,
   type Hud,
   type Input,
@@ -25,6 +27,7 @@ import {
 import { connectT3, type T3Client } from "./t3/client.ts";
 
 const RENDER_THROTTLE_MS = 300;
+const REPLY_REFETCH_GAP_MS = 1500;
 const FULL = { xPosition: 0, yPosition: 0, width: 576, height: 288, isEventCapture: 1 };
 const LIST_ID = 1;
 const TEXT_ID = 2;
@@ -118,6 +121,25 @@ async function main() {
     timer = setTimeout(flush, wait);
   }
 
+  /** Fetches the on-screen thread's reply whenever it is missing or stale. One fetch at a time. */
+  let fetchingReply = false;
+  function syncReply() {
+    const need = client && !fetchingReply ? replyNeeded(hud) : null;
+    if (!need || !client) return;
+    fetchingReply = true;
+    client
+      .latestReply(need.threadId)
+      .then((reply) => {
+        hud = withReply(hud, need.threadId, { at: need.at, reply });
+        flush();
+      })
+      .catch((e) => log(`reply fetch failed: ${String(e)}`))
+      .finally(() => {
+        fetchingReply = false;
+        setTimeout(syncReply, REPLY_REFETCH_GAP_MS);
+      });
+  }
+
   function run(effect: Effect) {
     if (effect.type === "exit") {
       void bridge.shutDownPageContainer(1);
@@ -139,6 +161,7 @@ async function main() {
     hud = out.hud;
     out.effects.forEach(run);
     flush(); // input feels instant; only the shell stream is throttled
+    syncReply();
   }
 
   bridge.onEvenHubEvent((e) => {
@@ -164,6 +187,7 @@ async function main() {
     onShellItems(items) {
       hud = reconcile({ ...hud, shell: applyShellItems(hud.shell, items) });
       scheduleRender();
+      syncReply();
     },
   });
 }

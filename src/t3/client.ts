@@ -1,6 +1,6 @@
 // The only module that touches fetch/WebSocket. Runs in the browser and under bun.
-import { decodeShellItem } from "./decode.ts";
-import type { ConnectionStatus, ShellItem } from "./types.ts";
+import { decodeLatestReply, decodeShellItem } from "./decode.ts";
+import type { ConnectionStatus, Reply, ShellItem, ThreadId } from "./types.ts";
 
 export interface T3Options {
   origin: string;
@@ -12,6 +12,7 @@ export interface T3Options {
 export interface T3Client {
   dispatch(payload: Record<string, unknown>): Promise<unknown>;
   launchThread(payload: Record<string, unknown>): Promise<unknown>;
+  latestReply(threadId: ThreadId): Promise<Reply | null>;
   close(): void;
 }
 
@@ -144,6 +145,13 @@ export function connectT3(opts: T3Options): T3Client {
   return {
     dispatch: (payload) => request("orchestration.dispatchCommand", payload),
     launchThread: (payload) => request("orchestration.launchThread", payload),
+    async latestReply(threadId) {
+      const res = await fetch(`${origin}/api/orchestration/threads/${encodeURIComponent(threadId)}/transcript`, {
+        headers: { authorization: `Bearer ${opts.token}`, "x-t3-orchestration-protocol": "2" },
+      });
+      if (!res.ok) throw new Error(`transcript request failed: ${res.status}`);
+      return decodeLatestReply(await res.json());
+    },
     close() {
       closed = true;
       clearTimeout(retryTimer);

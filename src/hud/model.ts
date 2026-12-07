@@ -4,6 +4,7 @@ import type {
   ConnectionStatus,
   ProjectId,
   ProjectShell,
+  Reply,
   RuntimeRequestId,
   ShellItem,
   ThreadId,
@@ -26,10 +27,17 @@ export type Screen =
   | { kind: "thread"; threadId: ThreadId }
   | { kind: "approve"; threadId: ThreadId; requestId: RuntimeRequestId };
 
+/** A fetched reply, tagged with the thread's `updatedAt` it was read at. */
+export interface ReplyEntry {
+  at: string;
+  reply: Reply | null;
+}
+
 export interface Hud {
   shell: Shell;
   screen: Screen;
   connection: ConnectionStatus;
+  replies: Map<ThreadId, ReplyEntry>;
 }
 
 export type PageSpec =
@@ -48,7 +56,20 @@ export const initialHud = (): Hud => ({
   shell: emptyShell(),
   screen: { kind: "list" },
   connection: "connecting",
+  replies: new Map(),
 });
+
+/** The thread on screen whose reply is missing or older than the thread, if any. */
+export function replyNeeded(input: Hud): { threadId: ThreadId; at: string } | null {
+  const hud = reconcile(input);
+  if (hud.screen.kind === "list") return null;
+  const thread = hud.shell.threads.get(hud.screen.threadId)!;
+  return hud.replies.get(thread.id)?.at === thread.updatedAt ? null : { threadId: thread.id, at: thread.updatedAt };
+}
+
+export function withReply(hud: Hud, threadId: ThreadId, entry: ReplyEntry): Hud {
+  return { ...hud, replies: new Map(hud.replies).set(threadId, entry) };
+}
 
 // ---------------------------------------------------------------- shell merge
 
@@ -233,10 +254,10 @@ export function render(input: Hud): PageSpec {
       targets: APPROVE_ITEMS.map(() => null),
     };
   }
-  return { kind: "text", name: "thread", content: threadText(hud.shell, thread) };
+  return { kind: "text", name: "thread", content: threadText(hud.shell, thread, hud.replies.get(thread.id)) };
 }
 
-function threadText(shell: Shell, t: ThreadShell): string {
+function threadText(shell: Shell, t: ThreadShell, entry: ReplyEntry | undefined): string {
   const approval = pendingApproval(t);
   const project = shell.projects.get(t.projectId)?.title;
   const head = [
@@ -248,12 +269,14 @@ function threadText(shell: Shell, t: ThreadShell): string {
     .join("\n");
   const footer = approval ? "[tap: approve] [2x: back]" : "[2x: back]";
 
-  const msg = t.latestVisibleMessage;
+  const msg = entry?.reply;
   const body = msg
-    ? (msg.role === "assistant" ? "" : `[${msg.role}] `) + asciiOnly(stripMarkdown(msg.text))
+    ? (msg.role === "assistant" ? "" : "[you] ") + asciiOnly(stripMarkdown(msg.text))
     : t.lastError
       ? `error: ${asciiOnly(t.lastError)}`
-      : "(no messages yet)";
+      : entry
+        ? "(no messages yet)"
+        : "(loading...)";
 
   const budget = MAX_TEXT_CHARS - head.length - footer.length - 4; // two blank-line separators
   return `${head}\n\n${fit(body, budget)}\n\n${footer}`;

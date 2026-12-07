@@ -31,11 +31,10 @@ export interface PendingRuntimeRequest {
   blocking: boolean;
 }
 
-export interface LatestMessage {
-  id: string;
-  role: string;
+/** The newest message in a thread's transcript. The shell never carries message text. */
+export interface Reply {
+  role: "assistant" | "user";
   text: string;
-  updatedAt: string;
 }
 
 export interface ThreadShell {
@@ -44,7 +43,6 @@ export interface ThreadShell {
   title: string;
   status: ThreadStatus;
   pendingRuntimeRequest: PendingRuntimeRequest | null;
-  latestVisibleMessage: LatestMessage | null;
   lastError: string | null;
   updatedAt: string;
   settledAt: string | null;
