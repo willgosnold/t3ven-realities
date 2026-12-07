@@ -2,7 +2,8 @@
 import type { ThreadId, ThreadShell } from "../../t3/types.ts";
 import { MAX_TEXT_BYTES } from "../page.ts";
 import { pendingApproval, threadName } from "../shell.ts";
-import { push, type ReplyEntry, type ScreenModule } from "../state.ts";
+import { tapThread } from "../open.ts";
+import type { ReplyEntry, ScreenModule } from "../state.ts";
 import { fit, stripMarkdown } from "../text.ts";
 
 type Thread = { kind: "thread"; threadId: ThreadId };
@@ -37,10 +38,7 @@ export const thread: ScreenModule<Thread> = {
   },
 
   update(state, s, msg) {
-    if (msg.type !== "tap") return;
-    const approval = pendingApproval(state.shell.threads.get(s.threadId)!);
-    if (!approval) return;
-    return { state: push(state, { kind: "approve", threadId: s.threadId, requestId: approval.id }), effects: [] };
+    if (msg.type === "tap") return tapThread(state, s.threadId);
   },
 
   alive: (state, s) => state.shell.threads.has(s.threadId),

@@ -2,7 +2,8 @@
 import type { ConnectionStatus } from "../../t3/types.ts";
 import type { Strip } from "../page.ts";
 import { activeThreads, attention, attentionCounts, type Shell } from "../shell.ts";
-import { push, type ScreenModule } from "../state.ts";
+import { openThread } from "../open.ts";
+import type { ScreenModule } from "../state.ts";
 import { asciiLine } from "../text.ts";
 
 type Home = { kind: "home" };
@@ -31,7 +32,6 @@ export const home: ScreenModule<Home> = {
 
   update(state, _screen, msg) {
     if (msg.type !== "tap" || msg.target?.kind !== "thread") return;
-    if (!state.shell.threads.has(msg.target.threadId)) return;
-    return { state: push(state, { kind: "thread", threadId: msg.target.threadId }), effects: [] };
+    return openThread(state, msg.target.threadId);
   },
 };

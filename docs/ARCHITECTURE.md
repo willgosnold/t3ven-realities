@@ -29,6 +29,8 @@ Drivers at the edge run the effects and report results back as more msgs.
   when only text changed (about 59 ms on glasses) and `rebuildPageContainer` otherwise (slow,
   flickers). Keep a screen's structure stable while its data moves: change text, not rows.
 - Keep every union and table in alphabetical order, so parallel branches touch different lines.
+- `src/hud/open.ts` decides where a tap on a thread leads (`openThread` from a list, `tapThread`
+  on the thread itself). Screens call it and never route by hand.
 
 ## Add a screen
 
