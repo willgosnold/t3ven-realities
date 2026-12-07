@@ -66,8 +66,7 @@ and, with `NTFY_TOPIC` set, also publishes to ntfy. Runs on demo threads (`docs/
 
 Use Even Hub Notifications, fed by `scripts/notify-watch.ts` on bob. It is the platform's own
 route for this job: our name, our text, no extra phone app, nothing off the tailnet. A 60 s delay
-suits "tell me when it's done", and when our own app is open the HUD already shows the thread.
-If the hardware test fails, switch to ntfy. It uses the same watcher.
+suits "tell me when it's done". If the hardware test fails, switch to ntfy on the same watcher.
 
 ## Confirm on the phone and glasses (five minutes)
 
