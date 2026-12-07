@@ -1,19 +1,61 @@
 // Where a tap on a thread leads. Every screen that lists or shows a thread asks here, so the
 // routing lives in one place and screens never decide it by hand.
-import type { ThreadId } from "../t3/types.ts";
-import { pendingApproval } from "./shell.ts";
-import { push, type State, type Step } from "./state.ts";
+import type { RuntimeRequestId, ThreadId, ThreadShell } from "../t3/types.ts";
+import { notify } from "./notice.ts";
+import { activeThreads, pendingApproval } from "./shell.ts";
+import { pop, push, replace, type Effect, type Screen, type State, type Step, type TalkTo, top } from "./state.ts";
 
-/** The operator opens a thread from a list. */
-export function openThread(state: State, threadId: ThreadId): Step | void {
-  if (!state.shell.threads.has(threadId)) return;
-  return { state: push(state, { kind: "thread", threadId }), effects: [] };
+/** The question the thread is asking, unless it was answered here or found gone. */
+function asking(state: State, t: ThreadShell): RuntimeRequestId | null {
+  const r = t.pendingRuntimeRequest;
+  return r?.kind === "user_input" && state.questions.get(r.id) !== null ? r.id : null;
 }
 
-/** The operator taps while a thread is on screen. */
+const card = (threadId: ThreadId, requestId: RuntimeRequestId): Screen =>
+  ({ kind: "question", threadId, requestId, picked: [], full: false });
+
+/** Opening a thread clears its unseen mark in T3 Code too. */
+const visit = (t: ThreadShell): Effect => ({ type: "t3.visit", threadId: t.id, at: t.updatedAt });
+
+/** The operator opens a thread from a list: its question if it is asking, else the Thread. */
+export function openThread(state: State, threadId: ThreadId): Step | void {
+  const t = state.shell.threads.get(threadId);
+  if (!t) return;
+  const requestId = asking(state, t);
+  return { state: push(state, requestId ? card(threadId, requestId) : { kind: "thread", threadId }), effects: [visit(t)] };
+}
+
+/** The operator taps while a thread is on screen: what is pending, or else Actions. */
 export function tapThread(state: State, threadId: ThreadId): Step | void {
-  const thread = state.shell.threads.get(threadId);
-  const approval = thread && pendingApproval(thread);
-  if (!approval) return;
-  return { state: push(state, { kind: "approve", threadId, requestId: approval.id }), effects: [] };
+  const t = state.shell.threads.get(threadId);
+  if (!t) return;
+  const approval = pendingApproval(t);
+  const requestId = asking(state, t);
+  const next: Screen = approval
+    ? { kind: "approve", threadId, requestId: approval.id }
+    : requestId
+      ? card(threadId, requestId)
+      : { kind: "actions", threadId };
+  return { state: push(state, next), effects: [] };
+}
+
+/** After an answer: the next thread that is asking, or back to where the operator came from. */
+export function nextQuestion(state: State, answered: ThreadId): Step {
+  const next = activeThreads(state.shell).find((t) => t.id !== answered && asking(state, t));
+  return next
+    ? { state: replace(state, card(next.id, asking(state, next)!)), effects: [visit(next)] }
+    : { state: pop(state), effects: [] };
+}
+
+/** Back down the stack to the thread's own screen, after an action taken on it. */
+export function backToThread(state: State, threadId: ThreadId): State {
+  const onThread = (s: Screen) => s.kind === "thread" && s.threadId === threadId;
+  let next = state;
+  while (next.nav.length > 1 && !onThread(top(next))) next = pop(next);
+  return next;
+}
+
+/** The operator taps `Talk` or `Say it`. The voice screen will take it from here; until then it says so. */
+export function talk(state: State, _to: TalkTo): Step {
+  return notify({ state, effects: [] }, "No voice yet");
 }

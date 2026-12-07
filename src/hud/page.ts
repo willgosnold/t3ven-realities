@@ -76,6 +76,15 @@ const list = (y: number, room: number, items: Item[]): ListBox => {
   };
 };
 
+const detailHeight = (content: string) => lineCount(content, SCREEN_W - INSET - 2 * PAD) * LINE_H + 2 * PAD + INSET;
+const detailRoom = (top: number, rows: number) => SCREEN_H - top - listHeight(Math.min(rows, MAX_CHOICE_ROWS), SCREEN_H);
+
+/** Whether a choice page with a strip shows all of `detail` above `rows` choices, uncut. */
+export function detailFits(detail: string, rows: number): boolean {
+  const content = asciiOnly(detail);
+  return content.length <= MAX_TEXT_BYTES && detailHeight(content) <= detailRoom(STRIP_H, rows);
+}
+
 /** The strip as one line, the aside pushed right with spaces so either side updates in place. */
 function stripLine(strip: Strip): string {
   const inner = STRIP_W - 2 * PAD - STRIP_SLACK;
@@ -95,9 +104,8 @@ export function layout(page: Page): Container[] {
   if (b.kind === "text") out.push(text(2, "body", top, SCREEN_H - top, b.text, { capture: true }));
   if (b.kind === "list") out.push(list(top, SCREEN_H - top, b.items));
   if (b.kind === "choice") {
-    const room = SCREEN_H - top - listHeight(Math.min(b.items.length, MAX_CHOICE_ROWS), SCREEN_H);
     const detail = text(4, "detail", top, 0, b.detail);
-    const h = Math.min(lineCount(detail.content, detail.w - 2 * PAD) * LINE_H + 2 * PAD + INSET, room);
+    const h = Math.min(detailHeight(detail.content), detailRoom(top, b.items.length));
     out.push({ ...detail, h }, list(top + h, SCREEN_H - top - h, b.items));
   }
   return out;
