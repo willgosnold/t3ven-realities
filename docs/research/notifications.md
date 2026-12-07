@@ -75,6 +75,6 @@ Unknown until tried: delivery while locked, what a tap does, and behaviour over 
    `bun scripts/notify-watch.ts` (demo threads only; `T3VEN_NOTIFY_ALL=1` for all).
 2. `bun scripts/notify-pack.ts`, then `evenhub upload <printed .ehpk>`. Install it from Developer
    hub > In development, open it once and allow notifications.
-3. Lock the phone and run `bun scripts/notify-demo.ts finish`. Expect `+ t3ven demo...` and two
+3. Lock the phone and run `bun scripts/demo.ts launch finished`. Expect `+ t3ven demo...` and two
    lines on the glasses within 60 s.
 4. Open another plugin, run the demo again, and note when the card shows. Tap the card.

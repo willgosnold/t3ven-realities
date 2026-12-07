@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { emptyFeed } from "../src/t3/feed.ts";
 import type { ShellItem, ThreadShell } from "../src/t3/types.ts";
-import { compose, decodeSaid, emptyOutbox, enqueue, glance, initialWatch, poll, step, type Alert } from "./core.ts";
+import { compose, emptyOutbox, enqueue, glance, initialWatch, poll, said, step, type Alert } from "./core.ts";
 
 const thread = (over: Partial<ThreadShell> = {}): ThreadShell => ({
   id: "t1",
@@ -48,7 +49,7 @@ describe("step", () => {
   test("running to completed is finished, once, with the project name", () => {
     const done = thread({ status: "completed", updatedAt: "2026-12-08T00:01:00Z" });
     const alerts = run([snapshot(thread())], [updated(done)], [updated(done)]);
-    expect(alerts.map((a) => [a.moment, a.project])).toEqual([["finished", "web"]]);
+    expect(alerts.map((a) => [a.moment, a.name])).toEqual([["finished", "web: demo: fix login"]]);
   });
 
   test("failed, a question and an approval each alert", () => {
@@ -72,7 +73,7 @@ describe("step", () => {
   test("a partial project refresh keeps earlier project names", () => {
     const refresh: ShellItem = { kind: "snapshot", snapshotSequence: 0, threads: [], archivedThreads: [], projects: [{ id: "p2", title: "api" }], enrichment: true };
     const alerts = run([snapshot(thread())], [refresh], [updated(thread({ status: "completed" }))]);
-    expect(alerts.map((a) => a.project)).toEqual(["web"]);
+    expect(alerts.map((a) => a.name)).toEqual(["web: demo: fix login"]);
   });
 
   test("subagent threads and threads outside the prefix stay quiet", () => {
@@ -99,7 +100,7 @@ describe("glance", () => {
 });
 
 describe("compose", () => {
-  const alert = (moment: Alert["moment"]): Alert => ({ threadId: "t1", moment, title: "fix login", project: "web", key: "k" });
+  const alert = (moment: Alert["moment"]): Alert => ({ threadId: "t1", moment, name: "web: fix login", key: "k" });
 
   test("a finished thread leads with + and its glance", () => {
     expect(compose(alert("finished"), { reply: "HUD: Login fixed.", question: null })).toEqual({
@@ -120,17 +121,19 @@ describe("compose", () => {
   });
 });
 
-describe("decodeSaid", () => {
-  test("reads the newest reply and the newest question", () => {
-    const body = {
-      items: [
-        { item: { type: "assistant_message", text: "old" } },
-        { item: { type: "user_input_request", questions: [{ question: "Which one?" }] } },
-        { item: { type: "assistant_message", text: "new" } },
-        { item: { type: "tool_call" } },
-      ],
+describe("said", () => {
+  test("reads the feed's reply and the first open question", () => {
+    const feed = {
+      ...emptyFeed("t1"),
+      reply: { messageId: "m1", text: "new", streaming: false, createdAt: "" },
+      pending: {
+        kind: "question" as const,
+        id: "r1",
+        questions: [{ id: "q1", header: "Pick", question: "Which one?", options: [], multiSelect: false, allowCustomAnswer: true }],
+      },
     };
-    expect(decodeSaid(body)).toEqual({ reply: "new", question: "Which one?" });
+    expect(said(feed)).toEqual({ reply: "new", question: "Which one?" });
+    expect(said(emptyFeed("t1"))).toEqual({ reply: null, question: null });
   });
 });
 

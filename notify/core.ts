@@ -1,6 +1,7 @@
-// Pure core of the notifier: shell stream in, alerts out, alert plus transcript in, push out.
-import { applyShellItems, asciiOnly, emptyShell, stripMarkdown, type Shell } from "../src/hud/model.ts";
-import type { ShellItem, ThreadId, ThreadShell } from "../src/t3/types.ts";
+// Pure core of the notifier: shell stream in, alerts out, alert plus thread feed in, push out.
+import { applyShellItems, emptyShell, threadName, type Shell } from "../src/hud/shell.ts";
+import { asciiLine, asciiOnly, stripMarkdown } from "../src/hud/text.ts";
+import type { ShellItem, ThreadFeed, ThreadId, ThreadShell } from "../src/t3/types.ts";
 
 /** The three moments the operator wants to hear about, plus the rare approval. */
 export type Moment = "finished" | "failed" | "asking" | "approval";
@@ -8,8 +9,8 @@ export type Moment = "finished" | "failed" | "asking" | "approval";
 export interface Alert {
   threadId: ThreadId;
   moment: Moment;
-  title: string;
-  project: string;
+  /** `project: title`, as the HUD names threads. */
+  name: string;
   /** Same alert, same key, so a replayed stream never pushes twice. */
   key: string;
 }
@@ -39,7 +40,8 @@ function moment(prev: ThreadShell | undefined, next: ThreadShell): { moment: Mom
 /** Folds shell items into the watch and returns the alerts they raise for top-level threads. */
 export function step(watch: Watch, items: readonly ShellItem[], only = ""): { watch: Watch; alerts: Alert[] } {
   const merged = applyShellItems(watch.shell, items);
-  // Enrichment snapshots carry only some projects; keep the names we already know.
+  // WORKAROUND: applyShellItems (src/hud/shell.ts) lets an enrichment snapshot, which carries only
+  // some projects, replace the whole project map. Keep known names. Delete once it merges them.
   const shell = { ...merged, projects: new Map([...watch.shell.projects, ...merged.projects]) };
   const seeded = watch.seeded || items.some((i) => i.kind === "snapshot" && !i.enrichment);
   if (!watch.seeded) return { watch: { ...watch, shell, seeded }, alerts: [] };
@@ -53,23 +55,33 @@ export function step(watch: Watch, items: readonly ShellItem[], only = ""): { wa
     const key = `${next.id}:${m.moment}:${m.at}`;
     if (sent.has(key)) continue;
     sent.add(key);
-    const project = shell.projects.get(next.projectId)?.title ?? "";
-    alerts.push({ threadId: next.id, moment: m.moment, title: next.title, project, key });
+    alerts.push({ threadId: next.id, moment: m.moment, name: threadName(shell, next), key });
   }
   return { watch: { shell, seeded, sent }, alerts };
 }
 
 // ------------------------------------------------------------------ text
 
-/** What the push says about the thread, read from its transcript. */
+/** What the push says about the thread: its latest reply and its open question, if any. */
 export interface Said {
   reply: string | null;
   question: string | null;
 }
 
+export function said(feed: ThreadFeed): Said {
+  const pending = feed.pending;
+  return {
+    reply: feed.reply?.text ?? null,
+    question: pending?.kind === "question" ? (pending.questions[0]?.question ?? null) : null,
+  };
+}
+
 const HUD_LINES = 4;
 
-/** The reply's `HUD:` block when it has one, else its first line. Plain ASCII, at most four lines. */
+/**
+ * The reply's `HUD:` block when it has one, else its first line. Plain ASCII, at most four lines.
+ * The only HUD-block parser here; the canonical `extractHud` in src/t3po/digest.ts replaces it.
+ */
 export function glance(reply: string): string {
   const lines = stripMarkdown(reply).split("\n").map((l) => asciiOnly(l).trim());
   const start = lines.findIndex((l) => /^HUD:/i.test(l));
@@ -104,9 +116,7 @@ const clip = (s: string, max: number) => (s.length <= max ? s : s.slice(0, max -
 
 /** One alert as the push the phone shows. The title leads with the HUD glyph. */
 export function compose(alert: Alert, said: Said): Push {
-  const name = asciiOnly(alert.title).replace(/\s+/g, " ").trim();
-  const project = asciiOnly(alert.project).trim();
-  const title = clip(`${GLYPH[alert.moment]} ${project ? `${project}: ` : ""}${name}`, TITLE_MAX);
+  const title = clip(`${GLYPH[alert.moment]} ${asciiLine(alert.name)}`, TITLE_MAX);
   const text =
     alert.moment === "asking" && said.question
       ? asciiOnly(said.question).trim()
@@ -120,31 +130,6 @@ export function compose(alert: Alert, said: Said): Push {
     tags: [alert.moment],
     priority: urgent ? 4 : 3,
   };
-}
-
-// ------------------------------------------------------------------ transcript
-
-type Obj = Record<string, unknown>;
-const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
-
-/** Newest assistant text and newest open question in a `/transcript` body. */
-export function decodeSaid(body: unknown): Said {
-  const entries = isObj(body) && Array.isArray(body.items) ? body.items : [];
-  let reply: string | null = null;
-  let question: string | null = null;
-  for (let i = entries.length - 1; i >= 0 && (reply === null || question === null); i--) {
-    const entry = entries[i];
-    const item = isObj(entry) && isObj(entry.item) ? entry.item : null;
-    if (!item) continue;
-    if (reply === null && item.type === "assistant_message" && typeof item.text === "string" && item.text.trim()) {
-      reply = item.text;
-    }
-    if (question === null && item.type === "user_input_request" && Array.isArray(item.questions)) {
-      const q = item.questions.find(isObj);
-      if (q && typeof q.question === "string") question = q.question;
-    }
-  }
-  return { reply, question };
 }
 
 // ------------------------------------------------------------------ Even Hub notify outbox

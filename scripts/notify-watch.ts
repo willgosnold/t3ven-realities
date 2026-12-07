@@ -4,7 +4,7 @@
 // - ntfy, when NTFY_TOPIC is set: an Android notification that the Even app can mirror.
 // By default it only alerts on this checkout's demo threads; T3VEN_NOTIFY_ALL=1 lifts that fence.
 import { appendFileSync } from "node:fs";
-import { compose, decodeSaid, emptyOutbox, enqueue, initialWatch, poll, step, type Alert, type Push } from "../notify/core.ts";
+import { compose, emptyOutbox, enqueue, initialWatch, poll, said, step, type Alert, type Push } from "../notify/core.ts";
 import { connectT3 } from "../src/t3/client.ts";
 import { demoTag } from "./lib/tag.ts";
 
@@ -24,15 +24,6 @@ function log(entry: object) {
   if (logFile) appendFileSync(logFile, line + "\n");
 }
 
-async function said(threadId: string) {
-  const res = await fetch(`${origin}/api/orchestration/threads/${encodeURIComponent(threadId)}/transcript`, {
-    headers: { authorization: `Bearer ${token}`, "x-t3-orchestration-protocol": "2" },
-    signal: AbortSignal.timeout(10_000),
-  });
-  if (!res.ok) throw new Error(`transcript ${res.status}`);
-  return decodeSaid(await res.json());
-}
-
 async function sendNtfy(push: Push) {
   const body = { topic, ...push, ...(click ? { click } : {}) };
   const headers: Record<string, string> = { "content-type": "application/json" };
@@ -44,7 +35,8 @@ async function sendNtfy(push: Push) {
 let outbox = emptyOutbox();
 
 async function deliver(alert: Alert) {
-  const push = compose(alert, await said(alert.threadId).catch(() => ({ reply: null, question: null })));
+  const feed = await client.readThread(alert.threadId).catch(() => null);
+  const push = compose(alert, feed ? said(feed) : { reply: null, question: null });
   outbox = enqueue(outbox, alert.key, push);
   log({ route: "even-outbox", alert, push });
   if (topic) await sendNtfy(push);
@@ -69,7 +61,7 @@ Bun.serve({
 });
 
 let watch = initialWatch();
-connectT3({
+const client = connectT3({
   origin,
   token,
   onStatus: (s) => console.error(`t3: ${s}`),

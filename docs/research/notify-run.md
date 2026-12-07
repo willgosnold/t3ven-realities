@@ -1,6 +1,6 @@
 # Notifier run, 2026-12-07 23:41 UTC
 
-Demo threads launched by `scripts/notify-demo.ts`, watched by `scripts/notify-watch.ts`, pushed to a self-hosted ntfy 2.38.1 on bob (`100.81.1.81:8090`) started with `--upstream-base-url https://ntfy.sh`.
+Demo threads launched by `scripts/notify-demo.ts` (now the `finished` and `question` scenarios of `scripts/demo.ts`), watched by `scripts/notify-watch.ts`, pushed to a self-hosted ntfy 2.38.1 on bob (`100.81.1.81:8090`) started with `--upstream-base-url https://ntfy.sh`.
 
 ## Sent by the watcher (NOTIFY_LOG)
 
