@@ -4,7 +4,7 @@
 // its windows open on an invisible headless monitor, and on a machine with no display it runs
 // under Xvfb. State lives in .sim/ (gitignored).
 //
-//   bun scripts/sim.ts up [--all] [--visible] [--path /labs/x.html]
+//   bun scripts/sim.ts up [--all] [--visible] [--path /labs/x.html] [--fake <scenario>]
 //   bun scripts/sim.ts input click double_click sleep=2000 up down long_press long_press_release
 //   bun scripts/sim.ts shot docs/shots/feature/01-name.png [--webview]
 //   bun scripts/sim.ts console [--all]
@@ -12,6 +12,7 @@
 //
 // By default the HUD only shows threads whose title starts with this checkout's demo tag
 // (see scripts/lib/tag.ts), so simulated taps cannot reach real threads. --all lifts that.
+// --fake runs the app against scripts/fake-t3.ts instead of the live server, with no filter.
 import { spawn, spawnSync } from "node:child_process";
 import { createServer } from "node:net";
 import { existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -26,6 +27,8 @@ interface State {
   url: string;
   filter: string | null;
   consoleCursor: number;
+  fakePid?: number;
+  fake?: string;
 }
 
 const dir = join(repoRoot, ".sim");
@@ -37,7 +40,7 @@ const option = (name: string) => {
   const i = rest.indexOf(`--${name}`);
   return i >= 0 ? rest[i + 1] : undefined;
 };
-const positional = rest.filter((a, i) => !a.startsWith("--") && !["--path", "--gap"].includes(rest[i - 1] ?? ""));
+const positional = rest.filter((a, i) => !a.startsWith("--") && !["--path", "--gap", "--fake"].includes(rest[i - 1] ?? ""));
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const readState = (): State | null => (existsSync(stateFile) ? (JSON.parse(readFileSync(stateFile, "utf8")) as State) : null);
@@ -99,12 +102,21 @@ async function up() {
   if (existing && (await alive(existing))) return console.log(JSON.stringify(existing));
   if (existing) down();
   mkdirSync(dir, { recursive: true });
-  if (!existsSync(join(repoRoot, ".env.local"))) throw new Error("missing .env.local; run scripts/dev-env.sh");
+  const fake = option("fake");
+  if (!fake && !existsSync(join(repoRoot, ".env.local"))) throw new Error("missing .env.local; run scripts/dev-env.sh");
 
   const [vitePort, simPort] = [await freePort(), await freePort()];
-  const filter = flag("all") ? null : demoTag();
+  const filter = flag("all") || fake ? null : demoTag();
   const url = `http://127.0.0.1:${vitePort}${option("path") ?? "/"}`;
-  const env = { ...process.env, VITE_T3_TITLE_FILTER: filter ?? "" };
+  let env: Record<string, string | undefined> = { ...process.env, VITE_T3_TITLE_FILTER: filter ?? "" };
+  let fakePid: number | undefined;
+  if (fake) {
+    const fakePort = await freePort();
+    fakePid = detached("fake", "bun", [join(repoRoot, "scripts/fake-t3.ts"), fake, "--port", String(fakePort)], process.env);
+    const origin = `http://127.0.0.1:${fakePort}`;
+    await waitFor("fake T3", () => fetch(`${origin}/api/projects`).then((r) => r.ok, () => false));
+    env = { ...env, VITE_T3_ORIGIN: origin, VITE_T3_TOKEN: "fake" };
+  }
   const vitePid = detached("vite", "bun", ["x", "vite", "--host", "127.0.0.1", "--port", String(vitePort), "--strictPort"], env);
   await waitFor("vite", () => fetch(url).then((r) => r.ok, () => false));
 
@@ -114,7 +126,7 @@ async function up() {
   if (!hasDisplay) sim.unshift("xvfb-run", "-a", "-s", "-screen 0 1280x800x24");
   else if (!flag("visible") && !hidden) console.error("note: no headless monitor; simulator windows will open on the desktop");
   const simPid = detached("sim", sim[0]!, sim.slice(1), env);
-  const state: State = { vitePort, simPort, vitePid, simPid, url, filter, consoleCursor: 0 };
+  const state: State = { vitePort, simPort, vitePid, simPid, url, filter, consoleCursor: 0, ...(fake ? { fake, fakePid } : {}) };
   writeState(state);
   await waitFor("simulator", () => alive(state));
   console.log(JSON.stringify(state));
@@ -125,6 +137,7 @@ function down() {
   if (!s) return;
   kill(s.simPid);
   kill(s.vitePid);
+  if (s.fakePid) kill(s.fakePid);
   rmSync(stateFile, { force: true });
 }
 
