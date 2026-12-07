@@ -75,6 +75,7 @@ export function decodeThread(v: unknown): ThreadShell | null {
     parentThreadId: lineage ? strOrNull(lineage.parentThreadId) : null,
     lastVisitedAt,
     unseen: unseenOf(v, status, lastVisitedAt),
+    latestRunStartedAt: strOrNull(v.latestRunStartedAt),
   };
 }
 
