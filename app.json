@@ -1,0 +1,17 @@
+{
+  "package_id": "dev.willgosnold.t3glasses",
+  "edition": "202601",
+  "name": "T3 Glasses",
+  "version": "0.1.0",
+  "min_app_version": "2.2.10",
+  "min_sdk_version": "0.0.16",
+  "entrypoint": "index.html",
+  "permissions": [
+    {
+      "name": "network",
+      "desc": "Talks to your T3 Code server",
+      "whitelist": ["http://127.0.0.1:3773"]
+    }
+  ],
+  "supported_languages": ["en"]
+}
