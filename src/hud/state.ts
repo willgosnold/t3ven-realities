@@ -17,6 +17,7 @@ export type Screen =
   | { kind: "actions"; threadId: ThreadId }
   | { kind: "approve"; threadId: ThreadId; requestId: RuntimeRequestId }
   | { kind: "home" }
+  | { kind: "pair"; text: string }
   | { kind: "question"; threadId: ThreadId; requestId: RuntimeRequestId; picked: readonly string[]; full: boolean }
   | { kind: "quick"; threadId: ThreadId }
   /** `page` is the page of the reply `replyId` on screen. Another reply starts at its first page. */
@@ -45,6 +46,7 @@ export type Msg =
   | { type: "double"; source?: Source }
   | { type: "hold.end"; source?: Source }
   | { type: "hold.start"; source?: Source }
+  | { type: "nav.restore"; screens: Screen[] }
   | { type: "notice"; text: string }
   | { type: "notice.clear"; id: number }
   | { type: "scroll"; edge: "top" | "bottom"; source?: Source }
