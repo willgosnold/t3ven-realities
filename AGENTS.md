@@ -116,7 +116,11 @@ Verified against the T3 source and live servers 0.1.10 and 0.1.15 nightly. The s
 - `orchestration.dispatchCommand` takes `message.dispatch`, `runtime-request.respond` and the
   rest of the command union in `packages/contracts/src/orchestrationV2.ts`.
   `orchestration.launchThread` starts a thread.
-- Pairing: `t3 auth pairing create` gives a one-time token, exchanged at `POST /oauth/token`.
+- Pairing: `t3 pair` or `t3 auth pairing create` gives a one-time code, exchanged at
+  `POST /oauth/token` for a bearer session that lasts 30 days and does not renew. `src/config`
+  and `src/phone` own pairing and the phone page; see `docs/CONNECTING.md`.
+- bob's T3 server is reachable on the tailnet at `https://bob.tail3b824a.ts.net` (Tailscale
+  Serve, real certificate) and `http://100.81.1.81:3773`. Both are in `app.json`.
 - T3 has no speech-to-text on the server.
 - Claude auto-allows read-only shell commands. To force an approval in a demo thread, ask for a
   file write under `runtimeMode: "approval-required"`.
