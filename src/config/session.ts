@@ -74,7 +74,10 @@ export async function pickStore(bridge: BridgeStorage | null, timeoutMs = 1500):
   return (await Promise.race([probe, timeout])) ? bridgeStore(bridge) : browserStore();
 }
 
-/** The dev fallback: `VITE_T3_ORIGIN` and `VITE_T3_TOKEN` from .env.local, used only when nothing is stored. */
+/**
+ * The dev fallback: `VITE_T3_ORIGIN` and `VITE_T3_TOKEN` from .env.local, used only when nothing
+ * is stored. Pass it only under `import.meta.env.DEV`, so a production build carries no token.
+ */
 export interface DevEnv {
   readonly origin?: string | undefined;
   readonly token?: string | undefined;
