@@ -1,4 +1,4 @@
-# t3-glasses
+# t3ven-realities
 
 An Even Realities G2 HUD cockpit for a running T3 Code server. The glasses list your
 T3 threads by attention (approval, question, running, failed), a tap shows a thread's

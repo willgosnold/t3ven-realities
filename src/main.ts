@@ -36,9 +36,9 @@ const origin = import.meta.env.VITE_T3_ORIGIN as string | undefined;
 const token = import.meta.env.VITE_T3_TOKEN as string | undefined;
 
 const log = (msg: string) => {
-  console.log(`[t3-glasses] ${msg}`);
+  console.log(`[t3ven-realities] ${msg}`);
   const el = document.getElementById("status");
-  if (el) el.textContent = `T3 Glasses: ${msg}`;
+  if (el) el.textContent = `T3ven Realities: ${msg}`;
 };
 
 function pageContainer(spec: PageSpec) {
@@ -172,7 +172,7 @@ async function main() {
 
   if (!origin || !token) {
     log("missing VITE_T3_ORIGIN / VITE_T3_TOKEN (run scripts/dev-env.sh)");
-    await paint({ kind: "text", name: "config", content: "T3 Glasses\n\nMissing VITE_T3_ORIGIN / VITE_T3_TOKEN.\nRun scripts/dev-env.sh and restart." });
+    await paint({ kind: "text", name: "config", content: "T3ven Realities\n\nMissing VITE_T3_ORIGIN / VITE_T3_TOKEN.\nRun scripts/dev-env.sh and restart." });
     return;
   }
 
