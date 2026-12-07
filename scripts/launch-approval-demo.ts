@@ -2,10 +2,10 @@
 import { connectT3 } from "../src/t3/client.ts";
 import { demoTag } from "./lib/tag.ts";
 
-const PROJECT_ID = "bce89d5a-cf0c-4a35-ba82-6539474e32fe";
 const origin = process.env.VITE_T3_ORIGIN;
 const token = process.env.VITE_T3_TOKEN;
-if (!origin || !token) throw new Error("Missing VITE_T3_ORIGIN / VITE_T3_TOKEN. Run scripts/dev-env.sh.");
+const PROJECT_ID = process.env.T3VEN_DEMO_PROJECT;
+if (!origin || !token || !PROJECT_ID) throw new Error("Missing VITE_T3_ORIGIN, VITE_T3_TOKEN or T3VEN_DEMO_PROJECT. Run scripts/dev-env.sh.");
 
 const client = connectT3({ origin, token, onShellItems() {}, onStatus() {} });
 // Wait for the socket; request() rejects while offline.

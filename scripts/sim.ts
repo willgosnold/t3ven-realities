@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 // Per-checkout simulator harness. Each checkout gets its own vite + Even Hub simulator on free
-// ports, so parallel worktrees never collide. On Hyprland the simulator windows open on an
-// invisible headless monitor. State lives in .sim/ (gitignored).
+// ports, so parallel worktrees never collide. The simulator never shows on a desktop: on Hyprland
+// its windows open on an invisible headless monitor, and on a machine with no display it runs
+// under Xvfb. State lives in .sim/ (gitignored).
 //
 //   bun scripts/sim.ts up [--all] [--visible] [--path /labs/x.html]
 //   bun scripts/sim.ts input click double_click sleep=2000 up down long_press long_press_release
@@ -107,8 +108,12 @@ async function up() {
   const vitePid = detached("vite", "bun", ["x", "vite", "--host", "127.0.0.1", "--port", String(vitePort), "--strictPort"], env);
   await waitFor("vite", () => fetch(url).then((r) => r.ok, () => false));
 
-  if (!flag("visible") && !hideOnHeadlessMonitor()) console.error("note: no headless monitor; simulator windows will open on the desktop");
-  const simPid = detached("sim", join(repoRoot, "node_modules/.bin/evenhub-simulator"), [url, "--automation-port", String(simPort)], env);
+  const sim = [join(repoRoot, "node_modules/.bin/evenhub-simulator"), url, "--automation-port", String(simPort)];
+  const hasDisplay = Boolean(process.env.WAYLAND_DISPLAY || process.env.DISPLAY);
+  const hidden = flag("visible") || !hasDisplay ? false : hideOnHeadlessMonitor();
+  if (!hasDisplay) sim.unshift("xvfb-run", "-a", "-s", "-screen 0 1280x800x24");
+  else if (!flag("visible") && !hidden) console.error("note: no headless monitor; simulator windows will open on the desktop");
+  const simPid = detached("sim", sim[0]!, sim.slice(1), env);
   const state: State = { vitePort, simPort, vitePid, simPid, url, filter, consoleCursor: 0 };
   writeState(state);
   await waitFor("simulator", () => alive(state));

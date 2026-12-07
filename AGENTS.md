@@ -6,14 +6,15 @@ first. Its interaction grammar and taste rules bind every feature.
 ## Setup and checks
 
     bun install --ignore-scripts
-    scripts/dev-env.sh            # .env.local: T3 origin + token (a worktree copies the main checkout's)
+    scripts/dev-env.sh            # .env.local: T3 origin, token, demo project (a worktree copies the main checkout's)
     bun run typecheck && bun test && bun run build     # CI runs the same three
 
 ## Verify on the real surface
 
 "It compiles" and "tests pass" are not proof. Drive the app in the Even Hub simulator and look at
-the glasses. `scripts/sim.ts` gives each checkout its own vite and simulator on free ports. The
-windows open on an invisible monitor, so nothing appears on the operator's desktop.
+the glasses. `scripts/sim.ts` gives each checkout its own vite and simulator on free ports. It
+never shows on a desktop: on a headless machine it runs under Xvfb, and on Hyprland the windows
+open on an invisible monitor.
 
     bun scripts/sim.ts up                  # prints ports; safe to rerun
     bun scripts/sim.ts input click sleep=1500 double_click      # up down click double_click long_press long_press_release
@@ -33,9 +34,13 @@ container captures events, a few seconds after load.
   Never approve, answer, message, interrupt, settle or archive any other thread.
 - The dev HUD shows only demo-tag threads, so simulated taps cannot reach real threads.
   `sim.ts up --all` lifts that for read-only screenshots. Never send input in `--all` mode.
-- Launch demo threads in project `bce89d5a-cf0c-4a35-ba82-6539474e32fe` on
-  `claudeAgent/claude-haiku-5-5`, as `scripts/launch-approval-demo.ts` does. Keep them few.
-- `~/Projects/t3code` is the T3 Code source. Read it for contracts. Never edit it.
+- Launch demo threads in the demo project (`T3VEN_DEMO_PROJECT` in `.env.local`, a throwaway
+  folder that `dev-env.sh` registers) on `claudeAgent/claude-haiku-5-5`, as
+  `scripts/launch-approval-demo.ts` does. Bun loads `.env.local` by itself. Keep them few.
+- `~/Projects/t3code` is the T3 Code source. Read it for contracts. Never edit it. On bob it is
+  checked out at the tag of the server that runs there.
+- Work runs on bob, a headless server with 20 cores, 62 GB of RAM and under 10 GB of free disk.
+  Keep downloads such as speech models small and delete what you do not keep.
 - Tokens live in `.env.local` only. Never in git, logs, PR text or screenshots.
 - Install npm packages with `--ignore-scripts`. Add a dependency only when it earns its place.
 - Never `pkill -f` a pattern your own command line contains. Use `sim.ts down`.
@@ -83,9 +88,10 @@ Verified against the typings and the simulator unless marked otherwise.
 - Network: fetch and WebSocket work. Origins must be listed in `app.json` under the `network`
   permission. Unverified on hardware: plain-http LAN or tailnet origins in a packaged build.
 
-## T3 Code facts (server 0.1.10 nightly)
+## T3 Code facts
 
-Verified against `~/Projects/t3code` and the live server.
+Verified against the T3 source and live servers 0.1.10 and 0.1.15 nightly. The server in
+`.env.local` is the one to trust when the source and the server disagree.
 
 - Origin: `~/.t3/userdata/server-runtime.json`. HTTP auth: `Authorization: Bearer <token>`.
   CORS allows any origin for bearer requests.
