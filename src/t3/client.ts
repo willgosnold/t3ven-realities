@@ -5,11 +5,20 @@ import type { ConnectionStatus, Reply, ShellItem, ThreadId } from "./types.ts";
 export interface T3Options {
   origin: string;
   token: string;
-  onShellItems(items: ShellItem[]): void;
+  onShellItems?(items: ShellItem[]): void;
   onStatus(status: ConnectionStatus): void;
 }
 
 export interface T3Client {
+  /** One request, one result. Rejects while offline and when the server answers with a failure. */
+  request(tag: string, payload: unknown): Promise<unknown>;
+  /**
+   * A streaming request. `onItems` gets each chunk's values. The subscription is sent again,
+   * with the same payload, after every reconnect. The returned function ends it.
+   */
+  subscribe(tag: string, payload: unknown, onItems: (values: unknown[]) => void): () => void;
+  /** GET on the T3 HTTP API with this client's token. */
+  get(path: string, headers?: Record<string, string>): Promise<unknown>;
   dispatch(payload: Record<string, unknown>): Promise<unknown>;
   launchThread(payload: Record<string, unknown>): Promise<unknown>;
   latestReply(threadId: ThreadId): Promise<Reply | null>;
@@ -18,8 +27,10 @@ export interface T3Client {
 
 const PING_MS = 20_000;
 const BACKOFF_MS = [500, 1000, 2000, 4000, 8000, 15_000];
+const SHELL_PAYLOAD = { omitOlderSettled: true, omitIdleSubagents: true, requestCompletionMarker: true };
 
 type Pending = { resolve(v: unknown): void; reject(e: Error): void };
+type Subscription = { tag: string; payload: unknown; onItems(values: unknown[]): void; requestId: string | null };
 
 export function connectT3(opts: T3Options): T3Client {
   const origin = opts.origin.replace(/\/+$/, "");
@@ -30,6 +41,8 @@ export function connectT3(opts: T3Options): T3Client {
   let pingTimer: ReturnType<typeof setInterval> | undefined;
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
   const pending = new Map<string, Pending>();
+  const subscriptions = new Set<Subscription>();
+  const streams = new Map<string, Subscription>();
   let status: ConnectionStatus = "connecting";
 
   const setStatus = (s: ConnectionStatus) => {
@@ -38,6 +51,7 @@ export function connectT3(opts: T3Options): T3Client {
     opts.onStatus(s);
   };
 
+  const isOpen = () => ws !== null && ws.readyState === WebSocket.OPEN;
   const send = (frame: object) => ws?.send(JSON.stringify(frame));
 
   const failPending = (reason: string) => {
@@ -46,12 +60,31 @@ export function connectT3(opts: T3Options): T3Client {
   };
 
   function request(tag: string, payload: unknown): Promise<unknown> {
-    if (!ws || ws.readyState !== WebSocket.OPEN) return Promise.reject(new Error("T3 is offline"));
+    if (!isOpen()) return Promise.reject(new Error("T3 is offline"));
     const id = String(nextId++);
     return new Promise((resolve, reject) => {
       pending.set(id, { resolve, reject });
       send({ _tag: "Request", id, tag, payload, headers: [] });
     });
+  }
+
+  function start(sub: Subscription) {
+    sub.requestId = String(nextId++);
+    streams.set(sub.requestId, sub);
+    send({ _tag: "Request", id: sub.requestId, tag: sub.tag, payload: sub.payload, headers: [] });
+  }
+
+  function subscribe(tag: string, payload: unknown, onItems: (values: unknown[]) => void): () => void {
+    const sub: Subscription = { tag, payload, onItems, requestId: null };
+    subscriptions.add(sub);
+    if (isOpen()) start(sub);
+    return () => {
+      if (!subscriptions.delete(sub)) return;
+      if (sub.requestId === null) return;
+      streams.delete(sub.requestId);
+      if (isOpen()) send({ _tag: "Interrupt", requestId: sub.requestId });
+      sub.requestId = null;
+    };
   }
 
   async function open(): Promise<void> {
@@ -75,18 +108,10 @@ export function connectT3(opts: T3Options): T3Client {
     }
     if (closed) return socket.close();
     ws = socket;
-    let subscribeId = "";
 
     socket.onopen = () => {
       attempt = 0;
-      subscribeId = String(nextId++);
-      send({
-        _tag: "Request",
-        id: subscribeId,
-        tag: "orchestration.subscribeShell",
-        payload: { omitOlderSettled: true, omitIdleSubagents: true, requestCompletionMarker: true },
-        headers: [],
-      });
+      for (const sub of subscriptions) start(sub);
       pingTimer = setInterval(() => send({ _tag: "Ping" }), PING_MS);
       setStatus("live");
     };
@@ -106,6 +131,8 @@ export function connectT3(opts: T3Options): T3Client {
       if (ws !== socket) return;
       ws = null;
       clearInterval(pingTimer);
+      streams.clear();
+      for (const sub of subscriptions) sub.requestId = null;
       failPending("T3 connection closed");
       if (!closed) {
         setStatus("offline");
@@ -116,19 +143,28 @@ export function connectT3(opts: T3Options): T3Client {
   }
 
   function handleFrame(f: Record<string, unknown>) {
-    const requestId = typeof f.requestId === "string" ? f.requestId : "";
+    const requestId = typeof f.requestId === "string" ? f.requestId : String(f.requestId ?? "");
     if (f._tag === "Chunk") {
+      const sub = streams.get(requestId);
+      if (!sub) return;
       send({ _tag: "Ack", requestId });
-      const values = Array.isArray(f.values) ? f.values : [];
-      const items = values.flatMap((v) => decodeShellItem(v) ?? []);
-      if (items.length) opts.onShellItems(items);
+      sub.onItems(Array.isArray(f.values) ? f.values : []);
     } else if (f._tag === "Exit") {
+      const sub = streams.get(requestId);
+      if (sub) {
+        // The server ended the stream. It is sent again on the next reconnect.
+        streams.delete(requestId);
+        sub.requestId = null;
+        return;
+      }
       const p = pending.get(requestId);
       if (!p) return;
       pending.delete(requestId);
       const exit = (f.exit ?? {}) as { _tag?: string; value?: unknown; cause?: unknown };
       if (exit._tag === "Success") p.resolve(exit.value);
       else p.reject(new Error(`T3 request failed: ${JSON.stringify(exit.cause).slice(0, 300)}`));
+    } else if (f._tag === "Defect") {
+      failPending(`T3 defect: ${JSON.stringify(f.defect).slice(0, 300)}`);
     }
   }
 
@@ -140,22 +176,39 @@ export function connectT3(opts: T3Options): T3Client {
     retryTimer = setTimeout(() => void open(), delay);
   }
 
+  async function get(path: string, headers: Record<string, string> = {}): Promise<unknown> {
+    const res = await fetch(`${origin}${path}`, { headers: { authorization: `Bearer ${opts.token}`, ...headers } });
+    if (!res.ok) throw new Error(`GET ${path.split("?")[0]} failed: ${res.status}`);
+    return res.json();
+  }
+
+  if (opts.onShellItems) {
+    const onShellItems = opts.onShellItems;
+    subscribe("orchestration.subscribeShell", SHELL_PAYLOAD, (values) => {
+      const items = values.flatMap((v) => decodeShellItem(v) ?? []);
+      if (items.length) onShellItems(items);
+    });
+  }
   void open();
 
   return {
+    request,
+    subscribe,
+    get,
     dispatch: (payload) => request("orchestration.dispatchCommand", payload),
     launchThread: (payload) => request("orchestration.launchThread", payload),
     async latestReply(threadId) {
-      const res = await fetch(`${origin}/api/orchestration/threads/${encodeURIComponent(threadId)}/transcript`, {
-        headers: { authorization: `Bearer ${opts.token}`, "x-t3-orchestration-protocol": "2" },
+      const body = await get(`/api/orchestration/threads/${encodeURIComponent(threadId)}/transcript`, {
+        "x-t3-orchestration-protocol": "2",
       });
-      if (!res.ok) throw new Error(`transcript request failed: ${res.status}`);
-      return decodeLatestReply(await res.json());
+      return decodeLatestReply(body);
     },
     close() {
       closed = true;
       clearTimeout(retryTimer);
       clearInterval(pingTimer);
+      subscriptions.clear();
+      streams.clear();
       failPending("T3 client closed");
       ws?.close();
     },
