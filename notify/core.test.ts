@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { ShellItem, ThreadShell } from "../src/t3/types.ts";
-import { compose, decodeSaid, glance, initialWatch, step, type Alert } from "./core.ts";
+import { compose, decodeSaid, emptyOutbox, enqueue, glance, initialWatch, poll, step, type Alert } from "./core.ts";
 
 const thread = (over: Partial<ThreadShell> = {}): ThreadShell => ({
   id: "t1",
@@ -69,6 +69,12 @@ describe("step", () => {
     expect(alerts.map((a) => a.threadId)).toEqual(["t1"]);
   });
 
+  test("a partial project refresh keeps earlier project names", () => {
+    const refresh: ShellItem = { kind: "snapshot", snapshotSequence: 0, threads: [], archivedThreads: [], projects: [{ id: "p2", title: "api" }], enrichment: true };
+    const alerts = run([snapshot(thread())], [refresh], [updated(thread({ status: "completed" }))]);
+    expect(alerts.map((a) => a.project)).toEqual(["web"]);
+  });
+
   test("subagent threads and threads outside the prefix stay quiet", () => {
     let watch = initialWatch();
     watch = step(watch, [snapshot(thread(), thread({ id: "t2", title: "other", }), thread({ id: "t3", parentThreadId: "t1" }))]).watch;
@@ -125,5 +131,35 @@ describe("decodeSaid", () => {
       ],
     };
     expect(decodeSaid(body)).toEqual({ reply: "new", question: "Which one?" });
+  });
+});
+
+describe("poll", () => {
+  const push = (title: string) => ({ title, message: `${title} done\nmore`, tags: [], priority: 3 as const });
+
+  test("an empty outbox has nothing available", () => {
+    expect(poll(emptyOutbox(), []).reply).toEqual({ notification: { available: false } });
+  });
+
+  test("offers the same card until it is acknowledged, then clears it", () => {
+    const outbox = enqueue(emptyOutbox(), "a", push("+ web: fix login"));
+    const first = poll(outbox, []);
+    const again = poll(first.outbox, []);
+    expect(again.reply).toEqual(first.reply);
+    if (!first.reply.notification.available) throw new Error("expected a card");
+    expect(first.reply.notification.title).toBe("+ web: fix login");
+    expect(poll(again.outbox, [first.reply.notification.id]).reply.notification.available).toBe(false);
+  });
+
+  test("several pending alerts become one card; a late arrival waits for the next poll", () => {
+    let outbox = enqueue(enqueue(emptyOutbox(), "a", push("+ web: a")), "b", push("x api: b"));
+    const first = poll(outbox, []);
+    if (!first.reply.notification.available) throw new Error("expected a card");
+    expect(first.reply.notification.title).toBe("2 threads need a look");
+    expect(first.reply.notification.description).toBe("+ web: a\n+ web: a done\nx api: b\nx api: b done");
+    outbox = enqueue(first.outbox, "c", push("? docs: c"));
+    const next = poll(outbox, [first.reply.notification.id]).reply;
+    if (!next.notification.available) throw new Error("expected a card");
+    expect([next.notification.title, next.notification.id === first.reply.notification.id]).toEqual(["? docs: c", false]);
   });
 });

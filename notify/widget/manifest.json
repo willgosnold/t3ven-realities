@@ -1,0 +1,14 @@
+{
+  "layout": "layout.json",
+  "config": {},
+  "interval": { "seconds": 600 },
+  "data": {
+    "interval": 600,
+    "endpoint": "https://bob.tail3b824a.ts.net:8444/even/widget",
+    "request": { "method": "GET", "url": "https://bob.tail3b824a.ts.net:8444/even/widget" },
+    "responseMap": { "status": "$.status" }
+  },
+  "defaultData": { "config": {}, "response": { "status": "T3 quiet" } },
+  "bindings": { "status": { "from": "data.status" } },
+  "notify": { "interval": 60, "endpoint": "https://bob.tail3b824a.ts.net:8444/even/notify" }
+}

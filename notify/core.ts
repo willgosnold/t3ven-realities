@@ -38,7 +38,9 @@ function moment(prev: ThreadShell | undefined, next: ThreadShell): { moment: Mom
 
 /** Folds shell items into the watch and returns the alerts they raise for top-level threads. */
 export function step(watch: Watch, items: readonly ShellItem[], only = ""): { watch: Watch; alerts: Alert[] } {
-  const shell = applyShellItems(watch.shell, items);
+  const merged = applyShellItems(watch.shell, items);
+  // Enrichment snapshots carry only some projects; keep the names we already know.
+  const shell = { ...merged, projects: new Map([...watch.shell.projects, ...merged.projects]) };
   const seeded = watch.seeded || items.some((i) => i.kind === "snapshot" && !i.enrichment);
   if (!watch.seeded) return { watch: { ...watch, shell, seeded }, alerts: [] };
 
@@ -143,4 +145,54 @@ export function decodeSaid(body: unknown): Said {
     }
   }
   return { reply, question };
+}
+
+// ------------------------------------------------------------------ Even Hub notify outbox
+
+/** One card for the Even app's notify poll. Even caps title at 100 and description at 1000 chars. */
+export interface EvenEvent {
+  id: string;
+  title: string;
+  description: string;
+}
+
+export interface Outbox {
+  pending: readonly { key: string; push: Push }[];
+  /** The event last returned and the keys it carried. Its id in `receivedIds` clears those keys. */
+  offered: { id: string; keys: readonly string[] } | null;
+}
+
+export type EvenReply = { notification: { available: true } & EvenEvent } | { notification: { available: false } };
+
+export const emptyOutbox = (): Outbox => ({ pending: [], offered: null });
+
+export function enqueue(outbox: Outbox, key: string, push: Push): Outbox {
+  return { ...outbox, pending: [...outbox.pending.filter((p) => p.key !== key), { key, push }] };
+}
+
+function fnv(s: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
+  return (h >>> 0).toString(16).padStart(8, "0");
+}
+
+/** Answers one Even app poll: drop what it acknowledged, then offer everything left as one card. */
+export function poll(outbox: Outbox, receivedIds: readonly string[]): { outbox: Outbox; reply: EvenReply } {
+  const acked = outbox.offered && receivedIds.includes(outbox.offered.id) ? new Set(outbox.offered.keys) : new Set<string>();
+  const pending = outbox.pending.filter((p) => !acked.has(p.key));
+  if (!pending.length) return { outbox: { pending, offered: null }, reply: { notification: { available: false } } };
+
+  const keys = pending.map((p) => p.key);
+  const event: EvenEvent =
+    pending.length === 1
+      ? { id: "", title: pending[0]!.push.title, description: pending[0]!.push.message }
+      : {
+          id: "",
+          title: `${pending.length} threads need a look`,
+          description: pending.map((p) => `${p.push.title}\n${p.push.message.split("\n")[0]}`).join("\n"),
+        };
+  event.id = `t3ven-${fnv(keys.join("|"))}-${keys.length}`;
+  event.title = clip(event.title, 100);
+  event.description = clip(event.description, 1000);
+  return { outbox: { pending, offered: { id: event.id, keys } }, reply: { notification: { available: true, ...event } } };
 }

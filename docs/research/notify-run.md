@@ -29,3 +29,15 @@ Demo threads launched by `scripts/notify-demo.ts`, watched by `scripts/notify-wa
 {"id":"WyO5T5N1WwpP","time":1796686896,"event":"poll_request","topic":"e6654f5e0711dd1429f547a35f891c0f3387602de589fc0e6234f4e28cbead90","message":"New message","poll_id":"WAnLplzxpd2h"}
 {"id":"fnsG9neOmPZH","time":1796686907,"event":"keepalive","topic":"e6654f5e0711dd1429f547a35f891c0f3387602de589fc0e6234f4e28cbead90"}
 ```
+
+## Even Hub notify route, 2026-12-07 23:47 UTC
+
+Same watcher, no ntfy. The Even app's poll is simulated with curl: `POST /even/notify` with the documented headers, then a retry, then an acknowledgement.
+
+```jsonl
+{"at":"2026-12-07T23:46:39.945Z","route":"even-poll","recipient":"demo-recipient","receivedIds":[],"reply":{"notification":{"available":false}}}
+{"at":"2026-12-07T23:46:43.727Z","route":"even-outbox","alert":{"threadId":"thread:project:9a8e9658-6dac-4dcd-91e9-b4c506239f81:0af6122a-a6d9-4c53-96a1-90f3fe08515b","moment":"finished","title":"t3ven demo research-notify-9af702cf1a804217: notify finish","project":"","key":"thread:project:9a8e9658-6dac-4dcd-91e9-b4c506239f81:0af6122a-a6d9-4c53-96a1-90f3fe08515b:finished:2026-12-07T23:46:43.674Z"},"push":{"title":"+ t3ven demo research-notify-9af702cf1a804217: notify finish","message":"Notifier demo done\nNothing to review","tags":["finished"],"priority":3}}
+{"at":"2026-12-07T23:46:44.315Z","route":"even-poll","recipient":"demo-recipient","receivedIds":[],"reply":{"notification":{"available":true,"id":"t3ven-bbb4fa75-1","title":"+ t3ven demo research-notify-9af702cf1a804217: notify finish","description":"Notifier demo done\nNothing to review"}}}
+{"at":"2026-12-07T23:46:44.351Z","route":"even-poll","recipient":"demo-recipient","receivedIds":[],"reply":{"notification":{"available":true,"id":"t3ven-bbb4fa75-1","title":"+ t3ven demo research-notify-9af702cf1a804217: notify finish","description":"Notifier demo done\nNothing to review"}}}
+{"at":"2026-12-07T23:46:44.358Z","route":"even-poll","recipient":"demo-recipient","receivedIds":["t3ven-bbb4fa75-1"],"reply":{"notification":{"available":false}}}
+```
