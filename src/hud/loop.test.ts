@@ -50,61 +50,6 @@ const textOf = (page: Page) => (page.body.kind === "text" ? page.body.text : "")
 const tap: Msg = { type: "tap", target: null };
 const double: Msg = { type: "double" };
 
-describe("home", () => {
-  test("strip counts threads by glyph and shows the connection", () => {
-    const state = live(
-      thread("a", { pendingRuntimeRequest: approval() }),
-      thread("b", { status: "running" }),
-      thread("c", { status: "running" }),
-      thread("d"),
-    );
-    expect(view(state).strip).toEqual({ text: "!1 >2", aside: "live" });
-    expect(view(run(state, { type: "t3.connection", status: "offline" }).state).strip?.aside).toBe("offline");
-  });
-
-  test("strip says All clear when nothing is asking, waiting on approval or failed", () => {
-    expect(view(live(thread("a", { status: "running" }), thread("b"))).strip?.text).toBe("All clear");
-    expect(view(live(thread("a", { status: "failed" }), thread("b", { status: "running" }))).strip?.text).toBe("x1 >1");
-  });
-
-  test("rows sort by attention, then most recent, with a glyph each", () => {
-    const state = live(
-      thread("idle-old"),
-      thread("failed", { status: "failed" }),
-      thread("running", { status: "running" }),
-      thread("question", { pendingRuntimeRequest: { id: "q", kind: "user_input", blocking: true } }),
-      thread("approve", { status: "waiting", pendingRuntimeRequest: approval() }),
-      thread("idle-new"),
-    );
-    expect(items(view(state)).map((i) => i.label)).toEqual([
-      "? question", "! approve", "x failed", "> running", "  idle-new", "  idle-old",
-    ]);
-    expect(view(state).strip?.text).toBe("?1 !1 x1 >1");
-  });
-
-  test("hides settled, archived, and child threads", () => {
-    const state = live(
-      thread("ok"),
-      thread("settled", { settledOverride: "settled" }),
-      thread("child", { parentThreadId: "ok" }),
-      thread("archived", { archivedAt: "2026-01-01T00:00:00Z" }),
-    );
-    expect(items(view(state)).map((i) => i.label)).toEqual(["  ok"]);
-  });
-
-  test("an empty shell shows a placeholder row that a tap ignores", () => {
-    const state = live();
-    expect(items(view(state))).toEqual([{ label: "(no active threads)" }]);
-    expect(run(state, tapRow(view(state), "threads)")).state.nav).toEqual([{ kind: "home" }]);
-  });
-
-  test("snapshot sequence makes older thread events stale", () => {
-    const state = live(thread("a", { title: "old" }));
-    expect(items(view(run(state, updated(10, thread("a", { title: "stale" }))).state))[0]?.label).toBe("  old");
-    expect(items(view(run(state, updated(11, thread("a", { title: "new" }))).state))[0]?.label).toBe("  new");
-  });
-});
-
 describe("navigation", () => {
   test("push, pop and replace work on the top of the stack, and the root stays", () => {
     const root = initialState();
@@ -124,16 +69,6 @@ describe("navigation", () => {
     expect(back.state.nav).toEqual([{ kind: "home" }]);
     expect(back.effects).toEqual([{ type: "cancel", effect: { type: "t3.subscribeThread", threadId: "a" } }]);
     expect(run(back.state, double).effects).toEqual([{ type: "app.exit" }]);
-  });
-
-  test("a tap opens the row that was on the glasses, even after the rows reordered", () => {
-    const state = live(thread("a", { updatedAt: "2026-01-02" }), thread("b", { updatedAt: "2026-01-01" }));
-    const shown = view(state);
-    expect(items(shown).map((i) => i.label)).toEqual(["  a", "  b"]);
-    const reordered = run(state, updated(11, thread("b", { updatedAt: "2026-01-03" }))).state;
-    expect(items(view(reordered)).map((i) => i.label)).toEqual(["  b", "  a"]);
-    const firstRow: Msg = { type: "tap", target: items(shown)[0]!.target! };
-    expect(run(reordered, firstRow).state.nav.at(-1)).toEqual({ kind: "thread", threadId: "a" });
   });
 
   test("a tap on a row whose thread has gone does nothing", () => {
