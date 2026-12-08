@@ -4,9 +4,9 @@ import type {
   ApprovalDecision,
   ConnectionStatus,
   Question,
-  Reply,
   RuntimeRequestId,
   ShellItem,
+  ThreadFeed,
   ThreadId,
 } from "../t3/types.ts";
 import type { Page } from "./page.ts";
@@ -19,7 +19,8 @@ export type Screen =
   | { kind: "home" }
   | { kind: "question"; threadId: ThreadId; requestId: RuntimeRequestId; picked: readonly string[]; full: boolean }
   | { kind: "quick"; threadId: ThreadId }
-  | { kind: "thread"; threadId: ThreadId };
+  /** `page` is the page of the reply `replyId` on screen. Another reply starts at its first page. */
+  | { kind: "thread"; threadId: ThreadId; page?: { replyId: string; index: number } };
 
 /** What a list row stands for. A tap carries the target of the row that was on the glasses. */
 export type Target =
@@ -40,6 +41,7 @@ export type TalkTo =
 export type Source = "left" | "right" | "ring";
 
 export type Msg =
+  | { type: "clock"; now: number }
   | { type: "double"; source?: Source }
   | { type: "hold.end"; source?: Source }
   | { type: "hold.start"; source?: Source }
@@ -49,8 +51,8 @@ export type Msg =
   | { type: "t3.connection"; status: ConnectionStatus }
   /** The questions of a request, read when its card opened. Null: the request is no longer pending. */
   | { type: "t3.question"; requestId: RuntimeRequestId; questions: Question[] | null }
-  | { type: "t3.reply"; threadId: ThreadId; at: string; reply: Reply | null }
   | { type: "t3.shell"; items: ShellItem[] }
+  | { type: "t3.thread"; feed: ThreadFeed }
   | { type: "tap"; target: Target | null; source?: Source };
 
 export const INPUT_MSGS: ReadonlySet<Msg["type"]> = new Set(["double", "hold.end", "hold.start", "scroll", "tap"]);
@@ -58,45 +60,54 @@ export const INPUT_MSGS: ReadonlySet<Msg["type"]> = new Set(["double", "hold.end
 /** Plain data. A driver in src/app/drivers.ts runs each type. */
 export type Effect =
   | { type: "app.exit" }
+  /** From the kernel: a want that is no longer wanted. Its driver's stop runs, if it left one. */
+  | { type: "cancel"; effect: Effect }
+  /** A `clock` msg now and then while wanted. */
+  | { type: "clock" }
   | { type: "notice.expire"; id: number; ms: number }
   | { type: "t3.answer"; threadId: ThreadId; requestId: RuntimeRequestId; answers: Record<string, string | string[]> }
   | { type: "t3.fetchQuestion"; threadId: ThreadId; requestId: RuntimeRequestId }
-  | { type: "t3.fetchReply"; threadId: ThreadId; at: string }
   | { type: "t3.interrupt"; threadId: ThreadId }
   | { type: "t3.respond"; threadId: ThreadId; requestId: RuntimeRequestId; decision: ApprovalDecision }
   | { type: "t3.send"; threadId: ThreadId; text: string }
   | { type: "t3.settle"; threadId: ThreadId }
+  /** A `t3.thread` msg with the thread's feed on every change while wanted. */
+  | { type: "t3.subscribeThread"; threadId: ThreadId }
   | { type: "t3.visit"; threadId: ThreadId; at: string };
 
-/** A fetched reply, tagged with the thread's `updatedAt` it was read at. */
-export interface ReplyEntry {
-  at: string;
-  reply: Reply | null;
-}
+/** Two effects with the same key are the same want. */
+export const effectKey = (e: Effect): string => JSON.stringify(e);
 
 export type Nav = readonly [Screen, ...Screen[]];
 
 export interface State {
   connection: ConnectionStatus;
-  /** Keys of the effects the top screen wanted after the last update. See `ScreenModule.wants`. */
-  issued: ReadonlySet<string>;
+  /** The latest feed of each thread a screen subscribed to. */
+  feeds: ReadonlyMap<ThreadId, ThreadFeed>;
+  /** The effects the top screen wanted after the last update, by `effectKey`. See `ScreenModule.wants`. */
+  issued: ReadonlyMap<string, Effect>;
   /** The screen stack. The last one is on the glasses. */
   nav: Nav;
   /** A short word in the strip's aside, such as `Sent`. Empty text shows nothing. See ./notice.ts. */
   notice: { id: number; text: string };
   /** Questions by request, read when a card opens. Null once answered here or gone at the server. */
   questions: ReadonlyMap<RuntimeRequestId, readonly Question[] | null>;
-  replies: ReadonlyMap<ThreadId, ReplyEntry>;
+  /** Wall time in ms at the last `clock` msg, 0 before the first. */
+  now: number;
+  /** When each working thread's run started, for those the HUD saw start. */
+  runStarts: ReadonlyMap<ThreadId, string>;
   shell: Shell;
 }
 
 export const initialState = (): State => ({
   connection: "connecting",
-  issued: new Set(),
+  feeds: new Map(),
+  issued: new Map(),
   nav: [{ kind: "home" }],
   notice: { id: 0, text: "" },
   questions: new Map(),
-  replies: new Map(),
+  now: 0,
+  runStarts: new Map(),
   shell: emptyShell(),
 });
 
@@ -123,6 +134,9 @@ export interface ScreenModule<S extends Screen> {
   update(state: State, screen: S, msg: Msg): Step | void;
   /** False once the data behind the screen is gone. The kernel then pops it, so a stale card is never answered. */
   alive?(state: State, screen: S): boolean;
-  /** Effects this screen needs while on top. Each is issued once, when it first appears. */
+  /**
+   * Effects this screen needs while on top. Each is issued once, when it first appears, and
+   * cancelled when it is no longer wanted, so a subscription here lasts exactly as long as the want.
+   */
   wants?(state: State, screen: S): Effect[];
 }

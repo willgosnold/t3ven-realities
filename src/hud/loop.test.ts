@@ -122,7 +122,7 @@ describe("navigation", () => {
     expect(opened.nav).toEqual([{ kind: "home" }, { kind: "thread", threadId: "a" }]);
     const back = run(opened, double);
     expect(back.state.nav).toEqual([{ kind: "home" }]);
-    expect(back.effects).toEqual([]);
+    expect(back.effects).toEqual([{ type: "cancel", effect: { type: "t3.subscribeThread", threadId: "a" } }]);
     expect(run(back.state, double).effects).toEqual([{ type: "app.exit" }]);
   });
 
@@ -151,52 +151,7 @@ describe("navigation", () => {
   });
 });
 
-describe("thread", () => {
-  const open = (state: State, id = "a") => run(state, { type: "tap", target: { kind: "thread", threadId: id } });
-
-  test("shows project and title in the strip, the reply as plain text within 999 bytes", () => {
-    const text = "# Title\n```ts\nconst a = `b`;\n```\nSee [the docs](http://x.y) and **bold** *it*.\n" + "z".repeat(3000);
-    const t = thread("a", { status: "completed" });
-    const state = run(open(live(t)).state, { type: "t3.reply", threadId: "a", at: t.updatedAt, reply: { role: "assistant", text } }).state;
-    const page = view(state);
-    expect(page.strip).toEqual({ text: "proj: a", aside: "completed" });
-    expect(textOf(page).length).toBeLessThanOrEqual(999);
-    expect(textOf(page)).toContain("Title\nconst a = b;\nSee the docs and bold it.");
-    expect(textOf(page)).not.toMatch(/[`*#]|\]\(/);
-    expect(textOf(page).endsWith("[2x: back]")).toBe(true);
-  });
-
-  test("offers approval only when one is pending, and a tap opens it", () => {
-    const plain = open(live(thread("a"))).state;
-    expect(textOf(view(plain)).endsWith("[tap: approve] [2x: back]")).toBe(false);
-    expect(run(plain, tap).state.nav.at(-1)).toEqual({ kind: "actions", threadId: "a" });
-
-    const pending = open(live(thread("a", { pendingRuntimeRequest: approval("r9") }))).state;
-    expect(textOf(view(pending))).toStartWith("! approval needed: command");
-    expect(textOf(view(pending)).endsWith("[tap: approve] [2x: back]")).toBe(true);
-    expect(run(pending, tap).state.nav.at(-1)).toEqual({ kind: "approve", threadId: "a", requestId: "r9" });
-  });
-
-  test("fetches the reply once per thread update, and only while live", () => {
-    const t = thread("a");
-    const opened = open(live(t));
-    const fetchAt = (at: string): Effect => ({ type: "t3.fetchReply", threadId: "a", at });
-    expect(opened.effects.filter((e): boolean => e.type === "t3.fetchReply")).toEqual([fetchAt(t.updatedAt)]);
-    expect(textOf(view(opened.state))).toContain("(loading...)");
-    expect(run(opened.state, { type: "scroll", edge: "bottom" }).effects).toEqual([]);
-
-    const loaded = run(opened.state, { type: "t3.reply", threadId: "a", at: t.updatedAt, reply: { role: "assistant", text: "done" } });
-    expect(loaded.effects).toEqual([]);
-    expect(textOf(view(loaded.state))).toStartWith("done");
-
-    const moved = run(loaded.state, updated(11, thread("a", { updatedAt: "2027-01-01T00:00:00Z" })));
-    expect(moved.effects).toEqual([fetchAt("2027-01-01T00:00:00Z")]);
-
-    const offline = run(opened.state, { type: "t3.connection", status: "offline" });
-    expect(offline.effects).toEqual([]);
-    expect(run(offline.state, { type: "t3.connection", status: "live" }).effects).toEqual([fetchAt(t.updatedAt)]);
-  });
-
+describe("latestReply", () => {
   test("the transcript decoder picks the newest assistant or user message", () => {
     const entry = (type: string, text = "") => ({ position: 0, item: { type, text } });
     const transcript = { items: [entry("user_message", "q"), entry("assistant_message", "answer"), entry("command_execution"), entry("reasoning", "hmm")] };

@@ -23,11 +23,16 @@ Drivers at the edge run the effects and report results back as more msgs.
   pops, and exits at the root. Then the top screen's new `wants` are issued.
 - A list row carries a `Target`. A tap carries the target of the row on the page that was on
   the glasses, never a lookup in newer data. Put everything the action needs in the target.
-- `wants(state, screen)` lists the effects a screen needs while on top, such as fetches. Each one
-  is issued once, when it first appears. Actions go out from `update`.
+- `wants(state, screen)` lists the effects a screen needs while on top. Each one is issued once,
+  when it first appears, and cancelled with `{ type: "cancel", effect }` when it stops appearing,
+  because the screen left the top or its data changed. So a subscription is one line:
+  `wants: (state, s) => [{ type: "t3.subscribeThread", threadId: s.threadId }]`. Actions go out
+  from `update`.
 - Input paints at once. Data paints at most every 300 ms. `patch` sends `textContainerUpgrade`
   when only text changed (about 59 ms on glasses) and `rebuildPageContainer` otherwise (slow,
   flickers). Keep a screen's structure stable while its data moves: change text, not rows.
+  `bun scripts/sim.ts up --path /dev/bridge-log.html` runs the app with each call logged to the
+  console, to prove it.
 - Keep every union and table in alphabetical order, so parallel branches touch different lines.
 - `src/hud/open.ts` decides where a tap on a thread leads (`openThread` from a list, `tapThread`
   on the thread itself). Screens call it and never route by hand.
@@ -53,8 +58,11 @@ Drivers at the edge run the effects and report results back as more msgs.
 3. For a result, add a member to `Msg`. Store it in a new `State` field, set in `initialState`
    and in the `slices` switch in `src/hud/loop.ts`, or handle it in a screen's `update`.
 4. Return the effect from a screen's `update` or `wants`. Test that it is returned.
-5. For mic or IMU frames, call `ctx.streams.audio.subscribe(fn)` or `ctx.streams.imu.subscribe(fn)`
-   in the driver, and call the returned function to stop. Frames never go through `update`.
+5. If the driver keeps running (a subscription, a timer), pass its stop to `keep(effect, stop)`.
+   The `cancel` driver calls it when the kernel cancels the want. Return it from `wants`, never
+   from `update`, since only wants get cancelled.
+6. For mic or IMU frames, call `ctx.streams.audio.subscribe(fn)` or `ctx.streams.imu.subscribe(fn)`
+   in the driver and `keep` the function it returns. Frames never go through `update`.
 
 ## Add a lab page
 
