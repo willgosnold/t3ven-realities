@@ -25,6 +25,8 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          # Reuse Gradle's downloads between runs; Maven Central rate-limits cold runners (429).
+          cache: gradle
       - uses: android-actions/setup-android@v3
         with:
           packages: "platforms;android-35 build-tools;34.0.0 platform-tools"
