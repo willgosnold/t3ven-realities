@@ -27,10 +27,10 @@ export interface Claimed extends Issued {
  * A session as `scripts/services.sh` issues its own: `t3 auth session issue`, here for 30 days.
  * `T3_BIN` names the CLI where a service's PATH lacks it; the node it runs on sits beside it.
  */
-export function t3Issue(ttl = "30d", bin = process.env.T3_BIN ?? "t3"): Issue {
+export function t3Issue(ttl = "30d", bin = process.env.T3_BIN ?? "t3", scopes: readonly string[] = SESSION_SCOPES): Issue {
   return (label) =>
     new Promise((resolve, reject) => {
-      const args = ["auth", "session", "issue", ...SESSION_SCOPES.flatMap((s) => ["--scope", s]), "--ttl", ttl, "--label", label, "--json"];
+      const args = ["auth", "session", "issue", ...scopes.flatMap((s) => ["--scope", s]), "--ttl", ttl, "--label", label, "--json"];
       const env = bin.includes("/") ? { ...process.env, PATH: `${dirname(bin)}:${process.env.PATH ?? ""}` } : process.env;
       const child = spawn(bin, args, { stdio: ["ignore", "pipe", "ignore"], env });
       let out = "";

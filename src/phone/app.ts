@@ -481,7 +481,7 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
   return {
     setLive(live) {
       if (state.kind !== "paired") return;
-      if (state.live.connection === live.connection && state.live.needsYou === live.needsYou) return;
+      if (state.live.connection === live.connection && state.live.needsYou === live.needsYou && JSON.stringify(state.live.machines ?? []) === JSON.stringify(live.machines ?? [])) return;
       set({ ...state, live });
     },
     recheck,

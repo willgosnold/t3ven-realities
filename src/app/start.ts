@@ -1,7 +1,7 @@
 // The shell: boots the phone page on a surface, keeps one T3 client on the phone's session, owns
 // the one State, runs effects, paints pages. The surface is the only thing it knows of the device.
 import type { Ear } from "../config/ear.ts";
-import { parseOrigin, TAILNET_ORIGIN } from "../config/pairing.ts";
+import { ALLOWED_ORIGINS, parseOrigin, TAILNET_ORIGIN } from "../config/pairing.ts";
 import type { DevEnv } from "../config/session.ts";
 import { activeProfile, paintsAtOnce, update, view } from "../hud/loop.ts";
 import { layout, PACE, paintWait, type Container, type Page } from "../hud/page.ts";
@@ -13,7 +13,7 @@ import { activeSession } from "../phone/state.ts";
 import { loadVoice, saveVoice, VOICE_DEFAULTS, type VoiceSettings } from "../phone/voice.ts";
 import { connectT3, type T3Client } from "../t3/client.ts";
 import { onlyTitled } from "../t3/filter.ts";
-import type { ShellItem } from "../t3/types.ts";
+import { HOME_MACHINE, type Machine, type ShellItem, type ThreadId } from "../t3/types.ts";
 import { launchCandidates } from "../t3po/undo.ts";
 import { findT3po, resetT3po, setT3poModel, T3PO_DEFAULT_MODEL, T3PO_NAME } from "../t3po/t3po.ts";
 import { t3Cleanup, t3Transcriber } from "../t3/speech.ts";
@@ -24,6 +24,10 @@ import { suggestionsOn } from "../t3/suggestion.ts";
 import { createLink, liveStatus, NAV_KEY, readNav, saveNav } from "./boot.ts";
 import type { Streams, Surface } from "../surface/surface.ts";
 import { createDrivers, run } from "./drivers.ts";
+import { createMachines, type Machines } from "./machines.ts";
+
+/** How often the app asks the home server which machines it links to, beside every wake. */
+const MACHINES_EVERY_MS = 5 * 60_000;
 
 /**
  * Development only, so a production build carries no token, origin, ear secret or filter. The
@@ -114,7 +118,7 @@ export async function startApp(surface: Surface): Promise<App> {
     else paintSoon();
     if (msg.type === "voice.failed") phone?.earProblem(msg.problem);
     if (msg.type === "voice.final") phone?.earProblem(null);
-    phone?.setLive(liveStatus(state));
+    showLive();
     if (state.shell.sequence >= 0) {
       const t3po = findT3po(state.shell.threads.values(), t3poName);
       phone?.t3poModel(t3po?.model ?? null);
@@ -130,16 +134,27 @@ export async function startApp(surface: Surface): Promise<App> {
     store.set(NAV_KEY, nav).catch((e) => log(`could not keep the screen: ${String(e)}`));
   }
 
-  function shell(items: ShellItem[]) {
-    dispatch({ type: "t3.shell", items: onlyTitled(items, titleFilter) });
-    if (!restoring || !items.some((i) => i.kind === "snapshot" && !i.enrichment)) return;
+  /** What the phone shows of the connection, the deck, and each other machine. */
+  function showLive() {
+    phone?.setLive({ ...liveStatus(state), machines: machines?.views() ?? [] });
+  }
+
+  function shell(machine: Machine, items: ShellItem[]) {
+    dispatch({ type: "t3.shell", machine, items: onlyTitled(items, titleFilter) });
+    // Screens come back once the home server's shell is in, whatever other machines say first.
+    if (machine.id !== HOME_MACHINE || !restoring || !items.some((i) => i.kind === "snapshot" && !i.enrichment)) return;
     const screens = restoring;
     restoring = null;
     dispatch({ type: "nav.restore", screens });
   }
 
+  /** The other machines' connections, for the home session while it lasts. */
+  let machines: Machines | null = null;
+  const machineOf = (threadId: ThreadId) => state.shell.threads.get(threadId)?.machine?.id ?? HOME_MACHINE;
+
   const link = createLink<T3Client>({
     connect(session) {
+      const home: Machine = { id: HOME_MACHINE, label: session.serverName };
       const client: T3Client = connectT3({
         origin: session.origin,
         token: session.token,
@@ -147,10 +162,25 @@ export async function startApp(surface: Surface): Promise<App> {
           if (link.client !== client) return;
           log(status);
           dispatch({ type: "t3.connection", status });
-          if (status === "live") void suggestionsOn(client).then((on) => phone?.suggestions(on));
+          if (status !== "live") return;
+          void suggestionsOn(client).then((on) => phone?.suggestions(on));
+          machines ??= createMachines({
+            hub: tailnetOrigin,
+            store,
+            fetch: (input, init) => fetch(input, init),
+            now: Date.now,
+            // A packaged build reaches only the origins in app.json; pocket and development reach any.
+            allowed: (origin) => import.meta.env.DEV || surface.kind !== "glasses" || ALLOWED_ORIGINS.includes(origin),
+            clientLabel: `T3ven ${surface.kind}`,
+            connect: (s, on) => connectT3({ origin: s.origin, token: s.token, onStatus: on.status, onShellItems: on.items, onRefused: on.refused }),
+            dispatch: (msg) => (msg.type === "t3.shell" ? shell(msg.machine!, msg.items) : dispatch(msg)),
+            changed: showLive,
+            log,
+          });
+          void machines.refresh();
         },
         onShellItems(items) {
-          if (link.client === client) shell(items);
+          if (link.client === client) shell(home, items);
         },
         onRefused() {
           if (link.client !== client) return;
@@ -161,6 +191,8 @@ export async function startApp(surface: Surface): Promise<App> {
       return client;
     },
     reset(why) {
+      machines?.close();
+      machines = null;
       // End what the old screens kept running, such as thread subscriptions and the clock.
       for (const effect of state.issued.values()) run(drivers, { type: "cancel", effect });
       digests.reset();
@@ -182,6 +214,13 @@ export async function startApp(surface: Surface): Promise<App> {
       if (!link.client) throw new Error("not paired");
       return link.client;
     },
+    clientFor(threadId) {
+      const id = machineOf(threadId);
+      const client = id === HOME_MACHINE ? link.client : (machines?.client(id) ?? null);
+      if (!client) throw new Error(`${state.shell.threads.get(threadId)?.machine?.label ?? "T3"} is not connected`);
+      return client;
+    },
+    atHome: (threadId) => machineOf(threadId) === HOME_MACHINE,
     dispatch,
     exit: () => surface.exit(),
     learn: (sent) => phone?.phrases.learn(sent),
@@ -217,8 +256,11 @@ export async function startApp(surface: Surface): Promise<App> {
   const wake = (why: string) => {
     log(`wake: ${why}`);
     link.client?.wake();
+    machines?.wake();
+    void machines?.refresh();
     void phone?.recheck();
   };
+  setInterval(() => void machines?.refresh(), MACHINES_EVERY_MS);
   surface.listen({
     input: dispatch,
     wake,
@@ -277,7 +319,7 @@ export async function startApp(surface: Surface): Promise<App> {
     t3poDefault: T3PO_DEFAULT_MODEL,
     tailnet: { origin: tailnetOrigin, app: surface.kind },
   });
-  phone.setLive(liveStatus(state));
+  showLive();
   const app = phone;
   return { surface, dispatch, streams, ear: () => app.ear() };
 }

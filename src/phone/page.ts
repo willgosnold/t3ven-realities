@@ -5,7 +5,8 @@ import { ALLOWED_ORIGINS, type PairError } from "../config/pairing.ts";
 import { sessionClock } from "../config/session.ts";
 import { learned, NO_PHRASES, type Phrases } from "../hud/phrases.ts";
 import { PROBLEM_PHONE, type VoiceProblem } from "../voice/problems.ts";
-import { hostOf, type PhoneState } from "./state.ts";
+import { hostOf, type Live, type PhoneState } from "./state.ts";
+import { machineLine } from "../config/machines.ts";
 import { REST } from "../hud/rest.ts";
 import { choiceOf, describeModel, effortOf, levelFor, sameSelection, selectionFor, type ModelChoice } from "../t3/models.ts";
 import type { ModelSelection } from "../t3/types.ts";
@@ -349,6 +350,35 @@ function hardwareCard(h: HardwareSettings, refused: Refused[] | null): string {
     </section>`;
 }
 
+const MACHINE_TONE = { ok: "good", muted: "idle", bad: "bad" } as const;
+
+/**
+ * Every machine whose threads the glasses show: the paired one, then each the home server links
+ * to, with its state. Nothing to paste: the home server's link is the only step.
+ */
+function machinesCard(server: string, live: Live, now: number): string {
+  const row = (label: string, status: string, tone: string, sub: string | null) => `
+      <div class="row machine" data-slot="machine">
+        <div><div class="row-title">${esc(label)}</div>${sub ? `<div class="row-sub">${esc(sub)}</div>` : ""}</div>
+        <div class="pill ${tone}"><i></i>${esc(status)}</div>
+      </div>`;
+  const [homeTone, homeStatus] = PILL[live.connection]!;
+  const others = (live.machines ?? []).map((m) => {
+    const line = machineLine(m.state, now);
+    return row(m.label, line.status, MACHINE_TONE[line.tone], line.detail);
+  });
+  const none = others.length
+    ? ""
+    : `<p class="meta">Only ${esc(server)} so far. Link another machine to ${esc(server)} at full access in T3 Code (Settings, Connections), and its threads join the deck.</p>`;
+  return `
+    <section class="card settings" aria-label="Machines">
+      <h2>Machines</h2>
+      ${row(server, homeStatus, homeTone, "Paired here. T-3PO and the digest live on it.")}
+      ${others.join("")}
+      ${none}
+    </section>`;
+}
+
 const WHO: Record<Refused["by"][number], string> = { pairing: "to pair", alerts: "for alerts" };
 
 /** One line per page the T3 machine refused with the operator's login, each with one tap to let it in. */
@@ -454,6 +484,7 @@ function paired(state: Extract<PhoneState, { kind: "paired" }>, now: number, ear
   const forget = `<button class="danger" data-action="forget">Forget ${esc(session.serverName)}</button>`;
   return [
     ["server", server],
+    ["machines", machinesCard(session.serverName, live, now)],
     ["refused", refusedCard(session.serverName, refused)],
     ["settings", settings],
     ["wake", wakeCard(wake)],
