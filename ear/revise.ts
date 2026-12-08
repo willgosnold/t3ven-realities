@@ -13,7 +13,11 @@ import type { Correction } from "../src/voice/earSettings.ts";
 import { correctWithHints } from "./hints.ts";
 
 export interface RevisionContext {
-  /** The session's hints, and the lexicon's words that sound close to the take, with how each is misheard. */
+  /**
+   * The session's hints, and the lexicon's words that sound close to the take. The model reads
+   * the terms alone: told the aliases, it wrote them into other words (docs/EAR.md, Lexicon);
+   * they serve only to snap its reply again.
+   */
   vocabulary: readonly Word[];
   /** The destination thread's last lines, newest last. */
   recent: readonly string[];
@@ -53,11 +57,8 @@ export function acceptRevision(raw: string, reply: string, vocabulary: readonly 
   return correctWithHints(text, vocabulary);
 }
 
-/** A word as the model reads it: `Tailscale (heard as tail scale)`. */
-const said = ({ term, aliases }: Word) => (aliases.length ? `${term} (heard as ${aliases.join(" / ")})` : term);
-
 export const revisionPrompt = (text: string, { vocabulary, recent }: RevisionContext) =>
-  `<vocabulary>${vocabulary.map(said).join(", ")}</vocabulary>\n<recent>\n${recent.join("\n")}\n</recent>\n<transcript>${text}</transcript>`;
+  `<vocabulary>${vocabulary.map((w) => w.term).join(", ")}</vocabulary>\n<recent>\n${recent.join("\n")}\n</recent>\n<transcript>${text}</transcript>`;
 
 /** The CLI binary: CLAUDE_BIN, else the one on PATH, else the mise install. Null when there is none. */
 export function claudeBin(): string | null {
