@@ -1,0 +1,41 @@
+journey pairing-tailnet: pocket, feature pairing, fake scenario finished, ?dev=0, ready in 4 s
+= server: [fake-t3] session: issued t3ven-pocket-fake-phone (fake-tailnet-1) to you@example.com
+= /^1\/2 +done[\s\S]*api: fix the oauth/
+    1/2 done just now
+    + api: fix the oauth redirect loop in the callback handler and
+    add a regression test
+    
+    redirect loop fixed.
+    The callback kept the old state param.
+    12 auth tests pass.
+    Ready for review.
+    ____________________________________________________________
+# shot docs/shots/tailnet/01-deck-nothing-typed.png
+    1/2 done just now
+    + api: fix the oauth redirect loop in the callback handler and
+    add a regression test
+    
+    redirect loop fixed.
+    The callback kept the old state param.
+    12 auth tests pass.
+    Ready for review.
+    ____________________________________________________________
+# shot docs/shots/tailnet/02-pocket-nothing-typed.png (phone)
+> phone: tap "Settings"
+= phone /fake T3[\s\S]*Connected over your tailnet as you@example\.com/
+= phone /Ear[\s\S]*\/ear \u00B7 Connected over your tailnet/
+# shot docs/shots/tailnet/03-phone-tailnet.png (phone)
+> phone: tap "Back to the HUD"
+> reload the page: cold start
+= /^1\/2 +done[\s\S]*api: fix the oauth/
+    1/2 done just now
+    + api: fix the oauth redirect loop in the callback handler and
+    add a regression test
+    
+    redirect loop fixed.
+    The callback kept the old state param.
+    12 auth tests pass.
+    Ready for review.
+    ____________________________________________________________
+= server never logged /session: issued/
+PASS

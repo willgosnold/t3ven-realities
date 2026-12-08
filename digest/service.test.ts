@@ -33,7 +33,7 @@ beforeAll(async () => {
   // Turns that ended over a day ago get no call, so the fake's clock starts now.
   fake = startFakeT3("all", { speed: 0.02, epoch: Date.now() - 60_000 });
   await fake.ready;
-  svc = startDigest({ t3: { origin: fake.origin, token: "fake" }, only: "", summarize, settingsFile, defaultModel: "haiku", log: () => {} });
+  svc = startDigest({ t3: { origin: fake.origin, token: "fake" }, only: "", summarize, settingsFile, defaultModel: "haiku", trust: { login: "op@github", origins: [] }, log: () => {} });
   await until(async () => svc.status().t3 === "live" && svc.status().digests >= 3);
 });
 afterAll(() => {
@@ -46,6 +46,15 @@ test("serves digests only to a token T3 says can read threads", async () => {
   expect((await get("/v1/digest?threads=fake-next-done", "refused")).status).toBe(401);
   expect((await get("/v1/digest?threads=fake-next-done")).status).toBe(200);
   expect((await fetch(svc.url + "/v1/status")).status).toBe(200);
+});
+
+test("serves the operator over the tailnet with no token, never someone else, and never Funnel", async () => {
+  const as = (headers: Record<string, string>, path = "/v1/digest?threads=fake-next-done") => fetch(svc.url + path, { headers }).then((r) => r.status);
+  expect(await as({ "tailscale-user-login": "op@github" })).toBe(200);
+  expect(await as({ "tailscale-user-login": "friend@github" })).toBe(401);
+  expect(await as({ "tailscale-user-login": "op@github", origin: "https://evil.example" })).toBe(401);
+  expect(await as({ "tailscale-funnel-request": "?1", authorization: "Bearer fake" })).toBe(403);
+  expect(await as({ "tailscale-funnel-request": "?1" }, "/v1/status")).toBe(403);
 });
 
 test("a long finished reply gets one model call; an old block and a reply that fits need none", async () => {

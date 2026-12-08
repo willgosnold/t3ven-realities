@@ -1,9 +1,13 @@
-// Pairing with a T3 server: read what the operator pasted, trade the one-time code for a session,
-// and ask the server whether a stored session still works. Network goes through an injected fetch.
+// Pairing with a T3 server: claim a session over the tailnet, or read what the operator pasted and
+// trade the one-time code for one, and ask the server whether a stored session still works.
+// Network goes through an injected fetch.
 import type { Origin, Session } from "./session.ts";
 
 /** Origins this build may reach. Kept equal to app.json's network whitelist by a test. */
 export const ALLOWED_ORIGINS: readonly string[] = ["https://bob.tail3b824a.ts.net", "http://100.81.1.81:3773"];
+
+/** Where the app looks for T3 first: bob's tailnet name, where its pocket service vouches for the operator. */
+export const TAILNET_ORIGIN = ALLOWED_ORIGINS[0] as Origin;
 
 /** Scopes the glasses need: read threads, answer and message them. Nothing else. */
 export const SESSION_SCOPES = ["orchestration:read", "orchestration:operate"] as const;
@@ -21,6 +25,8 @@ export type PairError =
   | { readonly kind: "unreachable"; readonly origin: Origin; readonly allowed: boolean }
   | { readonly kind: "not-t3"; readonly origin: Origin }
   | { readonly kind: "rejected"; readonly origin: Origin }
+  /** The address did not vouch for the operator over the tailnet: no pocket service there, or not their login. */
+  | { readonly kind: "not-tailnet"; readonly origin: Origin }
   | { readonly kind: "server"; readonly origin: Origin; readonly status: number };
 
 export type PairResult = { readonly ok: true; readonly session: Session } | { readonly ok: false; readonly error: PairError };
@@ -169,6 +175,46 @@ export async function pair(
       sessionId: state?.sessionId ?? null,
       expiresAt: state?.expiresAt ?? pairedAt + expiresIn * 1000,
       pairedAt,
+    },
+  };
+}
+
+/**
+ * Asks the pocket service beside T3 (`<origin>/t3ven/v1/session`) for a session. It gives one only
+ * to the operator's own login over the tailnet (tailnet/session.ts). A simple POST, so a page on
+ * another origin sends no preflight.
+ */
+export async function claimSession(
+  origin: Origin,
+  opts: { fetch: Fetch; now: () => number; app: "pocket" | "glasses"; timeoutMs?: number },
+): Promise<PairResult> {
+  const fail = (error: PairError): PairResult => ({ ok: false, error });
+  const signal = AbortSignal.timeout(opts.timeoutMs ?? 8000);
+  let res: Response;
+  try {
+    res = await opts.fetch(`${origin}/t3ven/v1/session?for=${opts.app}`, { method: "POST", signal });
+  } catch {
+    return fail({ kind: "unreachable", origin, allowed: ALLOWED_ORIGINS.includes(origin) });
+  }
+  if (res.status === 401 || res.status === 403 || res.status === 404 || res.status === 405) return fail({ kind: "not-tailnet", origin });
+  const body = (await res.json().catch(() => null)) as { token?: unknown; sessionId?: unknown; expiresAt?: unknown; login?: unknown } | null;
+  const expiresAt = typeof body?.expiresAt === "string" ? Date.parse(body.expiresAt) : Number.NaN;
+  if (!res.ok || typeof body?.token !== "string" || typeof body.login !== "string") return fail({ kind: "server", origin, status: res.status });
+  const label = await opts
+    .fetch(`${origin}/.well-known/t3/environment`, { signal })
+    .then((r) => r.json() as Promise<{ label?: unknown }>)
+    .then((v) => (typeof v.label === "string" ? v.label : null), () => null);
+  return {
+    ok: true,
+    session: {
+      source: "tailnet",
+      origin,
+      token: body.token,
+      serverName: label ?? new URL(origin).hostname,
+      sessionId: typeof body.sessionId === "string" ? body.sessionId : null,
+      expiresAt: Number.isFinite(expiresAt) ? expiresAt : null,
+      pairedAt: opts.now(),
+      login: body.login,
     },
   };
 }

@@ -16,7 +16,8 @@ deck, menus, the ticker, typed words and speech, with the HUD drawn at phone siz
 
 ## How to get to it (user POV)
 
-- Open `pocket.html` from the T3 server's tailnet name on the phone (`docs/GO-LIVE.md`).
+- Open `pocket.html` from the T3 server's tailnet name on the phone (`docs/GO-LIVE.md`). Over the tailnet it
+  goes straight to the deck with nothing typed ([pairing](pairing.md), journey `pairing-tailnet`).
 
 ## Driving it with verify.ts
 

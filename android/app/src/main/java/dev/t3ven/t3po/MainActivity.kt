@@ -71,7 +71,7 @@ class MainActivity : Activity() {
     }
 
     private fun load() {
-        gateway.setText(prefs.gateway)
+        gateway.setText(prefs.gateway.ifEmpty { DEFAULT_GATEWAY })
         secret.setText(prefs.secret)
         pocket.setText(prefs.pocket)
         listen.isChecked = prefs.listen
@@ -112,7 +112,7 @@ class MainActivity : Activity() {
         showSettings()
         if (!prefs.paired) {
             DeckService.stop(this)
-            status.text = "Saved. Pair to connect: paste the link from bun gateway/pair.ts."
+            status.text = "Saved. Enter the gateway address to connect."
             return
         }
         if (prefs.listen) DeckService.start(this) else DeckService.stop(this)
@@ -121,7 +121,10 @@ class MainActivity : Activity() {
         Thread {
             val line = runCatching { gw.deck() }.fold(
                 { "Connected. T3 ${it.t3}: ${it.cards.size} waiting, ${it.working} working." },
-                { "Gateway unreachable: ${it.message}" },
+                {
+                    if (it is GatewayException && it.status == 401 && prefs.secret.isEmpty()) "The gateway did not vouch for you over the tailnet. Is Tailscale on? Or paste the pair link."
+                    else "Gateway unreachable: ${it.message}"
+                },
             )
             runOnUiThread { status.text = line }
         }.start()

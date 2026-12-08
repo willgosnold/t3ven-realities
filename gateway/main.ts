@@ -8,6 +8,7 @@ import { T3PO_NAME } from "../src/t3po/t3po.ts";
 import { demoTag } from "../scripts/lib/tag.ts";
 import { startGateway } from "./gateway.ts";
 import { gatewaySecret, secretFile } from "./secret.ts";
+import { loadTrust } from "../tailnet/trust.ts";
 
 const origin = process.env.VITE_T3_ORIGIN;
 const token = process.env.VITE_T3_TOKEN;
@@ -18,6 +19,7 @@ const only = all ? "" : demoTag();
 const gateway = startGateway({
   t3: { origin, token },
   secret: gatewaySecret(),
+  trust: loadTrust(console.error),
   host: process.env.GATEWAY_HOST ?? "127.0.0.1",
   port: Number(process.env.GATEWAY_PORT ?? 8793),
   only,

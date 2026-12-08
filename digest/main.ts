@@ -15,6 +15,7 @@ import { demoTag } from "../scripts/lib/tag.ts";
 import { DIGEST_DEFAULT_MODEL } from "../src/digest/client.ts";
 import { claudeSummarize, stubSummarize, type Summarize } from "./model.ts";
 import { startDigest } from "./service.ts";
+import { loadTrust } from "../tailnet/trust.ts";
 
 const { values } = parseArgs({
   options: {
@@ -54,6 +55,7 @@ const service = startDigest({
   summarize,
   settingsFile: process.env.DIGEST_SETTINGS ?? join(config, "t3ven", "digest.json"),
   defaultModel: DIGEST_DEFAULT_MODEL,
+  trust: loadTrust(console.error),
 });
 console.error(`digest on ${service.url}: ${only ? `threads titled "${only}..."` : "all threads"}; model ${service.status().model} through ${how}`);
 for (const sig of ["SIGINT", "SIGTERM"] as const) process.on(sig, () => (service.stop(), process.exit(0)));

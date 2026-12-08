@@ -41,6 +41,13 @@ describe("sessions survive a restart", () => {
     expect(await loadSession(bridgeStore(bridge), dev)).toEqual(paired);
   });
 
+  test("a session the tailnet vouched for loads back with its login", async () => {
+    const bridge = fakeBridge();
+    const tailnet: Session = { ...paired, source: "tailnet", login: "op@github" };
+    await saveSession(bridgeStore(bridge), tailnet);
+    expect(await loadSession(bridgeStore(bridge), dev)).toEqual(tailnet);
+  });
+
   test("forgetting falls back to the .env.local dev session, then to nothing", async () => {
     const store = bridgeStore(fakeBridge());
     await saveSession(store, paired);

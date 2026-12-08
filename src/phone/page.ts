@@ -129,6 +129,11 @@ function errorCopy(error: PairError): { title: string; body: string } {
         title: "That code didn't work",
         body: "A pairing code works once and lasts 5 minutes. Run <code>t3 pair</code> on the computer for a fresh one.",
       };
+    case "not-tailnet":
+      return {
+        title: `${host} did not vouch for you`,
+        body: "Over your tailnet, the pocket service beside T3 connects this page with no code. It did not here: check that Tailscale is on on this phone, or pair with a code from <code>t3 pair</code>.",
+      };
     case "not-t3":
       return { title: "That's not a T3 server", body: `${host} answered, but not as T3 Code. Check the address and port.` };
     case "server":
@@ -140,7 +145,7 @@ function form(address: string, notice: string | null, keep: string | null): stri
   return `
     <form class="card" data-form novalidate>
       <h1>Pair with your T3 server</h1>
-      <p class="lead">On the computer running T3, run <code>t3 pair</code>. Paste the pairing link it prints, or type the address and code.</p>
+      <p class="lead">On your tailnet, tap Pair with the address alone. Elsewhere, run <code>t3 pair</code> on the computer running T3 and paste the link it prints, or type the address and code.</p>
       ${notice ? `<p class="note">${esc(notice)}</p>` : ""}
       <label class="field">
         <span>Server address or pairing link</span>
@@ -150,7 +155,7 @@ function form(address: string, notice: string | null, keep: string | null): stri
       </label>
       <label class="field">
         <span>Pairing code</span>
-        <input name="code" placeholder="ABCD EFGH JKLM" autocapitalize="characters" autocomplete="one-time-code"
+        <input name="code" placeholder="Not needed on your tailnet" autocapitalize="characters" autocomplete="one-time-code"
           autocorrect="off" spellcheck="false" />
         <small data-error="code"></small>
       </label>
@@ -168,13 +173,14 @@ function earLine(note: EarNote | null): string {
 
 function earRow(state: Extract<PhoneState, { kind: "paired" }>, setting: EarSetting | null, open: boolean, note: EarNote | null): string {
   const fallback = defaultEarUrl(state.session.origin);
-  const ear = earFor(setting, state.session.origin);
+  const tailnet = state.session.source === "tailnet";
+  const ear = earFor(setting, state.session.origin, tailnet);
   const blocked = (url: string) =>
     earAllowed(url) ? "" : `<p class="note">This build can't reach ${esc(hostOf(url.replace(/^ws/, "http")).split("/")[0]!)}. Add its origin to app.json and reinstall.</p>`;
   if (!open) {
     return `
       <div class="row" data-slot="ear">
-        <div><div class="row-title">Ear</div><div class="row-sub">${ear ? `${esc(ear.url)} &middot; secret set` : "Speech-to-text for talking to the glasses"}</div></div>
+        <div><div class="row-title">Ear</div><div class="row-sub">${ear ? `${esc(ear.url)} &middot; ${setting ? "secret set" : "Connected over your tailnet"}` : "Speech-to-text for talking to the glasses"}</div></div>
         <button class="chip" data-action="ear-edit">${ear ? "Edit" : "Set up"}</button>
       </div>
       ${ear ? `<button class="quiet test" type="button" data-action="ear-test"${note?.kind === "testing" ? " disabled" : ""}>Test the ear</button>` : ""}
@@ -361,7 +367,9 @@ function paired(state: Extract<PhoneState, { kind: "paired" }>, now: number, ear
   const lifetime =
     session.source === "dev"
       ? "Using the dev token from .env.local"
-      : session.expiresAt
+      : session.source === "tailnet"
+        ? `Connected over your tailnet as ${esc(session.login ?? "you")}`
+        : session.expiresAt
         ? `Paired${session.pairedAt ? ` ${day(session.pairedAt)}` : ""} &middot; good until ${day(session.expiresAt)}`
         : "Paired";
   const server = `
@@ -370,7 +378,7 @@ function paired(state: Extract<PhoneState, { kind: "paired" }>, now: number, ear
       <div class="server-host">${esc(hostOf(session.origin))}</div>
       <div class="needs">${needs}</div>
       ${
-        clock === "ending" && session.expiresAt
+        clock === "ending" && session.expiresAt && session.source !== "tailnet"
           ? `<div class="warn"><p>Pairing ends in ${daysLeft(session.expiresAt, now)} ${daysLeft(session.expiresAt, now) === 1 ? "day" : "days"}. Pair again to keep the glasses connected.</p>
              <button class="secondary" data-action="pair-again">Pair again</button></div>`
           : ""
@@ -410,7 +418,7 @@ function single(state: Exclude<PhoneState, { kind: "paired" }>): string {
         <section class="card center">
           <div class="spinner" aria-hidden="true"></div>
           <h1>Pairing</h1>
-          <p class="lead">Checking the code with <strong>${esc(hostOf(state.origin))}</strong>&hellip;</p>
+          <p class="lead">${state.tailnet ? "Asking" : "Checking the code with"} <strong>${esc(hostOf(state.origin))}</strong>${state.tailnet ? " over your tailnet" : ""}&hellip;</p>
         </section>`;
     case "failed": {
       const copy = errorCopy(state.error);
