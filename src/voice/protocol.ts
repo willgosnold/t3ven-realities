@@ -5,12 +5,10 @@
 //   client -> ear  text   {"type":"end"}                    the operator is done (optional)
 //   ear -> client  text   {"type":"partial","text":"..."}   zero or more
 //   ear -> client  text   {"type":"final","text":"..."}     once, then the ear closes
-//
-// The ear sends the final by itself after speech and then silence, and at the length cap, so an
-// utterance never depends on the end message arriving.
 //   ear -> client  text   {"type":"error","text":"..."}     then the ear closes
 //
-// Closing the socket early cancels the utterance.
+// The ear sends the final by itself after speech and then silence, and at the length cap, so an
+// utterance never depends on the end message arriving. Closing the socket early cancels.
 
 export const SAMPLE_RATE = 16_000;
 export const CLOSE_UNAUTHORIZED = 4401;

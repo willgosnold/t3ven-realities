@@ -14,7 +14,7 @@ export interface OpenOptions {
    * transcriber ended it by itself: after speech and then silence, or at the length cap.
    */
   onFinal?: (text: string) => void;
-  /** The session failed before end() was called. end() rejects with the same error. */
+  /** The session failed. end() rejects with the same error. Not called for cancel(). */
   onError?: (error: TranscriberError) => void;
 }
 
