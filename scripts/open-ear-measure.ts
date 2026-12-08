@@ -22,7 +22,7 @@ import { addressOf, WAKE_DEFAULTS, wakeNames } from "../src/voice/address.ts";
 import { wavPcm16 } from "../src/voice/wav.ts";
 import { speechSpan } from "./ear-live.ts";
 
-const { values } = parseArgs({ options: { threads: { type: "string", default: "2" }, minutes: { type: "string", default: "10" }, cost: { type: "boolean", default: true }, sets: { type: "boolean", default: true } } });
+const { values } = parseArgs({ options: { threads: { type: "string", default: "2" }, minutes: { type: "string", default: "10" }, cost: { type: "boolean", default: true }, sets: { type: "boolean", default: true } }, allowNegative: true });
 const DATA = join(process.env.XDG_DATA_HOME ?? join(homedir(), ".local", "share"), "t3ven-ear");
 const SPOKEN: Record<string, string> = { "Hey T-3PO": "hey tee three pee oh", "T-3PO": "tee three pee oh" };
 const FRAME = 1600;

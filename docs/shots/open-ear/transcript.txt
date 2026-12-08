@@ -1,4 +1,4 @@
-journey open-ear: simulator, feature open-ear, fake scenario working, ?rest=25, ready in 31 s
+journey open-ear: simulator, feature open-ear, fake scenario working, ?rest=25, ready in 32 s
 = /1 agent working/
     Now
     
@@ -41,16 +41,16 @@ journey open-ear: simulator, feature open-ear, fake scenario working, ?rest=25, 
     Tap when done. Double tap cancels.
 = /^-> T-3PO\n[\s\S]*start a new thread[\s\S]*Tap sends\. Double tap cancels\./
     -> T-3PO
-    start a new thread to fix the NOAA3 direct.
+    start a new thread to fix the LOR3 direct.
     ____________________________________________________________
     Tap sends. Double tap cancels.
 # shot docs/shots/open-ear/03-deck-confirm.png
     -> T-3PO
-    start a new thread to fix the NOAA3 direct.
+    start a new thread to fix the LOR3 direct.
     ____________________________________________________________
     Tap sends. Double tap cancels.
 > click
-= server: [fake-t3] command message.dispatch on T-3PO: "start a new thread to fix the NOAA3 direct."
+= server: [fake-t3] command message.dispatch on T-3PO: "start a new thread to fix the LOR3 direct."
 = /^.*\bear\n/
     Now                                                                                Queued ear
     

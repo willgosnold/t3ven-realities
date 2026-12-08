@@ -69,7 +69,7 @@ export interface PhoneOptions {
   runCheck?(): void;
   /** The digest service's address changed, so the app connects again. */
   onDigest?(): void;
-  /** Listen for T-3PO's name while the display is awake: once at launch and on every change. */
+  /** Whether to listen for T-3PO's name while the display is awake: the setting, and an ear to listen with. At launch and on every change. */
   onListen?(on: boolean): void;
   /** The operator's wake phrases, as the gateway keeps them: once read and on every change. */
   onWake?(phrases: readonly string[]): void;
@@ -120,7 +120,6 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
   let expiryTimer: ReturnType<typeof setTimeout> | undefined;
   let ear: EarSetting | null = await loadEar(opts.store);
   let voice: VoiceSettings = await loadVoice(opts.store);
-  opts.onListen?.(voice.listen);
   let rest: RestSettings = await loadRest(opts.store);
   opts.onRest?.(rest);
   const device = opts.device ?? { kind: "glasses" as const, hardware: G2.hardware };
@@ -144,6 +143,12 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
   const currentEar = () => {
     const session = activeSession(state);
     return earFor(ear, session?.origin ?? null, session?.source === "tailnet") ?? opts.dev?.ear ?? null;
+  };
+  /** Only the ear listens for the name, so with none set up nothing listens and the strip shows no mark. */
+  let listened: boolean | null = null;
+  const listening = () => {
+    const on = voice.listen && currentEar() !== null;
+    if (on !== listened) opts.onListen?.((listened = on));
   };
 
   const page = mountPhonePage(opts.root, {
@@ -180,7 +185,7 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
     setListen(on) {
       voice = { ...voice, listen: on };
       saveVoice(opts.store, voice).catch((e) => console.warn(`[t3ven] could not store the voice setting: ${e}`));
-      opts.onListen?.(on);
+      listening();
       draw();
     },
     setRest(change) {
@@ -348,6 +353,7 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
     ear = next;
     note = null;
     saveEar(opts.store, next).catch((e) => console.warn(`[t3ven] could not store the ear: ${e}`));
+    listening();
     draw();
     void readModels();
   }
@@ -358,6 +364,7 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
     draw();
     opts.onState?.(state);
     const session = activeSession(state);
+    listening();
     if (activeSession(before) !== session) {
       opts.onSession?.(session);
       watchExpiry(session);

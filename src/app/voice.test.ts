@@ -26,7 +26,7 @@ interface FakeSession {
 }
 
 /** The app with fakes at its edges. `micOk: false` makes the glasses refuse the mic. */
-function app(opts: { ear?: Ear | null; micOk?: boolean; autoSend?: boolean } = {}) {
+function app(opts: { ear?: Ear | null; micOk?: boolean; autoSend?: boolean; earLater?: { ready: boolean } } = {}) {
   let state: State = live([finished("a")]);
   const mic: boolean[] = [];
   const sessions: FakeSession[] = [];
@@ -88,7 +88,7 @@ function app(opts: { ear?: Ear | null; micOk?: boolean; autoSend?: boolean } = {
     threads: () => [],
     t3poName: "T-3PO",
     transcriber: () => (opts.ear === null ? null : transcriber),
-    ear: () => (opts.ear === null ? null : transcriber),
+    ear: () => (opts.ear === null || opts.earLater?.ready === false ? null : transcriber),
   });
   function dispatch(msg: Msg) {
     const step = update(state, msg);
@@ -287,6 +287,20 @@ describe("listening for the name while the display is awake", () => {
     await settle();
     a.dispatch({ type: "tap", target: null });
     expect(a.said).toEqual([{ type: "say", to: { kind: "t3po" }, text: "what is running?" }]);
+  });
+
+  test("listening asked for before the ear is known starts once it is, and opens no mic until then", async () => {
+    const later = { ready: false };
+    const a = app({ earLater: later });
+    for (const m of on) a.dispatch(m);
+    await settle();
+    expect(a.sessions).toHaveLength(0);
+    expect(a.mic).toEqual([]);
+    later.ready = true;
+    jest.advanceTimersByTime(1_000);
+    await settle();
+    expect(a.session().options.wake).toBeDefined();
+    expect(a.mic).toEqual([true]);
   });
 
   test("rest closes the mic and ends the ear's session", async () => {

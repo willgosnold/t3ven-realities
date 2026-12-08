@@ -63,6 +63,8 @@ interface Handoff {
 const HANDOFF_MS = 2_000;
 /** A wake session the ear dropped is opened again after this long, while still wanted. */
 const WAKE_RETRY_MS = 5_000;
+/** How often listening looks again for an ear not yet known, as at launch before the phone page is up. */
+const EAR_WAIT_MS = 1_000;
 
 /** `keep(effect, stop)` hands the kernel's cancel a way to stop what an effect left running. */
 export function voiceDrivers(ctx: VoiceContext, keep: (e: Effect, stop: () => void) => void, limits = VOICE_LIMITS): VoiceDrivers {
@@ -83,9 +85,15 @@ export function voiceDrivers(ctx: VoiceContext, keep: (e: Effect, stop: () => vo
       let live = true;
       let current: { session: TranscriptionSession; unsubscribe(): void } | null = null;
       let retry: ReturnType<typeof setTimeout> | undefined;
+      let micOn = false;
       const open = () => {
+        if (!live) return;
         const ear = ctx.ear();
-        if (!ear || !live) return;
+        if (!ear) return void (retry = setTimeout(open, EAR_WAIT_MS));
+        if (!micOn) {
+          micOn = true;
+          ctx.mic(true).catch((err) => ctx.log(`mic on failed: ${String(err)}`));
+        }
         let sink: Sink | null = null;
         const early: { partial?: string; final?: string; error?: TranscriberError } = {};
         const session = ear.open({
@@ -125,8 +133,6 @@ export function voiceDrivers(ctx: VoiceContext, keep: (e: Effect, stop: () => vo
         });
         current = { session, unsubscribe: ctx.streams.audio.subscribe((pcm) => session.push(pcm)) };
       };
-      if (!ctx.ear()) return keep(e, () => {});
-      ctx.mic(true).catch((err) => ctx.log(`mic on failed: ${String(err)}`));
       open();
       keep(e, () => {
         live = false;
@@ -146,7 +152,7 @@ export function voiceDrivers(ctx: VoiceContext, keep: (e: Effect, stop: () => vo
         current?.unsubscribe();
         current?.session.cancel();
         current = null;
-        micOff();
+        if (micOn) micOff();
       });
     },
 

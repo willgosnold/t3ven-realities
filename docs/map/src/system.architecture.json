@@ -225,7 +225,7 @@
       "type": "backend",
       "label": "ear :8765",
       "sublabel": "speech to text, /ear",
-      "explanation": "Moonshine partials, Parakeet finals, Silero end of speech, all on bob's CPU. Then a correction pass for words bound to a thread.",
+      "explanation": "Moonshine partials, Parakeet finals, Silero end of speech, all on bob's CPU. Then a correction pass for words bound to a thread. In wake mode it spots: a stretch of speech that starts with a wake phrase becomes a take for T-3PO, and any other is dropped unkept (ear/wake.ts).",
       "href": "voice.html?theme=dark",
       "sources": [
         {
