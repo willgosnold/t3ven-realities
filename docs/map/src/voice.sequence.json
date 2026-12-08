@@ -290,7 +290,7 @@
       "to": "claude",
       "y": 1133,
       "label": "request + reply",
-      "note": "Sonnet 5.5, low effort, both set on the phone. One retry if a line breaks the rules."
+      "note": "Sonnet 5.5, low effort, set on the phone. One retry on a broken line."
     },
     {
       "id": "lines",
