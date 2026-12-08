@@ -115,22 +115,3 @@ describe("quick reply", () => {
     expect(out.effects).toContainEqual({ type: "say", to: { kind: "thread", threadId: "a" }, text: "Commit and push it" });
   });
 });
-
-describe("after a cold start", () => {
-  // Every wake can be a cold start. The stack comes back once the shell is in, with Now's first card read.
-  const newer = finished("b", { updatedAt: iso(T0 - MIN) });
-  const older = finished("a", { latestRunId: "r1", updatedAt: iso(T0 - 5 * MIN) });
-
-  test("a card's menu reads its reply, so the agent's replies come back", () => {
-    const back = run(live([newer, older]), { type: "nav.restore", screens: [{ kind: "card", threadId: "a" }] });
-    expect(back.effects).toContainEqual({ type: "t3.read", threadId: "a", stop: older.updatedAt });
-    expect(labels(view(run(back.state, read(older, DONE)).state)).slice(0, 2)).toEqual(['Send "Commit and push it"', 'Send "Add a test for the burst case"']);
-  });
-
-  test("Quick reply reads the reply too", () => {
-    const screens = [{ kind: "thread", threadId: "a" }, { kind: "actions", threadId: "a" }, { kind: "quick", threadId: "a" }] as const;
-    const back = run(live([newer, older]), { type: "nav.restore", screens: [...screens] });
-    expect(back.effects).toContainEqual({ type: "t3.read", threadId: "a", stop: older.updatedAt });
-    expect(labels(view(run(back.state, read(older, DONE)).state)).slice(0, 2)).toEqual(['"Commit and push it"', '"Add a test for the burst case"']);
-  });
-});

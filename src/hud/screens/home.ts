@@ -3,11 +3,11 @@
 import type { ConnectionStatus, ThreadShell } from "../../t3/types.ts";
 import { grid, type Grid, type Page } from "../page.ts";
 import { attention, deck, stoppedAt, threadName, workingThreads } from "../shell.ts";
-import { push, replace, type Screen, type ScreenModule, type State, type Step } from "../state.ts";
+import { push, replace, type Effect, type Screen, type ScreenModule, type State, type Step } from "../state.ts";
 import { foldLine, byteLength, fitWidth, paginate, SPACE_WIDTH, textWidth, wrap } from "../text.ts";
 import { factsLine } from "../facts.ts";
 import { talkTo } from "../open.ts";
-import { wantReply, wantSuggestion } from "./quick.ts";
+import { wantSuggestion } from "./quick.ts";
 import { replyText } from "./thread.ts";
 
 type Home = Extract<Screen, { kind: "home" }>;
@@ -141,7 +141,9 @@ export const home: ScreenModule<Home> = {
   wants(state, s) {
     const { cards, index } = shown(state, s);
     const t = cards[index];
-    // The card's reply and suggestion are in hand before its menu opens, so the menu never grows a row late.
-    return [{ type: "clock" }, ...(t ? [...wantReply(state, t.id), wantSuggestion(t.id)] : [])];
+    const read: Effect[] =
+      t && state.connection === "live" && state.reads.get(t.id) !== stoppedAt(t) ? [{ type: "t3.read", threadId: t.id, stop: stoppedAt(t) }] : [];
+    // The card's suggestion is in hand before its menu opens, so the menu never grows a row late.
+    return [{ type: "clock" }, ...read, ...(t ? [wantSuggestion(t.id)] : [])];
   },
 };

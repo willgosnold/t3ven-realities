@@ -1,6 +1,5 @@
 // The replies an agent offers under NEXT: the first rows of a failed card's menu, a card that
 // asks in prose and a finished one, ahead of T3 Code's suggestion, and of Quick reply. One is sent.
-// A cold start on the menu and on Quick reply brings the rows back.
 import type { Journey } from "../lib/journey.ts";
 
 export const next: Journey = {
@@ -26,19 +25,11 @@ export const next: Journey = {
     await j.press("click");
     await j.see(/^Send "Commit and push it"\nSend "Add a test for the burst case"\nSend "commit this"\nOpen/m);
     await j.shot("done-menu");
-    // A wake can be a cold start. The menu comes back with the agent's replies, though Now's
-    // first card is another thread's.
-    await j.reload();
-    await j.see(/^Send "Commit and push it"\nSend "Add a test for the burst case"\nSend "commit this"\nOpen/m, 30_000);
-    await j.shot("done-menu-after-cold-start");
     await j.choose(/^Open$/);
     await j.see(/Rate limit added/);
     await j.press("click");
     await j.choose(/^Quick reply$/);
     await j.see(/^"Commit and push it"\n"Add a test for the burst case"\n"commit this"\nContinue\nRun the tests$/m);
     await j.shot("done-quick-reply");
-    await j.reload();
-    await j.see(/^"Commit and push it"\n"Add a test for the burst case"\n"commit this"\nContinue\nRun the tests$/m, 30_000);
-    await j.shot("quick-reply-after-cold-start");
   },
 };
