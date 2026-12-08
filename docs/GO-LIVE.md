@@ -12,8 +12,10 @@ show. On bob, do steps 1 and 2 below, then mount it beside T3, tailnet only:
 
 With Tailscale on, Chrome opens `https://bob.tail3b824a.ts.net/t3ven/pocket.html`. On the Pixel,
 Chrome's menu > Add to home screen makes it an app without the browser bar. Settings, on the pad,
-is the phone page: pair there (step 10) and set up the ear (step 11). The pad takes tap, double
-tap, swipe and hold; a laptop's arrows, Enter, Escape and a held Space do the same. Words typed or
+is the phone page: pair there (step 10) and set up the ear (step 11). Its Hardware card starts
+every guess about the glasses pessimistic, so pocket behaves as the glasses will at worst: turn
+on `Hold reaches the app` to talk with a held pad. Its Simulate group makes pocket worse still,
+to feel a fallback before the glasses arrive. The pad takes tap, double tap, swipe and hold; a laptop's arrows, Enter, Escape and a held Space do the same. Words typed or
 dictated into the field (Wispr Flow works there) wait on the confirm page like spoken ones.
 
 ## On bob, once
@@ -91,15 +93,19 @@ then `tailscale serve --https=443 --set-path /ear off` and the same for `/even`.
 
 ## Hardware checks
 
-Fill in the last column and paste the table into an issue on this repo.
+First, the **first-day check**. On the phone page, Hardware > Run the check. The glasses walk
+six steps in about a minute: hold the ring and let go, watch two timings, and answer two
+questions by tap. It sets the Hardware switches itself, and the phone shows a table under Last
+check. Tap Copy the table and paste it into an issue on this repo. Run it again with the temple
+instead of the ring if the two may differ.
+
+Then these by hand. Fill in the last column and paste the table under the first.
 
 | Check | How | Send back | Result |
 |---|---|---|---|
-| Plain hold | On Now, hold the ring 1 s with no tap first. Then the temple. | Each: listening or system menu; did letting go stop it | |
 | Even app restart | Force-quit the Even app, reopen, open T3ven | Still paired? Which screen? | |
 | Phone lock | Open a busy thread, lock 5 min, unlock | Same screen? Pairing screen flash? Ticker moving? | |
 | Notify while locked | Step 15 locked, then again with another app open | Arrived? Seconds after the thread ended? What a tap did | |
-| Rebuild time | Tap a card on Now: its menu is a page rebuild | By eye: instant, half a second, a second or more; flicker? | |
 | Canvas bench | `bun run dev`, then `bunx evenhub qr --url "http://100.81.1.81:5173/labs/canvas.html?mode=bench"`; scan from the Even Hub tab's developer section; wait 10 s | `TILE`, `FRAME`, `TEXT` and `EST` | |
 
 More: [pairing after day one](CONNECTING.md), [the ear](EAR.md), [why notifications work this way](research/notifications.md).

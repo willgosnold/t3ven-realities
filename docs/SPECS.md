@@ -13,8 +13,9 @@ The rules every screen follows. The numbers live in `LOOK` and the layout consta
   hint at the bottom says what the gestures do, and only the voice page has one, because only
   there do the gestures change with the state.
 - **Bright and dim.** What the operator reads and acts on is bright (`textColor` 4). The strip
-  and the hint are dim (2). On glasses that show no difference between levels the page still
-  reads: the bands are placed, not coloured (`docs/ASSUMPTIONS.md`).
+  and the hint are dim (2) once the phone's `Dim text looks dimmer` answer is on; until then every
+  line is bright. The page reads either way: the bands are placed, not coloured
+  (`docs/ASSUMPTIONS.md`).
 - **The rule** (`---` below) under the strip is a dim row of underscores, which the font draws
   dashed. Text, not a container border: a border stays lit when the page empties, and rest needs
   an empty page to be dark. It empties with the body.
@@ -217,6 +218,26 @@ model and reasoning level are a setting there, kept on the T-3PO thread itself.
   of its card's menu. Once that thread stops, the row goes: finished work is a card of its own,
   and Undo never archives it.
   It stops and archives that thread and goes back to Now. Saying "undo that" does the same.
+
+## First-day check
+
+    First-day check                         1/6 Hold
+    ----------------------------------------------
+    Hold the ring for a second, then let go.
+
+    If the system menu opens instead, close it, then tap.
+
+    Hold, or tap if a hold does nothing.
+
+- Started from the phone page's Hardware card, over whatever screen is up. Never rests.
+- Intro, then one step per guess: Hold (a hold, or a tap if nothing happens), Release (let go;
+  3 s without it is no), Rebuild (six rebuilds timed as they land, a list and a text page in
+  turn; a median of 250 ms or less is quick), Update (eight text updates; 150 ms or less is
+  quick), Glyphs (`Is line 2 whole, like line 1?`, by tap) and Brightness (`Do they look dimmer
+  than this line?`, by tap). Then Done lists the answers.
+- It paints with every answer on, so a hold reaches it and line 2 keeps its accents.
+- Done sends the answers to the phone, which sets the switches and shows `Last check`: a one-line
+  summary and the table to paste into an issue. Double tap leaves at any step and saves nothing.
 
 ## Labs
 
