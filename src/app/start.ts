@@ -165,7 +165,7 @@ export async function startApp(surface: Surface): Promise<App> {
       for (const effect of state.issued.values()) run(drivers, { type: "cancel", effect });
       digests.reset();
       // The phone's settings outlive a session.
-      const fresh = { ...initialState(state.profile, surface.kind), phrases: state.phrases, restSettings: state.restSettings, wake: state.wake };
+      const fresh = { ...initialState(state.profile, surface.kind), phrases: state.phrases, restSettings: state.restSettings, wake: state.wake, listenForName: state.listenForName };
       state = why === null ? fresh : { ...fresh, nav: [{ kind: "pair", why }] };
       paint();
     },
@@ -260,6 +260,7 @@ export async function startApp(surface: Surface): Promise<App> {
     runCheck: () => dispatch({ type: "check.start" }),
     onDigest: () => digests.reset(),
     onWake: (phrases) => dispatch({ type: "wake", phrases }),
+    onListen: (on) => dispatch({ type: "listen.name", on }),
     undoT3po() {
       const t3po = findT3po(state.shell.threads.values(), t3poName);
       if (t3po) run(drivers, { type: "t3po.undo", threadId: t3po.id });

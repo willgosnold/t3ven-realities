@@ -1,0 +1,7 @@
+fake T3 (working) on http://127.0.0.1:43439
+[fake-t3] launch T-3PO in proj-scratch on {"instanceId":"claudeAgent","model":"claude-opus-5-5","options":[{"id":"effort","value":"medium"}]}
+[fake-t3] command thread.tag.set on T-3PO
+[fake-t3] command thread.pin on T-3PO
+[fake-t3] command message.dispatch on T-3PO: "start a new thread to fix the NOAA3 direct."
+[fake-t3] message to T-3PO: "start a new thread to fix the NOAA3 direct."
+[fake-t3] launch fix the oauth redirect in proj-web by T-3PO

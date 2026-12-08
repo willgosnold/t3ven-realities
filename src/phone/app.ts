@@ -69,6 +69,8 @@ export interface PhoneOptions {
   runCheck?(): void;
   /** The digest service's address changed, so the app connects again. */
   onDigest?(): void;
+  /** Listen for T-3PO's name while the display is awake: once at launch and on every change. */
+  onListen?(on: boolean): void;
   /** The operator's wake phrases, as the gateway keeps them: once read and on every change. */
   onWake?(phrases: readonly string[]): void;
   /** T-3PO's own Undo, from the Wake phrases section. */
@@ -118,6 +120,7 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
   let expiryTimer: ReturnType<typeof setTimeout> | undefined;
   let ear: EarSetting | null = await loadEar(opts.store);
   let voice: VoiceSettings = await loadVoice(opts.store);
+  opts.onListen?.(voice.listen);
   let rest: RestSettings = await loadRest(opts.store);
   opts.onRest?.(rest);
   const device = opts.device ?? { kind: "glasses" as const, hardware: G2.hardware };
@@ -172,6 +175,12 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
     setAutoSend(on) {
       voice = { ...voice, autoSend: on };
       saveVoice(opts.store, voice).catch((e) => console.warn(`[t3ven] could not store the voice setting: ${e}`));
+      draw();
+    },
+    setListen(on) {
+      voice = { ...voice, listen: on };
+      saveVoice(opts.store, voice).catch((e) => console.warn(`[t3ven] could not store the voice setting: ${e}`));
+      opts.onListen?.(on);
       draw();
     },
     setRest(change) {
