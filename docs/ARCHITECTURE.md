@@ -31,6 +31,9 @@ Drivers at the edge run the effects and report results back as more msgs.
 - Keep every union and table in alphabetical order, so parallel branches touch different lines.
 - `src/hud/open.ts` decides where a tap on a thread leads (`openThread` from a list, `tapThread`
   on the thread itself). Screens call it and never route by hand.
+- An action says it was taken with `notify(step, "Sent")` from `src/hud/notice.ts`: one word in
+  the strip's aside for 3 s, wherever the operator lands. A driver reports a failure the same way
+  by dispatching `{ type: "notice", text: "Send failed" }`.
 
 ## Add a screen
 
