@@ -323,7 +323,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
     if (next) {
       const m = t.messages.find((x) => x.id === next.userMessageId)!;
       userMessage(t, next.id as string, m.id as string, m.text as string, "queued_turn");
-      await runTurn(t, next, reply, m.text as string);
+      await runTurn(t, next, scriptFor(t), m.text as string);
     }
   }
 
