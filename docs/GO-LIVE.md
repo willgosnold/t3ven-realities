@@ -17,8 +17,16 @@ glasses arrive. The pad takes tap, double tap, swipe and hold; a laptop's arrows
 dictated into the field (Wispr Flow works there) wait on the confirm page like spoken ones.
 
 T-3PO for Android is the other way in before the glasses: notifications for every waiting card
-and a talk sheet on long-press power. Install it ([ANDROID.md](ANDROID.md)) and tap Save: the
-gateway address is filled in, and it needs no secret over the tailnet.
+and a talk sheet on long-press power. Chrome on the Pixel downloads it from
+`https://bob.tail3b824a.ts.net/apk/t3po.apk`; install it ([ANDROID.md](ANDROID.md)) and tap Save:
+the gateway address is filled in, and it needs no secret over the tailnet.
+
+**Teach the ear your voice.** Open `https://bob.tail3b824a.ts.net/ear/record` in Chrome on the
+Pixel. It asks for nothing over the tailnet. The first round is 40 fixed sentences: tap, read,
+tap, about three minutes. Then tap **Your words** for the second: 30 sentences made from your own
+lexicon, the words it has only guessed first, and its end says what the round taught. Another
+round takes the next words. Pocket's Settings > **See words** shows what the ear knows and how it
+mishears it ([EAR.md](EAR.md), Record your own voice). The recordings stay on bob.
 
 **Why nothing asks for a secret.** The tailnet is the trust boundary. Tailscale Serve stamps each
 request from your login with `Tailscale-User-Login`, and every service here (pocket, the ear, the
@@ -26,33 +34,43 @@ gateway, the digest) lets that login in with no secret. Funnel traffic never get
 website you visit cannot use your login. A request with no login still needs the old secret or
 code, so everything below keeps working off the tailnet. The login is the one Tailscale reports for
 bob; `~/.config/t3ven/tailnet.json` (`{"login": "...", "origins": ["..."]}`) overrides it, and
-`{"login": ""}` turns this off. A process on bob can forge the header; bob is yours, so that is
+`{"login": ""}` turns this off. A page on an origin bob does not know, such as the Even app's
+before anyone has seen it, is refused even with your login. Pocket's Settings then reads `bob
+refused a page from <origin>. Allow it?`; one tap adds the origin to `tailnet.json`, and every
+service takes it at once. Only your own page can allow one, so a refused page cannot allow itself. A process on bob can forge the header; bob is yours, so that is
 accepted. Each browser gets one T3 session, labelled `t3ven-pocket-<device>` (or `t3ven-glasses-`)
 in `t3 auth session list`, with `orchestration:read` and `orchestration:operate`; it renews itself.
 
 ## On bob, once
 
-1. **Update.** `git pull && bun install --ignore-scripts`.
+1. **Update.** `git pull && bun install --ignore-scripts`. After this first time, one command does
+   every update: `scripts/deploy.sh` (To ship a change, below).
 2. **Services.** `scripts/services.sh install`, then ten seconds later `scripts/services.sh status`
-   shows five `Active: active (running)` lines (ear, notifier, pocket, gateway, digest), then
+   shows five `Active: active (running)` lines (ear, notifier, pocket, gateway, digest) and the
+   lexicon timer's `Active: active (waiting)` with its next `Trigger:`, then
    `ear       t3ven ear: connect with a WebSocket`, `notifier  {"status":"All clear"}` (or
    `N to look at`, one per thread waiting since it started), `pocket    HTTP 200` and
-   `gateway   401 (401 without the secret is up)` and `digest    {"version":1,"t3":"live","model":"sonnet",...}`.
+   `gateway   401 (401 without the secret is up)` and `digest    {"version":1,"t3":"live","model":"sonnet","effort":"low",...}`.
    All five restart after a crash and start at boot. Pocket rebuilds `dist/` each time it starts.
    The notifier and the digest get read-only T3 sessions, `t3ven-notify` and `t3ven-digest`, and
    the gateway one that can act, `t3ven-gateway`, each for 365 days. The ear corrects what it
    hears, and the digest writes each finished card, through this machine's Claude Code login
    (`ear: corrections by claude-haiku-5-5 at low effort` in the logs; the digest logs
    `model-failed` once if the CLI cannot start). Both models are rows of the phone page's
-   Models section. Logs: `scripts/services.sh logs`. The lexicon (docs/EAR.md, Lexicon) rebuilds
+   Models section, beside Speech to text (the ear, or T3 Code's own) and the parts with no
+   choice, which the ear reports. The digest keeps its digests in `~/.config/t3ven/digests.json`,
+   so a restart writes no card again. Logs: `scripts/services.sh logs`. The lexicon (docs/EAR.md, Lexicon) rebuilds
    each night on `t3ven-lexicon.timer` with the notifier's read-only session; the first build
    probes every word and takes the longest, so start it now: `systemctl --user start t3ven-lexicon`.
    It prints counts only (`journalctl --user -u t3ven-lexicon`); the phone page's `Words` shows it.
-3. **One address.** Mount both under T3's HTTPS name, tailnet only, then check them:
+3. **One address.** Mount every service under T3's HTTPS name, tailnet only, then check them:
 
        tailscale serve --bg --set-path /ear http://127.0.0.1:8765
        tailscale serve --bg --set-path /even http://127.0.0.1:8791
+       tailscale serve --bg --set-path /t3ven http://127.0.0.1:8792
+       tailscale serve --bg --set-path /t3po http://127.0.0.1:8793
        tailscale serve --bg --set-path /digest http://127.0.0.1:8794
+       mkdir -p ~/.local/share/t3ven/apk && tailscale serve --bg --set-path /apk/ ~/.local/share/t3ven/apk
        curl https://bob.tail3b824a.ts.net/even/widget
        bun scripts/ear-check.ts ear/fixtures/run-tests-commit.wav --url wss://bob.tail3b824a.ts.net/ear
 
@@ -60,10 +78,10 @@ in `t3 auth session list`, with `orchestration:read` and `orchestration:operate`
    they pass.` `/ear` needs the ear's secret, except from your login over the tailnet. `/even/widget`, which the Even app
    polls, shows a count to anyone on the tailnet. `/even/notify` gives alerts only to your login: a poll takes them
    off the queue, so `curl -X POST https://bob.tail3b824a.ts.net/even/notify` from a tagged machine answers 401, and
-   the notifier logs `even-poll-refused` with the reason. If the Even app's poll is refused, the log names its origin to
-   add to `"origins"` in `~/.config/t3ven/tailnet.json`. `/digest` answers only a token T3 lets read
+   the notifier logs `even-poll-refused` with the reason. If the Even app's poll is refused for its origin,
+   pocket's Settings says so with one tap to allow it. `/digest` answers only a token T3 lets read
    threads, or your login over the tailnet: `curl https://bob.tail3b824a.ts.net/digest/v1/status`
-   prints counts, and `curl http://127.0.0.1:8794/v1/digest` answers 401 without a token. `tailscale serve status` lists every path.
+   prints counts, and `curl http://127.0.0.1:8794/v1/digest` answers 401 without a token. `tailscale serve status` lists `/`, `/ear`, `/even`, `/t3ven`, `/t3po`, `/digest` and `/apk/`.
    Without `/digest` the glasses show each card's first lines, as before.
 3b. **Reset T-3PO once.** A T-3PO started before this version keeps its old instructions, which
    ask the threads it launches for a `HUD:` block. Tap Reset T-3PO on the phone page's Models
@@ -99,10 +117,11 @@ in `t3 auth session list`, with `orchestration:read` and `orchestration:operate`
 10. **Pair: nothing to do.** With Tailscale on the phone, the phone page connects by itself and
     reads `Connected over your tailnet as <your login>`, `bob`, `Live` and how many threads need
     you; the glasses show `1/N waiting  live` over a card, or `All clear`. If it shows the form
-    instead (the Even app's page may not count as yours: `docs/ASSUMPTIONS.md`), tap Pair with the
-    address alone; failing that, on bob run `t3 pair --scope orchestration:read --scope
-    orchestration:operate` and paste only the printed `Token` as the code, with
-    `bob.tail3b824a.ts.net` as the address.
+    instead, the Even app's page may come from an origin bob does not know (`docs/ASSUMPTIONS.md`).
+    Open pocket's Settings on the Pixel: it reads `bob refused a page from <origin>. Allow it?`.
+    Tap Allow it, then tap Pair with the address alone on the phone page. If pocket shows no such
+    line, on bob run `t3 pair --scope orchestration:read --scope orchestration:operate` and paste
+    only the printed `Token` as the code, with `bob.tail3b824a.ts.net` as the address.
 11. **The ear: nothing to do.** The phone page's Ear row reads `wss://bob.tail3b824a.ts.net/ear ·
     Connected over your tailnet`; Test the ear answers in milliseconds. Off the tailnet, Ear > Edit
     takes the secret (`~/.cache/t3ven-ear/secret` on bob).
@@ -123,10 +142,20 @@ in `t3 auth session list`, with `orchestration:read` and `orchestration:operate`
     Glasses: turn on Glasses notifications, Sources > Plugins > T3ven Realities, and Display >
     Notification pop-ups. Leave the app, lock the phone, and on bob run
     `bun scripts/demo.ts launch finished`. Within 60 seconds the glasses show
-    `+ t3ven demo:...` over `Demo finished.` `bun scripts/demo.ts cleanup` archives the demos.
+    `+ t3ven demo:...` over `Demo finished.` If nothing comes, pocket's Settings says whether bob
+    refused the Even app's poll, with one tap to allow it. `bun scripts/demo.ts cleanup` archives
+    the demos.
 
-To ship a change: bump `version` in `app.json`, `bun scripts/pack.ts`, `bunx evenhub upload t3ven-<version>.ehpk -m "<what>"`,
-`bunx evenhub promote <version> --to beta`, reinstall. To undo bob's side: `scripts/services.sh remove`.
+To ship a change to bob, after each merge: `scripts/deploy.sh` in `~/Projects/t3ven-realities`.
+It pulls, installs, restarts only the services whose code or unit changed, and waits until each is
+active and answers; then it rebuilds the APK at `https://bob.tail3b824a.ts.net/apk/t3po.apk` when
+`android/` changed, and the maps at `https://bob.tail3b824a.ts.net/apk/map/` when
+`docs/map/src` changed. One line per step says what it did or why it skipped, and it exits
+non-zero if a unit is not active at the end. Its first run restarts and rebuilds everything once,
+since nothing records what is running yet. `scripts/deploy.sh --dry-run` prints the plan and
+changes nothing. To ship the glasses app: bump `version` in `app.json`, `bun scripts/pack.ts`,
+`bunx evenhub upload t3ven-<version>.ehpk -m "<what>"`, `bunx evenhub promote <version> --to beta`,
+reinstall. To undo bob's side: `scripts/services.sh remove`.
 It stops and deletes the units, then prints what stays with the command that ends each: a
 `t3 auth session revoke` for every t3ven session (the notifier's, the gateway's, the digest's and
 each device pocket paired), an `rm` for every env file and secret, and the Serve paths to turn off
@@ -138,7 +167,8 @@ and the gateway's path if you mounted it).
 First, the **first-day check**. On the phone page, Hardware > Run the check. The glasses walk
 six steps in about a minute: hold the ring and let go, watch two timings, and answer two
 questions by tap. It sets the Hardware switches itself, and the phone shows a table under Last
-check. Tap Copy the table and paste it into an issue on this repo. Run it again with the temple
+check. Its last row says whether bob refused this app's requests over your tailnet, read from bob
+when the table is drawn. Tap Copy the table and paste it into an issue on this repo. Run it again with the temple
 instead of the ring if the two may differ.
 
 Then these by hand. Fill in the last column and paste the table under the first.
