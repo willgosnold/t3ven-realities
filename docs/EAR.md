@@ -1,50 +1,158 @@
 # The ear
 
 Local speech-to-text for the glasses, next to T3 on bob. Moonshine shows words while you speak,
-Parakeet writes the final text, Silero VAD hears you stop. Audio never leaves bob.
+Parakeet writes the final text, Silero VAD hears you stop, and Claude Haiku corrects the final a
+second later for words bound to a thread. Audio never leaves bob; the final's text goes to
+Anthropic through the Claude Code CLI for the correction.
 
 1. Run `bun ear/main.ts`. The first run downloads 570 MB of models into `~/.cache/t3ven-ear`
-   (765 MB unpacked) and makes a secret there. Flags: `--host`, `--port 8765`, `--threads 2`,
-   `--silence-ms 2000`, `--hotwords`.
-2. Run `bun scripts/ear-check.ts ear/fixtures/*.wav [--hands-free]` to stream fixtures through
-   the app's client. For the lab, run `bun scripts/ear-env.ts` and open `/labs/ear.html`.
+   (765 MB unpacked) and makes a secret there. Flags: `--host`, `--port 8765`, `--engine parakeet`,
+   `--threads 2`, `--silence-ms 2000`, `--hotwords`, `--no-revise`.
+2. Run `bun scripts/ear-check.ts ear/fixtures/*.wav [--hands-free] [--revise]` to stream fixtures
+   through the app's client. For the lab, run `bun scripts/ear-env.ts` and open `/labs/ear.html`.
 
 The app depends on `Transcriber` (`src/voice/transcriber.ts`), protocol in `src/voice/protocol.ts`.
 An utterance ends on `end()`, after silence that follows speech, after 8 s of no speech, or at 60 s.
 
-## Numbers and engine choice
+## Engines
 
-60 clips of 1.3 to 6.3 s, 12 developer commands in 5 Piper voices (`scripts/ear-corpus.ts`).
-Synthetic speech flatters accuracy. `scripts/ear-bench.ts` replays 100 ms frames on a virtual
-clock, configs alternated over 3 rounds, and other processes used 0.2 to 1.6 cores meanwhile.
+`--engine` picks the model that writes the final, a key of `FINALS` in `ear/engine.ts`:
+`parakeet` (the default) or `parakeet-unified`. Partials, end of speech and hints are shared. A
+hosted engine would be one more entry whose decode calls its API with a key; the app would not
+change. None is built: there is no key to test one with. Wispr Flow's API is closed to new
+partners, and OpenWhispr wraps the Whisper and Parakeet models measured below.
 
-| Engine | Final after release, clips of 4.5 s+, p50 (worst) | Partials/s | WER |
-|---|---|---|---|
-| **Moonshine partials, Parakeet final, 2 threads** | **309 ms (427)** | 2.7 | 4.0% |
-| Parakeet TDT 0.6B alone | 464 ms (623) | 1.8 | 4.0% |
-| whisper.cpp base.en, 12 threads | 578 ms (862) | 1.6 | 6.9% |
-| Nemotron 3.5 streaming 0.6B | 286 ms (369) | 3.3 | 10.2% |
-| Kroko streaming zipformer | 1 ms (28) | 0.6 | 11.6% |
-| Parakeet streaming 560 ms | 4459 ms (10564) | 2.8 | 2.4% |
+## Record your own voice
 
-whisper.cpp small.en took 1.3 to 1.7 s per decode and never entered the rounds. Through the real
-service a 6.25 s fixture got its final 387 to 401 ms after release (5 runs). Hands-free, end of
-speech to final took 1.44 to 1.57 s at `--silence-ms 1000` and 2.38 to 2.60 s at 2000. Two
-threads beat 4 and 8 (388 to 459 ms): a wide pool waits for its slowest thread, so on this shared
-machine Parakeet took 259 to 808 ms at 8 threads and 379 to 428 ms at 2. The limit is Parakeet's
-encoder: 135, 248 and 382 ms for 2, 4 and 6.25 s of audio.
+Open `https://bob.tail3b824a.ts.net/ear/record` in Chrome on the phone, paste the ear's secret
+once (GO-LIVE step 11 shows it as a QR code), and read the 40 sentences in
+`src/labs/ear/sentences.ts`: tap, read, tap. About three minutes. Each recording goes to
+`~/.local/share/t3ven-ear/corpus` on bob, owner-only, and never into git or a log. From then on
+`bun scripts/ear-bench.ts` scores your voice instead of the public stand-in, with the session
+vocabulary as hints; add `--engine parakeet-unified` to compare the runner-up.
 
-## Hints
+![The recorder on a phone](shots/ear2/03-recorder.png)
 
-A session sends hints such as project names, thread titles and `T-3PO`. The ear snaps near-misses
-to their spelling (`ear/hints.ts`). On 40 clips with 70 names, names spelled right went from 44
-with no hints to 51 with the correction pass (the default), and WER from 24.5% to 12.1%. Parakeet
-hotwords (`--hotwords`) add 2 more names and about 90 ms of beam search per final. Sound-alikes
-still miss, such as "Croco" for Kroko and "Q1" for Qwen.
+## Real speech
+
+Until there are recordings, `scripts/ear-public.py` builds the stand-in: 79 utterances of real
+human speech, each clean and noisy (room echo RT60 0.4 s with the direct sound 6 dB above it,
+then babble from four other clips at 10 dB SNR), 158 clips, median 4 s. Read speech: 47 VCTK
+sentences (CC-BY 4.0) from speakers of 26 accents, from Scottish and Kenyan to Indian and
+Vietnamese. Conversation: 32 EdAcc turns (CC-BY-SA 4.0). `scripts/ear-score.ts` scores both sides
+the same way: numbers as words, contractions written out, fillers dropped.
+
+The old number, 3.8% WER on Piper voices (4.0% with the old scorer), is the clean end: the
+default scores 0.6% on clean read speech, 13.7% on noisy read speech, 16.5% on clean
+conversation and 47.4% on noisy conversation, 21.4% in all.
+
+| Engine (int8 on bob's CPU) | WER all | Read | Read, noisy | Talk | Talk, noisy | Names of 170 | Final after release, 6 s | |
+|---|---|---|---|---|---|---|---|---|
+| **Parakeet TDT 0.6B v2, Moonshine partials** | **21.4%** | 0.6% | 13.7% | 16.5% | 47.4% | **140** | **383 ms** | default |
+| Parakeet unified 0.6B (NVIDIA, Apr 2026) | 21.3% | 0.3% | 7.7% | 16.7% | 51.4% | 141 | 374 ms | `--engine parakeet-unified` |
+| Parakeet TDT 0.6B v3 | 27.0% | 0.6% | 28.2% | 18.2% | 54.3% | 140 | 379 ms | dropped |
+| Qwen3-ASR 0.6B, 4 threads | 19.9% | 3.7% | 7.4% | 18.2% | 42.8% | 137 | 1240 ms | dropped: over budget |
+| Whisper large-v3-turbo q5_0, hints as prompt | 17.5% | 0.9% | 7.1% | 17.5% | 37.4% | - | 3828 ms | dropped: 4x over |
+| distil-large-v3.5 q5_0, hints as prompt | 23.0% | 10.8% | 21.1% | 19.4% | 37.0% | - | 4206 ms | dropped: 4x over |
+
+The budget is a final within 1.0 s of release for a 6 s utterance, at the median. Latency is the
+median over the 34 clips of 5 to 7.5 s; for the four sherpa engines it is the median of three
+rounds run in turn, with 0.5 to 4.4 cores busy elsewhere. Names are from the names corpus below.
+
+- **The default stays.** Unified against v2, paired over clips: -0.1 WER points, 95% bootstrap
+  interval -4.2 to +3.9, so no measurable difference in all. Unified wins noisy read speech (-6.0,
+  interval -13.2 to -0.6) and loses noisy talk by 4.0 points in a wide interval. The operator's
+  recordings will settle it, so unified stays one flag away.
+- **Whisper is the most accurate in noise and four times too slow.** whisper.cpp spends 2.4 s
+  (`-ac 384`) to 3.9 s (`-ac 640`) per run in the 32-layer encoder at 12 threads; the full 30 s
+  window took 6.6 to 8.3 s. distil-large-v3.5 shares that encoder (4.6 s a run), and with the
+  shortened window it repeats whole sentences, which is most of its 10.8% on read speech. It was
+  not rerun at full window, since that only makes the encoder slower.
+- **Qwen3-ASR** decodes token by token with a 0.6B language model: 1.1 to 1.3 s at 6 s. It takes
+  hints only when it is built, about 3 s, and with them still wrote "OpenEERClient.ts".
+- **What limits Parakeet** is still its encoder, about 380 ms for 6 s of audio at 2 threads.
+- Noisy conversation is the hardest set for every engine: the babble is other people talking.
+
+## Names
+
+A session's hints were project names and thread titles. They now also hold the threads'
+branches, the files and identifiers in their recent work, and names in the operator's own
+messages (`src/voice/vocabulary.ts`): only code-shaped words (`earClient.ts`, `MAX_HINTS`,
+`feat/ear2`, `t3ven-realities`) and capitalized names (`Jarvis`), never a plain word. The ear
+snaps near-misses to them (`ear/hints.ts`), from how they are said ("ear client dot ts",
+"feat slash ear two", "max hints"). A file name matches only with its extension heard, so
+"opens" never becomes `open.ts`.
+
+The names corpus is the recorder's 40 sentences in 5 Piper voices (`bun scripts/ear-corpus.ts
+--named`), 200 clips with 170 mentions of names, and a session of 102 hints of which most are
+names nobody says (`SESSION` in `src/labs/ear/sentences.ts`).
+
+| Hints | Names right | WER |
+|---|---|---|
+| None | 100 of 170 | 16.6% |
+| Titles: what the app sent before | 113 | 13.1% |
+| Vocabulary | 140 | 10.6% |
+| Vocabulary, then the correction | 161 | 6.3% |
+
+With the vocabulary on the 158 real-speech clips no final changed, and the Piper commands stay at
+3.8%: no false snaps. The match costs 2.6 ms for a 25-word final with 102 hints. What it leaves
+are sound-alikes: "Q1 eval" for Qwen eval, "Sherpa Unk's" for sherpa-onnx, "my.files" for
+dotfiles, "Kaiku" for Haiku.
+
+## Correction
+
+For words to a thread, the ear sends the final at once and then a revision: Claude Haiku 5.5
+rewrites it with the session vocabulary and the thread's last lines, fixing misheard names and
+jargon, punctuation and fillers, and adding nothing (`ear/revise.ts`). The screen replaces the
+text in place; a tap sends what is shown. A revision later than 1.5 s is dropped. Words to T-3PO
+skip it, since T-3PO is itself a model with the thread list.
+
+A cold CLI call takes 4 to 6 s, so one process waits for the next utterance, started and primed
+with a throwaway turn, and is replaced after it. A reply that spans lines or is more than a word
+longer than the final is refused, and the hints snap the reply again (it wrote `T3PO`).
+
+| Measured on | Clips better, worse | WER, raw to shown | Names | Took, p50 / p90 | Dropped |
+|---|---|---|---|---|---|
+| Names corpus, the shipped reviser | 25, 0 of 80 | 9.1% to 4.6% | 60 to 66 of 68 | 994 / 1126 ms | 1 |
+| Names corpus, same contract | 59, 0 of 200 | 10.6% to 6.3% | 140 to 161 of 170 | 975 / 1143 ms | 6 |
+| Real speech, no vocabulary | 4, 9 of 158 | 21.4% to 22.0% | - | 1039 / 1462 ms | 14 |
+| The service, 6.25 s fixture | | | | 1026 ms median of 9 | 1 of 10 |
+
+It ships because it fixes names without breaking any and adds under a second at the median on
+the names corpus. On real speech without names it changes little, and the losses are dropped
+false starts that the verbatim references keep. Through the service it took 949 to 1166 ms. What
+limits it is Anthropic's time to first token through the CLI: a warm turn with a ten-word prompt
+takes about 950 ms.
+
+Tried and dropped: a cold CLI per utterance (4.4 to 6.0 s); the default effort, which thinks
+(1.3 to 3.3 s a first turn); `MAX_THINKING_TOKENS=0`, which still thought (2.0 to 4.8 s); asking for the text
+inside tags, which made refusals explicit but cost 400 ms every time (1371 to 1436 ms against 966
+to 977 ms, three interleaved pairs of 12 clips).
+
+![Raw final](shots/ear2/01-raw-final.png) ![A second later, corrected](shots/ear2/02-revised.png)
+
+## How the numbers are made
+
+    uv run scripts/ear-public.py                      # the real-speech stand-in, 22 MB
+    bun scripts/ear-corpus.ts --named                 # the names corpus, Piper voices
+    RUNS=/tmp/runs.json bun scripts/ear-bench.ts --engine parakeet --corpus public
+    bun scripts/ear-bench.ts --corpus named --hints titles      # none, titles or vocabulary
+    bun scripts/ear-correct.ts /tmp/runs.json --vocabulary
+
+`scripts/ear-bench.ts` replays 100 ms frames on a virtual clock with the engine the service
+runs. Greedy decodes are deterministic, so accuracy comes from one run; latency from rounds with
+the engines alternated. Candidate models lived on bob's RAM disk and were deleted after.
+
+## Before this round
+
+The first bake-off, on Piper voices: Parakeet alone 464 ms, whisper.cpp base.en 578 ms and 6.9%,
+Nemotron 3.5 streaming 286 ms and 10.2%, Kroko 11.6%, Parakeet streaming 2.4% but 4.5 s.
+Moonshine partials beside a Parakeet final won at 309 ms. Two threads beat 4 and 8 on this
+shared machine. Parakeet hotwords (`--hotwords`) add 2 names in 70 and about 90 ms a final.
 
 ## Reach it from the phone
 
 On bob the ear runs as a user service and sits under T3's HTTPS name at
 `wss://bob.tail3b824a.ts.net/ear`: steps 2, 3 and 11 of [GO-LIVE.md](GO-LIVE.md). Tailscale Serve
 strips the `/ear` prefix before proxying (`ipn/ipnlocal/serve.go` at v1.104.6), and the ear
-answers on any path anyway.
+answers on any path anyway, the recorder's `record` and `corpus` routes included.
