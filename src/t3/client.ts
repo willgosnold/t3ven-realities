@@ -1,11 +1,11 @@
 // The only module that touches fetch/WebSocket. Runs in the browser and under bun.
 import { sendMessage, type SendMessageInput, type T3Request } from "./commands.ts";
 import { decodeProject, decodeShellItem } from "./decode.ts";
-import { applyThreadItems, BOUNDED_QUERY, deliveryOf, emptyFeed, THREAD_FEED_OPTIONS } from "./feed.ts";
+import { applyThreadItems, BOUNDED_QUERY, deliveryOf, emptyFeed, lastTurn, THREAD_FEED_OPTIONS } from "./feed.ts";
 import { decodeModelCatalog, MODEL_CATALOG_REQUEST, type ModelChoice } from "./models.ts";
 import { decodeSuggestion } from "./suggestion.ts";
 import { decodeBoundedSnapshot, decodeThreadItem } from "./thread-decode.ts";
-import type { ConnectionStatus, Delivery, ProjectId, ProjectShell, ShellItem, Suggestion, ThreadFeed, ThreadId } from "./types.ts";
+import type { ConnectionStatus, Delivery, LastTurn, ProjectId, ProjectShell, ShellItem, Suggestion, ThreadFeed, ThreadId } from "./types.ts";
 
 export interface T3Options {
   origin: string;
@@ -35,6 +35,8 @@ export interface T3Client {
   subscribeSuggestion(threadId: ThreadId, onSuggestion: (suggestion: Suggestion | null) => void): () => void;
   /** The thread's feed from one bounded HTTP read, without a subscription. */
   readThread(threadId: ThreadId): Promise<ThreadFeed>;
+  /** The thread's latest run, its request and its reply, from one bounded HTTP read. */
+  readLastTurn(threadId: ThreadId): Promise<LastTurn | null>;
   /** Sends a command built in commands.ts. */
   run(request: T3Request): Promise<unknown>;
   /**
@@ -274,6 +276,7 @@ export function connectT3(opts: T3Options): T3Client {
       const snapshot = await readBounded(threadId);
       return applyThreadItems(emptyFeed(threadId), snapshot ? [snapshot, { kind: "synchronized" }] : []);
     },
+    readLastTurn: async (threadId) => lastTurn(await readBounded(threadId)),
     run: (req) => request(req.tag, req.payload),
     async sendMessage(input) {
       const req = sendMessage(input);

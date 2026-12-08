@@ -371,12 +371,12 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
   const merge = (t: Thread): Script => async (turn) => {
     await turn.tool(...run("gh pr merge --squash"), 0);
     t.pullRequests = t.pullRequests.map((l) => ({ ...l, snapshot: { ...(l.snapshot as Json), state: "merged", mergedAt: now(), updatedAt: now() } }));
-    await turn.say("HUD: PR merged.\nBranch deleted.");
+    await turn.say("PR merged. Branch deleted.");
   };
 
   const reply: Script = async (turn, text) => {
     await turn.tool(...read("/fake/README.md"));
-    await turn.say(`HUD: done.\nYou asked: ${text.split("\n")[0]}`);
+    await turn.say(`Done. You asked: ${text.split("\n")[0]}`);
   };
 
   /** T-3PO: asked to start work, it launches a long thread in web, as its t3_thread_launch does. */
@@ -389,7 +389,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
     void startRun(child, "Fix the OAuth redirect.", async (work) => {
       for (let i = 0; i < 240; i++) await work.tool(...read(`/fake/web/src/auth/${i % 6}.ts`), 15_000);
     });
-    await turn.say("HUD: Started: fix the oauth redirect\nin web");
+    await turn.say("Started: fix the oauth redirect\nin web");
   };
   const scriptFor = (t: Thread): Script => (/T-3PO$/.test(t.title) ? concierge(t) : reply);
 
@@ -491,28 +491,32 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
         await turn.say("HUD: legacy invoice page removed.\nPR #31 open.\nLinks to it now go to /invoices.");
       });
     },
-    /** A failed card, a finished one and one that asks in prose, each with the replies its agent offered under NEXT. */
+    /**
+     * A finished card, a failed one and one that asks in prose, written as agents write now: no
+     * block, the outcome in the first paragraph, detail after. T3 Code suggests a reply only for
+     * the finished one, as it does live. The digest service's stub turns each into short lines.
+     */
     async next() {
       const done = newThread("fake-next-done", "proj-api", "add rate limit to the public api");
       done.lastVisitedAt = now();
       await startRun(done, "Add a rate limit to the public API.", async (turn) => {
         await turn.tool(...edit("/fake/api/src/limit.ts"), 0);
         await turn.tool(...run("pnpm test limit"), 0);
-        await turn.say("Added a token bucket in front of the public routes: 100 requests a minute per token, 429 with Retry-After past that.\n\nHUD:\nRate limit added\n100 a minute per token\n4 new tests pass\nNEXT:\nCommit and push it\nAdd a test for the burst case");
+        await turn.say("Rate limit added to the public API. Each token gets 100 requests a minute. Four new tests pass, nothing is committed yet.\n\nThe bucket lives in `src/limit.ts` and sits in front of every public route. Past the limit the API answers 429 with a Retry-After header, and the bucket refills one request every 600 ms. The tests cover the limit, the refill, the header and a burst of 150 requests.");
         turn.suggest("commit this");
       });
       const asked = newThread("fake-next-asked", "proj-web", "tidy the billing migrations");
       asked.lastVisitedAt = now();
       await startRun(asked, "Tidy the billing migrations.", async (turn) => {
         await turn.tool(...read("/fake/web/db/migrations/0042_billing.sql"), 0);
-        await turn.say("Both billing migrations are new and unapplied. One file is simpler, two are easier to review. I changed nothing. Squash them, or keep them separate?\n\nHUD:\nNothing changed yet\nSquash or keep separate?\nNEXT:\nSquash them into one\nKeep them separate");
+        await turn.say("Both billing migrations are unapplied. I changed nothing yet. Squash them into one, or keep them separate?\n\nOne file is simpler to roll back. Two are easier to review, since 0042 only adds tables and 0043 backfills them from the old invoices.");
       });
       const failed = newThread("fake-next-failed", "proj-infra", "bump node to 24 in ci");
       failed.lastVisitedAt = now();
       await startRun(failed, "Bump node to 24 in CI.", async (turn) => {
         await turn.tool(...edit("/fake/infra/.github/workflows/ci.yml"), 0);
         await turn.tool(...run("pnpm install"), 0);
-        await turn.say("pnpm install failed: two packages pin node 22.\n\nHUD:\nInstall failed on node 24\nsharp and canvas pin node 22\nNEXT:\nRetry after bumping sharp and canvas\nSkip the node bump");
+        await turn.say("Install failed on node 24. Two packages pin node 22: sharp and canvas. Bumping them needs a new libvips in the image.\n\nThe workflow change is in `.github/workflows/ci.yml`, uncommitted. Everything else in the install resolved.");
         await turn.fail("pnpm install failed: engine node>=24 not satisfied");
       });
     },
@@ -718,7 +722,11 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
       if (url.pathname === "/api/auth/websocket-ticket/rpc") return json({ ticket: "fake-ticket" });
       if (url.pathname === "/ws") return srv.upgrade(req) ? undefined : new Response("upgrade failed", { status: 400 });
       // Any token is a live session that ends in 30 days, as a paired one does.
-      if (url.pathname === "/api/auth/session") return json({ authenticated: true, sessionId: "fake-session", expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString() });
+      // The token `refused` is no session, so a service that checks tokens can be seen turning one away.
+      if (url.pathname === "/api/auth/session") {
+        if (req.headers.get("authorization") === "Bearer refused") return json({ authenticated: false });
+        return json({ authenticated: true, scopes: ["orchestration:read", "orchestration:operate"], sessionId: "fake-session", expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString() });
+      }
       if (url.pathname === "/api/projects") return json({ projects });
       // Pairing, as T3 serves it. The one code it takes is FAKE-PAIR.
       if (url.pathname === "/.well-known/t3/environment") return json({ label: "fake T3" });

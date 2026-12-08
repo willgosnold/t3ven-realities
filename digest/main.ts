@@ -1,0 +1,59 @@
+#!/usr/bin/env bun
+// Runs the digest service against the T3 server in VITE_T3_ORIGIN, with the read-only session in
+// VITE_T3_TOKEN. A dev checkout digests only its demo threads; T3VEN_DIGEST_ALL=1 (the service)
+// lifts that. See docs/DIGEST.md.
+//
+//   bun digest/main.ts [--port 8794] [--stub]
+//
+// --stub writes digests with a deterministic stand-in instead of the Claude Code CLI, for journeys.
+// The operator's model choice lives in ~/.config/t3ven/digest.json (DIGEST_SETTINGS overrides).
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { parseArgs } from "node:util";
+import { claudeBin } from "../ear/revise.ts";
+import { demoTag } from "../scripts/lib/tag.ts";
+import { DIGEST_DEFAULT_MODEL } from "../src/digest/client.ts";
+import { claudeSummarize, stubSummarize, type Summarize } from "./model.ts";
+import { startDigest } from "./service.ts";
+
+const { values } = parseArgs({
+  options: {
+    host: { type: "string", default: process.env.DIGEST_HOST ?? "127.0.0.1" },
+    port: { type: "string", default: process.env.DIGEST_PORT ?? "8794" },
+    stub: { type: "boolean", default: false },
+  },
+});
+
+const origin = process.env.VITE_T3_ORIGIN;
+const token = process.env.VITE_T3_TOKEN;
+if (!origin || !token) throw new Error("Need VITE_T3_ORIGIN and VITE_T3_TOKEN.");
+const all = process.env.T3VEN_DIGEST_ALL === "1";
+const only = all ? "" : demoTag();
+const config = process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config");
+const cache = process.env.XDG_CACHE_HOME ?? join(homedir(), ".cache");
+
+let summarize: Summarize = stubSummarize;
+let how = "a deterministic stub";
+if (!values.stub) {
+  const bin = claudeBin();
+  if (!bin) {
+    console.error("digest: no Claude Code CLI (set CLAUDE_BIN); model digests fail until there is one, free ones still come");
+    summarize = () => Promise.reject(new Error("no claude CLI"));
+    how = "no CLI";
+  } else {
+    summarize = claudeSummarize(bin, join(cache, "t3ven-digest", "cwd"));
+    how = bin;
+  }
+}
+
+const service = startDigest({
+  t3: { origin, token },
+  host: values.host,
+  port: Number(values.port),
+  only,
+  summarize,
+  settingsFile: process.env.DIGEST_SETTINGS ?? join(config, "t3ven", "digest.json"),
+  defaultModel: DIGEST_DEFAULT_MODEL,
+});
+console.error(`digest on ${service.url}: ${only ? `threads titled "${only}..."` : "all threads"}; model ${service.status().model} through ${how}`);
+for (const sig of ["SIGINT", "SIGTERM"] as const) process.on(sig, () => (service.stop(), process.exit(0)));
