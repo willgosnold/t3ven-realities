@@ -3,6 +3,19 @@
 An Even Realities G2 glasses app that drives a running T3 Code server. Read `docs/VISION.md`
 first. Its interaction grammar and taste rules bind every feature.
 
+## No hardware yet
+
+The operator does not have the glasses. Nothing here has run on a G2. The Pixel phone, the
+laptop and bob are real and in use, so the operator uses the app on those first.
+
+- Every guess about the hardware is a row in `docs/ASSUMPTIONS.md`: the default we build on, what
+  breaks if it is wrong, and the fallback that already works. Add your row in the PR that needs it.
+- Build for the pessimistic answer. A feature that needs the optimistic one ships beside a path
+  that does not, and a wrong guess must cost a setting, never a redesign.
+- Device facts (screen size, byte caps, gestures, timings) live in one place and are read from
+  there. Do not bury one in a screen.
+- Try things. A lab that fails is a fine result when the PR says what was learned.
+
 ## Setup and checks
 
     bun install --ignore-scripts
@@ -47,8 +60,9 @@ container captures events, a few seconds after load.
   run `bun scripts/demo.ts cleanup` when you finish.
 - `~/Projects/t3code` is the T3 Code source. Read it for contracts. Never edit it. On bob it is
   checked out at the tag of the server that runs there.
-- Work runs on bob, a headless server with 20 cores, 62 GB of RAM and under 10 GB of free disk.
-  Keep downloads such as speech models small and delete what you do not keep.
+- Work runs on bob, a headless server with 20 cores, 62 GB of RAM and about 6 GB of free disk,
+  shared with the operator's own work. Run `df -h /` before any download and never let free
+  space drop under 2 GB. Keep downloads small and delete what you do not keep.
 - Tokens live in `.env.local` only. Never in git, logs, PR text or screenshots.
 - Install npm packages with `--ignore-scripts`. Add a dependency only when it earns its place.
 - Never `pkill -f` a pattern your own command line contains. Use `sim.ts down`.
