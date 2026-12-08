@@ -114,7 +114,7 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
     const notice =
       session.source === "dev"
         ? "The dev token from .env.local comes back on reload."
-        : `Forgot ${session.serverName}. The server keeps the session until it expires. To end it now, revoke "T3ven glasses" with t3 auth session revoke.`;
+        : `Forgot ${session.serverName}. The server keeps the session until it expires. To end it now, run t3 auth session revoke ${session.sessionId ?? "<id>"} there.`;
     set({ kind: "unpaired", address: session.origin, notice, keep: null });
   }
 
