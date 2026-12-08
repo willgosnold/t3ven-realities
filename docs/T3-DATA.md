@@ -51,7 +51,7 @@ if (delivery === "queued") flash("Queued"); // mode: "auto" (default), "steer" o
 
 `scripts/fake-t3.ts` plays scripted threads over the real protocol, driven by the app's
 commands. Scenarios: `question`, `finished`, `failure`, `streaming` (steer, queue, stop),
-`approval`, and `all`. Run `bun scripts/sim.ts up --fake streaming` for the simulator. In a
+`approval`, `working` (a long run that started 20 minutes ago), and `all`. Run `bun scripts/sim.ts up --fake streaming` for the simulator. In a
 test, `startFakeT3("question", { speed: 0.02 })` returns `{ origin, ready, stop }`.
 
 ## Prove it

@@ -44,3 +44,8 @@ describe("unseen, by T3 Code's sidebar rule", () => {
     expect(unseen({ status: "idle", latestRunCompletedAt: undefined })).toBe("finished");
   });
 });
+
+test("a thread keeps when its latest run started, so a working row can show how long", () => {
+  expect(decodeThread(row({ status: "running", latestRunCompletedAt: null }))!.latestRunStartedAt).toBe("2026-12-07T10:00:00.000Z");
+  expect(decodeThread(row({ latestRunStartedAt: undefined }))!.latestRunStartedAt).toBeNull();
+});

@@ -125,7 +125,13 @@ describe("thread: strip", () => {
     expect(view(state).strip).toEqual({ text: "web: refactor billing", aside: "> 4m" });
   });
 
-  test("a run already going when the HUD connected shows the glyph alone", () => {
+  test("a run already going when the HUD connected counts from T3's own start time", () => {
+    const t = thread({ status: "running", latestRunStartedAt: "2026-01-01T00:20:00.000Z" });
+    const { state } = opened(t, { type: "clock", now: Date.parse("2026-01-01T01:00:00Z") });
+    expect(view(state).strip?.aside).toBe("> 40m");
+  });
+
+  test("a run already going with no start time shows the glyph alone", () => {
     const { state } = opened(thread({ status: "running" }), { type: "clock", now: Date.parse("2026-01-01T01:00:00Z") });
     expect(view(state).strip?.aside).toBe(">");
   });
@@ -140,7 +146,7 @@ describe("thread: outcome", () => {
   });
 
   test("a failed thread leads with its error", () => {
-    const failed = thread({ status: "failed", lastError: "Provider crashed" });
+    const failed = thread({ status: "failed", unseen: "failed", lastError: "Provider crashed" });
     const text = textOf(view(opened(failed, feed(reply("Partial work."))).state));
     expect(text).toBe("Failed: Provider crashed\n\nPartial work.");
     expect(view(opened(failed, feed(reply("x"))).state).strip?.aside).toBe("x");

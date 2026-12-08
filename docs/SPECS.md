@@ -10,16 +10,20 @@ What each screen shows and does. `docs/VISION.md` holds the grammar these follow
     ? web: which migration first
     + api: fix oauth redirect
     + docs: update readme
-    > web: refactor billing              4m
+    > web: refactor billing  15m
       infra: bump node
 
 - Strip: counts by glyph, then connection state. `All clear` replaces the counts when nothing
   is asking, failed or finished unseen.
-- Row: glyph, short project name, title, and elapsed time for a working thread.
-- `+` means finished with a result the operator has not opened. Opening the thread clears it,
-  here and in T3 Code itself, so the two stay in step.
+- Row: glyph, short project name, title, and elapsed time for a working thread. A long project
+  name shows its first word. The title gives way first, so the time always shows.
+- Elapsed time moves in steps (5m, 10m, 15m, 30m, 45m, then hours) and only on the five-minute
+  marks of the clock, because every change to a list is a rebuild that flickers.
+- `+` means finished with a result the operator has not opened, and `x` a failure they have not
+  opened. Opening the thread clears either, here and in T3 Code itself, so the two stay in step.
 - Order: T-3PO pinned first, then questions, approvals, failed, finished unseen, working, the
   rest by recency.
+- Past 20 threads, the 19 most urgent show and the last row says `... more`.
 - Tap a `?` row: straight to its question. Tap any other row: Thread.
 - Hold: talk to T-3PO. Double tap: exit.
 
