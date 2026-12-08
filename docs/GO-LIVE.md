@@ -56,10 +56,11 @@ From this repo to talking to your agents through the G2 glasses. Run bob's steps
     card asks which color the demo should use. Swipe moves between cards. Tap it, tap `Answer`,
     tap `Red`. The card leaves, and the agent's reply comes back as a `+` card.
 13. **First spoken steer.** On bob: `bun scripts/demo.ts launch busy`, eight 5-second steps. Swipe
-    past the last card to `All clear`, tap, tap `Working`, tap the demo thread. Its ticker shows
-    `Run: sleep 5; echo step 1`. Hold the ring and say "Stop after step two and reply done". If
-    the hold opens the system menu, tap and pick `Talk` instead. Words appear as you speak;
-    release or tap to stop, tap to send. The ticker shows `You: Stop after step two...`.
+    past the last card to `End of the deck` (or `All clear`), tap, scroll to `Working`, tap, tap
+    the demo thread. Its ticker shows `Run: sleep 5; echo step N`. Hold the ring and say "Stop
+    and reply done". If the hold opens the system menu, tap and pick `Talk` instead. Words appear
+    as you speak; release or tap to stop. The strip reads `steer ->`; tap to send. The thread
+    drops its steps and its reply comes back as a `+` page.
 14. **First T-3PO request.** Double tap back to Now, swipe past the last card, hold, ask "Which
     projects do I have?" (or tap, `Talk to T-3PO`) and tap to send. The first time, the app makes
     T-3PO on Claude Sonnet 5.5. A `+ No project: T-3PO` card answers in a few short lines.
