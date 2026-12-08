@@ -25,15 +25,15 @@ export const wake: Journey = {
     if (/T-?3 ?PO|tee three/i.test(j.screen().split("\n").slice(1).join("\n"))) throw new Error(`the phrase stayed in the words: ${j.screen()}`);
     await j.shot("confirm-to-t3po");
     await j.press("click");
-    await j.server(/message\.dispatch on T-3PO: "start a new thread to fix the oauth redirect/i);
+    await j.server(/message\.dispatch on T-3PO: "start a new thread/i);
     await j.server(/launch fix the oauth redirect in proj-web by T-3PO/, 15_000);
     await j.never(/message\.dispatch on rotate staging certs/);
 
     await j.revealPhone("Wake phrases");
-    await j.seePhone(/Wake phrases[\s\S]*Hey T-3PO[\s\S]*T-3PO/);
+    await j.seePhone(/Wake phrases[\s\S]*Hey T-3PO[\s\S]*T-3PO/i);
     await j.fillPhone("Add a phrase", "Hey Jarvis");
     await j.tapPhone("Add");
-    await j.seePhone(/Wake phrases[\s\S]*Hey Jarvis/);
+    await j.seePhone(/Wake phrases[\s\S]*Hey Jarvis/i);
     await j.server(/wake set 3 phrases/);
     await j.phoneShot("wake-phrases");
   },

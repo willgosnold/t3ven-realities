@@ -9,7 +9,7 @@ export type Addressed = { readonly to: "t3po"; readonly text: string } | { reado
 export const WAKE_DEFAULTS: readonly string[] = ["Hey T-3PO", "T-3PO"];
 
 /** Words that may come before a name and are no part of it: filler and greetings. */
-const LEAD = new Set(["um", "umm", "uh", "uhm", "er", "erm", "ah", "hmm", "mm", "okay", "ok", "so", "well", "oh", "alright", "hey", "hi", "hello", "yo"]);
+const LEAD = new Set(["um", "umm", "uh", "uhm", "er", "erm", "ah", "hmm", "mm", "okay", "ok", "so", "well", "oh", "alright", "hey", "hay", "a", "hi", "hello", "yo"]);
 /** How many leading words of filler an address may come after. */
 const MAX_LEAD = 4;
 
@@ -37,16 +37,42 @@ function nameKey(phrase: string): string {
     .join("");
 }
 
-/** Whether words [from, to) of `said` can spell `key` exactly. */
-function spells(said: readonly { text: string }[], from: number, to: number, key: string): boolean {
-  let prefixes = new Set([""]);
+/** Every way words [from, to) of `said` can be spelled, as far as they could still lead to a key `room` letters long. */
+function spellings(said: readonly { text: string }[], from: number, to: number, room: number): Set<string> {
+  let out = new Set([""]);
   for (let i = from; i < to; i++) {
     const next = new Set<string>();
-    for (const p of prefixes) for (const k of keys(said[i]!.text)) if (key.startsWith(p + k)) next.add(p + k);
-    if (!next.size) return false;
-    prefixes = next;
+    for (const p of out) for (const k of keys(said[i]!.text)) if (p.length + k.length <= room) next.add(p + k);
+    out = next;
   }
-  return prefixes.has(key);
+  return out;
+}
+
+function distance(a: string, b: string): number {
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) row[j] = Math.min(prev[j]! + 1, row[j - 1]! + 1, prev[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = row;
+  }
+  return prev[b.length]!;
+}
+
+const digits = (s: string) => s.replace(/\D/g, "");
+
+/**
+ * How far words [from, to) are from `key`: 0 spelled exactly; 1 one letter off, allowed for a name
+ * of four letters or more whose digits all came back ("T3PAO", "Jervis"), so "typo" is never T-3PO.
+ */
+function offBy(said: readonly { text: string }[], from: number, to: number, key: string): number {
+  let best = Infinity;
+  for (const s of spellings(said, from, to, key.length + 1)) {
+    if (s === key) return 0;
+    // A letter dropped is too little to go on ("T3P"), and one word that starts with the name is another word ("T3POs").
+    if (key.length < 4 || s.length < key.length || (to - from === 1 && s.startsWith(key))) continue;
+    if (digits(s) === digits(key) && distance(s, key) === 1) best = 1;
+  }
+  return best;
 }
 
 /** Routes what was said: T-3PO with the words after the phrase, or none with the text untouched. */
@@ -54,15 +80,20 @@ export function addressOf(text: string, phrases: readonly string[]): Addressed {
   const said = wordsOf(text);
   const names = [...new Set(phrases.map(nameKey).filter(Boolean))];
   for (let from = 0; from <= MAX_LEAD && from < said.length; from++) {
+    // The exact name first, then one letter off. A tie goes to the span a recogniser closed with
+    // punctuation, as it writes an address ("T3. Pv O. start it"), then to the shorter.
+    let found: { to: number; cost: number; closed: boolean } | null = null;
     for (const key of names) {
-      for (let to = from + 1; to <= said.length && to - from <= key.length; to++) {
-        if (!spells(said, from, to, key)) continue;
-        const rest = text.slice(said[to - 1]!.end);
+      for (let to = from + 1; to <= said.length && to - from <= key.length + 1; to++) {
+        const cost = offBy(said, from, to, key);
+        if (cost > 1) continue;
         // "T-3PO's reply" is about T-3PO, not to it.
-        if (/^['’]s\b/i.test(rest)) continue;
-        return { to: "t3po", text: rest.replace(/^[\s,.:;!?\-–—]+/, "").trim() };
+        if (/^['\u2019]s\b/i.test(text.slice(said[to - 1]!.end))) return { to: "none", text };
+        const closed = /^\s*[,.:;!?]/.test(text.slice(said[to - 1]!.end));
+        if (!found || cost < found.cost || (cost === found.cost && closed && !found.closed)) found = { to, cost, closed };
       }
     }
+    if (found) return { to: "t3po", text: text.slice(said[found.to - 1]!.end).replace(/^[\s,.:;!?\-\u2013\u2014]+/, "").trim() };
     if (!LEAD.has(said[from]!.text.toLowerCase())) break;
   }
   return { to: "none", text };

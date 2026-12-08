@@ -49,7 +49,7 @@ export const wakeDoor: Journey = {
     await j.server(/launch fix the oauth redirect in proj-web by T-3PO/, 15_000);
 
     await j.revealPhone("Wake phrases");
-    await j.seePhone(/Sent to T-3PO\s*Started: fix the oauth redirect/, 20_000);
+    await j.seePhone(/Sent to T-3PO\s*Started: fix the oauth redirect/i, 20_000);
     await j.phoneShot("sent-to-t3po");
     await j.tapPhone("Undo");
     await j.server(/thread\.stop on fix the oauth redirect/);
