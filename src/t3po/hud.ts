@@ -16,7 +16,7 @@ export const HUD_SUFFIX = `
 HUD:
 <1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>
 NEXT:
-<0 to 3 lines: replies I would likely send you now, each short, in my words and ready to send, no placeholders. Omit NEXT: if none fits>)`;
+<0 to 3 lines: replies I would likely send you now, each short, in my words and ready to send. Never make up a name, URL or value I have not given. Omit NEXT: if none fits>)`;
 
 /** Suffixes earlier builds sent, newest first, so their messages still show without them. */
 export const OLD_HUD_SUFFIXES = [`

@@ -1,0 +1,143 @@
+journey next: feature card, fake scenario next, ready in 30 s
+= /^1\/3 +failed[\s\S]*x infra: bump node to 24 in ci[\s\S]*Install failed on node 24/
+    1/3 failed just now
+    x infra: bump node to 24 in ci
+    
+    Failed: pnpm install failed: engine node>=24 not satisfied
+    
+    Install failed on node 24
+    sharp and canvas pin node 22
+    ____________________________________________________________
+# shot docs/shots/next-rows/01-failed-card.png
+    1/3 failed just now
+    x infra: bump node to 24 in ci
+    
+    Failed: pnpm install failed: engine node>=24 not satisfied
+    
+    Install failed on node 24
+    sharp and canvas pin node 22
+    ____________________________________________________________
+> click
+= /^Send "Retry after bumping sharp and canvas"\nSend "Skip the node bump"\nOpen\nTalk\nSnooze\nSettle/m
+    infra: bump node to 24 in ci                                                         x
+    Send "Retry after bumping sharp and canvas"
+    Send "Skip the node bump"
+    Open
+    Talk
+    Snooze
+    Settle
+    ____________________________________________________________
+# shot docs/shots/next-rows/02-failed-menu.png
+    infra: bump node to 24 in ci                                                         x
+    Send "Retry after bumping sharp and canvas"
+    Send "Skip the node bump"
+    Open
+    Talk
+    Snooze
+    Settle
+    ____________________________________________________________
+> double_click
+> down
+= /^2\/3 +done[\s\S]*web: tidy the billing migrations[\s\S]*Squash or keep separate\?/
+    2/3 done just now
+    + web: tidy the billing migrations
+    
+    Nothing changed yet
+    Squash or keep separate?
+    ____________________________________________________________
+# shot docs/shots/next-rows/03-asked-card.png
+    2/3 done just now
+    + web: tidy the billing migrations
+    
+    Nothing changed yet
+    Squash or keep separate?
+    ____________________________________________________________
+> click
+= /^Send "Squash them into one"\nSend "Keep them separate"\nOpen/m
+    web: tidy the billing migrations                                                    +
+    Send "Squash them into one"
+    Send "Keep them separate"
+    Open
+    Talk
+    Snooze
+    Settle
+    ____________________________________________________________
+# shot docs/shots/next-rows/04-asked-menu.png
+    web: tidy the billing migrations                                                    +
+    Send "Squash them into one"
+    Send "Keep them separate"
+    Open
+    Talk
+    Snooze
+    Settle
+    ____________________________________________________________
+> choose /^Send "Keep them separate"$/ (row 2 of 6)
+> down
+> click
+= server: [fake-t3] command message.dispatch on tidy the billing migrations: "Keep them separate\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>\nNEXT:\n<0 to 3 lines: replies I would likely send you now, each short, in my words and ready to send, no placeholders. Omit NEXT: if none fits>)"
+= since the last gesture: /Sent/
+= /^\d\/\d +done[\s\S]*api: add rate limit to the public api/
+    2/2 done just now                                                             Started
+    + api: add rate limit to the public api
+    
+    Rate limit added
+    100 a minute per token
+    4 new tests pass
+    ____________________________________________________________
+> click
+= /^Send "Commit and push it"\nSend "Add a test for the burst case"\nSend "commit this"\nOpen/m
+    api: add rate limit to the public api                                  Started
+    Send "Commit and push it"
+    Send "Add a test for the burst case"
+    Send "commit this"
+    Open
+    Talk
+    Snooze
+    Settle
+    ____________________________________________________________
+# shot docs/shots/next-rows/05-done-menu.png
+    api: add rate limit to the public api                                  Started
+    Send "Commit and push it"
+    Send "Add a test for the burst case"
+    Send "commit this"
+    Open
+    Talk
+    Snooze
+    Settle
+    ____________________________________________________________
+> choose /^Open$/ (row 4 of 7)
+> down
+> down
+> down
+> click
+= /Rate limit added/
+    api: add rate limit to the public api
+    Rate limit added
+    100 a minute per token
+    4 new tests pass
+    
+    Added a token bucket in front of the public routes: 100
+    requests a minute per token, 429 with Retry-After past
+    that.
+    ____________________________________________________________
+> click
+> choose /^Quick reply$/ (row 2 of 3)
+> down
+> click
+= /^"Commit and push it"\n"Add a test for the burst case"\n"commit this"\nContinue\nRun the tests$/m
+    api: add rate limit to the public api                                            ->
+    "Commit and push it"
+    "Add a test for the burst case"
+    "commit this"
+    Continue
+    Run the tests
+    ____________________________________________________________
+# shot docs/shots/next-rows/06-done-quick-reply.png
+    api: add rate limit to the public api                                            ->
+    "Commit and push it"
+    "Add a test for the burst case"
+    "commit this"
+    Continue
+    Run the tests
+    ____________________________________________________________
+PASS

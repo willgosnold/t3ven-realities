@@ -28,17 +28,29 @@ export interface Reply {
 }
 
 /**
- * The words a thread's menus offer to send, in order: the agent's options, T3 Code's suggestion,
- * then `rest`. A near duplicate of an earlier row is left out, and there are at most QUICK_ROWS.
+ * Whether T3 Code's suggestion says what an option already says: the same words, or, for longer
+ * ones, three quarters of the shorter's words in the other. Options themselves only drop exact
+ * repeats, since the agent offers "Use the first name" and "Use the first name, no suffix" on purpose.
+ */
+function paraphrase(a: string, b: string): boolean {
+  const [x, y] = [new Set(phraseKey(a).split(" ")), new Set(phraseKey(b).split(" "))];
+  const shared = [...x].filter((w) => y.has(w)).length;
+  return phraseKey(a) === phraseKey(b) || (Math.min(x.size, y.size) >= 3 && shared >= 0.75 * Math.min(x.size, y.size));
+}
+
+/**
+ * The words a thread's menus offer to send, in order: the agent's options, T3 Code's suggestion
+ * unless it paraphrases one of them, then `rest`. A row whose words repeat an earlier row's is
+ * left out, and there are at most QUICK_ROWS.
  */
 export function replyRows(state: State, threadId: ThreadId, rest: readonly string[]): Reply[] {
-  const suggestion = suggested(state, threadId);
   const t = state.shell.threads.get(threadId);
   const options = t ? agentOptions(t, state.feeds.get(threadId)?.reply) : [];
-  const offered = [...options, ...(suggestion ? [suggestion] : [])];
+  const suggestion = suggested(state, threadId);
+  const fresh = suggestion && !options.some((o) => paraphrase(o, suggestion)) ? [suggestion] : [];
   const seen = new Set<string>();
   const rows: Reply[] = [];
-  for (const [text, quoted] of [...offered.map((t) => [t, true] as const), ...rest.map((t) => [t, false] as const)]) {
+  for (const [text, quoted] of [...[...options, ...fresh].map((t) => [t, true] as const), ...rest.map((t) => [t, false] as const)]) {
     if (rows.length >= QUICK_ROWS || seen.has(phraseKey(text))) continue;
     seen.add(phraseKey(text));
     rows.push({ text, quoted });

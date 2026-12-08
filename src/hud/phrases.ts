@@ -71,9 +71,9 @@ const FILLER: ReadonlySet<string> = new Set(["a", "and", "it", "just", "now", "o
 /** Digits, paths, code and mentions belong to one thread. */
 const SPECIFIC = /[\d/\\_`#@<>{}[\]=|~$*]|\w\.\w/;
 
-/** The near-duplicate key: lowercase words without filler. */
+/** The near-duplicate key: lowercase words and numbers without filler, so "Use 1" and "Use 2" differ. */
 export function phraseKey(text: string): string {
-  const words = text.toLowerCase().match(/[a-z']+/g) ?? [];
+  const words = text.toLowerCase().match(/[a-z0-9']+/g) ?? [];
   const kept = words.filter((w) => !FILLER.has(w));
   return (kept.length ? kept : words).join(" ");
 }

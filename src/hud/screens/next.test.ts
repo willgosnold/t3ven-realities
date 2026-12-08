@@ -43,6 +43,12 @@ describe("the card's menu", () => {
     expect(labels(view(menu(t, merge, suggest("commit this"))))).toEqual(['Send "Merge it"', 'Send "Commit this"', "Open", "Talk", "Snooze", "Settle"]);
   });
 
+  test("T3 Code's suggestion that paraphrases an option is left out, and options that differ by a number both stay", () => {
+    const live = "HUD:\nNo tests\nNEXT:\nAdd a test for hello.py that checks it prints hello, then run it.";
+    expect(labels(view(menu(done, live, suggest("add a test for hello.py that checks the output")))).filter((l) => l.startsWith("Send"))).toHaveLength(1);
+    expect(labels(view(menu(done, "HUD:\nTwo names\nNEXT:\nGo with 1\nGo with 2", suggest("push it")))).slice(0, 3)).toEqual(['Send "Go with 1"', 'Send "Go with 2"', 'Send "push it"']);
+  });
+
   test("five reply rows at most: three from the agent, the suggestion and one fact fill them", () => {
     const t = finished("a", { latestRunId: "r1", pullRequest: green });
     const three = "HUD:\nDone\nNEXT:\nShip it\nWrite the changelog\nTag a release";

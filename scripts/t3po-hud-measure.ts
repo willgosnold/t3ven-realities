@@ -1,5 +1,5 @@
 // HUD digest and NEXT option compliance per suffix label and model, from the collected fixtures.
-//   bun scripts/t3po-hud-measure.ts [--misses] [--next] [--blind <out.json>]
+//   bun scripts/t3po-hud-measure.ts [--misses] [--next] [--blind <out.json> <label>]
 // HUD compliant: extractHud finds a block of 1 to 4 lines, each at most 48 characters once
 // cleaned, with nothing after the block (the NEXT lines count as the block). ASCII is reported
 // apart, since extractHud folds it anyway.
@@ -77,11 +77,11 @@ for (const [key, ss] of groups) {
 
 const blindAt = process.argv.indexOf("--blind");
 if (blindAt >= 0) {
-  // With docs/shots/next-rows/vs-suggestion.json, a T3 Code suggestion the options did not cover
+  // With docs/shots/next-rows/vs-suggestion-<label>.json, a T3 Code suggestion the options did not cover
   // joins the candidates of the last turn of its thread, so the judge scores both sources alike.
   type Pair = { set: string; model: string; rep: number; suggestion: string | null; covered: boolean | null };
-  const pairs: Pair[] = await Bun.file(join(import.meta.dir, "../docs/shots/next-rows/vs-suggestion.json")).json().catch(() => []);
-  const label = "v2";
+  const label = process.argv[blindAt + 2] ?? "v2";
+  const pairs: Pair[] = await Bun.file(join(import.meta.dir, `../docs/shots/next-rows/vs-suggestion-${label}.json`)).json().catch(() => []);
   const last = (s: Sample) => Math.max(...samples.filter((x) => x.label === label && x.set === s.set && x.model === s.model && x.rep === s.rep).map((x) => x.turn)) === s.turn;
   const extra = (s: Sample) =>
     last(s) ? pairs.filter((p) => p.suggestion && !p.covered && p.set === s.set && s.model.endsWith(`/${p.model}`) && p.rep === s.rep).map((p) => p.suggestion!) : [];

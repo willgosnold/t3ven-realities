@@ -1,0 +1,4 @@
+fake T3 (next) on http://127.0.0.1:39989
+[fake-t3] command message.dispatch on tidy the billing migrations: "Keep them separate\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>\nNEXT:\n<0 to 3 lines: replies I would likely send you now, each short, in my words and ready to send, no placeholders. Omit NEXT: if none fits>)"
+[fake-t3] message to tidy the billing migrations: "Keep them separate\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>\nNEXT:\n<0 to 3 lines: replies I would likely send you now, each short, in my words and ready to send, no placeholders. Omit NEXT: if none fits>)"
+[fake-t3] command thread.visit on add rate limit to the public api
