@@ -54,7 +54,8 @@ function face(state: State, s: Check): Page {
         hint: "This bottom line is dim.",
       };
     case "mic":
-      return text(s, "Mic", `The mic stays open for a minute. Keep the display awake and wait.\n\n${s.samples[0] ?? 0} of ${CHECK.micMs / 100} frames so far.`, "Double tap leaves.");
+      // Talk, so a device that sends nothing for silence still shows whether audio keeps coming.
+      return text(s, "Mic", `The mic stays open for a minute. Keep talking, or read anything aloud.\n\n${s.samples[0] ?? 0} of ${CHECK.micMs / 100} frames so far.`, "Double tap leaves.");
     case "done": {
       const yes = (b: boolean) => (b ? "yes" : "no");
       return text(

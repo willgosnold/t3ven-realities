@@ -594,6 +594,16 @@ Nemotron 3.5 streaming 286 ms and 10.2%, Kroko 11.6%, Parakeet streaming 2.4% bu
 Moonshine partials beside a Parakeet final won at 309 ms. Two threads beat 4 and 8 on this
 shared machine. Parakeet hotwords (`--hotwords`) add 2 names in 70 and about 90 ms a final.
 
+## Listening for the name
+
+With `Listen for T-3PO while the display is awake` on, where the mic can stay open, the app
+streams the mic to the ear whenever the display is awake and no take runs, in wake mode
+(`ear/wake.ts`, `docs/WAKE.md`). **With this on, other people's speech near the operator streams
+to bob and is discarded there.** The ear keeps a stretch of speech only if it starts with a wake
+phrase. Any other stretch's audio and words are never written to disk, logged, sent to the
+correction model or sent back. A test in `ear/ear.test.ts` fails if they reach any of those.
+The recorder's corpus never gains a clip from wake mode.
+
 ## Reach it from the phone
 
 On bob the ear runs as a user service and sits under T3's HTTPS name at

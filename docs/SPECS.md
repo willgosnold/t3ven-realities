@@ -184,7 +184,14 @@ a time. Working threads are not here.
     Tap sends. Double tap cancels.
 
 - Hold starts it from any screen. The strip always shows where the words will go, and `REC` at
-  its right while the mic is open (`...` while the ear writes the final text). The dim hint at
+  its right while the mic is open (`...` while the ear writes the final text).
+- The name starts it too, with no hold, where the mic can stay open (`openMic`) and the phone's
+  `Listen for T-3PO while the display is awake` is on. While the display is awake, a peek
+  included, and no take runs, the strip ends with `ear`: the mic is open for the ear's wake mode.
+  Speech that starts with a wake phrase opens the voice page for T-3PO with the speech already
+  heard, the phrase taken off; it ends on a tap or silence and waits for a tap to send. Speech
+  without the name changes nothing. Rest closes the mic and the mark goes. Never on the pair
+  screen or under the first-day check. The dim hint at
   the bottom says what a tap and a double tap do now.
 - There is always a tap path too, because a plain hold may not reach apps on real glasses:
   `Talk` is the first row of Actions and a row of a card's menu on Now, `Say it` a row of a
@@ -276,8 +283,9 @@ model and reasoning level are a setting there, kept on the T-3PO thread itself.
 - Intro, then one step per guess: Hold (a hold, or a tap if nothing happens), Release (let go;
   3 s without it is no), Rebuild (six rebuilds timed as they land, a list and a text page in
   turn; a median of 250 ms or less is quick), Update (eight text updates; 150 ms or less is
-  quick), Glyphs (`Is line 2 whole, like line 1?`, by tap) and Brightness (`Do they look dimmer
-  than this line?`, by tap). Then Done lists the answers.
+  quick), Glyphs (`Is line 2 whole, like line 1?`, by tap), Brightness (`Do they look dimmer
+  than this line?`, by tap) and Mic (the mic held open a minute; 540 of 600 frames or more is
+  yes). Then Done lists the answers.
 - It paints with every answer on, so a hold reaches it and line 2 keeps its accents.
 - Done sends the answers to the phone, which sets the switches and shows `Last check`: a one-line
   summary and the table to paste into an issue. Double tap leaves at any step and saves nothing.

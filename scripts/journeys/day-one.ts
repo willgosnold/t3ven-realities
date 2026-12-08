@@ -4,34 +4,39 @@
 // to find.
 import type { Driver, Journey } from "../lib/journey.ts";
 
-const TITLES = { hold: "Hold reaches the app", release: "Letting go arrives", rebuild: "Page rebuilds are quick", update: "Text updates are quick" };
+const TITLES = { hold: "Hold reaches the app", release: "Letting go arrives", rebuild: "Page rebuilds are quick", update: "Text updates are quick", openMic: "Mic can stay open" };
 
 /** The phone's Last check line says each of these, in any order. */
 const found = (want: Record<keyof typeof TITLES, boolean>) =>
   new RegExp(`Last check(?=[\\s\\S]*${Object.entries(want).map(([k, v]) => `${TITLES[k as keyof typeof TITLES]}: ${v ? "yes" : "no"}\\.`).join(")(?=[\\s\\S]*")})`);
 
 /** From the phone's button to the done page. `release` and `rebuilds` say what the check should find. */
-async function check(j: Driver, found: { release: boolean; rebuildQuick: boolean }) {
+async function check(j: Driver, found: { release: boolean; rebuildQuick: boolean; openMic: boolean }, talk = false) {
   await j.tapPhone("Run the check");
-  await j.see(/First-day check[\s\S]*Six steps, about a minute/);
+  await j.see(/First-day check[\s\S]*Seven steps, about two minutes/);
   await j.shot("check-intro");
   await j.press("click");
-  await j.see(/1\/6 Hold[\s\S]*Hold the ring for a second/);
+  await j.see(/1\/7 Hold[\s\S]*Hold the ring for a second/);
   await j.shot("check-hold");
   await j.press("long_press");
-  await j.saw(/2\/6 Release[\s\S]*Now let go/);
+  await j.saw(/2\/7 Release[\s\S]*Now let go/);
   await j.press("long_press_release");
-  await j.see(/3\/6 Rebuild[\s\S]*Timing page rebuilds/, 8_000);
+  await j.see(/3\/7 Rebuild[\s\S]*Timing page rebuilds/, 8_000);
   await j.shot("check-rebuild");
-  await j.see(/4\/6 Update[\s\S]*Timing text updates/, 15_000);
-  await j.see(/5\/6 Glyphs[\s\S]*Is line 2 whole/, 15_000);
+  await j.see(/4\/7 Update[\s\S]*Timing text updates/, 15_000);
+  await j.see(/5\/7 Glyphs[\s\S]*Is line 2 whole/, 15_000);
   await j.shot("check-glyphs");
   await j.choose(/^Yes, line 2 is whole$/);
-  await j.see(/6\/6 Brightness[\s\S]*Yes, dimmer/);
+  await j.see(/6\/7 Brightness[\s\S]*Yes, dimmer/);
   await j.shot("check-levels");
   await j.choose(/^Yes, dimmer$/);
+  // The mic step holds the mic open a minute and counts what arrives.
+  await j.see(/7\/7 Mic[\s\S]*The mic stays open for a minute[\s\S]*of 600 frames so far/);
+  await j.shot("check-mic");
+  // Speech for the minute, as the step asks: the simulator sends no frames for silence.
+  if (talk) for (let i = 0; i < 14; i++) (j.say("ear/fixtures/run-tests-commit.wav"), await j.wait(4_500));
   const yes = (b: boolean) => (b ? "yes" : "no");
-  await j.see(new RegExp(`Hold yes +Release ${yes(found.release)} +Rebuild quick ${yes(found.rebuildQuick)}[\\s\\S]*The switches are set`));
+  await j.see(new RegExp(`Hold yes +Release ${yes(found.release)} +Rebuild quick ${yes(found.rebuildQuick)}[\\s\\S]*Open mic ${yes(found.openMic)}[\\s\\S]*The switches are set`), 75_000);
   await j.shot("check-done");
   await j.press("click");
 }
@@ -44,9 +49,10 @@ export const dayOne: Journey = {
   async run(j) {
     await j.see(/^1\/2 +done/);
     await j.seePhone(/Hardware[\s\S]*Hold reaches the app/i);
-    await check(j, { release: true, rebuildQuick: true });
+    // The simulator passes on about 70% of real-time audio (414 of 600 frames in a minute of speech), so its mic answer is no.
+    await check(j, { release: true, rebuildQuick: true, openMic: false }, true);
     await j.see(/^1\/2 +done/);
-    await j.seePhone(found({ hold: true, release: true, rebuild: true, update: true }));
+    await j.seePhone(found({ hold: true, release: true, rebuild: true, update: true, openMic: false }));
     await j.revealPhone("Hardware");
     await j.phoneShot("phone-switches-set");
   },
@@ -64,10 +70,10 @@ export const dayOnePocket: Journey = {
     await j.revealPhone("Simulate");
     await j.phoneShot("simulate-two-bad-cases");
     await j.tapPhone("Back to the HUD");
-    await check(j, { release: false, rebuildQuick: false });
+    await check(j, { release: false, rebuildQuick: false, openMic: true });
     await j.see(/^1\/2 +done/);
     await j.tapPhone("Settings");
-    await j.seePhone(found({ hold: true, release: false, rebuild: false, update: true }));
+    await j.seePhone(found({ hold: true, release: false, rebuild: false, update: true, openMic: true }));
     await j.revealPhone("Hardware");
     await j.phoneShot("phone-switches-set");
   },

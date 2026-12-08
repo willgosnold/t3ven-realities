@@ -31,7 +31,9 @@ One gesture has one meaning on every screen. Temple and ring send the same gestu
 | Hold | Talk. Release ends it. The screen decides where the words go. |
 
 Hold routes by context: on a thread it messages that thread, on a question it answers it, on
-home it goes to T-3PO, the concierge thread that starts new work. Tap-then-hold belongs to the
+home it goes to T-3PO, the concierge thread that starts new work. Words that start with "Hey
+T-3PO" go to T-3PO from any screen, and where the mic can stay open the awake display hears them
+with no hold at all (`docs/WAKE.md`). Tap-then-hold belongs to the
 system menu, so nothing uses it. Whether a plain hold reaches an app on real glasses is not yet
 known, so talking always has a tap path as well, and recording never depends on the release. Head gestures (nod yes, shake no) are an idea not yet
 tried (`docs/SPECS.md`, Labs).
