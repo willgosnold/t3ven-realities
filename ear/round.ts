@@ -1,11 +1,15 @@
-// The recorder's "Your words" round: short sentences a developer would say to an agent, each
-// carrying one or two of the operator's words, built here from templates and never by a model.
-// The words come from the lexicon by rank, the ones no recording has heard first, so three
-// minutes of reading covers the words that matter most and the next round gets the next ones.
-// The sentences hold the operator's real words: the ear serves them to the operator's own page
-// and they never reach git or a log.
-import { type Entry, type Shown } from "../src/voice/lexicon.ts";
+// The recorder's "Your words" round: the words the operator wrote, added or pinned, then the
+// names of their projects and the people in them, that their voice has not yet got right, the
+// ones no recording has heard first. A word whose only evidence is a correction or the voice
+// keeps its slot but is not read again: reading time goes to the words the operator writes.
+// A word the operator wrote is read in one of their own sentences (`ownSentences` in
+// ear/mine.ts); any other gets a template sentence a developer would say to an agent, never one
+// a model wrote. A round is as long as the words left, up to three minutes of reading, and empty
+// when none is left. The sentences hold the operator's real words: the ear serves them to the
+// operator's own page and they never reach git or a log.
+import { evidenceOf, keyOf, kept, type Entry, type Shown } from "../src/voice/lexicon.ts";
 import { FILE, isCode } from "../src/voice/vocabulary.ts";
+import { carries } from "./mine.ts";
 
 /** About three minutes of reading: 30 sentences of about 13 words, as long as the starter round's 40 of 9.5. */
 export const ROUND_SENTENCES = 30;
@@ -45,16 +49,23 @@ const SINGLES: readonly ((a: string) => string)[] = [(a) => `Can you ${a}?`, (a)
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/**
- * The next round: the words that hold a slot, by rank, the ones heard fewest times in the
- * operator's voice first. Two words a sentence, plain words between them.
- */
-export function roundOf(shown: Shown, sentences = ROUND_SENTENCES): RoundSentence[] {
-  const queue = shown.entries
+/** The words a round asks for, in order: the operator's own before names, then the fewest recordings, then rank. */
+export function roundWords(shown: Shown): Entry[] {
+  const own = (e: Entry) => e.said > 0 || kept(e);
+  const tier = (e: Entry) => (own(e) ? 0 : 1);
+  return shown.entries
     .map((e, rank) => ({ e, rank }))
-    .sort((a, b) => (a.e.voice?.of ?? 0) - (b.e.voice?.of ?? 0) || a.rank - b.rank)
-    .map((x) => x.e)
-    .slice(0, sentences * 2);
+    .filter(({ e }) => (own(e) || evidenceOf(e) === "name") && !e.voice?.right)
+    .sort((a, b) => tier(a.e) - tier(b.e) || (a.e.voice?.of ?? 0) - (b.e.voice?.of ?? 0) || a.rank - b.rank)
+    .map((x) => x.e);
+}
+
+/**
+ * The next round: each word in its own sentence when the operator wrote one that says it, which
+ * also covers the round's other words it says; the rest two to a template sentence.
+ */
+export function roundOf(shown: Shown, own: ReadonlyMap<string, string> = new Map(), sentences = ROUND_SENTENCES): RoundSentence[] {
+  const queue = roundWords(shown);
   const used = new Map<Kind, number>();
   const clause = (e: Entry) => {
     const kind = kindOf(e);
@@ -63,11 +74,24 @@ export function roundOf(shown: Shown, sentences = ROUND_SENTENCES): RoundSentenc
     return CLAUSES[kind][n % CLAUSES[kind].length]!.replace("{}", () => e.term);
   };
   const out: RoundSentence[] = [];
-  for (let i = 0; i < queue.length; i += 2) {
-    const [a, b] = [queue[i]!, queue[i + 1]];
-    const n = out.length;
-    const text = b ? PAIRS[n % PAIRS.length]!(clause(a), clause(b)) : SINGLES[n % SINGLES.length]!(clause(a));
-    out.push({ id: `words-${n + 1}`, text, terms: b ? [a.term, b.term] : [a.term] });
+  const push = (text: string, terms: readonly string[]) => out.push({ id: `words-${out.length + 1}`, text, terms });
+  const covered = new Set<string>();
+  const waiting: Entry[] = [];
+  const templated = (a: Entry, b?: Entry) => (b ? PAIRS[out.length % PAIRS.length]!(clause(a), clause(b)) : SINGLES[out.length % SINGLES.length]!(clause(a)));
+  for (const e of queue) {
+    if (out.length >= sentences) break;
+    if (covered.has(keyOf(e.term))) continue;
+    const mine = own.get(keyOf(e.term));
+    if (mine && carries(mine, e.term)) {
+      const terms = queue.filter((q) => !covered.has(keyOf(q.term)) && carries(mine, q.term)).map((q) => q.term);
+      for (const t of terms) covered.add(keyOf(t));
+      for (let i = waiting.length - 1; i >= 0; i--) if (covered.has(keyOf(waiting[i]!.term))) waiting.splice(i, 1);
+      push(mine, terms);
+    } else if (waiting.push(e) === 2) {
+      const [a, b] = waiting.splice(0);
+      push(templated(a!, b), [a!.term, b!.term]);
+    }
   }
+  if (waiting.length && out.length < sentences) push(templated(waiting[0]!), [waiting[0]!.term]);
   return out;
 }

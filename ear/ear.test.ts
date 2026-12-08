@@ -255,9 +255,11 @@ test("a recording teaches the lexicon as it lands, and the next round is made of
   expect(JSON.parse(readFileSync(join(corpus, saved), "utf8"))).toMatchObject({ set: "words" });
 
   expect((await fetch(`${http}/ear/round`)).status).toBe(401);
-  const round = (await (await fetch(`${http}/ear/round`, { headers: { authorization: `Bearer ${SECRET}` } })).json()) as { sentences: { text: string; terms: string[] }[]; guessed: number };
-  expect(round.guessed).toBe(1);
-  expect(round.sentences.map((s) => s.terms)).toEqual([["Supabase", "kubelet"], ["Redis"]]);
+  writeFileSync(lexiconFiles(dir).sentences, JSON.stringify({ sentences: { supabase: "Can you move the auth tables over to Supabase before Friday?" } }));
+  const round = (await (await fetch(`${http}/ear/round`, { headers: { authorization: `Bearer ${SECRET}` } })).json()) as { sentences: { text: string; terms: string[] }[]; guessed: number; words: number };
+  expect(round).toMatchObject({ guessed: 1, words: 3 });
+  expect(round.sentences.map((s) => s.terms)).toEqual([["Supabase"], ["kubelet", "Redis"]]);
+  expect(round.sentences[0]!.text).toBe("Can you move the auth tables over to Supabase before Friday?");
   for (const s of round.sentences) for (const t of s.terms) expect(s.text).toContain(t);
   rmSync(corpus, { recursive: true });
   rmSync(dir, { recursive: true });
@@ -314,7 +316,7 @@ test("the Words page reads the lexicon and changes it, only with the secret, and
   expect((await call(SECRET, { op: "drop", term: "x" })).status).toBe(400);
   expect(statSync(lexiconFiles(dir).edits).mode & 0o777).toBe(0o600);
 
-  writeFileSync(lexiconFiles(dir).lexicon, JSON.stringify({ builtAt: "2026-12-09T00:00:00.000Z", entries: [{ term: "kubelet", aliases: [] }, { term: "Tailscale", aliases: [] }] }));
+  writeFileSync(lexiconFiles(dir).lexicon, JSON.stringify({ builtAt: "2026-12-09T00:00:00.000Z", entries: [{ term: "kubelet", aliases: [], sources: ["messages"], said: 2 }, { term: "Tailscale", aliases: [], sources: ["messages"], said: 2 }] }));
   expect(await terms(await call(SECRET))).toEqual(["Grafana", "Tailscale"]);
   rmSync(dir, { recursive: true });
 });

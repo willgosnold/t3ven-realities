@@ -280,7 +280,7 @@ export function serveEar({ hostname, port, secret, engine, reviser, partialEvery
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     if (!allowed(req)) return reply(401, { error: "unauthorized" });
     const shown = lexicon!.shown();
-    return reply(200, { sentences: roundOf(shown), guessed: guessed(shown.entries) });
+    return reply(200, { sentences: roundOf(shown, lexicon!.sentences()), guessed: guessed(shown.entries), words: shown.entries.length });
   }
 
   /** The operator's words: GET reads them, POST makes one change. */
