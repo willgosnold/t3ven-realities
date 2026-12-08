@@ -136,6 +136,11 @@ export class Driver {
     this.note(`= since the last gesture: ${re}`);
   }
 
+  /** The text of every page painted since the last gesture, in order. */
+  glassesHistorySince(): string[] {
+    return this.glasses.history.slice(this.pressedAt).map(pageText);
+  }
+
   /** Waits until the glasses stop showing `re`. */
   async gone(re: RegExp, ms = 15_000): Promise<void> {
     const end = Date.now() + ms;
