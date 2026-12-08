@@ -4,12 +4,13 @@
 // at the end of the file). Writes <out>/index.json for scripts/ear-bench.ts. Needs uv.
 //
 //   bun scripts/ear-corpus.ts [out-dir]            developer commands
-//   bun scripts/ear-corpus.ts [out-dir] --named    commands full of names, for hints (HINTS below)
+//   bun scripts/ear-corpus.ts [out-dir] --named    the recorder's sentences, full of names (src/labs/ear/sentences.ts)
 //
 // Synthetic speech is clean and evenly paced. Accuracy on it flatters accuracy on real speech.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ensureModel } from "../ear/models.ts";
+import { SENTENCES as NAMED } from "../src/labs/ear/sentences.ts";
 import { wavPcm16 } from "../src/voice/wav.ts";
 
 export const SENTENCES = [
@@ -25,24 +26,6 @@ export const SENTENCES = [
   "refactor the websocket client so it reconnects with exponential backoff",
   "check the TypeScript errors in the server package and fix them",
   "yes, go ahead and delete the old migration file",
-];
-
-/** What the voice says, and how the operator would want it written. */
-export const NAMED = [
-  { say: "tell tee three pee oh to start a worktree in tee three ven realities", text: "tell T-3PO to start a worktree in t3ven-realities" },
-  { say: "ask tee three pee oh what the parakeet thread is doing", text: "ask T-3PO what the Parakeet thread is doing" },
-  { say: "steer the sherpa onnx thread to drop the whisper fallback", text: "steer the sherpa-onnx thread to drop the whisper fallback" },
-  { say: "open the pea stack project and run the evals", text: "open the pstack project and run the evals" },
-  { say: "send this to the ear lab thread, use moonshine for partials", text: "send this to the Ear Lab thread, use Moonshine for partials" },
-  { say: "start a thread in even hub sim and fix the long press release", text: "start a thread in evenhub-sim and fix the long press release" },
-  { say: "tell the kroko bakeoff thread to stop", text: "tell the Kroko bakeoff thread to stop" },
-  { say: "approve the vitest migration in the qwen eval worktree", text: "approve the Vitest migration in the Qwen eval worktree" },
-];
-
-/** The hints a session would send: the names above among other projects and thread titles. */
-export const HINTS = [
-  "T-3PO", "t3ven-realities", "worktree", "Parakeet", "sherpa-onnx", "pstack", "Ear Lab", "Moonshine",
-  "evenhub-sim", "Kroko", "Vitest", "Qwen", "t3code", "Fix OAuth redirect", "Refactor billing", "dotfiles",
 ];
 
 const VOICES = [
@@ -88,18 +71,18 @@ function to16k(file: Uint8Array): Uint8Array {
 if (import.meta.main) {
   const named = process.argv.includes("--named");
   const out = process.argv.slice(2).find((a) => !a.startsWith("--")) ?? (named ? "/tmp/t3ven-ear-corpus-named" : "/tmp/t3ven-ear-corpus");
-  const lines = named ? NAMED : SENTENCES.map((text) => ({ say: text, text }));
+  const lines = named ? NAMED.map(({ id, text, say }) => ({ id, text, say: say ?? text })) : SENTENCES.map((text, i) => ({ id: `cmd-${i}`, say: text, text }));
   mkdirSync(out, { recursive: true });
-  const index: { file: string; voice: string; text: string; seconds: number }[] = [];
+  const index: { file: string; id: string; set: string; voice: string; text: string; seconds: number }[] = [];
   for (const [name, model, onnx] of VOICES) {
     const dir = await ensureModel(model, "tts-models");
-    for (const [i, { say, text }] of lines.entries()) {
+    for (const [i, { id, say, text }] of lines.entries()) {
       const piper = Bun.spawnSync(["uvx", "--from", "piper-tts==1.9.0", "piper", "-m", join(dir, `${onnx}.onnx`), "-f", "-"], { stdin: Buffer.from(say), stderr: "ignore" });
       if (piper.exitCode !== 0) throw new Error(`piper failed for ${name}`);
       const wav = to16k(new Uint8Array(piper.stdout));
       const file = join(out, `${name}-${String(i).padStart(2, "0")}.wav`);
       writeFileSync(file, wav);
-      index.push({ file, voice: name, text, seconds: (wav.length - 44) / 32000 });
+      index.push({ file, id, set: named ? "named" : "synthetic", voice: name, text, seconds: (wav.length - 44) / 32000 });
     }
     console.log(`${name}: ${lines.length} clips`);
   }

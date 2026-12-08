@@ -11,6 +11,8 @@ sends on a tap. Words to a working thread steer its running turn.
 - `voice-confirm`: `Tap sends. Double tap cancels.` after release.
 - `voice-steer`: the words land in the running turn; the strip says `Steered`.
 - `voice-tap-path`: `Talk` rows on Actions and on a card's menu open the same page.
+- `voice-revise`: about a second after the final, the ear's correction (fillers dropped, names
+  fixed) replaces it in place, and a tap sends what is shown. Words to T-3PO skip it.
 
 ## How to get to it (user POV)
 
@@ -32,7 +34,18 @@ Preconditions:
 - **Send.** `click`. The server logs `message.dispatch on rotate staging certs: "Run the tests again and commit if they pass.`, a page says `Steered`, and the ticker shows `You: Run the tests again...`.
 - **Proof.** Shots `01-listening-words`, `02-confirm`, `03-steered-reply`; `paints.txt` has every partial.
 
+Run `bun scripts/verify.ts run voice-revise` for the correction. Same path, with
+`ear/fixtures/fillers-staging-certs.wav` and no release: the ear ends the take on silence.
+
+- **Raw final.** `Um, so I'll rotate the staging certs first...` over `Tap sends.`: shot `01-raw-final`.
+- **Corrected.** About 1 s later the same page reads `So I'll rotate...`: shot `02-revised`.
+  `paints.txt` shows both as text upgrades, not rebuilds.
+- **Send.** `click`. The server logs `message.dispatch on rotate staging certs: "So I'll rotate`.
+
 ## Gotchas
+
+- The correction runs Claude Haiku through the Claude Code CLI on the ear's machine. With no
+  CLI (or `--no-revise`) the ear sends no revision and `voice-revise` fails at `02-revised`.
 
 - Without the mic feeder the first hold hangs the simulator for good. Only `ear: true`
   journeys may hold; the driver refuses otherwise.

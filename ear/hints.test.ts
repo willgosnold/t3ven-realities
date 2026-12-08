@@ -19,3 +19,24 @@ test("leaves ordinary words alone, even one edit away from a short hint", () => 
 test("without hints the text is unchanged", () => {
   expect(correctWithHints("Tell T three PO to go.", [])).toBe("Tell T three PO to go.");
 });
+
+test("files, branches and identifiers snap from how they are said", () => {
+  const hints = ["earClient.ts", "vite.config.ts", "feat/ear2", "MAX_HINTS", "correctWithHints", "EAR.md"];
+  expect(correctWithHints("Open ear client dot ts and check how it reconnects.", hints)).toBe("Open earClient.ts and check how it reconnects.");
+  expect(correctWithHints("Add the ear origin to Vite.config.ts.", hints)).toBe("Add the ear origin to vite.config.ts.");
+  expect(correctWithHints("Rebase feat slash ear two onto main.", hints)).toBe("Rebase feat/ear2 onto main.");
+  expect(correctWithHints("Raise max hints to 300.", hints)).toBe("Raise MAX_HINTS to 300.");
+  expect(correctWithHints("Rename correct with hints.", hints)).toBe("Rename correctWithHints.");
+  expect(correctWithHints("Put it in docs slash ear dot MD.", hints)).toBe("Put it in docs slash EAR.md.");
+});
+
+test("a file hint needs its extension heard, so plain words that sound alike stay", () => {
+  const hints = ["open.ts", "state.ts", "page.ts", "main.ts"];
+  const text = "It opens the page, saves the state and the mains stay on.";
+  expect(correctWithHints(text, hints)).toBe(text);
+});
+
+test("a file name the recognizer wrote with a dot may have its extension one letter off", () => {
+  expect(correctWithHints("Look at open.tes where the hints are built.", ["open.ts"])).toBe("Look at open.ts where the hints are built.");
+  expect(correctWithHints("It opens the tests.", ["open.ts"])).toBe("It opens the tests.");
+});

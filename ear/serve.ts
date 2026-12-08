@@ -1,9 +1,13 @@
 // The ear's WebSocket server. One socket per utterance, protocol in src/voice/protocol.ts.
 // It answers on any path, so it works behind a reverse proxy that mounts it under a prefix
-// (Tailscale Serve --set-path /ear) whether or not the proxy strips the prefix.
+// (Tailscale Serve --set-path /ear) whether or not the proxy strips the prefix. Two plain HTTP
+// routes sit beside it for the operator's recordings: GET .../record, the recorder page, and
+// POST .../corpus, one recording with its text, authorized by the same secret as a socket.
 import { timingSafeEqual } from "node:crypto";
 import type { Server, ServerWebSocket } from "bun";
-import { CLOSE_UNAUTHORIZED, SAMPLE_RATE, decodeClientMessage, type ServerMessage } from "../src/voice/protocol.ts";
+import { CLOSE_UNAUTHORIZED, REVISE_WITHIN_MS, SAMPLE_RATE, decodeClientMessage, type ServerMessage } from "../src/voice/protocol.ts";
+import { saveRecording } from "./corpus.ts";
+import type { Reviser } from "./revise.ts";
 
 /** "waiting" before any speech, "speaking" during it and short pauses, "ended" after a long enough silence. */
 export type SpeechState = "waiting" | "speaking" | "ended";
@@ -29,6 +33,12 @@ export interface EarOptions {
   noSpeechMs?: number;
   /** End any utterance at this length. */
   maxUtteranceMs?: number;
+  /** Corrects finals for sessions that ask for it. Without it no session gets a revision. */
+  reviser?: Reviser;
+  /** Where POST .../corpus stores recordings. Without it the route is off. */
+  corpusDir?: string;
+  /** The page GET .../record serves. */
+  recordPage?: string;
 }
 
 type Phase = "awaiting-start" | "listening" | "finishing" | "closed";
@@ -36,6 +46,8 @@ type Phase = "awaiting-start" | "listening" | "finishing" | "closed";
 interface Utterance {
   phase: Phase;
   hints: readonly string[];
+  context: readonly string[];
+  revise: boolean;
   speech: ReturnType<Engine["speechEnd"]> | null;
   chunks: Float32Array[];
   samples: number;
@@ -53,7 +65,9 @@ const START_TIMEOUT_MS = 5_000;
 const SPEECH_LEAD_MS = 800;
 const samplesIn = (ms: number) => (ms * SAMPLE_RATE) / 1000;
 
-export function serveEar({ hostname, port, secret, engine, partialEveryMs = 300, noSpeechMs = 8_000, maxUtteranceMs = 60_000 }: EarOptions): Server<Utterance> {
+const CORS = { "access-control-allow-origin": "*", "access-control-allow-methods": "POST", "access-control-allow-headers": "authorization" };
+
+export function serveEar({ hostname, port, secret, engine, reviser, partialEveryMs = 300, noSpeechMs = 8_000, maxUtteranceMs = 60_000, corpusDir, recordPage }: EarOptions): Server<Utterance> {
   const expected = Buffer.from(secret);
   const authorized = (given: string) => {
     const g = Buffer.from(given);
@@ -121,15 +135,23 @@ export function serveEar({ hostname, port, secret, engine, partialEveryMs = 300,
   async function finish(ws: Socket) {
     const u = ws.data;
     u.phase = "finishing"; // a partial still decoding finishes on its own and is dropped
+    let text: string;
     try {
-      const text = await engine.final(audio(u), u.hints);
-      if (u.phase !== "finishing") return;
-      u.phase = "closed";
-      send(ws, { type: "final", text });
-      ws.close(1000);
+      text = await engine.final(audio(u), u.hints);
     } catch (e) {
-      fail(ws, `final decode failed: ${String(e)}`);
+      return fail(ws, `final decode failed: ${String(e)}`);
     }
+    if (u.phase !== "finishing") return;
+    send(ws, { type: "final", text });
+    if (u.revise && reviser && text.trim()) {
+      // A revision that misses the deadline is dropped: the operator may already have tapped.
+      const late = new Promise<null>((r) => setTimeout(() => r(null), REVISE_WITHIN_MS));
+      const revised = await Promise.race([reviser.revise(text, { vocabulary: u.hints, recent: u.context }), late]);
+      if (u.phase !== "finishing") return;
+      if (revised && revised !== text) send(ws, { type: "revised", text: revised });
+    }
+    u.phase = "closed";
+    ws.close(1000);
   }
 
   function hear(ws: Socket, bytes: Uint8Array) {
@@ -142,15 +164,35 @@ export function serveEar({ hostname, port, secret, engine, partialEveryMs = 300,
     else maybePartial(ws);
   }
 
+  /** One recording from the recorder page: multipart `id`, `text` and `audio` (16 kHz mono WAV). */
+  async function record(req: Request): Promise<Response> {
+    const reply = (status: number, body: object) => Response.json(body, { status, headers: CORS });
+    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+    if (req.method !== "POST") return reply(405, { error: "POST a recording" });
+    if (!authorized(req.headers.get("authorization")?.replace(/^Bearer /, "") ?? "")) return reply(401, { error: "unauthorized" });
+    try {
+      const form = await req.formData();
+      const audio = form.get("audio");
+      if (!(audio instanceof Blob)) return reply(400, { error: "no audio" });
+      const name = saveRecording(corpusDir!, { id: String(form.get("id") ?? ""), text: String(form.get("text") ?? ""), wav: new Uint8Array(await audio.arrayBuffer()) });
+      return reply(200, { saved: name });
+    } catch (e) {
+      return reply(400, { error: e instanceof Error ? e.message : String(e) });
+    }
+  }
+
   return Bun.serve<Utterance>({
     hostname,
     port,
     fetch(req, server) {
       const fresh: Utterance = {
-        phase: "awaiting-start", hints: [], speech: null, chunks: [], samples: 0, carry: null,
+        phase: "awaiting-start", hints: [], context: [], revise: false, speech: null, chunks: [], samples: 0, carry: null,
         partialFrom: 0, speechFrom: null, decodingPartial: false, lastPartial: "", startTimer: null,
       };
       if (server.upgrade(req, { data: fresh })) return undefined;
+      const path = new URL(req.url).pathname;
+      if (recordPage && req.method === "GET" && path.endsWith("/record")) return new Response(recordPage, { headers: { "content-type": "text/html; charset=utf-8" } });
+      if (corpusDir && path.endsWith("/corpus")) return record(req);
       return new Response("t3ven ear: connect with a WebSocket\n");
     },
     websocket: {
@@ -168,7 +210,7 @@ export function serveEar({ hostname, port, secret, engine, partialEveryMs = 300,
         if (m?.type === "start" && u.phase === "awaiting-start") {
           clearTimeout(u.startTimer!);
           if (!authorized(m.secret)) return fail(ws, "unauthorized", CLOSE_UNAUTHORIZED);
-          Object.assign(u, { phase: "listening", hints: m.hints, speech: engine.speechEnd() });
+          Object.assign(u, { phase: "listening", hints: m.hints, context: m.context, revise: m.revise, speech: engine.speechEnd() });
         } else if (m?.type === "end") {
           // The ear may have ended the utterance itself a moment before the operator did.
           if (u.phase === "listening") void finish(ws);

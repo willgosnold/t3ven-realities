@@ -1,6 +1,6 @@
 // Where a tap on a thread leads. Every screen that lists or shows a thread asks here, so the
 // routing lives in one place and screens never decide it by hand.
-import { MAX_HINT_LENGTH, MAX_HINTS } from "../voice/protocol.ts";
+import { vocabulary } from "../voice/vocabulary.ts";
 import type { RuntimeRequestId, ThreadId, ThreadShell } from "../t3/types.ts";
 import { notify } from "./notice.ts";
 import { activeThreads, attention, pendingApproval, threadName } from "./shell.ts";
@@ -76,10 +76,20 @@ export function talkTo(state: State, threadId: ThreadId): Destination {
   return r && q?.allowCustomAnswer ? { kind: "answer", threadId, requestId: r.id, questionId: q.id } : { kind: "thread", threadId };
 }
 
-/** Names the operator is likely to say, so the ear spells them right. */
+/** Names the operator is likely to say, so the ear spells them right: titles, branches, and what the threads touched. */
 function hints(state: State): string[] {
-  const names = ["T-3PO", ...[...state.shell.projects.values()].map((p) => p.title), ...activeThreads(state.shell).map((t) => t.title)];
-  return [...new Set(names.map((n) => n.trim()).filter((n) => n && n.length <= MAX_HINT_LENGTH))].slice(0, MAX_HINTS);
+  const threads = activeThreads(state.shell);
+  return vocabulary({
+    names: ["T-3PO", ...[...state.shell.projects.values()].map((p) => p.title), ...threads.map((t) => t.title)],
+    branches: threads.flatMap((t) => (t.branch ? [t.branch] : [])),
+    activity: [...state.feeds.values()].flatMap((f) => [...f.records.tools.flatMap((t) => [t.command ?? "", t.file ?? ""]), ...f.activity.map((a) => a.label)]),
+  });
+}
+
+/** The destination thread's last lines, for the ear's correction. */
+function recentLines(state: State, to: Destination): string[] {
+  const feed = to.kind === "t3po" ? undefined : state.feeds.get(to.threadId);
+  return feed ? [...feed.activity.slice(-12).map((a) => a.label), ...(feed.reply?.text.split("\n").filter((l) => l.trim()).slice(-4) ?? [])] : [];
 }
 
 /**
@@ -87,7 +97,7 @@ function hints(state: State): string[] {
  * voice screen records over what it heard.
  */
 export function talk(state: State, to: Destination): Step {
-  const take: Take = { id: state.takes + 1, to, hints: hints(state), phase: { kind: "listening", words: "" } };
+  const take: Take = { id: state.takes + 1, to, hints: hints(state), context: recentLines(state, to), phase: { kind: "listening", words: "" } };
   const next: State = { ...state, takes: take.id, voice: take };
   const screen: Screen = { kind: "voice", take: take.id };
   return { state: top(state).kind === "voice" ? replace(next, screen) : push(next, screen), effects: [] };

@@ -12,6 +12,7 @@ const hold: Msg = { type: "hold.start" };
 const release: Msg = { type: "hold.end" };
 const partial = (text: string, take = 1): Msg => ({ type: "voice.partial", take, text });
 const final = (text: string, opts: { take?: number; autoSend?: boolean } = {}): Msg => ({ type: "voice.final", take: opts.take ?? 1, text, autoSend: opts.autoSend ?? false });
+const revised = (text: string, take = 1): Msg => ({ type: "voice.revised", take, text });
 const failed = (problem: VoiceProblem, take = 1): Msg => ({ type: "voice.failed", take, problem });
 const tick: Msg = { type: "voice.tick", take: 1 };
 const tapTarget = (state: State, label: string): Msg => ({ type: "tap", target: items(view(state)).find((i) => i.label === label)?.target ?? null });
@@ -41,7 +42,7 @@ describe("two ways in", () => {
     expect(strip(state)).toBe("-> web: a | REC");
     expect(screen(state)).toStartWith("Listening...");
     const listen = effects.find((e) => e.type === "voice.listen");
-    expect(listen).toEqual({ type: "voice.listen", take: 1, hints: ["T-3PO", "web", "api", "remnant-decomposition", "a", "b"] });
+    expect(listen).toEqual({ type: "voice.listen", take: 1, hints: ["T-3PO", "web", "api", "remnant-decomposition", "a", "b"], context: [], revise: true });
   });
 
   test("a hold talks to where the screen points, with no hold code in the screen", () => {
@@ -158,6 +159,27 @@ describe("confirm, then send", () => {
     const empty = run(listeningToA().state, final("Um.")).state;
     expect(screen(empty)).toStartWith("Heard nothing. Nothing was sent.");
     expect(run(empty, double).state.nav.map((s) => s.kind)).toEqual(["home", "card"]);
+  });
+
+  test("the ear's correction replaces the final in place, and a tap sends what is shown", () => {
+    const raw = run(listeningToA().state, final("Open ear client dot ts.")).state;
+    expect(screen(raw)).toStartWith("Open ear client dot ts.");
+    const fixed = run(raw, revised("Open earClient.ts."));
+    expect(screen(fixed.state)).toStartWith("Open earClient.ts.");
+    expect(says(run(fixed.state, tap).effects)).toEqual([{ type: "say", to: { kind: "thread", threadId: "a" }, text: "Open earClient.ts." }]);
+  });
+
+  test("a correction that comes too late, or for another take, changes nothing", () => {
+    const sent = run(listeningToA().state, final("Ship it."), tap).state;
+    expect(run(sent, revised("Ship it!")).state).toEqual(sent);
+    const again = run(listeningToA().state, final("Ship it."), hold).state;
+    expect(run(again, revised("Ship it!", 1)).state).toEqual(again);
+  });
+
+  test("words to a thread ask the ear for a correction, words to T-3PO do not", () => {
+    const listen = (state: State) => [...state.issued.values()].find((e) => e.type === "voice.listen");
+    expect(listen(listeningToA().state)).toMatchObject({ revise: true });
+    expect(listen(run(live([]), hold).state)).toMatchObject({ revise: false });
   });
 
   test("a spoken answer answers the question, and moves on to the next one that asks", () => {

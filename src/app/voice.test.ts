@@ -224,6 +224,16 @@ describe("what reaches the screen", () => {
     expect(top(a.state).kind).toBe("home");
   });
 
+  test("the ear's correction after the final replaces it, and the session waits for it uncancelled", async () => {
+    const a = app();
+    await talking(a);
+    expect(a.session().options.revise).toBe(true);
+    a.session().final("Open ear client dot ts.");
+    expect(a.session().cancelled).toBe(false);
+    a.session().options.onRevised?.("Open earClient.ts.");
+    expect(a.state.voice?.phase).toEqual({ kind: "heard", text: "Open earClient.ts.", sendsIn: null });
+  });
+
   test("each failure says why, and nothing records without an ear", async () => {
     const cases: [Parameters<typeof app>[0], ((a: App) => void) | null, VoiceProblem][] = [
       [{ ear: null }, null, "no-ear"],

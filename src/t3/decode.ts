@@ -144,6 +144,7 @@ export function decodeThread(v: unknown): ThreadShell | null {
     tags: Array.isArray(v.tags) ? v.tags.filter((tag): tag is string => typeof tag === "string") : [],
     pullRequest: currentPullRequest(v),
     model: decodeModelSelection(v.modelSelection),
+    branch: strOrNull(v.branch),
   };
 }
 

@@ -76,6 +76,8 @@ export interface ThreadShell {
   pullRequest?: PullRequest | null;
   /** The model the thread's next turn runs on. */
   model?: ModelSelection | null;
+  /** The thread's git branch. The ear learns to spell it. */
+  branch?: string | null;
 }
 
 /** A draft is an open PR that is not ready for review. */

@@ -35,7 +35,7 @@ test("typed over a take replaces it: the mic closes and the take's late words ar
   const listening = run(live([finished("a")]), tap, { type: "hold.start" });
   expect(listening.state.voice?.phase.kind).toBe("listening");
   const replaced = run(listening.state, typed("stop and summarize"));
-  expect(replaced.effects).toContainEqual({ type: "cancel", effect: { type: "voice.listen", take: 1, hints: listening.state.voice!.hints } });
+  expect(replaced.effects).toContainEqual({ type: "cancel", effect: { type: "voice.listen", take: 1, hints: listening.state.voice!.hints, context: [], revise: true } });
   expect(replaced.state.nav.filter((s) => s.kind === "voice")).toHaveLength(1);
   expect(replaced.state.voice).toMatchObject({ id: 2, to: { kind: "thread", threadId: "a" }, phase: { kind: "heard", text: "stop and summarize" } });
   const late = run(replaced.state, { type: "voice.final", take: 1, text: "old words", autoSend: false }).state;

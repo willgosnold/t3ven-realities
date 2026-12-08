@@ -4,6 +4,7 @@
 //
 //   bun scripts/ear-check.ts <file.wav> [more.wav ...] [--url ws://127.0.0.1:8765] [--hints a,b]
 //   bun scripts/ear-check.ts <file.wav> --hands-free
+//   bun scripts/ear-check.ts <file.wav> --revise   also wait for the ear's correction of the final
 //
 // Time 0 is the first frame. By default the last frame goes out and end() is called at once, as
 // on release: "release->final". With --hands-free nothing calls end(). Silence keeps flowing as
@@ -20,6 +21,7 @@ const { values, positionals } = parseArgs({
     url: { type: "string", default: "ws://127.0.0.1:8765" },
     hints: { type: "string", default: "" },
     "hands-free": { type: "boolean", default: false },
+    revise: { type: "boolean", default: false },
   },
 });
 if (positionals.length === 0) throw new Error("usage: bun scripts/ear-check.ts <file.wav> [--url ws://host:port] [--hints a,b] [--hands-free]");
@@ -43,6 +45,7 @@ for (const file of positionals) {
   const ms = () => (performance.now() - t0).toFixed(0).padStart(5);
   const partials: number[] = [];
   let finalAt = 0;
+  let revised: { text: string; at: number } | null = null;
   console.log(`${file} (${seconds.toFixed(2)} s)`);
   const session = transcriber.open({
     hints,
@@ -51,6 +54,8 @@ for (const file of positionals) {
       console.log(`  ${ms()} ms  partial  ${text}`);
     },
     onFinal: () => (finalAt = performance.now()),
+    revise: values.revise,
+    onRevised: (text) => (revised = { text, at: performance.now() }),
   });
   for (let i = 0; i * FRAME < pcm.length; i++) {
     await sleepUntil(t0 + i * 100);
@@ -66,6 +71,11 @@ for (const file of positionals) {
   }
   const { text } = await session.end();
   console.log(`  ${ms()} ms  final    ${text}`);
+  if (values.revise) {
+    await new Promise((r) => setTimeout(r, 1700));
+    const r = revised as { text: string; at: number } | null;
+    console.log(r ? `  ${(r.at - t0).toFixed(0).padStart(5)} ms  revised  ${r.text}  (final->revised ${(r.at - finalAt).toFixed(0)} ms)` : "  no revision");
+  }
   const latency = values["hands-free"] ? `speech end->final ${(finalAt - t0 - lastLoudMs(pcm)).toFixed(0)} ms` : `release->final ${(finalAt - release).toFixed(0)} ms`;
   const gaps = partials.slice(1).map((t, i) => t - partials[i]!);
   console.log(

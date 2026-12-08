@@ -14,6 +14,15 @@ export interface OpenOptions {
    * transcriber ended it by itself: after speech and then silence, or at the length cap.
    */
   onFinal?: (text: string) => void;
+  /** The destination thread's last lines, newest last. They help the ear correct the final. */
+  context?: readonly string[];
+  /** Ask the ear to correct the final once it is out, through onRevised. */
+  revise?: boolean;
+  /**
+   * The final, corrected: misheard names and jargon fixed, fillers dropped. It replaces the final
+   * on screen. At most once, and within REVISE_WITHIN_MS of onFinal, or never.
+   */
+  onRevised?: (text: string) => void;
   /** The session failed. end() rejects with the same error. Not called for cancel(). */
   onError?: (error: TranscriberError) => void;
 }
@@ -22,7 +31,7 @@ export interface TranscriptionSession {
   push(pcm: Pcm16): void;
   /** No more audio. Resolves with the final text, also when the transcriber ended it first. */
   end(): Promise<{ text: string }>;
-  /** Drop the utterance. A pending end() rejects with kind "cancelled". */
+  /** Drop the utterance. A pending end() rejects with kind "cancelled". After the final, drops the revision. */
   cancel(): void;
 }
 

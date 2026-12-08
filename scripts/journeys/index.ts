@@ -12,6 +12,7 @@ import { t3poModel } from "./t3po-model.ts";
 import { t3poUndo } from "./t3po-undo.ts";
 import { reply, thread } from "./thread.ts";
 import { voice } from "./voice.ts";
+import { voiceRevise } from "./voice-revise.ts";
 
 export const JOURNEYS: Record<string, Journey> = {
   actions,
@@ -27,4 +28,5 @@ export const JOURNEYS: Record<string, Journey> = {
   "t3po-undo": t3poUndo,
   thread,
   voice,
+  "voice-revise": voiceRevise,
 };

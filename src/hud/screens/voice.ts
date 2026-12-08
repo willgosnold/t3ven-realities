@@ -101,6 +101,8 @@ function heard(state: State, take: Take, msg: Msg): Step | null {
       const sendsIn = msg.autoSend && take.to.kind !== "t3po" ? COUNTDOWN_S : null;
       return { state: withPhase(state, take, { kind: "heard", text: msg.text.trim(), sendsIn }), effects: [] };
     }
+    case "voice.revised":
+      return phase.kind === "heard" && !heardNothing(msg.text) ? { state: withPhase(state, take, { ...phase, text: msg.text.trim() }), effects: [] } : null;
     case "voice.failed":
       return recording ? { state: withPhase(state, take, { kind: "failed", problem: msg.problem }), effects: [] } : null;
     case "voice.tick":
@@ -152,7 +154,7 @@ export const voice: ScreenModule<Voice> = {
   wants(state) {
     const take = state.voice!;
     const phase = take.phase;
-    if (phase.kind === "listening" || phase.kind === "ending") return [{ type: "voice.listen", take: take.id, hints: take.hints }];
+    if (phase.kind === "listening" || phase.kind === "ending") return [{ type: "voice.listen", take: take.id, hints: take.hints, context: take.context ?? [], revise: take.to.kind !== "t3po" }];
     if (phase.kind === "heard" && phase.sendsIn !== null) return [{ type: "voice.countdown", take: take.id }];
     return [];
   },

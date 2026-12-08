@@ -1,7 +1,7 @@
-// The measured winner (docs/EAR.md) on sherpa-onnx: Moonshine re-decodes the growing buffer for
-// partials, Parakeet decodes the whole utterance once at the end, Silero VAD hears the end of
-// speech. Hints bias Parakeet through hotwords, and a correction pass snaps near-misses in both
-// partials and finals to the hint's spelling.
+// The ear's engines on sherpa-onnx. Every engine shares the partials (Moonshine re-decodes the
+// growing buffer), the end of speech (Silero VAD) and the hint correction; they differ in the
+// model that writes the final text once the utterance ends. `--engine` picks it from FINALS.
+// The measurements behind the choice are in docs/EAR.md.
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { correctWithHints, squash } from "./hints.ts";
@@ -23,16 +23,29 @@ const sherpa = createRequire(import.meta.url)("sherpa-onnx-node") as {
   Vad: new (config: object, bufferSeconds: number) => Vad;
 };
 
-export interface EngineOptions {
+/** Decodes a whole utterance, 16 kHz mono float samples, into text. */
+export type Final = (samples: Float32Array, hints: readonly string[]) => Promise<string>;
+
+export interface FinalOptions {
+  threads: number;
+  /** How hard hint hotwords pull, for models that take them. 0 turns them off. */
+  hotwordScore: number;
+}
+
+/** The models that can write the final text, by the name `--engine` takes. */
+export const FINALS: Record<string, { model: string; load(dir: string, o: FinalOptions): Promise<Final> }> = {
+  /** NVIDIA Parakeet TDT 0.6B v2, English, int8. CC-BY-4.0. */
+  parakeet: { model: MODELS.parakeet, load: parakeet },
+  /** NVIDIA Parakeet unified 0.6B (April 2026), English, int8, offline mode. */
+  "parakeet-unified": { model: "sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming", load: parakeet },
+};
+
+export interface EngineOptions extends Partial<FinalOptions> {
+  /** A key of FINALS. */
+  engine?: string;
   threads: number;
   /** Silence after speech that ends an utterance. */
   silenceMs: number;
-  /**
-   * How hard hint hotwords pull on Parakeet. 0, the default, turns them off and decodes greedily.
-   * Above 0 Parakeet runs beam search: on the named corpus that spelled 2 more names in 70 and cost
-   * about 90 ms per final (docs/EAR.md).
-   */
-  hotwordScore?: number;
   /** Snap near-misses to the hints' spelling. */
   correct?: boolean;
 }
@@ -48,6 +61,22 @@ async function decoder(config: object): Promise<(samples: Float32Array, hotwords
     const result = rec.getResult(stream);
     return { text: result.text.trim(), tokens: result.tokens?.length ?? 0 };
   };
+}
+
+/** A NeMo transducer. With a hotword score above 0 it runs beam search biased toward the hints. */
+async function parakeet(dir: string, { threads, hotwordScore }: FinalOptions): Promise<Final> {
+  const decode = await decoder({
+    decodingMethod: hotwordScore > 0 ? "modified_beam_search" : "greedy_search",
+    maxActivePaths: 4,
+    modelConfig: {
+      transducer: { encoder: `${dir}/encoder.int8.onnx`, decoder: `${dir}/decoder.int8.onnx`, joiner: `${dir}/joiner.int8.onnx` },
+      modelType: "nemo_transducer",
+      tokens: `${dir}/tokens.txt`,
+      numThreads: threads,
+    },
+  });
+  const hotwords = hotwordEncoder(`${dir}/tokens.txt`, hotwordScore);
+  return async (samples, hints) => (await decode(samples, hotwordScore > 0 && hints.length ? hotwords(hints) : undefined)).text;
 }
 
 /**
@@ -86,10 +115,11 @@ function hotwordEncoder(tokensFile: string, score: number) {
   };
 }
 
-export async function sherpaEngine({ threads, silenceMs, hotwordScore = 0, correct = true }: EngineOptions): Promise<Engine> {
-  const useHotwords = hotwordScore > 0;
-  const [moon, para, vad] = await Promise.all([ensureModel(MODELS.moonshine), ensureModel(MODELS.parakeet), ensureFile(MODELS.vad)]);
-  const [moonshine, parakeet] = await Promise.all([
+export async function sherpaEngine({ engine = "parakeet", threads, silenceMs, hotwordScore = 0, correct = true }: EngineOptions): Promise<Engine> {
+  const spec = FINALS[engine];
+  if (!spec) throw new Error(`unknown engine ${engine}; one of ${Object.keys(FINALS).join(", ")}`);
+  const [moon, dir, vad] = await Promise.all([ensureModel(MODELS.moonshine), ensureModel(spec.model), ensureFile(MODELS.vad)]);
+  const [moonshine, final] = await Promise.all([
     decoder({
       modelConfig: {
         moonshine: { encoder: `${moon}/encoder_model.ort`, mergedDecoder: `${moon}/decoder_model_merged.ort` },
@@ -97,18 +127,8 @@ export async function sherpaEngine({ threads, silenceMs, hotwordScore = 0, corre
         numThreads: threads,
       },
     }),
-    decoder({
-      decodingMethod: useHotwords ? "modified_beam_search" : "greedy_search",
-      maxActivePaths: 4,
-      modelConfig: {
-        transducer: { encoder: `${para}/encoder.int8.onnx`, decoder: `${para}/decoder.int8.onnx`, joiner: `${para}/joiner.int8.onnx` },
-        modelType: "nemo_transducer",
-        tokens: `${para}/tokens.txt`,
-        numThreads: threads,
-      },
-    }),
+    spec.load(dir, { threads, hotwordScore }),
   ]);
-  const hotwords = hotwordEncoder(`${para}/tokens.txt`, hotwordScore);
   const fix = (text: string, hints: readonly string[]) => (correct ? correctWithHints(text, hints) : text);
   const vadDetector = () =>
     new sherpa.Vad(
@@ -123,7 +143,7 @@ export async function sherpaEngine({ threads, silenceMs, hotwordScore = 0, corre
       const { text, tokens } = await moonshine(samples);
       return ranAway(tokens, samples.length) ? "" : fix(text, hints);
     },
-    final: async (samples, hints) => fix((await parakeet(samples, useHotwords && hints.length ? hotwords(hints) : undefined)).text, hints),
+    final: async (samples, hints) => fix(await final(samples, hints), hints),
     speechEnd() {
       const detector = spare ?? vadDetector();
       spare = null;
