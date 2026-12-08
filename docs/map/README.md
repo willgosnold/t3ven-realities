@@ -2,7 +2,7 @@
 
 Interactive maps of the whole project, drawn with [Archify](https://github.com/tt-a1i/archify)
 3.3.5 (tag `v3.3.5`, commit `9045d28304f325409b5170198633bb653fc203b9`). Each box cites its
-source lines at commit `b83e9f5`, and Archify checks every citation against that commit. The
+source lines at commit `a8d3961`, and Archify checks every citation against that commit. The
 diagnosis review reads the analysis at `8c2b820`, the commit it reviewed.
 
 **The built pages are not in git.** They are about 12 MB and rebuild in under a minute, so this

@@ -6,13 +6,13 @@ The HUD is one pure kernel. It runs in the Even app for the glasses and in a bro
 - Five services on bob run as user units on 127.0.0.1, behind Tailscale Serve.[](source:units)
 - 28 guesses each have a fallback that works today.[](source:assumptions)
 
-@answer scope="main at commit b83e9f5, 2026-12-08. The diagrams with the same facts are on the other maps."
-@meta locale=en repo_url=https://github.com/willgosnold/t3ven-realities.git repo_revision=b83e9f50a5762c3ba2a44e8b7622774537ec950e
+@answer scope="main at commit a8d3961, 2026-12-08. The diagrams with the same facts are on the other maps."
+@meta locale=en repo_url=https://github.com/willgosnold/t3ven-realities.git repo_revision=a8d3961817cddd37613a428732adcd0bead145f7
 @source trust title="tailnet/trust.ts: the login is the key" path=tailnet/trust.ts lines=1:6
 @source units title="scripts/services.sh install" path=scripts/services.sh lines=31:63
-@source assumptions title="docs/ASSUMPTIONS.md" path=docs/ASSUMPTIONS.md lines=17:47
-@source ear title="The ear's final and correction" path=ear/serve.ts lines=158:186
-@source say title="The say driver" path=src/app/drivers.ts lines=118:129
+@source assumptions title="docs/ASSUMPTIONS.md" path=docs/ASSUMPTIONS.md lines=17:48
+@source ear title="The ear's final and correction" path=ear/serve.ts lines=160:187
+@source say title="The say driver" path=src/app/drivers.ts lines=116:127
 
 ## What each arrow carries {#arrows}
 
@@ -76,5 +76,5 @@ The HUD is one pure kernel. It runs in the Even app for the glasses and in a bro
 | Tailnet and network | 3: secrets and codes, pocket in the browser, first lines |
 | Alerts | 3: Even Hub notifications, ntfy, Android, the poll's origin in `tailnet.json` |
 | Pocket | 3: the simulator is the reference |
-| Ear | 1: measured mostly wrong; real corrections outrank it |
+| Ear | 2: synthetic voices measured mostly wrong, real corrections outrank them; the ear stays the default speech |
 | Android | 4: typing, reconnect on open, paste the pair link, polling |

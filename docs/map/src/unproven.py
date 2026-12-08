@@ -169,7 +169,7 @@ def main() -> None:
     print(f"{len(placed)} rows from ASSUMPTIONS.md and {len(ANDROID)} from ANDROID.md placed on {len(cards)} parts")
 
 
-REVISION = "b83e9f50a5762c3ba2a44e8b7622774537ec950e"
+REVISION = "a8d3961817cddd37613a428732adcd0bead145f7"
 
 if __name__ == "__main__":
     main()
