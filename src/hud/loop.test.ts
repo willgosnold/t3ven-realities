@@ -4,6 +4,10 @@ import { initialState, pop, push, replace, top, type Effect, type Msg, type Stat
 import type { Item, Page } from "./page.ts";
 import type { ShellItem, ThreadShell } from "../t3/types.ts";
 import { decodeLatestReply } from "../t3/decode.ts";
+import { openFromNow } from "./screens/fixtures.ts";
+
+/** Now, whichever card it holds. */
+const HOME = expect.objectContaining({ kind: "home" });
 
 let clock = 0;
 const thread = (id: string, over: Partial<ThreadShell> = {}): ThreadShell => ({
@@ -32,15 +36,21 @@ const snapshot = (seq: number, threads: ThreadShell[]): ShellItem => ({
 const updated = (seq: number, t: ThreadShell): Msg => ({ type: "t3.shell", items: [{ kind: "thread.updated", sequence: seq, location: "active", thread: t }] });
 
 /** Runs msgs through `update` and collects every effect. */
-function run(state: State, ...msgs: Msg[]): { state: State; effects: Effect[] } {
+/** A msg, or msgs that depend on the state they start from, such as `openFromNow`. */
+type Input = Msg | ((state: State) => Msg[]);
+
+function run(state: State, ...inputs: Input[]): { state: State; effects: Effect[] } {
   const effects: Effect[] = [];
-  for (const msg of msgs) {
-    const step = update(state, msg);
-    state = step.state;
-    effects.push(...step.effects);
+  for (const input of inputs) {
+    for (const msg of typeof input === "function" ? input(state) : [input]) {
+      const step = update(state, msg);
+      state = step.state;
+      effects.push(...step.effects);
+    }
   }
   return { state, effects };
 }
+const open = (id: string) => (state: State) => openFromNow(state, id);
 const live = (...threads: ThreadShell[]) =>
   run(initialState(), { type: "t3.connection", status: "live" }, { type: "t3.shell", items: [snapshot(10, threads)] }).state;
 
@@ -55,34 +65,35 @@ describe("navigation", () => {
     const root = initialState();
     const thread = { kind: "thread", threadId: "a" } as const;
     expect(pop(root).nav).toEqual(root.nav);
-    expect(push(root, thread).nav).toEqual([{ kind: "home" }, thread]);
+    expect(push(root, thread).nav).toEqual([HOME, thread]);
     expect(pop(push(root, thread)).nav).toEqual(root.nav);
-    expect(replace(push(root, thread), { kind: "thread", threadId: "b" }).nav).toEqual([{ kind: "home" }, { kind: "thread", threadId: "b" }]);
+    expect(replace(push(root, thread), { kind: "thread", threadId: "b" }).nav).toEqual([HOME, { kind: "thread", threadId: "b" }]);
     expect(top(replace(root, thread))).toEqual(thread);
   });
 
   test("tap pushes the thread, double pops back, double at the root exits", () => {
     const home = live(thread("a"));
-    const opened = run(home, tapRow(view(home), "a")).state;
-    expect(opened.nav).toEqual([{ kind: "home" }, { kind: "thread", threadId: "a" }]);
+    const opened = run(home, open("a")).state;
+    expect(opened.nav).toEqual([HOME, { kind: "thread", threadId: "a" }]);
     const back = run(opened, double);
-    expect(back.state.nav).toEqual([{ kind: "home" }]);
-    expect(back.effects).toEqual([{ type: "cancel", effect: { type: "t3.subscribeThread", threadId: "a" } }]);
+    expect(back.state.nav).toEqual([HOME]);
+    expect(back.effects).toContainEqual({ type: "cancel", effect: { type: "t3.subscribeThread", threadId: "a" } });
     expect(run(back.state, double).effects).toEqual([{ type: "app.exit" }]);
   });
 
-  test("a tap on a row whose thread has gone does nothing", () => {
-    const state = live(thread("a"));
-    const shown = view(state);
-    const gone = run(state, { type: "t3.shell", items: [snapshot(20, [])] }).state;
-    expect(run(gone, tapRow(shown, "a")).state.nav).toEqual([{ kind: "home" }]);
+  test("a menu row whose thread has gone does nothing", () => {
+    const menu = run(live(thread("a")), tap).state;
+    const shown = view(menu);
+    const gone = run(menu, { type: "t3.shell", items: [snapshot(20, [])] }).state;
+    expect(gone.nav).toEqual([HOME]);
+    expect(run(gone, tapRow(shown, "Open")).state.nav).toEqual([HOME]);
   });
 
   test("a thread that vanishes pops back to home", () => {
-    const opened = run(live(thread("a")), { type: "tap", target: { kind: "thread", threadId: "a" } }).state;
+    const opened = run(live(thread("a")), open("a")).state;
     const gone = run(opened, { type: "t3.shell", items: [{ kind: "thread.removed", sequence: 11, location: "active", threadId: "a" }] }).state;
-    expect(gone.nav).toEqual([{ kind: "home" }]);
-    expect(view(gone).body.kind).toBe("list");
+    expect(gone.nav).toEqual([HOME]);
+    expect(textOf(view(gone))).toStartWith("All clear");
   });
 });
 
@@ -98,7 +109,7 @@ describe("latestReply", () => {
 
 describe("approve", () => {
   const onApprove = (req = "req1") =>
-    run(live(thread("a", { pendingRuntimeRequest: approval(req) })), { type: "tap", target: { kind: "thread", threadId: "a" } }, tap).state;
+    run(live(thread("a", { pendingRuntimeRequest: approval(req) })), open("a"), tap).state;
 
   test("is a plain list of Allow, Allow for session and Deny under the thread's name", () => {
     const page = view(onApprove());

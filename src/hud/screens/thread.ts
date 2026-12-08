@@ -41,14 +41,17 @@ function ticker(t: ThreadShell, feed: ThreadFeed | undefined): string {
   return shown.join("\n") || "Starting";
 }
 
-/** The reply as pages, the error or the pending request leading. With no reply, what it did. */
-function replyPages(t: ThreadShell, feed: ThreadFeed | undefined): { replyId: string; pages: string[] } {
+/** The reply, the error or the pending request leading. With no reply, what it did. Now's cards show it too. */
+export function replyText(t: ThreadShell, feed: ThreadFeed | undefined): string {
   const error = t.lastError ?? [...(feed?.activity ?? [])].reverse().find((a) => a.state === "failed")?.label;
   const failed = t.status === "failed" ? [error ? `Failed: ${error}` : "Failed"] : [];
   const did = feed?.activity.map((a) => MARKS[a.state] + a.label).join("\n");
   const reply = !feed ? "(loading...)" : feed.reply ? stripMarkdown(outcomeFirst(feed.reply.text)) : did || "(no reply yet)";
-  const text = asciiOnly([...ask(t), ...failed, reply].join("\n\n"));
-  return { replyId: feed?.reply?.messageId ?? "", pages: paginate(text, BODY.width, BODY.lines, MAX_TEXT_BYTES) };
+  return asciiOnly([...ask(t), ...failed, reply].join("\n\n"));
+}
+
+function replyPages(t: ThreadShell, feed: ThreadFeed | undefined): { replyId: string; pages: string[] } {
+  return { replyId: feed?.reply?.messageId ?? "", pages: paginate(replyText(t, feed), BODY.width, BODY.lines, MAX_TEXT_BYTES) };
 }
 
 function paging(state: State, s: Thread) {

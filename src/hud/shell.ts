@@ -1,5 +1,6 @@
 // The T3 shell as the HUD sees it: merge stream items, classify threads by what they need.
 import type { ProjectId, ProjectShell, RuntimeRequestId, ShellItem, ThreadId, ThreadShell } from "../t3/types.ts";
+import type { State } from "./state.ts";
 import { asciiLine, textWidth } from "./text.ts";
 
 export interface Shell {
@@ -66,17 +67,16 @@ export function pendingApproval(t: ThreadShell): { id: RuntimeRequestId; kind: s
 
 /**
  * Attention classes, most urgent first. A thread takes the first row it matches. The row order is
- * the sort order on Now and the order of the counts in the strip. `news` marks what the operator
- * has not dealt with yet: while any thread is news, the strip cannot say All clear. Failed and
- * finished follow T3 Code's unseen rule, so opening the thread clears them in both places.
+ * the order of the deck on Now. Every class but working is a card there. Failed and finished
+ * follow T3 Code's unseen rule, so opening the thread clears them in both places.
  */
 const ATTENTION = [
-  { glyph: "?", news: true, is: (t: ThreadShell) => t.pendingRuntimeRequest?.kind === "user_input" },
-  { glyph: "!", news: true, is: (t: ThreadShell) => pendingApproval(t) !== null },
-  { glyph: "x", news: true, is: (t: ThreadShell) => t.unseen === "failed" },
-  { glyph: "+", news: true, is: (t: ThreadShell) => t.unseen === "finished" },
-  { glyph: ">", news: false, is: (t: ThreadShell) => isWorking(t) },
-  { glyph: " ", news: false, is: (_: ThreadShell) => true },
+  { glyph: "?", is: (t: ThreadShell) => t.pendingRuntimeRequest?.kind === "user_input" },
+  { glyph: "!", is: (t: ThreadShell) => pendingApproval(t) !== null },
+  { glyph: "x", is: (t: ThreadShell) => t.unseen === "failed" },
+  { glyph: "+", is: (t: ThreadShell) => t.unseen === "finished" },
+  { glyph: ">", is: (t: ThreadShell) => isWorking(t) },
+  { glyph: " ", is: (_: ThreadShell) => true },
 ] as const;
 export type Attention = (typeof ATTENTION)[number];
 
@@ -96,18 +96,47 @@ function isSettled(t: ThreadShell): boolean {
  */
 const recency = (t: ThreadShell): string => (isWorking(t) ? (t.latestRunStartedAt ?? "") : t.updatedAt);
 
+const rank = (t: ThreadShell) => ATTENTION.indexOf(attention(t));
+const isActive = (t: ThreadShell) => t.archivedAt === null && t.parentThreadId === null && !isSettled(t);
+
 /** Active top-level threads, attention first, then most recent. */
 export function activeThreads(shell: Shell): ThreadShell[] {
-  const rank = (t: ThreadShell) => ATTENTION.indexOf(attention(t));
-  return [...shell.threads.values()]
-    .filter((t) => t.archivedAt === null && t.parentThreadId === null && !isSettled(t))
-    .sort((a, b) => rank(a) - rank(b) || recency(b).localeCompare(recency(a)));
+  return [...shell.threads.values()].filter(isActive).sort((a, b) => rank(a) - rank(b) || recency(b).localeCompare(recency(a)));
 }
 
-/** How many active threads fall in each attention class, in table order. */
-export function attentionCounts(shell: Shell): { class: Attention; count: number }[] {
-  const threads = activeThreads(shell);
-  return ATTENTION.map((a) => ({ class: a, count: threads.filter((t) => attention(t) === a).length }));
+/** Active threads at work, the newest run first. */
+export const workingThreads = (shell: Shell): ThreadShell[] => activeThreads(shell).filter((t) => attention(t).glyph === ">");
+
+const ms = (iso: string | null | undefined) => (iso ? Date.parse(iso) : Number.NaN);
+
+/**
+ * T3 Code's snooze rule (server ThreadSettlementService.isSnoozed, client effectiveSnoozed): hidden
+ * until `snoozedUntil`, unless the thread raised its hand since: an approval, a question asked
+ * after the snooze, or a run that failed after it. A finish never wakes it.
+ */
+export function isSnoozed(t: ThreadShell, now: number): boolean {
+  if (!(ms(t.snoozedUntil) > now)) return false;
+  const at = ms(t.snoozedAt);
+  const request = t.pendingRuntimeRequest;
+  if (request && (request.kind !== "user_input" || Number.isNaN(at) || !(ms(request.createdAt) <= at))) return false;
+  return !(t.status === "failed" && (Number.isNaN(at) || ms(t.latestRunCompletedAt) > at));
+}
+
+/** When the thread stopped to wait for the operator: the request it raised, else the end of its run. */
+export const stoppedAt = (t: ThreadShell): string => t.pendingRuntimeRequest?.createdAt ?? t.latestRunCompletedAt ?? t.updatedAt;
+
+/** Whether T3 says the thread waits for the operator: active, stopped, and not snoozed at `now`. */
+export const waits = (t: ThreadShell, now: number): boolean => isActive(t) && attention(t).glyph !== ">" && !isSnoozed(t, now);
+
+/**
+ * The deck on Now: every thread waiting for the operator, less the ones they put away here and T3
+ * has not confirmed yet. Questions, approvals, failed, finished unseen, then the rest, each newest
+ * first. The phone counts the same deck.
+ */
+export function deck(state: Pick<State, "away" | "now" | "shell">): ThreadShell[] {
+  return [...state.shell.threads.values()]
+    .filter((t) => waits(t, state.now) && !state.away.has(t.id))
+    .sort((a, b) => rank(a) - rank(b) || stoppedAt(b).localeCompare(stoppedAt(a)));
 }
 
 /** `project: title`, or the title alone when the project is unknown. */

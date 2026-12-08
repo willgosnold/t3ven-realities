@@ -1,7 +1,7 @@
 // What a screen draws, and how it lands on the 576x288 glasses as containers. Pure: the
 // renderer in src/app turns containers into SDK calls.
 import type { Target } from "./state.ts";
-import { SPACE_WIDTH, asciiLine, asciiOnly, fit, fitWidth, lineCount, textWidth, truncateBytes } from "./text.ts";
+import { asciiLine, asciiOnly, fit, lineCount, spread, truncateBytes } from "./text.ts";
 
 /** One line on top. `aside` sits at the right edge. */
 export interface Strip {
@@ -88,15 +88,8 @@ export function detailFits(detail: string, rows: number): boolean {
 }
 
 /** The strip as one line, the aside pushed right with spaces so either side updates in place. */
-function stripLine(strip: Strip): string {
-  const inner = STRIP_W - 2 * PAD - STRIP_SLACK;
-  const aside = asciiLine(strip.aside ?? "");
-  const room = aside ? inner - textWidth(aside) - 2 * SPACE_WIDTH : inner;
-  const left = fitWidth(asciiLine(strip.text), room);
-  if (!aside) return left;
-  const gap = Math.floor((inner - textWidth(left) - textWidth(aside)) / SPACE_WIDTH);
-  return left + " ".repeat(Math.max(2, gap)) + aside;
-}
+const stripLine = (strip: Strip): string =>
+  spread(asciiLine(strip.text), asciiLine(strip.aside ?? ""), STRIP_W - 2 * PAD - STRIP_SLACK);
 
 /** Containers for a page. Ids and names are fixed per role so the diff can match them. */
 export function layout(page: Page): Container[] {

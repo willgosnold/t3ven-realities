@@ -5,6 +5,7 @@ import { update, view } from "../loop.ts";
 import { BODY, MAX_TEXT_BYTES, layout, patch, type Page } from "../page.ts";
 import { initialState, type Effect, type Msg, type State } from "../state.ts";
 import { wrap } from "../text.ts";
+import { openFromNow } from "./fixtures.ts";
 
 const thread = (over: Partial<ThreadShell> = {}): ThreadShell => ({
   id: "a",
@@ -32,18 +33,24 @@ const feed = (over: Partial<ThreadFeed> = {}): Msg => ({ type: "t3.thread", feed
 const act = (label: string, state: Activity["state"] = "done"): Activity => ({ id: label, label, state });
 const reply = (text: string, messageId = "m1") => ({ reply: { messageId, text, streaming: false, createdAt: "2026-01-01T00:00:00Z" } });
 
-function run(state: State, ...msgs: Msg[]): { state: State; effects: Effect[] } {
+/** A msg, or msgs that depend on the state they start from, such as `openFromNow`. */
+type Input = Msg | ((state: State) => Msg[]);
+
+function run(state: State, ...inputs: Input[]): { state: State; effects: Effect[] } {
   const effects: Effect[] = [];
-  for (const msg of msgs) {
-    const step = update(state, msg);
-    state = step.state;
-    effects.push(...step.effects);
+  for (const input of inputs) {
+    for (const msg of typeof input === "function" ? input(state) : [input]) {
+      const step = update(state, msg);
+      state = step.state;
+      effects.push(...step.effects);
+    }
   }
   return { state, effects };
 }
+const open = (id: string) => (state: State) => openFromNow(state, id);
 /** The thread open on the glasses, from a snapshot holding `t`. */
 const opened = (t: ThreadShell, ...msgs: Msg[]) =>
-  run(initialState(), snapshot(10, [t]), { type: "tap", target: { kind: "thread", threadId: "a" } }, ...msgs);
+  run(initialState(), snapshot(10, [t]), open("a"), ...msgs);
 const textOf = (page: Page) => (page.body.kind === "text" ? page.body.text : "");
 const bottom: Msg = { type: "scroll", edge: "bottom" };
 const top: Msg = { type: "scroll", edge: "top" };
@@ -54,7 +61,7 @@ describe("thread: subscription", () => {
     const open = opened(thread());
     expect(open.effects).toContainEqual(watch);
     expect(run(open.state, feed()).effects).toEqual([]);
-    expect(run(open.state, { type: "double" }).effects).toEqual([{ type: "cancel", effect: watch }]);
+    expect(run(open.state, { type: "double" }).effects).toContainEqual({ type: "cancel", effect: watch });
   });
 
   test("a working thread also wants the clock, and drops it when the run ends", () => {
@@ -121,7 +128,7 @@ describe("thread: strip", () => {
     const idle = thread({ updatedAt: "2026-01-01T00:00:00.000Z" });
     const start = run(initialState(), snapshot(10, [idle]), updated(11, thread({ status: "running", updatedAt: "2026-01-01T00:01:00.000Z" }))).state;
     const later = run(start, updated(12, thread({ status: "running", updatedAt: "2026-01-01T00:04:00.000Z" })));
-    const { state } = run(later.state, { type: "tap", target: { kind: "thread", threadId: "a" } }, { type: "clock", now: Date.parse("2026-01-01T00:05:30Z") });
+    const { state } = run(later.state, open("a"), { type: "clock", now: Date.parse("2026-01-01T00:05:30Z") });
     expect(view(state).strip).toEqual({ text: "web: refactor billing", aside: "> 4m" });
   });
 

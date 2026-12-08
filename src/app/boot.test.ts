@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Origin, Session } from "../config/session.ts";
-import { update } from "../hud/loop.ts";
+import { update, view } from "../hud/loop.ts";
 import { initialState, type State } from "../hud/state.ts";
 import type { PhoneState } from "../phone/state.ts";
 import type { ThreadShell } from "../t3/types.ts";
@@ -110,7 +110,7 @@ describe("liveStatus", () => {
     expect(liveStatus(initialState())).toEqual({ connection: "connecting", needsYou: null });
   });
 
-  test("counts what the home strip counts as news: questions, approvals, and unseen failures and finishes", () => {
+  test("counts the cards waiting on Now, the same number its strip shows", () => {
     const state = withThreads(
       thread("question", { pendingRuntimeRequest: { id: "r1", kind: "user_input", blocking: true } }),
       thread("approval", { pendingRuntimeRequest: { id: "r2", kind: "command", blocking: true } }),
@@ -118,11 +118,13 @@ describe("liveStatus", () => {
       thread("finished", { unseen: "finished" }),
       thread("failed and seen", { status: "failed" }),
       thread("running", { status: "running" }),
-      thread("idle"),
+      thread("settled", { settledOverride: "settled" }),
+      thread("snoozed", { snoozedUntil: "2999-01-01T00:00:00.000Z", snoozedAt: "2026-01-01T00:00:00.000Z" }),
       thread("archived", { status: "failed", unseen: "failed", archivedAt: "2026-01-01T00:00:00.000Z" }),
     );
-    expect(liveStatus(state)).toEqual({ connection: "live", needsYou: 4 });
-    expect(liveStatus(withThreads(thread("idle")))).toEqual({ connection: "live", needsYou: 0 });
+    expect(liveStatus(state)).toEqual({ connection: "live", needsYou: 5 });
+    expect(view(state).strip?.text).toBe("1/5 waiting");
+    expect(liveStatus(withThreads(thread("running", { status: "running" })))).toEqual({ connection: "live", needsYou: 0 });
   });
 });
 

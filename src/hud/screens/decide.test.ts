@@ -3,6 +3,10 @@ import { layout, type Item, type Page } from "../page.ts";
 import { update, view } from "../loop.ts";
 import { initialState, type Effect, type Msg, type State } from "../state.ts";
 import type { Question, ShellItem, ThreadShell } from "../../t3/types.ts";
+import { openFromNow } from "./fixtures.ts";
+
+/** Now, whichever card it holds. */
+const HOME = expect.objectContaining({ kind: "home" });
 
 let clock = 0;
 const thread = (id: string, over: Partial<ThreadShell> = {}): ThreadShell => ({
@@ -24,22 +28,27 @@ const snapshot = (threads: ThreadShell[]): Msg => ({
 let seq = 11;
 const updated = (t: ThreadShell): Msg => ({ type: "t3.shell", items: [{ kind: "thread.updated", sequence: seq++, location: "active", thread: t } satisfies ShellItem] });
 
-function run(state: State, ...msgs: Msg[]): { state: State; effects: Effect[] } {
+/** A msg, or msgs that depend on the state they start from, such as `openFromNow`. */
+type Input = Msg | ((state: State) => Msg[]);
+
+function run(state: State, ...inputs: Input[]): { state: State; effects: Effect[] } {
   const effects: Effect[] = [];
-  for (const msg of msgs) {
-    const step = update(state, msg);
-    state = step.state;
-    effects.push(...step.effects);
+  for (const input of inputs) {
+    for (const msg of typeof input === "function" ? input(state) : [input]) {
+      const step = update(state, msg);
+      state = step.state;
+      effects.push(...step.effects);
+    }
   }
   return { state, effects };
 }
+const open = (id: string) => (state: State) => openFromNow(state, id);
 const live = (...threads: ThreadShell[]) => run(initialState(), { type: "t3.connection", status: "live" }, snapshot(threads)).state;
 
 const items = (page: Page): Item[] => (page.body.kind === "text" ? [] : page.body.items);
 const labels = (state: State) => items(view(state)).map((i) => i.label);
 const tapRow = (page: Page, label: string): Msg => ({ type: "tap", target: items(page).find((i) => i.label === label)?.target ?? null });
 const tapLabel = (state: State, label: string) => run(state, tapRow(view(state), label));
-const open = (id: string): Msg => ({ type: "tap", target: { kind: "thread", threadId: id } });
 const loaded = (requestId: string, ...questions: Question[]): Msg => ({ type: "t3.question", requestId, questions });
 const of = <T extends Effect["type"]>(effects: Effect[], type: T) => effects.filter((e): e is Extract<Effect, { type: T }> => e.type === type);
 const tap: Msg = { type: "tap", target: null };
@@ -134,10 +143,10 @@ describe("question card", () => {
 
   test("double tap leaves the question pending and shows the Thread", () => {
     const fromHome = run(onCard(), double);
-    expect(fromHome.state.nav).toEqual([{ kind: "home" }, { kind: "thread", threadId: "a" }]);
+    expect(fromHome.state.nav).toEqual([HOME, { kind: "thread", threadId: "a" }]);
     expect(of(fromHome.effects, "t3.answer")).toEqual([]);
     const fromThread = run(fromHome.state, tap, loaded("req-a", SQUASH), double);
-    expect(fromThread.state.nav).toEqual([{ kind: "home" }, { kind: "thread", threadId: "a" }]);
+    expect(fromThread.state.nav).toEqual([HOME, { kind: "thread", threadId: "a" }]);
   });
 });
 
@@ -146,7 +155,7 @@ describe("a stale card is never answered", () => {
     const state = onCard();
     const shown = view(state);
     const gone = run(state, updated(thread("a", { status: "running" }))).state;
-    expect(gone.nav).toEqual([{ kind: "home" }]);
+    expect(gone.nav).toEqual([HOME]);
     expect(of(run(gone, tapRow(shown, "Squash")).effects, "t3.answer")).toEqual([]);
   });
 
@@ -159,7 +168,7 @@ describe("a stale card is never answered", () => {
 
   test("a read that finds the request no longer pending falls back", () => {
     const opened = run(live(asking("a")), open("a")).state;
-    expect(run(opened, { type: "t3.question", requestId: "req-a", questions: null }).state.nav).toEqual([{ kind: "home" }]);
+    expect(run(opened, { type: "t3.question", requestId: "req-a", questions: null }).state.nav).toEqual([HOME]);
   });
 
   test("a failed answer reads the question again, and the card opens again", () => {
@@ -174,18 +183,18 @@ describe("triage", () => {
   test("after an answer the next asking thread's question opens, and after the last it goes back home", () => {
     const state = run(live(asking("a"), asking("b"), thread("c")), open("a"), loaded("req-a", SQUASH)).state;
     const toB = tapLabel(state, "Squash");
-    expect(toB.state.nav).toEqual([{ kind: "home" }, { kind: "question", threadId: "b", requestId: "req-b", picked: [], full: false }]);
+    expect(toB.state.nav).toEqual([HOME, { kind: "question", threadId: "b", requestId: "req-b", picked: [], full: false }]);
     expect(of(toB.effects, "t3.visit").map((e) => e.threadId)).toEqual(["b"]);
     expect(of(toB.effects, "t3.fetchQuestion")).toEqual([{ type: "t3.fetchQuestion", threadId: "b", requestId: "req-b" }]);
     const done = tapLabel(run(toB.state, loaded("req-b", SQUASH)).state, "Keep separate");
-    expect(done.state.nav).toEqual([{ kind: "home" }]);
+    expect(done.state.nav).toEqual([HOME]);
     expect(view(done.state).strip?.aside).toBe("Sent");
   });
 
   test("with nothing else asking it returns to the Thread it was opened from", () => {
     const fromThread = run(live(asking("a")), open("a"), double, tap, loaded("req-a", SQUASH)).state;
     expect(fromThread.nav.map((s) => s.kind)).toEqual(["home", "thread", "question"]);
-    expect(tapLabel(fromThread, "Squash").state.nav).toEqual([{ kind: "home" }, { kind: "thread", threadId: "a" }]);
+    expect(tapLabel(fromThread, "Squash").state.nav).toEqual([HOME, { kind: "thread", threadId: "a" }]);
   });
 });
 
@@ -200,14 +209,14 @@ describe("actions", () => {
   test("Interrupt stops the run and goes back to the Thread, saying Stopped", () => {
     const out = tapLabel(onActions(thread("a", { status: "running" })), "Interrupt");
     expect(of(out.effects, "t3.interrupt")).toEqual([{ type: "t3.interrupt", threadId: "a" }]);
-    expect(out.state.nav).toEqual([{ kind: "home" }, { kind: "thread", threadId: "a" }]);
+    expect(out.state.nav.at(-1)).toEqual({ kind: "thread", threadId: "a" });
     expect(view(out.state).strip?.aside).toBe("Stopped");
   });
 
   test("Settle settles the thread and returns home, saying Settled", () => {
     const out = tapLabel(onActions(thread("a")), "Settle");
     expect(of(out.effects, "t3.settle")).toEqual([{ type: "t3.settle", threadId: "a" }]);
-    expect(out.state.nav).toEqual([{ kind: "home" }]);
+    expect(out.state.nav).toEqual([HOME]);
     expect(view(out.state).strip?.aside).toBe("Settled");
   });
 
@@ -224,7 +233,7 @@ describe("actions", () => {
     expect(view(quick).strip?.aside).toBe("steer ->");
     const out = tapLabel(quick, "Run the tests");
     expect(of(out.effects, "t3.send")).toEqual([{ type: "t3.send", threadId: "a", text: "Run the tests" }]);
-    expect(out.state.nav).toEqual([{ kind: "home" }, { kind: "thread", threadId: "a" }]);
+    expect(out.state.nav.at(-1)).toEqual({ kind: "thread", threadId: "a" });
     expect(view(out.state).strip?.aside).toBe("Sent");
     expect(view(tapLabel(onActions(thread("a")), "Quick reply").state).strip?.aside).toBe("->");
   });

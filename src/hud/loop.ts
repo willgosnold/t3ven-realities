@@ -3,7 +3,7 @@ import { clearNotice, notify, withNotice } from "./notice.ts";
 import type { Page } from "./page.ts";
 import { screens } from "./screens/index.ts";
 import { trackRunStarts } from "./screens/thread.ts";
-import { applyShellItems } from "./shell.ts";
+import { applyShellItems, waits } from "./shell.ts";
 import { effectKey, pop, push, top, type Effect, type Msg, type Screen, type ScreenModule, type State, type Step } from "./state.ts";
 
 const moduleOf = <S extends Screen>(s: S) => screens[s.kind] as unknown as ScreenModule<S>;
@@ -27,6 +27,11 @@ export function update(state: State, msg: Msg): Step {
 
 function slices(state: State, msg: Msg): State {
   switch (msg.type) {
+    case "away.undo": {
+      const away = new Set(state.away);
+      away.delete(msg.threadId);
+      return { ...state, away };
+    }
     case "clock":
       return { ...state, now: msg.now };
     case "nav.restore":
@@ -37,9 +42,20 @@ function slices(state: State, msg: Msg): State {
       return { ...state, connection: msg.status };
     case "t3.question":
       return { ...state, questions: new Map(state.questions).set(msg.requestId, msg.questions) };
+    case "t3.read": {
+      const pending = msg.feed.pending;
+      return {
+        ...state,
+        feeds: new Map(state.feeds).set(msg.threadId, msg.feed),
+        reads: new Map(state.reads).set(msg.threadId, msg.stop),
+        questions: pending?.kind === "question" ? new Map(state.questions).set(pending.id, pending.questions) : state.questions,
+      };
+    }
     case "t3.shell": {
       const shell = applyShellItems(state.shell, msg.items);
-      return { ...state, shell, runStarts: trackRunStarts(state.shell, shell, state.runStarts) };
+      // A card put away here stays away until T3 agrees it no longer waits.
+      const away = new Set([...state.away].filter((id) => { const t = shell.threads.get(id); return t && waits(t, state.now); }));
+      return { ...state, away, shell, runStarts: trackRunStarts(state.shell, shell, state.runStarts) };
     }
     case "t3.thread":
       return { ...state, feeds: new Map(state.feeds).set(msg.feed.threadId, msg.feed) };

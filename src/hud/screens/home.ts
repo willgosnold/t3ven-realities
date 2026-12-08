@@ -1,87 +1,109 @@
-// Now: what happened while the operator was not looking, attention first, under a strip of counts.
+// Now: the threads waiting for the operator, one card at a time, like T3 Code's sidebar. Swipe
+// for the next card. The body is one text container, so a swipe is a text update in place.
 import type { ConnectionStatus, ThreadShell } from "../../t3/types.ts";
-import type { Item, Strip } from "../page.ts";
-import { activeThreads, attention, attentionCounts, runStart, shortProject, type Shell } from "../shell.ts";
-import { openThread } from "../open.ts";
-import type { ScreenModule, State } from "../state.ts";
-import { asciiLine, textWidth } from "../text.ts";
+import { BODY, MAX_TEXT_BYTES, type Page } from "../page.ts";
+import { attention, deck, shortProject, stoppedAt, workingThreads } from "../shell.ts";
+import { push, replace, type Effect, type Screen, type ScreenModule, type State, type Step } from "../state.ts";
+import { asciiLine, paginate, spread } from "../text.ts";
+import { replyText } from "./thread.ts";
 
-type Home = { kind: "home" };
+type Home = Extract<Screen, { kind: "home" }>;
 
 const CONNECTION: Record<ConnectionStatus, string> = { live: "live", connecting: "connecting", offline: "offline" };
 
-/** Non-zero counts by glyph, like `?1 +2 >1`, or `All clear` when nothing is news. */
-function homeStrip(shell: Shell, connection: ConnectionStatus): Strip {
-  const counts = attentionCounts(shell).filter((c) => c.count > 0 && c.class.glyph !== " ");
-  const news = counts.some((c) => c.class.news);
-  const text = news ? counts.map((c) => `${c.class.glyph}${c.count}`).join(" ") : "All clear";
-  return { text, aside: CONNECTION[connection] };
+/** The deck and the position on screen. `index === cards.length` is the base card. */
+function shown(state: State, s: Home): { cards: ThreadShell[]; index: number } {
+  const cards = deck(state);
+  if (!s.at) return { cards, index: 0 };
+  if (s.at.threadId === null) return { cards, index: cards.length };
+  const i = cards.findIndex((t) => t.id === s.at!.threadId);
+  // A card that left hands its place to the one after it.
+  return { cards, index: i >= 0 ? i : Math.min(s.at.index, cards.length) };
 }
 
-/**
- * Elapsed time moves in steps, and only on the five-minute marks of the wall clock: 5m, 10m, then
- * 15m, 30m, 45m, then hours, then days. A list cannot change in place, so every new label costs a
- * rebuild that flickers and resets the selection. However often the clock ticks, every working
- * row changes on the same mark, at most once in five minutes, and less often the longer they run.
- */
-const MARK_MS = 5 * 60_000;
-
-function elapsed(start: string | null, now: number): string {
-  if (!start || !now) return "";
-  const m = Math.floor((Math.floor(now / MARK_MS) * MARK_MS - Date.parse(start)) / 60_000);
-  if (!(m >= 5)) return "";
-  if (m < 15) return `${m - (m % 5)}m`;
-  if (m < 60) return `${m - (m % 15)}m`;
+/** `now`, `12m`, `3h`, `2d`. */
+function ago(iso: string, now: number): string {
+  const m = Math.floor((now - Date.parse(iso)) / 60_000);
+  if (!now || !(m >= 1)) return "now";
+  if (m < 60) return `${m}m`;
   if (m < 24 * 60) return `${Math.floor(m / 60)}h`;
   return `${Math.floor(m / (24 * 60))}d`;
 }
 
-/** What the firmware draws of a row before it clips, measured in the simulator, less some slack. */
-const ROW_PX = 545;
-const ROW_BYTES = 63;
-const MAX_ROWS = 20;
-
-/** The longest prefix within both budgets, ending in "..." when cut. */
-function cut(s: string, px: number, bytes: number): string {
-  if (textWidth(s) <= px && s.length <= bytes) return s;
-  let out = s;
-  while (out && (textWidth(out + "...") > px || out.length + 3 > bytes)) out = out.slice(0, -1);
-  return out.trimEnd() + "...";
+/** What the card leads with: the question for a thread that asks, else the reply, outcome first. */
+function outcome(state: State, t: ThreadShell): string {
+  const r = t.pendingRuntimeRequest;
+  const questions = r?.kind === "user_input" ? state.questions.get(r.id) : null;
+  const q = questions?.[0];
+  if (q) return asciiLine(q.question) + "\n" + q.options.map((o) => `- ${asciiLine(o.label)}`).join("\n");
+  return replyText(t, state.reads.get(t.id) === stoppedAt(t) ? state.feeds.get(t.id) : undefined);
 }
 
-/** `> web: refactor billing  15m`. The title gives way first, so the glyph, project and time always show. */
-function rowLabel(state: State, t: ThreadShell): string {
+const SLACK = 6;
+
+/** The glyph, project and title, how long ago it stopped, then as much of the outcome as fits. */
+function face(state: State, t: ThreadShell): string {
   const project = shortProject(state.shell, t);
-  const glyph = attention(t).glyph;
-  const head = `${glyph} ${project ? `${project}: ` : ""}`;
-  const time = glyph === ">" ? elapsed(runStart(t, state.runStarts), state.now) : "";
-  const tail = time ? `  ${time}` : "";
-  return head + cut(asciiLine(t.title), ROW_PX - textWidth(head + tail), ROW_BYTES - head.length - tail.length) + tail;
+  const name = `${attention(t).glyph} ${project ? `${project}: ` : ""}${asciiLine(t.title)}`;
+  const head = spread(name, ago(stoppedAt(t), state.now), BODY.width - SLACK);
+  const body = paginate(outcome(state, t), BODY.width, BODY.lines - 2, MAX_TEXT_BYTES - head.length - 2)[0]!;
+  return `${head}\n\n${body}`;
 }
 
-function rows(state: State): Item[] {
-  const threads = activeThreads(state.shell);
-  const row = (t: ThreadShell): Item => ({ label: rowLabel(state, t), target: { kind: "thread", threadId: t.id } });
-  if (threads.length === 0) return [{ label: "(no active threads)" }];
-  if (threads.length <= MAX_ROWS) return threads.map(row);
-  // The list holds 20 rows. The least urgent threads give way to a last row that says so. It
-  // carries no count, so threads starting and finishing out of sight never rebuild the list.
-  return [...threads.slice(0, MAX_ROWS - 1).map(row), { label: "  ... more" }];
+function baseFace(state: State, waiting: number): string {
+  const n = workingThreads(state.shell).length;
+  const working = n === 0 ? "No agents working" : n === 1 ? "1 agent working" : `${n} agents working`;
+  return `${waiting ? "End of the deck" : "All clear"}\n${working}`;
+}
+
+/**
+ * Holds the card on screen while the deck changes under it: the first card once the shell is
+ * in, then whichever card the operator swiped to. Nothing is held while the deck is empty, so the
+ * first card to arrive takes the screen from All clear.
+ */
+function hold(state: State, s: Home): Step {
+  const { cards, index } = shown(state, s);
+  const at = state.shell.sequence < 0 || cards.length === 0 ? undefined : { threadId: cards[index]?.id ?? null, index };
+  const same = at?.threadId === s.at?.threadId && at?.index === s.at?.index;
+  return { state: same ? state : replace(state, { kind: "home", ...(at && { at }) }), effects: [] };
+}
+
+function swipe(state: State, s: Home, by: number): Step {
+  const { cards, index } = shown(state, s);
+  if (!cards.length) return { state, effects: [] };
+  const next = Math.max(0, Math.min(cards.length, index + by));
+  return { state: replace(state, { kind: "home", at: { threadId: cards[next]?.id ?? null, index: next } }), effects: [] };
 }
 
 export const home: ScreenModule<Home> = {
-  view(state) {
-    return { strip: homeStrip(state.shell, state.connection), body: { kind: "list", items: rows(state) } };
+  view(state, s): Page {
+    const { cards, index } = shown(state, s);
+    const t = cards[index];
+    const count = t ? `${index + 1}/${cards.length} waiting` : `${cards.length} waiting`;
+    return {
+      strip: { text: count, aside: CONNECTION[state.connection] },
+      body: { kind: "text", text: t ? face(state, t) : baseFace(state, cards.length) },
+    };
   },
 
-  update(state, _screen, msg) {
-    if (msg.type !== "tap" || msg.target?.kind !== "thread") return;
-    return openThread(state, msg.target.threadId);
+  update(state, s, msg) {
+    if (msg.type === "scroll") return swipe(state, s, msg.edge === "bottom" ? 1 : -1);
+    // A tap with a target came from a list that has since closed, so it does not belong here.
+    if (msg.type === "tap" && !msg.target) {
+      const { cards, index } = shown(state, s);
+      const t = cards[index];
+      return { state: push(state, t ? { kind: "card", threadId: t.id } : { kind: "base" }), effects: [] };
+    }
+    if (msg.type === "double") return;
+    return hold(state, s);
   },
 
-  /** The clock, while a working row can show its time. */
-  wants(state) {
-    const timed = activeThreads(state.shell).some((t) => attention(t).glyph === ">" && runStart(t, state.runStarts));
-    return timed ? [{ type: "clock" }] : [];
+  /** The clock for the card's age and snoozes that end, and one read of the card's reply per stop. */
+  wants(state, s) {
+    const { cards, index } = shown(state, s);
+    const t = cards[index];
+    const read: Effect[] =
+      t && state.connection === "live" && state.reads.get(t.id) !== stoppedAt(t) ? [{ type: "t3.read", threadId: t.id, stop: stoppedAt(t) }] : [];
+    return [{ type: "clock" }, ...read];
   },
 };

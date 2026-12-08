@@ -112,6 +112,14 @@ export function paginate(text: string, px: number, lines: number, maxBytes: numb
   return out.length ? out : [""];
 }
 
+/** `left` and `right` on one line `px` wide, `right` pushed to the edge with spaces. `left` gives way. */
+export function spread(left: string, right: string, px: number): string {
+  if (!right) return fitWidth(left, px);
+  const shown = fitWidth(left, px - textWidth(right) - 2 * SPACE_WIDTH);
+  const gap = Math.floor((px - textWidth(shown) - textWidth(right)) / SPACE_WIDTH);
+  return shown + " ".repeat(Math.max(2, gap)) + right;
+}
+
 /** The longest prefix that fits in `px`, ending in "..." when cut. */
 export function fitWidth(s: string, px: number): string {
   if (textWidth(s) <= px) return s;

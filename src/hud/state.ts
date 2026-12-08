@@ -16,32 +16,52 @@ import { emptyShell, type Shell } from "./shell.ts";
 export type Screen =
   | { kind: "actions"; threadId: ThreadId }
   | { kind: "approve"; threadId: ThreadId; requestId: RuntimeRequestId }
-  | { kind: "home" }
+  /** The menu of the base card on Now: talk to T-3PO, or see who is working. */
+  | { kind: "base" }
+  /** The menu of a card on Now. */
+  | { kind: "card"; threadId: ThreadId }
+  /**
+   * Now: one card of the deck. `at` is the card on screen, null for the base card after the last,
+   * and the position it had when last shown, which a card that leaves hands to the one after it.
+   * Absent: the first card.
+   */
+  | { kind: "home"; at?: { threadId: ThreadId | null; index: number } }
   | { kind: "pair"; text: string }
   | { kind: "question"; threadId: ThreadId; requestId: RuntimeRequestId; picked: readonly string[]; full: boolean }
   | { kind: "quick"; threadId: ThreadId }
+  | { kind: "snooze"; threadId: ThreadId }
   /** `page` is the page of the reply `replyId` on screen. Another reply starts at its first page. */
-  | { kind: "thread"; threadId: ThreadId; page?: { replyId: string; index: number } };
+  | { kind: "thread"; threadId: ThreadId; page?: { replyId: string; index: number } }
+  | { kind: "working" };
 
 /** What a list row stands for. A tap carries the target of the row that was on the glasses. */
 export type Target =
   | { kind: "action"; threadId: ThreadId; action: "interrupt" | "quick" | "settle" }
   | { kind: "answer"; threadId: ThreadId; requestId: RuntimeRequestId; step: number; value: string }
+  | { kind: "card"; threadId: ThreadId; action: "open" | "settle" | "snooze" }
   | { kind: "decide"; threadId: ThreadId; requestId: RuntimeRequestId; decision: ApprovalDecision }
   | { kind: "quick"; threadId: ThreadId; text: string }
   | { kind: "showAll"; requestId: RuntimeRequestId }
+  | { kind: "snooze"; threadId: ThreadId; until: SnoozeFor }
   | { kind: "talk"; to: TalkTo }
-  | { kind: "thread"; threadId: ThreadId };
+  | { kind: "thread"; threadId: ThreadId }
+  | { kind: "working" };
 
-/** Where spoken words go: a message to a thread, or a free-text answer to a question. */
+/** The snooze choices, resolved to a time when tapped. */
+export type SnoozeFor = "1h" | "3h" | "tomorrow";
+
+/** Where spoken words go: T-3PO, a message to a thread, or a free-text answer to a question. */
 export type TalkTo =
   | { kind: "answer"; threadId: ThreadId; requestId: RuntimeRequestId; questionId: string }
+  | { kind: "concierge" }
   | { kind: "thread"; threadId: ThreadId };
 
 /** Which input surface a gesture came from, when the event says. */
 export type Source = "left" | "right" | "ring";
 
 export type Msg =
+  /** A settle or snooze sent from here failed, so the card comes back. */
+  | { type: "away.undo"; threadId: ThreadId }
   | { type: "clock"; now: number }
   | { type: "double"; source?: Source }
   | { type: "hold.end"; source?: Source }
@@ -53,6 +73,8 @@ export type Msg =
   | { type: "t3.connection"; status: ConnectionStatus }
   /** The questions of a request, read when its card opened. Null: the request is no longer pending. */
   | { type: "t3.question"; requestId: RuntimeRequestId; questions: Question[] | null }
+  /** One bounded read of a card's thread, made for the stop `stop` (see `stoppedAt`). */
+  | { type: "t3.read"; threadId: ThreadId; stop: string; feed: ThreadFeed }
   | { type: "t3.shell"; items: ShellItem[] }
   | { type: "t3.thread"; feed: ThreadFeed }
   | { type: "tap"; target: Target | null; source?: Source };
@@ -70,9 +92,12 @@ export type Effect =
   | { type: "t3.answer"; threadId: ThreadId; requestId: RuntimeRequestId; answers: Record<string, string | string[]> }
   | { type: "t3.fetchQuestion"; threadId: ThreadId; requestId: RuntimeRequestId }
   | { type: "t3.interrupt"; threadId: ThreadId }
+  /** A `t3.read` msg with one bounded read of the thread. */
+  | { type: "t3.read"; threadId: ThreadId; stop: string }
   | { type: "t3.respond"; threadId: ThreadId; requestId: RuntimeRequestId; decision: ApprovalDecision }
   | { type: "t3.send"; threadId: ThreadId; text: string }
   | { type: "t3.settle"; threadId: ThreadId }
+  | { type: "t3.snooze"; threadId: ThreadId; until: string }
   /** A `t3.thread` msg with the thread's feed on every change while wanted. */
   | { type: "t3.subscribeThread"; threadId: ThreadId }
   | { type: "t3.visit"; threadId: ThreadId; at: string };
@@ -83,6 +108,8 @@ export const effectKey = (e: Effect): string => JSON.stringify(e);
 export type Nav = readonly [Screen, ...Screen[]];
 
 export interface State {
+  /** Cards the operator settled or snoozed here, until the shell says so or the command fails. */
+  away: ReadonlySet<ThreadId>;
   connection: ConnectionStatus;
   /** The latest feed of each thread a screen subscribed to. */
   feeds: ReadonlyMap<ThreadId, ThreadFeed>;
@@ -96,12 +123,15 @@ export interface State {
   questions: ReadonlyMap<RuntimeRequestId, readonly Question[] | null>;
   /** Wall time in ms at the last `clock` msg, 0 before the first. */
   now: number;
+  /** The stop each thread's feed was read for, so a card reads its reply once per stop. */
+  reads: ReadonlyMap<ThreadId, string>;
   /** When each working thread's run started, for those the HUD saw start. */
   runStarts: ReadonlyMap<ThreadId, string>;
   shell: Shell;
 }
 
 export const initialState = (): State => ({
+  away: new Set(),
   connection: "connecting",
   feeds: new Map(),
   issued: new Map(),
@@ -109,6 +139,7 @@ export const initialState = (): State => ({
   notice: { id: 0, text: "" },
   questions: new Map(),
   now: 0,
+  reads: new Map(),
   runStarts: new Map(),
   shell: emptyShell(),
 });

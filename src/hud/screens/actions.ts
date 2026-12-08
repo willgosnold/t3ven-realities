@@ -1,7 +1,7 @@
 // Actions: what a tap can do to a thread that is not asking anything. Only the rows that apply.
 import type { ThreadShell } from "../../t3/types.ts";
 import { notify } from "../notice.ts";
-import { backToThread, talk } from "../open.ts";
+import { backToThread, putAway, talk } from "../open.ts";
 import type { Item } from "../page.ts";
 import { attention, threadName } from "../shell.ts";
 import { push, type Screen, type ScreenModule, type State, type Step, type Target } from "../state.ts";
@@ -27,7 +27,7 @@ const ACTIONS: { action: Action; label: string; applies(t: ThreadShell): boolean
     action: "settle",
     label: "Settle",
     applies: () => true,
-    run: (state, s) => notify({ state: { ...state, nav: [state.nav[0]] }, effects: [{ type: "t3.settle", threadId: s.threadId }] }, "Settled"),
+    run: (state, s) => putAway(state, s.threadId, { type: "t3.settle", threadId: s.threadId }, "Settled"),
   },
 ];
 
