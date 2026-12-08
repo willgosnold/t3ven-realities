@@ -2,12 +2,12 @@
 // MCP, no settings and no session kept, from an empty private folder. And a stub for journeys.
 import { mkdirSync } from "node:fs";
 import { acceptDigest, DIGEST_CHARS, digestProblem } from "../src/digest/digest.ts";
-import type { DigestModel } from "../src/digest/client.ts";
+import type { DigestEffort, DigestModel } from "../src/digest/client.ts";
 import { CLAUDE_MODEL_IDS } from "../ear/revise.ts";
 import { DIGEST_SYSTEM, digestPrompt, type TurnInput } from "./prompt.ts";
 
 /** A model's raw reply to one turn. Rejects when the call failed; the caller validates the text. */
-export type Summarize = (turn: TurnInput, model: Exclude<DigestModel, "off">) => Promise<string>;
+export type Summarize = (turn: TurnInput, model: Exclude<DigestModel, "off">, effort: DigestEffort) => Promise<string>;
 
 const CALL_MS = 60_000;
 
@@ -16,11 +16,11 @@ const CALL_MS = 60_000;
  * told what was wrong, since models do not count characters well. Never repaired: a second miss
  * is no digest. Rejects when a call fails.
  */
-export async function writeDigest(summarize: Summarize, turn: TurnInput, model: Exclude<DigestModel, "off">): Promise<{ lines: string[] | null; calls: number }> {
-  const first = await summarize(turn, model);
+export async function writeDigest(summarize: Summarize, turn: TurnInput, model: Exclude<DigestModel, "off">, effort: DigestEffort): Promise<{ lines: string[] | null; calls: number }> {
+  const first = await summarize(turn, model, effort);
   const problem = digestProblem(first);
   if (!problem) return { lines: acceptDigest(first), calls: 1 };
-  return { lines: acceptDigest(await summarize({ ...turn, retry: { previous: first, problem } }, model)), calls: 2 };
+  return { lines: acceptDigest(await summarize({ ...turn, retry: { previous: first, problem } }, model, effort)), calls: 2 };
 }
 
 /**
@@ -29,9 +29,9 @@ export async function writeDigest(summarize: Summarize, turn: TurnInput, model: 
  */
 export function claudeSummarize(bin: string, cwd: string): Summarize {
   mkdirSync(cwd, { recursive: true, mode: 0o700 });
-  return async (turn, model) => {
+  return async (turn, model, effort) => {
     const p = Bun.spawn(
-      [bin, "-p", "--model", CLAUDE_MODEL_IDS[model], "--effort", "low", "--tools", "", "--strict-mcp-config", "--no-session-persistence", "--disable-slash-commands", "--setting-sources", "", "--system-prompt", DIGEST_SYSTEM, "--output-format", "json"],
+      [bin, "-p", "--model", CLAUDE_MODEL_IDS[model], "--effort", effort, "--tools", "", "--strict-mcp-config", "--no-session-persistence", "--disable-slash-commands", "--setting-sources", "", "--system-prompt", DIGEST_SYSTEM, "--output-format", "json"],
       { stdin: new Blob([digestPrompt(turn)]), stdout: "pipe", stderr: "pipe", cwd },
     );
     const timer = setTimeout(() => p.kill(), CALL_MS);

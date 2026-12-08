@@ -160,13 +160,21 @@ export type DigestModel = (typeof DIGEST_MODELS)[number];
 /** What the service runs before the operator picks. docs/DIGEST.md says why. */
 export const DIGEST_DEFAULT_MODEL: DigestModel = "sonnet";
 
+/** How hard the model thinks over each digest. Low keeps a card's lines a few seconds behind its turn. */
+export const DIGEST_EFFORTS = ["low", "medium", "high"] as const;
+export type DigestEffort = (typeof DIGEST_EFFORTS)[number];
+export const DIGEST_DEFAULT_EFFORT: DigestEffort = "low";
+
 export interface DigestSettings {
   model: DigestModel;
+  /** Absent from a service older than the setting, which runs at low. */
+  effort?: DigestEffort;
 }
 
 const decodeSettings = (v: unknown): DigestSettings | null => {
-  const model = (v as { model?: unknown } | null)?.model;
-  return DIGEST_MODELS.includes(model as DigestModel) ? { model: model as DigestModel } : null;
+  const { model, effort } = (v ?? {}) as { model?: unknown; effort?: unknown };
+  if (!DIGEST_MODELS.includes(model as DigestModel)) return null;
+  return DIGEST_EFFORTS.includes(effort as DigestEffort) ? { model: model as DigestModel, effort: effort as DigestEffort } : { model: model as DigestModel };
 };
 
 /** The service's settings, which live on the service so every client sees the same. */
