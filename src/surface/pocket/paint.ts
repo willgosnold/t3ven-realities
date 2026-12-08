@@ -13,6 +13,8 @@ const ROW_BASELINE = 28;
 const ROW_LABEL_X = 12;
 const BRIGHT = "#5cff5c";
 const DIM = "#2e9a3a";
+/** Text brightness, `textColor` 0..4. The simulator draws level 2 about half as bright as 4. */
+const LEVELS = ["#173d1b", "#22602a", "#2e9a3a", "#45cc4a", BRIGHT];
 const FONT = '400 20px Roboto, "Noto Sans", "DejaVu Sans", "Helvetica Neue", Arial, sans-serif';
 
 export function createPainter(canvas: HTMLCanvasElement, profile: Profile) {
@@ -52,7 +54,7 @@ export function createPainter(canvas: HTMLCanvasElement, profile: Profile) {
   }
 
   function text(c: TextBox) {
-    ctx.fillStyle = BRIGHT;
+    ctx.fillStyle = LEVELS[c.level] ?? BRIGHT;
     wrap(c.content, c.w - 2 * c.pad).forEach((l, i) => line(l, c.x + c.pad, c.y + c.pad + i * profile.text.lineH + LINE_BASELINE));
   }
 
