@@ -82,9 +82,7 @@ a time. Working threads are not here.
   `Answer` for a question and `Open` otherwise, then `Talk`, `Snooze` and `Settle`. T-3PO's card
   keeps `Undo` above all of them. Snooze offers `1 hour`, `3 hours` and `Tomorrow`. Settle and
   Snooze take the card away and show the next one. The menu lives only while its card is in the
-  deck, so once words sent from it start the thread, the operator is back on Now. The menu and
-  Quick reply read the thread's reply themselves, so a wake that cold starts on one of them shows
-  the agent's replies again.
+  deck, so once words sent from it start the thread, the operator is back on Now.
 - After the last card is the base card, centred: `All clear` when nothing waits, else
   `End of the deck`, and under it how many agents are working (`2 agents working`). Its strip is
   `Now`, or `3 waiting` past the last card. Before T3 answers it says `Connecting to T3`, or

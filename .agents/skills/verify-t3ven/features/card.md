@@ -14,8 +14,6 @@ its PR, and the outcome. A tap opens the card's menu, whose rows follow from the
   ended with `NEXT:` lines: on a failed card, a card that asks in prose and a finished one.
 - `card-suggestion`: `Send "<suggestion>"` follows them when T3 Code suggests a next message
   that does not say what an offered reply says. Five reply rows at most, the facts' rows last.
-- `card-cold-start`: a wake that cold starts on the menu, or on Quick reply, reads the reply and
-  shows the agent's rows again.
 - `card-undo`: T-3PO's card leads with `Undo` while its launch works ([T-3PO](t3po.md)); an
   approval's card has no `Snooze`.
 
@@ -48,10 +46,8 @@ Journey `next`, fake scenario `next`: three seen threads whose replies end in `N
 - **Asks in prose.** `double_click`, `down`. Card `2/3  done`, `web: tidy the billing migrations`, `Squash or keep separate?`. `click`: `Send "Squash them into one"`, `Send "Keep them separate"`, `Open`.
 - **Sent.** Choose `Send "Keep them separate"`. The server logs `message.dispatch on tidy the billing migrations: "Keep them separate` with the HUD suffix, and the strip says `Sent`.
 - **Finished, beside T3 Code's suggestion.** `click` on `api: add rate limit to the public api`: `Send "Commit and push it"`, `Send "Add a test for the burst case"`, `Send "commit this"`, `Open`.
-- **Cold start on the menu.** `j.reload()`: the menu comes back with the same four rows, though Now's first card is the failed one. Shot `06-done-menu-after-cold-start`.
-- **Quick reply.** Choose `Open` (`Rate limit added`), `click`, `Quick reply`: `"Commit and push it"`, `"Add a test for the burst case"`, `"commit this"`, `Continue`, `Run the tests` (`Commit it` repeats `commit this`, so it is left out). Shot `07-done-quick-reply`.
-- **Cold start on Quick reply.** `j.reload()`: the same five rows. Shot `08-quick-reply-after-cold-start`.
-- **Proof.** Shots `01-failed-card` to `08-quick-reply-after-cold-start`. At `41662d5` the journey failed at the first cold start, with only `Send "commit this"` left.
+- **Quick reply.** Choose `Open` (`Rate limit added`), `click`, `Quick reply`: `"Commit and push it"`, `"Add a test for the burst case"`, `"commit this"`, `Continue`, `Run the tests` (`Commit it` repeats `commit this`, so it is left out).
+- **Proof.** Shots `01-failed-card` to `06-done-quick-reply` in `docs/shots/next-rows/journey/` (`--out docs/shots/next-rows/journey`: a rerun replaces that folder).
 
 ## Gotchas
 

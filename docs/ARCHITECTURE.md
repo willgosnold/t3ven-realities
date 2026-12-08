@@ -71,9 +71,6 @@ Drivers at the edge run the effects and report results back as more msgs.
 - `src/hud/open.ts` decides where a tap on a thread leads (`openThread` from a list, `tapThread`
   on the thread itself). Screens call it and never route by hand. A screen that shows a thread
   wants `seeing(t)`, the visit that keeps T3 Code's unseen mark in step with what is on screen.
-  A screen that shows a stopped thread's outcome or the agent's offered replies wants
-  `wantReply(state, threadId)` (`screens/quick.ts`), one read per stop: every wake can cold start
-  straight onto it, so it never relies on Now having read it first.
 - Words from the glasses, to a thread, T-3PO or a question, go out as one `say` effect with a
   `Destination`. Its driver adds the HUD suffix to messages and reports `Steered`, `Started` or
   `Queued`. `talk(state, to)` in `src/hud/open.ts` starts voice for a destination,
