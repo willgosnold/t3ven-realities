@@ -101,6 +101,10 @@ export type Msg =
   | { type: "notice.clear"; id: number }
   /** What the phone keeps of the operator's own phrases, on load and on every change. */
   | { type: "phrases"; phrases: Phrases }
+  /** The rest timer `id` ran out. */
+  | { type: "rest.due"; id: number }
+  /** The phone's rest settings, at launch and on every change. */
+  | { type: "rest.settings"; settings: RestSettings }
   | { type: "scroll"; edge: "top" | "bottom"; source?: Source }
   | { type: "t3.connection"; status: ConnectionStatus }
   /** The questions of a request, read when its card opened. Null: the request is no longer pending. */
@@ -133,6 +137,8 @@ export type Effect =
   /** A `clock` msg now and then while wanted. */
   | { type: "clock" }
   | { type: "notice.expire"; id: number; ms: number }
+  /** A `rest.due` msg after `ms`, unless cancelled first. */
+  | { type: "rest.timer"; id: number; ms: number }
   /** Words to a destination. The driver asks a thread or T-3PO for a HUD block and reports the delivery in the strip. */
   | { type: "say"; to: Destination; text: string }
   | { type: "t3.answer"; threadId: ThreadId; requestId: RuntimeRequestId; answers: Record<string, string | string[]> }
@@ -160,6 +166,23 @@ export const effectKey = (e: Effect): string => JSON.stringify(e);
 
 export type Nav = readonly [Screen, ...Screen[]];
 
+/**
+ * Whether the glasses are lit. Rest is not a screen: the stack under it stays as it was. `id`
+ * grows with every input and every change here, so the timer of an older one is never obeyed.
+ * See ./rest.ts.
+ */
+export type Rest =
+  | { kind: "awake"; id: number }
+  /** One line for a few seconds: the threads that stopped while the glasses rested, in the order they stopped. */
+  | { kind: "peek"; id: number; threadIds: readonly ThreadId[] }
+  | { kind: "resting"; id: number };
+
+/** The phone's rest settings. `afterMs` null: never rest. `count`: show how many cards wait while resting. */
+export interface RestSettings {
+  afterMs: number | null;
+  count: boolean;
+}
+
 export interface State {
   /** Cards the operator settled or snoozed here, until the shell says so or the command fails. */
   away: ReadonlySet<ThreadId>;
@@ -180,6 +203,9 @@ export interface State {
   phrases: Phrases;
   /** The stop each thread's feed was read for, so a card reads its reply once per stop. */
   reads: ReadonlyMap<ThreadId, string>;
+  rest: Rest;
+  /** Never rest until the phone sends its settings, which it does at launch. */
+  restSettings: RestSettings;
   /** When each working thread's run started, for those the HUD saw start. */
   runStarts: ReadonlyMap<ThreadId, string>;
   shell: Shell;
@@ -202,6 +228,8 @@ export const initialState = (): State => ({
   now: 0,
   phrases: NO_PHRASES,
   reads: new Map(),
+  rest: { kind: "awake", id: 0 },
+  restSettings: { afterMs: null, count: true },
   runStarts: new Map(),
   shell: emptyShell(),
   suggestions: new Map(),

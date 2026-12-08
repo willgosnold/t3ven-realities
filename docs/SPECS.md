@@ -10,6 +10,7 @@ a time. Working threads are not here.
 
     1/4 waiting                              live
     + api: fix oauth redirect                 12m
+    PR #12 checks pass  +120 -30  4 files
 
     Redirect loop fixed.
     The callback kept the old state param.
@@ -20,6 +21,10 @@ a time. Working threads are not here.
   approval, failed, or finished. It shows the glyph, the project and title, how long ago it
   stopped, and the outcome: the `HUD:` block, else the first lines of the reply. A question
   card shows the question. A failure shows the error. So most cards never need opening.
+- Facts: under the title, one line of what T3 Code's sidebar knows about the thread's PR: its
+  number, its checks (`pass`, `fail`, `running`) or its state (`open`, `draft`, `merged`,
+  `closed`), and the lines and files it changes. No PR, no line. The facts do not reorder the
+  deck: checks change on CI's clock, and the card under the operator's eyes must not move.
 - Order: questions, approvals, failed, finished unseen (`+`), then finished and already opened,
   each newest first. A card stays until the operator settles or snoozes it, or the thread
   starts working again.
@@ -30,7 +35,9 @@ a time. Working threads are not here.
   changes, and the new card is where the order puts it.
 - Tap: the card's menu. When T3 Code suggests a next message, the first row sends it:
   `Send "commit this"`. A suggestion too long for its row shows whole on the voice confirm page
-  first, so nothing goes out unread. Then `Answer` for a question and `Open` otherwise, then
+  first, so nothing goes out unread. Then what the facts call for: `Merge it` when a finished
+  thread's PR is open and green, `Fix the checks` when its checks fail. Each sends those words
+  to the agent, which does the work. Then `Answer` for a question and `Open` otherwise, then
   `Talk`, `Snooze` and `Settle`. Snooze offers `1 hour`, `3 hours` and `Tomorrow`. Settle and
   Snooze take the card away and show the next one. The menu lives only while its card is in the
   deck, so once words sent from it start the thread, the operator is back on Now.
@@ -48,7 +55,8 @@ a time. Working threads are not here.
     Edit src/billing/tax.ts
 
 - Working: a ticker of the last activity lines, newest last, updated in place with no flicker.
-- Not working: the reply, outcome first. If the reply has a `HUD:` block, show that block first.
+- Not working: the facts line, then the reply, outcome first. If the reply has a `HUD:` block,
+  show that block first.
   Scroll past the end to page through the full reply.
 - Strip: project and title, glyph, elapsed time. A long project is cut to its first word here as
   on Now, and T-3PO reads `T-3PO`, without the "No project" it lives in.
@@ -132,6 +140,26 @@ a time. Working threads are not here.
 - Every message sent from the glasses carries a short hidden suffix asking for a `HUD:` block
   of at most four plain lines.
 - No ear configured: the strip says `No ear. Set it up on your phone.` and nothing records.
+
+## Rest
+
+    3 waiting
+
+- After a stretch with no input the glasses rest: nothing lit when all is clear, and only the
+  count of waiting cards when some wait. `Count while resting` on the phone turns the count off.
+- Rest is not a screen. The stack under it stays, so the operator wakes to exactly where they were.
+- Peek: a thread that stops while the glasses rest shows one line for 5 s, `+ web: audit webhooks`,
+  then they rest again. A question (`?`) or a failure (`x`) peeks the same way. Stops in a burst
+  show `3 new` instead, and the line stays 5 s from the last one.
+- Tap or scroll at rest: wake only. Nothing acts on a screen the operator has not seen. Hold at
+  rest: wake and talk at once, to where the screen they left sends words.
+- During a peek: tap opens that thread's card on Now, hold talks to it, double tap rests again.
+- Never rests on the voice screen, recording or confirming, nor on the pairing screen. A working
+  thread's ticker the operator opened rests 4 times later than other screens.
+- `Rest after` on the phone: 10 s, 30 s (the default), 1 min, 5 min, or never. Every timing lives
+  in `REST` in `src/hud/rest.ts`.
+- On a text screen, resting, peeking and waking are text updates in place. A menu rests and wakes
+  with a rebuild, and the firmware puts its selection back on the first row.
 
 ## T-3PO
 
