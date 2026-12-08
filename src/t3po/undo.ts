@@ -1,12 +1,17 @@
-// Undo: stop and archive the threads T-3PO's latest run launched. The shell only narrows the
-// search; each thread is proven T-3PO's by its own first message, never by T-3PO's reply text.
+// Undo: stop and archive the threads T-3PO's latest run launched, while they still work. Undo
+// takes back a launch, never finished work: a thread that has stopped is a card of its own. The
+// shell only narrows the search; each thread is proven T-3PO's by its own first message, never by
+// T-3PO's reply text.
 import type { T3Client } from "../t3/client.ts";
 import { archiveThread, interrupt } from "../t3/commands.ts";
 import type { ThreadId, ThreadShell, ThreadStatus } from "../t3/types.ts";
 
+const WORKING: ReadonlySet<ThreadStatus> = new Set(["preparing", "queued", "starting", "running", "waiting"]);
+
 /**
- * Live top-level threads created while T-3PO's latest run ran. Only candidates: a thread the
- * operator started by hand in that window is one too, and `undoLaunches` drops it.
+ * Live top-level threads created while T-3PO's latest run ran that are still working. Only
+ * candidates: a thread the operator started by hand in that window is one too, and
+ * `undoLaunches` drops it.
  */
 export function launchCandidates(t3po: ThreadShell, threads: Iterable<ThreadShell>): ThreadShell[] {
   const start = t3po.latestRunStartedAt;
@@ -17,6 +22,7 @@ export function launchCandidates(t3po: ThreadShell, threads: Iterable<ThreadShel
       t.id !== t3po.id &&
       t.archivedAt === null &&
       t.parentThreadId === null &&
+      WORKING.has(t.status) &&
       !!t.createdAt &&
       t.createdAt >= start &&
       (end === null || t.createdAt <= end),
@@ -40,17 +46,15 @@ export function launcherOf(transcript: unknown): ThreadId | null {
 
 export type UndoClient = Pick<T3Client, "get" | "run">;
 
-const WORKING: ReadonlySet<ThreadStatus> = new Set(["preparing", "queued", "starting", "running", "waiting"]);
-
 const transcriptPath =(id: ThreadId) => `/api/orchestration/threads/${encodeURIComponent(id)}/transcript`;
 
-/** Stops and archives every thread T-3PO's latest run launched. Returns the ones it undid. */
+/** Stops and archives every thread T-3PO's latest run launched that still works. Returns the ones it undid. */
 export async function undoLaunches(client: UndoClient, t3po: ThreadShell, threads: Iterable<ThreadShell>): Promise<ThreadId[]> {
   const undone: ThreadId[] = [];
   for (const t of launchCandidates(t3po, threads)) {
     const body = await client.get(transcriptPath(t.id), { "x-t3-orchestration-protocol": "2" });
     if (launcherOf(body) !== t3po.id) continue;
-    if (WORKING.has(t.status)) await client.run(interrupt(t.id));
+    await client.run(interrupt(t.id));
     await client.run(archiveThread(t.id));
     undone.push(t.id);
   }

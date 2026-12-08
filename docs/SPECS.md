@@ -212,7 +212,9 @@ steers, queues "when it's done" follow-ups behind a running turn, and answers "w
 in five lines. The app finds it or creates it on first use. Speaking on Now goes to T-3PO, so
 there is no project picker on the glasses. Resetting T-3PO is a button on the phone page.
 
-- Undo: when T-3PO's latest run launched a thread, `Undo` is the first row of its card's menu.
+- Undo: when T-3PO's latest run launched a thread that is still working, `Undo` is the first row
+  of its card's menu. Once that thread stops, the row goes: finished work is a card of its own,
+  and Undo never archives it.
   It stops and archives that thread and goes back to Now. Saying "undo that" does the same.
 
 ## Labs

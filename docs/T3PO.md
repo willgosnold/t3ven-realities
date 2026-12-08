@@ -10,7 +10,7 @@ T-3PO is one long-lived T3 thread that the glasses talk to from the home screen.
 | `findT3po(threads, name?)` | The live T-3PO thread from the shell, or null. |
 | `ensureT3po(client, { threads, name? })` | Finds T-3PO, or creates, tags and pins it with the standing instructions. Returns `{ threadId, created }`. |
 | `resetT3po(client, { threads, name? })` | Launches a fresh T-3PO, then archives every older one. The phone page's Reset T-3PO. |
-| `launchCandidates(t3po, threads)` | Live top-level threads created while T-3PO's latest run ran. Shows the card's `Undo` row; proves nothing. |
+| `launchCandidates(t3po, threads)` | Live top-level threads created while T-3PO's latest run ran that still work. Shows the card's `Undo` row; proves nothing. |
 | `launcherOf(transcript)` | The `senderThreadId` of a thread's first user message: the thread whose agent launched it. |
 | `undoLaunches(client, t3po, threads)` | Stops and archives each candidate whose `launcherOf` is T-3PO. Returns what it undid. |
 
@@ -19,7 +19,7 @@ The app never calls these directly from a screen. A screen returns `{ type: "say
 Recognition is the thread tag `T-3PO` on a live top-level thread, newest wins. The tag survives a rename, and a thread merely titled T-3PO is not taken for it. A dev checkout uses `<demo tag>: T-3PO` as title and tag, so the dev fence shows it and a real T-3PO stays out of reach. T-3PO lives in T3's "No project" scratch project, which gives it a private folder outside any repo; `client.ensureScratch()` (`projects.ensureScratch`) makes it on a server that has none.
 
 ## Undo
-T-3PO's card on Now offers `Undo` first when a live thread was created during T-3PO's latest run. A tap goes back to Now with `Undoing` in the strip, and the `t3po.undo` driver proves each candidate before touching it. T3 stamps `senderThreadId` on the first message of a thread an agent launches with `t3_thread_launch` (`project/handlers.ts` and `ThreadLaunchService.ts` in T3 0.1.15), and `/transcript` returns it, so a candidate is undone only when that id is T-3PO's. A thread the operator started by hand in the same minute fails the proof and is left alone. The strip then says `Undone`, `Nothing to undo` or `Undo failed`. The reply text is never read. Saying "undo that" makes T-3PO do the same with `t3_thread_interrupt` and `t3_thread_organize` archive, on the thread its own tool call launched.
+T-3PO's card on Now offers `Undo` first when a live thread was created during T-3PO's latest run and still works. Undo takes back a launch, never finished work: once the thread stops, the row goes and the thread is a card of its own. A tap goes back to Now with `Undoing` in the strip, and the `t3po.undo` driver proves each candidate before touching it. T3 stamps `senderThreadId` on the first message of a thread an agent launches with `t3_thread_launch` (`project/handlers.ts` and `ThreadLaunchService.ts` in T3 0.1.15), and `/transcript` returns it, so a candidate is undone only when that id is T-3PO's. A thread the operator started by hand in the same minute fails the proof and is left alone. The strip then says `Undone`, `Nothing to undo` or `Undo failed`. The reply text is never read. Saying "undo that" makes T-3PO do the same with `t3_thread_interrupt` and `t3_thread_organize` archive, on the thread its own tool call launched.
 
 T-3PO's card stays after an undo, still saying what it started, because settling a thread in T3 also unpins it. Its `Undo` row goes once the thread leaves the shell. Simulator proof: [`docs/shots/t3po2/`](shots/t3po2/).
 

@@ -63,10 +63,10 @@ describe("undoLaunches", () => {
     expect(commands(runs)).toEqual([["thread.stop", "child"], ["thread.archive", "child"]]);
   });
 
-  test("archives without a stop once the thread has finished", async () => {
+  test("leaves a launched thread that has finished: its work is a card of its own", async () => {
     const { c, runs } = client({ child: "t3po" });
-    await undoLaunches(c, t3po, [{ ...launched, status: "completed" }]);
-    expect(commands(runs)).toEqual([["thread.archive", "child"]]);
+    expect(await undoLaunches(c, t3po, [{ ...launched, status: "completed" }])).toEqual([]);
+    expect(runs).toEqual([]);
   });
 
   test("never touches a thread T3 does not say T-3PO launched, whatever its timing", async () => {
@@ -82,6 +82,7 @@ describe("Undo on T-3PO's card", () => {
   test("is the first row when T-3PO's latest run made a thread, and only on T-3PO's card", () => {
     expect(labels(view(run(live([t3po, launched]), tap).state))[0]).toBe("Undo");
     expect(labels(view(run(live([t3po]), tap).state))).not.toContain("Undo");
+    expect(labels(view(run(live([t3po, { ...launched, status: "completed" }]), tap).state))).not.toContain("Undo");
     const other = finished("other", { latestRunStartedAt: t3po.latestRunStartedAt, latestRunCompletedAt: t3po.latestRunCompletedAt });
     expect(labels(view(run(live([other, launched]), tap).state))).not.toContain("Undo");
   });
