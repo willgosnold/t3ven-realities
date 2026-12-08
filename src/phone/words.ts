@@ -1,26 +1,49 @@
-// The Words page: what the ear knows the operator says. Each word, where it came from, how often
-// it is said, and how the recogniser hears it: in the operator's own recorded voice, or guessed
+// The Words page: what the ear knows the operator says. Each word, the evidence that they say it,
+// and how the recogniser hears it: in the operator's own recorded voice, or guessed
 // from synthetic voices until a recording says. Words the voice gets right give up their slot and
 // wait below; a link takes the operator to the recorder to turn guesses into facts. Pin a word,
 // remove one for good, or add one with the spellings it comes out as. The words live with the ear on bob (ear/lexicon.ts), read and
 // changed through its /lexicon route with the ear's secret. One link on the phone page opens it.
 import "./words.css";
 import type { Ear } from "../config/ear.ts";
-import { decodeShown, guessed, type Edit, type Entry, type Shown, type Source } from "../voice/lexicon.ts";
+import { decodeShown, evidenceOf, guessed, type Edit, type Entry, type Shown, type Source } from "../voice/lexicon.ts";
 
 export type WordsView = { kind: "loading" } | { kind: "error"; reason: string } | { kind: "ready"; shown: Shown };
 
-const FROM: Record<Source, string> = { t3: "your T3 words", added: "you", corrections: "corrections", messages: "your messages", people: "people", projects: "projects" };
+/** Each source as evidence, strongest first. Messages and corrections say how many instead. */
+const AS: Record<Source, string | null> = {
+  added: "you added it",
+  t3: "one of your T3 words",
+  messages: null,
+  corrections: null,
+  projects: "your project",
+  people: "someone in your repositories",
+  branches: "from a branch name",
+  dependencies: "from a dependency",
+  machines: "from a machine or service name",
+};
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const and = (xs: string[]) => (xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 
-/** Where a word came from and how often: "From people and your messages, said 4 times, corrected 1 time". */
+const times = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** The evidence that the operator says a word: "You wrote it in 4 messages, your project". */
 export function entryLine(e: Entry): string {
-  const parts = [`From ${and(e.sources.map((s) => FROM[s]))}`];
-  if (e.said) parts.push(`said ${e.said} ${e.said === 1 ? "time" : "times"}`);
-  if (e.corrected) parts.push(`corrected ${e.corrected} ${e.corrected === 1 ? "time" : "times"}`);
-  return parts.join(", ");
+  const parts: string[] = [];
+  for (const s of Object.keys(AS) as Source[]) {
+    if (s === "messages" && e.said) parts.push(`you wrote it in ${times(e.said, "message", "messages")}`);
+    else if (s === "corrections" && e.corrected) parts.push(`corrected to it ${times(e.corrected, "time", "times")}`);
+    else if (e.sources.includes(s) && AS[s]) parts.push(AS[s]!);
+  }
+  const line = parts.join(", ");
+  return line.charAt(0).toUpperCase() + line.slice(1);
+}
+
+/** How many of the words the operator uses, and how many are names: "12 words you use, 3 names of your projects and people." */
+export function countLine(entries: readonly Entry[]): string {
+  const uses = entries.filter((e) => evidenceOf(e) === "uses").length;
+  const names = entries.filter((e) => evidenceOf(e) === "name").length;
+  return `${times(uses, "word", "words")} you use, ${times(names, "name", "names")} of your projects and people.`;
 }
 
 const quoted = (xs: readonly string[]) => xs.map((a) => `\u201c${a}\u201d`).join(", ");
@@ -89,7 +112,7 @@ export function wordsHtml(view: WordsView, recorder: string | null = null): stri
       <small data-words-error></small>
       <button class="primary" type="submit">Add</button>
     </form></section>`;
-  const list = entries.length ? entries.map(row).join("") : `<p class="meta">None yet. The lexicon builds on bob each night from your messages, people and projects.</p>`;
+  const list = entries.length ? entries.map(row).join("") : `<p class="meta">None yet. The lexicon builds on bob each night from your messages, your T3 words and your projects.</p>`;
   const fine = confirmed.length
     ? `<section class="card settings" aria-label="Heard right in your voice"><h2>Heard right in your voice</h2><p class="meta">These take no slot: the ear hears them right from you. Pin one to keep it anyway.</p>${confirmed
         .map((e) => `<div class="row word"><div><div class="row-title">${esc(e.term)}</div><div class="row-sub evidence voice">${esc(evidenceLine(e))}</div></div><button class="chip" data-words="pin" data-term="${esc(e.term)}">Pin</button></div>`)
@@ -103,6 +126,7 @@ export function wordsHtml(view: WordsView, recorder: string | null = null): stri
   return `${head}
     <section class="card settings" aria-label="Your words">
       <h2>Your words</h2>
+      <p class="words-count">${esc(countLine(entries))}</p>
       <p class="meta">${built}${entries.length} ${entries.length === 1 ? "word" : "words"} the ear listens for, best first. Words it hears right get no slot.</p>
       ${recordLink(view.shown, recorder)}
       ${list}
