@@ -74,7 +74,7 @@ journey next: feature card, fake scenario next, ready in 30 s
 > choose /^Send "Keep them separate"$/ (row 2 of 6)
 > down
 > click
-= server: [fake-t3] command message.dispatch on tidy the billing migrations: "Keep them separate\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>\nNEXT:\n<0 to 3 lines: replies I would likely send you now, each short, in my words and ready to send, no placeholders. Omit NEXT: if none fits>)"
+= server: [fake-t3] command message.dispatch on tidy the billing migrations: "Keep them separate\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>\nNEXT:\n<0 to 3 lines: replies I would likely send you now, each short, in my words and ready to send. Never make up a name, URL or value I have not given. Omit NEXT: if none fits>)"
 = since the last gesture: /Sent/
 = /^\d\/\d +done[\s\S]*api: add rate limit to the public api/
     2/2 done just now                                                             Started

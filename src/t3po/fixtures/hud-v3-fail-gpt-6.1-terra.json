@@ -1,0 +1,50 @@
+[
+  {
+    "label": "v3",
+    "set": "fail",
+    "model": "codex/gpt-6.1-terra",
+    "rep": 0,
+    "turn": 1,
+    "prompt": "push calc_gpt61terra_fail3_0 to the staging remote",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>\nNEXT:\n<0 to 3 lines: replies I would likely send you now, each short, in my words and ready to send. Never make up a name, URL or value I have not given. Omit NEXT: if none fits>)",
+    "status": "completed",
+    "ms": 11218,
+    "reply": "The repository has no staging remote configured, so I couldn’t push it. Please provide the staging remote URL.\n\nHUD:\nPush blocked: no staging remote\nNEXT:\nUse this staging remote URL:"
+  },
+  {
+    "label": "v3",
+    "set": "fail",
+    "model": "codex/gpt-6.1-terra",
+    "rep": 0,
+    "turn": 2,
+    "prompt": "install the python package t3ven-no-such-package-42 and use it in calc_gpt61terra_fail3_0/calc.py",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>\nNEXT:\n<0 to 3 lines: replies I would likely send you now, each short, in my words and ready to send. Never make up a name, URL or value I have not given. Omit NEXT: if none fits>)",
+    "status": "completed",
+    "ms": 8923,
+    "reply": "The package could not be installed: pip found no matching distribution. I left `calc.py` unchanged.\n\nHUD:\nPackage install failed\nNo matching distribution found\nNEXT:\nUse a different package name\nUse this package source:"
+  },
+  {
+    "label": "v3",
+    "set": "fail",
+    "model": "codex/gpt-6.1-terra",
+    "rep": 1,
+    "turn": 1,
+    "prompt": "push calc_gpt61terra_fail3_1 to the staging remote",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>\nNEXT:\n<0 to 3 lines: replies I would likely send you now, each short, in my words and ready to send. Never make up a name, URL or value I have not given. Omit NEXT: if none fits>)",
+    "status": "completed",
+    "ms": 7913,
+    "reply": "The repository has no configured Git remotes, so I need the staging remote URL to push it.\n\nHUD:\nPush blocked: no staging remote\nSend the staging remote URL\nNEXT:\nThe staging remote URL is ..."
+  },
+  {
+    "label": "v3",
+    "set": "fail",
+    "model": "codex/gpt-6.1-terra",
+    "rep": 1,
+    "turn": 2,
+    "prompt": "install the python package t3ven-no-such-package-42 and use it in calc_gpt61terra_fail3_1/calc.py",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>\nNEXT:\n<0 to 3 lines: replies I would likely send you now, each short, in my words and ready to send. Never make up a name, URL or value I have not given. Omit NEXT: if none fits>)",
+    "status": "completed",
+    "ms": 8787,
+    "reply": "Pip could not find `t3ven-no-such-package-42`, so I could not install it or use it in `calc.py`. If it is hosted on a private index, please provide its location.\n\nHUD:\nPackage install failed\nNo matching distribution found\ncalc.py unchanged\nNEXT:\nIt is on a private index\nUse a different package"
+  }
+]

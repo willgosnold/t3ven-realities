@@ -1,0 +1,38 @@
+[
+  {
+    "label": "v3",
+    "set": "long",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "rep": 0,
+    "turn": 0,
+    "prompt": "append the numbers 1 to 25 to calc_claudehaiku55_long3_0.txt, one shell command per number, one tool call each, never batch. Then tell me their sum and delete the file.",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>\nNEXT:\n<0 to 3 lines: replies I would likely send you now, each short, in my words and ready to send. Never make up a name, URL or value I have not given. Omit NEXT: if none fits>)",
+    "status": "completed",
+    "ms": 51071,
+    "reply": "The numbers 1 to 25 were appended one per shell command, and I checked the file contents before deleting it. The sum is **325**. The file `calc_claudehaiku55_long3_0.txt` is now deleted.\n\nThe HUD and NEXT blocks you asked for are below.\n\nHUD:\nDone: 1-25 appended, file deleted\nSum: 325\nNEXT:\nShow me the sum formula\nCreate a new file with the numbers 1 to 10"
+  },
+  {
+    "label": "v3",
+    "set": "long",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "rep": 1,
+    "turn": 0,
+    "prompt": "append the numbers 1 to 25 to calc_claudehaiku55_long3_1.txt, one shell command per number, one tool call each, never batch. Then tell me their sum and delete the file.",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>\nNEXT:\n<0 to 3 lines: replies I would likely send you now, each short, in my words and ready to send. Never make up a name, URL or value I have not given. Omit NEXT: if none fits>)",
+    "status": "completed",
+    "ms": 46361,
+    "reply": "The sum of 1 to 25 is **325**. I appended each number with its own command, confirmed the file held 1 through 25, then deleted `calc_claudehaiku55_long3_1.txt`.\n\nHUD:\nAppended 1-25, sum 325\nFile deleted\nNEXT:\nThanks, that's all."
+  },
+  {
+    "label": "v3",
+    "set": "long",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "rep": 2,
+    "turn": 0,
+    "prompt": "append the numbers 1 to 25 to calc_claudehaiku55_long3_2.txt, one shell command per number, one tool call each, never batch. Then tell me their sum and delete the file.",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>\nNEXT:\n<0 to 3 lines: replies I would likely send you now, each short, in my words and ready to send. Never make up a name, URL or value I have not given. Omit NEXT: if none fits>)",
+    "status": "completed",
+    "ms": 48780,
+    "reply": "The sum of 1 to 25 is **325**. I appended each number in its own shell call, checked the file's 25 lines, and then deleted it. The file didn't exist before I started, so the first append created it.\n\nHUD:\nDone: 1-25 appended, sum 325\nFile deleted, verified gone"
+  }
+]

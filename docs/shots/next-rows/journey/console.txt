@@ -1,24 +1,25 @@
-debug [vite] connected.
 log   [EvenAppBridge] Bridge initialized
 log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+debug [ShadowTimers] setInterval id=4 delay=30000ms queued (queue=4)
+debug [vite] connected.
 log   [Simulator] Flutter Bridge intercepted: evenAppMessage
 log   [Simulator] Flutter Bridge intercepted: evenAppMessage
 log   [Simulator] Flutter Bridge intercepted: evenAppMessage
 log   [Simulator] Flutter Bridge intercepted: evenAppMessage
-debug [ShadowTimers] setInterval id=8 delay=10000ms queued (queue=2)
+debug [ShadowTimers] setInterval id=9 delay=10000ms queued (queue=3)
 log   [Simulator] Flutter Bridge intercepted: evenAppMessage
 log   [Simulator] Flutter Bridge intercepted: evenAppMessage
 log   [Simulator] Flutter Bridge intercepted: evenAppMessage
-debug [ShadowTimers] setInterval id=16 delay=20000ms queued (queue=3)
+debug [ShadowTimers] setInterval id=17 delay=20000ms queued (queue=4)
 log   [t3ven-realities] live
-debug [ShadowTimers] setInterval id=17 delay=10000ms queued (queue=4)
+debug [ShadowTimers] setInterval id=18 delay=10000ms queued (queue=5)
 log   [Simulator] Flutter Bridge intercepted: evenAppMessage
 log   [Simulator] Flutter Bridge intercepted: evenAppMessage
 log   [Simulator] Flutter Bridge intercepted: evenAppMessage
 log   [EvenAppBridge] EvenHub event: {"jsonData":{"eventSource":1},"sysEvent":{"eventSource":1}}
 log   [Simulator] Flutter Bridge intercepted: evenAppMessage
 log   [Simulator] Flutter Bridge intercepted: evenAppMessage
-debug [ShadowTimers] setInterval id=27 delay=10000ms queued (queue=3)
+debug [ShadowTimers] setInterval id=28 delay=10000ms queued (queue=4)
 log   [EvenAppBridge] EvenHub event: {"jsonData":{"eventType":3,"eventSource":1},"sysEvent":{"eventType":3,"eventSource":1}}
 log   [Simulator] Flutter Bridge intercepted: evenAppMessage
 log   [Simulator] Flutter Bridge intercepted: evenAppMessage
@@ -29,8 +30,9 @@ log   [Simulator] Flutter Bridge intercepted: evenAppMessage
 log   [EvenAppBridge] EvenHub event: {"jsonData":{"eventSource":1},"sysEvent":{"eventSource":1}}
 log   [Simulator] Flutter Bridge intercepted: evenAppMessage
 log   [Simulator] Flutter Bridge intercepted: evenAppMessage
-debug [ShadowTimers] setInterval id=41 delay=10000ms queued (queue=4)
+debug [ShadowTimers] setInterval id=42 delay=10000ms queued (queue=5)
 log   [EvenAppBridge] EvenHub event: {"jsonData":{"containerID":3,"containerName":"list","currentSelectItemIndex":1},"listEvent":{"containerID":3,"containerName":"list","currentSelectItemIndex":1}}
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
 log   [Simulator] Flutter Bridge intercepted: evenAppMessage
 log   [Simulator] Flutter Bridge intercepted: evenAppMessage
 log   [Simulator] Flutter Bridge intercepted: evenAppMessage

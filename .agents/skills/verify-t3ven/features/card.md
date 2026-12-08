@@ -45,7 +45,7 @@ Journey `next`, fake scenario `next`: three seen threads whose replies end in `N
 - **Sent.** Choose `Send "Keep them separate"`. The server logs `message.dispatch on tidy the billing migrations: "Keep them separate` with the HUD suffix, and the strip says `Sent`.
 - **Finished, beside T3 Code's suggestion.** `click` on `api: add rate limit to the public api`: `Send "Commit and push it"`, `Send "Add a test for the burst case"`, `Send "commit this"`, `Open`.
 - **Quick reply.** `Open`, `click`, `Quick reply`: `"Commit and push it"`, `"Add a test for the burst case"`, `"commit this"`, `Continue`, `Run the tests` (`Commit it` repeats `commit this`, so it is left out).
-- **Proof.** Shots `01-failed-card` to `06-done-quick-reply` in `docs/shots/next-rows/`.
+- **Proof.** Shots `01-failed-card` to `06-done-quick-reply` in `docs/shots/next-rows/journey/` (`--out docs/shots/next-rows/journey`: a rerun replaces that folder).
 
 ## Gotchas
 
