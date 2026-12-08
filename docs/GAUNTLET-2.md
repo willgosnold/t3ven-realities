@@ -110,7 +110,8 @@ sends only what the operator moved the cursor onto.
 - A cold start on a card's menu or Quick reply lost the agent's `NEXT` rows; fixed, then reverted.
 - T3's two-word suggestion repeated an agent row, live: `Send "push it"` under `Send "push it to origin"`.
 - Learned phrases also learned the agent's rows sent to two threads (the general case is above).
-- The `next` journey asserts the suffix on a sent row (`next.ts:22`), so it fails since `e04666b`.
+- The `next` journey asserted the suffix on a sent row (`next.ts:22`), so it failed from `e04666b`
+  until `feat/digest` rewrote it; it passes again, on both menu paths.
 
 ## Bob's services, read only
 
