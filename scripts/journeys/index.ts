@@ -15,6 +15,7 @@ import { recorder } from "./recorder.ts";
 import { rest } from "./rest.ts";
 import { t3po } from "./t3po.ts";
 import { t3poModel } from "./t3po-model.ts";
+import { t3poReset } from "./t3po-reset.ts";
 import { t3poUndo } from "./t3po-undo.ts";
 import { reply, thread } from "./thread.ts";
 import { voice } from "./voice.ts";
@@ -39,6 +40,7 @@ export const JOURNEYS: Record<string, Journey> = {
   rest,
   t3po,
   "t3po-model": t3poModel,
+  "t3po-reset": t3poReset,
   "t3po-undo": t3poUndo,
   thread,
   voice,
