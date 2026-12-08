@@ -5,7 +5,7 @@
 //
 //   bun scripts/fake-t3.ts [scenario] [--port 4999] [--speed 1]
 //
-// Scenarios: question, finished, failure, streaming, approval, working, all (default).
+// Scenarios: question, finished, failure, streaming, approval, working, suggestion, all (default).
 // The token is not checked. Commands from the client drive the threads: answer the question,
 // steer or queue a message, stop, approve, settle, snooze, archive, visit, mark unread, launch.
 
@@ -35,6 +35,9 @@ interface Thread {
   tags: string[];
   pinned: boolean;
   subs: Set<Sub>;
+  /** The latest prompt suggestion, kept until another replaces it, as T3 Code keeps it in memory. */
+  suggestion: Json | null;
+  suggestionSubs: Set<Sub>;
   /** Bumped by a stop; a script that sees a new value ends. */
   generation: number;
   steer: string | null;
@@ -49,6 +52,8 @@ interface Turn {
   approve(command: string): Promise<string>;
   fail(message: string): Promise<never>;
   wait(ms: number): Promise<void>;
+  /** The next message the operator might send, offered once this run completes. */
+  suggest(text: string): void;
 }
 type Script = (turn: Turn, text: string) => Promise<void>;
 
@@ -169,6 +174,19 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
     putItem(t, { ...item(t, runId, "user_message", { messageId, text, inputIntent, createdBy: "user" }), status: "completed" });
   }
 
+  const suggestions = new Map<string, string>();
+
+  /** As T3 Code does, a few seconds after the run completed and only while nothing runs. */
+  async function offerSuggestion(t: Thread, runId: string) {
+    const text = suggestions.get(runId);
+    if (text === undefined) return;
+    suggestions.delete(runId);
+    await sleep(1500);
+    if (activeRun(t)) return;
+    t.suggestion = { runId, text };
+    for (const sub of t.suggestionSubs) send(sub, [t.suggestion]);
+  }
+
   function turnFor(t: Thread, run: Json, generation: number): Turn {
     const runId = run.id as string;
     const check = () => {
@@ -241,6 +259,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
         throw Object.assign(new Error(message), { failedRun: true });
       },
       wait: (ms) => sleep(ms).then(check),
+      suggest: (text) => void suggestions.set(runId, text),
     };
   }
 
@@ -255,6 +274,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
     try {
       await script(turnFor(t, run, generation), text);
       end("completed");
+      void offerSuggestion(t, run.id as string);
     } catch (e) {
       if (e instanceof Stopped) return;
       if (e instanceof Steered) {
@@ -284,7 +304,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
   function newThread(id: string, projectId: string, title: string): Thread {
     const t: Thread = {
       id, projectId, title, runs: [], messages: [], requests: [], items: [], lastVisitedAt: null, settledAt: null,
-      snoozedUntil: null, snoozedAt: null, archivedAt: null, lastError: null, updatedAt: now(), tags: [], pinned: false, subs: new Set(), generation: 0, steer: null, replies: new Map(),
+      snoozedUntil: null, snoozedAt: null, archivedAt: null, lastError: null, updatedAt: now(), tags: [], pinned: false, subs: new Set(), suggestion: null, suggestionSubs: new Set(), generation: 0, steer: null, replies: new Map(),
     };
     threads.set(id, t);
     return t;
@@ -362,6 +382,24 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
         await turn.say(decision.startsWith("accept") ? "HUD: staging migrated." : "HUD: migration skipped.");
       });
       await settle();
+    },
+    async suggestion() {
+      const t = newThread("fake-suggest", "proj-api", "add rate limit");
+      t.lastVisitedAt = now();
+      await startRun(t, "Add a rate limit to the public API.", async (turn) => {
+        await turn.tool(...edit("/fake/api/src/limit.ts"), 0);
+        await turn.tool(...run("pnpm test limit"), 0);
+        await turn.say("HUD: rate limit added.\n100 requests a minute per token.\n4 new tests pass.\nNot committed yet.");
+        turn.suggest("commit this");
+      });
+      const long = newThread("fake-suggest-long", "proj-web", "audit webhooks");
+      long.lastVisitedAt = now();
+      await startRun(long, "Audit the webhook handlers for missing limits.", async (turn) => {
+        await turn.tool(...read("/fake/web/src/webhooks.ts"), 0);
+        await turn.say("HUD: two handlers have no limit.\nstripe and github webhooks.\nPlan written, nothing changed.");
+        turn.suggest("apply the same rate limit to the stripe and github webhook handlers and add a test for each");
+      });
+      await sleep(1600);
     },
     async working() {
       const t = newThread("fake-working", "proj-infra", "rotate staging certs");
@@ -492,6 +530,14 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
         t.subs.add(sub);
         streams.set(requestId, { sub, set: t.subs });
         send(sub, [{ kind: "snapshot", ...threadSnapshot(t) }, { kind: "synchronized" }]);
+        return;
+      }
+      case "orchestration.subscribePromptSuggestion": {
+        const t = threads.get(String(payload.threadId));
+        if (!t) return exit(ws, requestId, { error: "unknown thread" });
+        t.suggestionSubs.add(sub);
+        streams.set(requestId, { sub, set: t.suggestionSubs });
+        send(sub, [t.suggestion]);
         return;
       }
       case "orchestration.dispatchCommand":

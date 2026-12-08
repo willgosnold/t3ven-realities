@@ -1,7 +1,8 @@
 import { afterEach, expect, test } from "bun:test";
 import { connectT3, type T3Client } from "../src/t3/client.ts";
 import { answerQuestion, interrupt, launchThread, markUnread, markVisited, respondToApproval, settleThread, snoozeThread } from "../src/t3/commands.ts";
-import type { ThreadFeed, ThreadShell } from "../src/t3/types.ts";
+import { suggestionFor } from "../src/t3/suggestion.ts";
+import type { Suggestion, ThreadFeed, ThreadShell } from "../src/t3/types.ts";
 import { ensureT3po } from "../src/t3po/t3po.ts";
 import { startFakeT3, type FakeT3 } from "./fake-t3.ts";
 
@@ -121,6 +122,17 @@ test("finished: snooze and settle show in the shell as T3 Code shows them, and a
   await until(() => shell.get("fake-seen")!.settledOverride === "settled");
   await client.sendMessage({ threadId: "fake-seen", text: "one more thing" });
   await until(() => shell.get("fake-seen")!.settledOverride === null);
+});
+
+test("suggestion: a completed run offers its next message, and the run it starts makes it stale", async () => {
+  await boot("suggestion");
+  let got: Suggestion | null = null;
+  client.subscribeSuggestion("fake-suggest", (v) => (got = v));
+  const offered = await until(() => shell.get("fake-suggest") && suggestionFor(shell.get("fake-suggest")!, got));
+  expect(offered).toBe("commit this");
+  await client.sendMessage({ threadId: "fake-suggest", text: offered });
+  await until(() => shell.get("fake-suggest")?.status === "completed" && shell.get("fake-suggest")!.latestRunId !== got!.runId);
+  expect(suggestionFor(shell.get("fake-suggest")!, got)).toBeNull();
 });
 
 test("the phone's session check finds a live session", async () => {
