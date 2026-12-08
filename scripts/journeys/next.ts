@@ -9,21 +9,22 @@ export const next: Journey = {
     await j.see(/^1\/3 +failed[\s\S]*x infra: bump node to 24 in ci[\s\S]*Install failed on node 24/);
     await j.shot("failed-card");
     await j.press("click");
-    await j.see(/^Send "Retry after bumping sharp and canvas"\nSend "Skip the node bump"\nOpen\nTalk\nSnooze\nSettle/m);
+    // As text the rows that send sit above Open; as a list Open comes first.
+    await j.see(/^(Open\n)?Send "Retry after bumping sharp and canvas"\nSend "Skip the node bump"\n(Open\n)?Talk\nSnooze\nSettle/m);
     await j.shot("failed-menu");
     await j.press("double_click");
     await j.press("down");
     await j.see(/^2\/3 +done[\s\S]*web: tidy the billing migrations[\s\S]*Squash or keep separate\?/);
     await j.shot("asked-card");
     await j.press("click");
-    await j.see(/^Send "Squash them into one"\nSend "Keep them separate"\nOpen/m);
+    await j.see(/^Send "Squash them into one"\nSend "Keep them separate"\n(Open|Talk)/m);
     await j.shot("asked-menu");
     await j.choose(/^Send "Keep them separate"$/);
     await j.server(/message\.dispatch on tidy the billing migrations: "Keep them separate\\n\\n\(Sent from smart glasses/);
     await j.saw(/Sent/);
     await j.see(/^\d\/\d +done[\s\S]*api: add rate limit to the public api/);
     await j.press("click");
-    await j.see(/^Send "Commit and push it"\nSend "Add a test for the burst case"\nSend "commit this"\nOpen/m);
+    await j.see(/^Send "Commit and push it"\nSend "Add a test for the burst case"\nSend "commit this"\n(Open|Talk)/m);
     await j.shot("done-menu");
     await j.choose(/^Open$/);
     await j.see(/Rate limit added/);
