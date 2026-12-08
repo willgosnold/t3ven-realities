@@ -4,7 +4,10 @@ What a screen author uses to read T3 Code and act on it, in `src/t3/`. Only `cli
 the network. `connectT3({ origin, token, onStatus, onShellItems?, onRefused? })` returns a
 `T3Client`. `onRefused` fires when T3 turns the token away. `client.wake()` reconnects at once, or
 replaces an open socket that does not answer a ping in 2 seconds. Shell
-rows carry `unseen`: `"finished"` or `"failed"` by T3 Code's own sidebar rule, or `null`.
+rows carry `unseen`: `"finished"` or `"failed"` by T3 Code's own sidebar rule, or `null`, and
+`pullRequest`: the PR the sidebar shows, with its state, checks and diff counts, or `null`. The
+shell already holds it, so it costs no request. `bun scripts/measure-facts.ts` counts how many
+live threads carry each fact.
 
 ## Read a thread
 
@@ -63,7 +66,8 @@ project, made if missing. A screen showing a thread calls `markVisited` through 
 
 `scripts/fake-t3.ts` plays scripted threads over the real protocol, driven by the app's
 commands. Scenarios: `question`, `finished`, `failure`, `streaming` (steer, queue, stop),
-`approval`, `working` (a long run that started 20 minutes ago), `suggestion`, and `all`. It prints every
+`approval`, `working` (a long run that started 20 minutes ago), `suggestion`, `facts` (a green PR that
+`Merge it` merges, and one with failing checks), and `all`. It prints every
 message it receives to its log (`.sim/fake.log` under the simulator), suffix and all. Run `bun scripts/sim.ts up --fake streaming` for the simulator. In a
 test, `startFakeT3("question", { speed: 0.02 })` returns `{ origin, ready, stop }`.
 
