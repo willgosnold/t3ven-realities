@@ -14,6 +14,7 @@ describe("extractHud on the shapes models write", () => {
     ["fence after the marker", "Done.\n\nHUD:\n```\nFixed\n```", ["Fixed"], "Done."],
     ["numbered", "Ok.\nHUD:\n1. Merged\n2. CI green", ["Merged", "CI green"], "Ok."],
     ["markdown inside", "Ok.\nHUD:\nWrote `fib.py` in [web](t3-thread://x)", ["Wrote fib.py in web"], "Ok."],
+    ["names with underscores kept, emphasis dropped", "Ok.\nHUD:\nAdded *two* tests to test_calc.py\n__pycache__ is _tracked_", ["Added two tests to test_calc.py", "__pycache__ is tracked"], "Ok."],
     ["non-ASCII folded", "Ok.\nHUD:\nTests ✅ — it’s done → ship", ["Tests ok - it's done -> ship"], "Ok."],
     [
       "a one-word first line, from a steered live demo thread",

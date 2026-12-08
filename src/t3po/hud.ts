@@ -63,7 +63,8 @@ const ASCII_FOLDS: Record<string, string> = {
 function clean(line: string): string {
   return line
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/[*_`]+/g, "")
+    .replace(/`+|\*\*+/g, "")
+    .replace(/(^|\s)[*_](?=\S)([^*_]*?\S)[*_](?=\s|$|[.,:;!?])/g, "$1$2")
     .replace(/^\s*(?:[-+>]|\d+[.)])\s+/, "")
     .replace(/[^\x20-\x7e]/g, (ch) => ASCII_FOLDS[ch] ?? "")
     .replace(/\s+/g, " ")
