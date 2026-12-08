@@ -49,3 +49,13 @@ test("a thread keeps when its latest run started, so a working row can show how 
   expect(decodeThread(row({ status: "running", latestRunCompletedAt: null }))!.latestRunStartedAt).toBe("2026-12-07T10:00:00.000Z");
   expect(decodeThread(row({ latestRunStartedAt: undefined }))!.latestRunStartedAt).toBeNull();
 });
+
+test("a thread keeps its snooze and when its question was asked, so the HUD can follow T3 Code's snooze rule", () => {
+  const t = decodeThread(row({
+    snoozedUntil: "2026-12-07T11:05:00.000Z", snoozedAt: "2026-12-07T10:06:00.000Z",
+    pendingRuntimeRequest: { id: "q", kind: "user_input", createdAt: "2026-12-07T10:04:00.000Z" },
+  }))!;
+  expect([t.snoozedUntil, t.snoozedAt, t.latestRunCompletedAt]).toEqual(["2026-12-07T11:05:00.000Z", "2026-12-07T10:06:00.000Z", "2026-12-07T10:05:00.000Z"]);
+  expect(t.pendingRuntimeRequest?.createdAt).toBe("2026-12-07T10:04:00.000Z");
+  expect(decodeThread(row({}))!.snoozedUntil).toBeNull();
+});

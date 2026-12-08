@@ -29,6 +29,8 @@ export interface PendingRuntimeRequest {
   id: RuntimeRequestId;
   kind: RuntimeRequestKind;
   blocking: boolean;
+  /** When the agent asked. A question asked before a snooze does not wake it. */
+  createdAt?: string | null;
 }
 
 /** The newest message in a thread's transcript. The shell never carries message text. */
@@ -56,6 +58,11 @@ export interface ThreadShell {
   unseen?: Unseen | null;
   /** When the latest run started. For a working thread, how long it has been at it. */
   latestRunStartedAt?: string | null;
+  /** When the latest run ended, null while it runs. */
+  latestRunCompletedAt?: string | null;
+  /** When T3 Code wakes the thread from a snooze, and when the operator snoozed it. */
+  snoozedUntil?: string | null;
+  snoozedAt?: string | null;
 }
 
 /** `finished`: the latest run completed after the last visit. `failed`: it failed after it. */

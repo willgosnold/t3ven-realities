@@ -25,6 +25,7 @@ function decodePending(v: unknown): PendingRuntimeRequest | null {
     id: v.id,
     kind: str(v.kind) as PendingRuntimeRequest["kind"],
     blocking: v.blocking !== false,
+    createdAt: strOrNull(v.createdAt),
   };
 }
 
@@ -76,6 +77,9 @@ export function decodeThread(v: unknown): ThreadShell | null {
     lastVisitedAt,
     unseen: unseenOf(v, status, lastVisitedAt),
     latestRunStartedAt: strOrNull(v.latestRunStartedAt),
+    latestRunCompletedAt: strOrNull(v.latestRunCompletedAt),
+    snoozedUntil: strOrNull(v.snoozedUntil),
+    snoozedAt: strOrNull(v.snoozedAt),
   };
 }
 

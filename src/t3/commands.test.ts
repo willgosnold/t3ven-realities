@@ -9,6 +9,7 @@ import {
   respondToApproval,
   sendMessage,
   settleThread,
+  snoozeThread,
 } from "./commands.ts";
 
 const DISPATCH = "orchestration.dispatchCommand";
@@ -52,6 +53,9 @@ test("thread commands", () => {
     type: "runtime-request.respond", commandId: id, threadId: "t", requestId: "r", answers: { color: "Blue", extras: ["a", "b"] },
   });
   expect(settleThread("t").payload).toEqual({ type: "thread.settle", commandId: id, threadId: "t" });
+  expect(snoozeThread("t", "2026-12-08T13:00:00.000Z").payload).toEqual({
+    type: "thread.snooze", commandId: id, threadId: "t", snoozedUntil: "2026-12-08T13:00:00.000Z",
+  });
   expect(archiveThread("t").payload).toEqual({ type: "thread.archive", commandId: id, threadId: "t" });
   expect(markVisited("t", "2026-12-07T10:00:00.000Z").payload).toEqual({
     type: "thread.visit", commandId: id, threadId: "t", visitedAt: "2026-12-07T10:00:00.000Z", opened: true,

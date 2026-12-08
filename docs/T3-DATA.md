@@ -35,6 +35,7 @@ Builders in `commands.ts` return a `T3Request`. `client.run(request)` sends it.
 | `interrupt(threadId)` | Stops the run, as T3 Code's Stop button does; queued messages stay held |
 | `respondToApproval(threadId, requestId, decision)` | `accept`, `acceptForSession` or `decline` |
 | `launchThread({ projectId, title, text, model, runtimeMode, worktree?, plan? })` | A new thread |
+| `snoozeThread(threadId, snoozedUntil)` | Hides it until then, as T3 Code's Snooze does |
 | `settleThread`, `archiveThread`, `markVisited(threadId, shell.updatedAt)`, `markUnread` | Thread housekeeping |
 
 Send a message with `client.sendMessage`. It reports what happened: `steered` into the running
