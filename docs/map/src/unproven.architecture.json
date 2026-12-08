@@ -49,13 +49,13 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 35,
-          "end_line": 35
+          "line": 36,
+          "end_line": 36
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 38,
-          "end_line": 40
+          "line": 39,
+          "end_line": 41
         }
       ]
     },
@@ -75,7 +75,7 @@
         {
           "path": "docs/ASSUMPTIONS.md",
           "line": 22,
-          "end_line": 44
+          "end_line": 45
         }
       ]
     },
@@ -95,7 +95,7 @@
         {
           "path": "docs/ASSUMPTIONS.md",
           "line": 19,
-          "end_line": 34
+          "end_line": 35
         }
       ]
     },
@@ -139,13 +139,13 @@
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 37,
-          "end_line": 37
+          "line": 38,
+          "end_line": 38
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 45,
-          "end_line": 46
+          "line": 46,
+          "end_line": 47
         }
       ]
     },
@@ -169,8 +169,8 @@
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 42,
-          "end_line": 43
+          "line": 43,
+          "end_line": 44
         }
       ]
     },
@@ -189,25 +189,25 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 30,
-          "end_line": 30
+          "line": 31,
+          "end_line": 31
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 32,
-          "end_line": 32
+          "line": 33,
+          "end_line": 33
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 36,
-          "end_line": 36
+          "line": 37,
+          "end_line": 37
         }
       ]
     },
     {
       "id": "alerts",
       "type": "security",
-      "label": "Alerts (2)",
+      "label": "Alerts (3)",
       "sublabel": "Even Hub, phone mirror",
       "row": 2,
       "col": 0,
@@ -215,17 +215,22 @@
         210,
         62
       ],
-      "explanation": "Even app mirrors phone notifications to the glasses: else Even Hub notifications from the notifier. Notifications arrive while locked: else ntfy, or T-3PO for Android.",
+      "explanation": "Even app's notify poll carries the operator's login: else Its origin in tailnet.json; ntfy, or T-3PO for Android. Even app mirrors phone notifications to the glasses: else Even Hub notifications from the notifier. Notifications arrive while locked: else ntfy, or T-3PO for Android.",
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 24,
-          "end_line": 24
+          "line": 23,
+          "end_line": 23
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 33,
-          "end_line": 33
+          "line": 25,
+          "end_line": 25
+        },
+        {
+          "path": "docs/ASSUMPTIONS.md",
+          "line": 34,
+          "end_line": 34
         }
       ]
     },
@@ -245,8 +250,8 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 41,
-          "end_line": 41
+          "line": 42,
+          "end_line": 42
         }
       ]
     },
@@ -401,8 +406,9 @@
     },
     {
       "dot": "emerald",
-      "title": "Alerts: 2",
+      "title": "Alerts: 3",
       "items": [
+        "Even app's notify poll carries the operator's login. Else: Its origin in tailnet.json; ntfy, or T-3PO for Android",
         "Even app mirrors phone notifications to the glasses. Else: Even Hub notifications from the notifier",
         "Notifications arrive while locked. Else: ntfy, or T-3PO for Android"
       ]

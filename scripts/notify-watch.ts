@@ -1,6 +1,7 @@
 // Watches the T3 shell and reports finished, failed, asking and approval two ways:
-// - Even Hub notify: the Even app on the phone polls POST /even/notify (serve it over HTTPS,
-//   for example with `tailscale serve`), and the glasses show the card under this app's name.
+// - Even Hub notify: the Even app on the phone polls POST /even/notify through Tailscale Serve,
+//   and the glasses show the card under this app's name. A poll takes alerts, so only the
+//   operator's login may poll (tailnet/trust.ts); a refused poll is logged and takes nothing.
 // - ntfy, when NTFY_TOPIC is set: an Android notification that the Even app can mirror.
 // By default it only alerts on this checkout's demo threads; T3VEN_NOTIFY_ALL=1 lifts that fence.
 // On bob it runs as a user service: scripts/services.sh install.
@@ -9,6 +10,7 @@ import { compose, emptyOutbox, enqueue, initialWatch, said, step, type Alert, ty
 import { notifyRoutes, type Mailbox } from "../notify/http.ts";
 import { connectT3 } from "../src/t3/client.ts";
 import { demoTag } from "./lib/tag.ts";
+import { loadTrust } from "../tailnet/trust.ts";
 
 const origin = process.env.VITE_T3_ORIGIN?.replace(/\/+$/, "");
 const token = process.env.VITE_T3_TOKEN;
@@ -44,7 +46,10 @@ async function deliver(alert: Alert) {
   if (topic) await sendNtfy(push);
 }
 
-Bun.serve({ hostname: "127.0.0.1", port, fetch: notifyRoutes(box, { log }) });
+// Only the operator's poll takes alerts: the Even app on their phone, through Tailscale Serve.
+const trust = loadTrust(console.error);
+if (!trust) console.error("notify: no operator login, so every Even poll is refused and alerts wait; see the tailnet line above");
+Bun.serve({ hostname: "127.0.0.1", port, fetch: notifyRoutes(box, { trust, log }) });
 
 const client = connectT3({
   origin,

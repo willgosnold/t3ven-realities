@@ -43,6 +43,7 @@ ROWS = {
         ("Tailscale Serve vouches for the operator", "The ear secret, the pairing form, the t3po://pair link"),
     ],
     "alerts": [
+        ("Even app's notify poll carries the operator's login", "Its origin in tailnet.json; ntfy, or T-3PO for Android"),
         ("Even app mirrors phone notifications to the glasses", "Even Hub notifications from the notifier"),
         ("Notifications arrive while locked", "ntfy, or T-3PO for Android"),
     ],
