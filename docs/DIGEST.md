@@ -58,11 +58,11 @@ model wrote one.
 - **Cache.** Keyed by thread and run, in memory and in `~/.config/t3ven/digests.json` beside the
   settings (`digest.json`), both mode 0600, so a restart serves the deck's digests again with no
   model call. Restarts are not rare while the app is built: each redeploy used to cost about
-  fourteen calls. A digest leaves when its thread leaves T3's shell, when the thread's next run
-  replaces it, or a day after it was written; a restart drops any older one it finds. The file is
-  rewritten whole on each change. It holds the operator's summaries, on bob, which their rule on
-  the tailnet and bob covers. Not "when the card leaves the deck": a card leaves Now when the
-  operator opens it, and its thread screen still leads with the digest.
+  fourteen calls. A digest leaves when its thread leaves T3's shell (archived), when the thread's
+  next run replaces it, or a day after it was written; a restart drops any older one it finds. A
+  settled card's digest stays until then, so a snoozed card that comes back to Now needs no second
+  call. The file is rewritten whole on each change. It holds the operator's summaries, on bob,
+  which their rule on the tailnet and bob covers.
 - **On disk from the CLI.** Checked for a one-shot call with `--no-session-persistence`: no
   transcript under `~/.claude/projects`, nothing in the working folder, which stays empty. The
   CLI touched one plugin cache file under `~/.claude/plugins/store`, with no thread text in it.
