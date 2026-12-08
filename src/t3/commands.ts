@@ -102,6 +102,11 @@ export function settleThread(threadId: ThreadId): T3Request {
   return dispatch({ type: "thread.settle", commandId: newId(), threadId });
 }
 
+/** Hides the thread until `snoozedUntil`, as T3 Code's sidebar Snooze does. A new question or failure wakes it sooner. */
+export function snoozeThread(threadId: ThreadId, snoozedUntil: string): T3Request {
+  return dispatch({ type: "thread.snooze", commandId: newId(), threadId, snoozedUntil });
+}
+
 export function archiveThread(threadId: ThreadId): T3Request {
   return dispatch({ type: "thread.archive", commandId: newId(), threadId });
 }
