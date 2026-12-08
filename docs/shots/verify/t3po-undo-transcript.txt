@@ -1,0 +1,61 @@
+journey t3po-undo: feature t3po, fake scenario working, ready in 30 s
+= /All clear[\s\S]*1 agent working/
+    Now
+    
+    
+    
+                                                    All clear
+    
+                                             1 agent working
+    ____________________________________________________________
+> click
+> choose /^Talk to T-3PO$/ (row 1 of 2)
+> click
+> mic: ear/fixtures/new-thread-oauth.wav
+= /Tap sends\. Double tap cancels\./
+    -> T-3PO
+    Start a new thread in the web app and fix the OAuth Redirect
+    on Worktree.
+    ____________________________________________________________
+    Tap sends. Double tap cancels.
+> click
+= server: [fake-t3] launch fix the oauth redirect in proj-web by T-3PO
+> double_click
+= /^1\/1 +done[\s\S]*T-3PO[\s\S]*Started: fix the oauth redirect/
+    1/1 done just now                                                               Started
+    T-3PO
+    
+    Started: fix the oauth redirect
+    in web
+    ____________________________________________________________
+> click
+= /^Undo\n/m
+    T-3PO                                                                                   Started
+    Undo
+    Open
+    Talk
+    Snooze
+    Settle
+    ____________________________________________________________
+# shot .sim/evidence/t3po-undo/01-undo-row.png
+    T-3PO                                                                                   Started
+    Undo
+    Open
+    Talk
+    Snooze
+    Settle
+    ____________________________________________________________
+> choose /^Undo$/ (row 1 of 5)
+> click
+= since the last gesture: /Undoing/
+= server: [fake-t3] command thread.stop on fix the oauth redirect
+= server: [fake-t3] command thread.archive on fix the oauth redirect
+= since the last gesture: /Undone/
+# shot .sim/evidence/t3po-undo/02-undone.png
+    1/1 done just now                                                                Undone
+    T-3PO
+    
+    Started: fix the oauth redirect
+    in web
+    ____________________________________________________________
+PASS

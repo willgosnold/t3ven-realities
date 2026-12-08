@@ -4,7 +4,7 @@
 // its windows open on an invisible headless monitor, and on a machine with no display it runs
 // under Xvfb. State lives in .sim/ (gitignored).
 //
-//   bun scripts/sim.ts up [--all] [--visible] [--path /labs/x.html] [--fake <scenario>]
+//   bun scripts/sim.ts up [--all] [--visible] [--path /labs/x.html] [--fake <scenario> [--speed 2]]
 //   bun scripts/sim.ts input click double_click sleep=2000 up down long_press long_press_release
 //   bun scripts/sim.ts shot docs/shots/feature/01-name.png [--webview]
 //   bun scripts/sim.ts console [--all]
@@ -13,6 +13,7 @@
 // By default the HUD only shows threads whose title starts with this checkout's demo tag
 // (see scripts/lib/tag.ts), so simulated taps cannot reach real threads. --all lifts that.
 // --fake runs the app against scripts/fake-t3.ts instead of the live server, with no filter.
+// --speed stretches the fake's script: 2 makes every scripted wait twice as long.
 import { spawn, spawnSync } from "node:child_process";
 import { createServer } from "node:net";
 import { existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -40,7 +41,7 @@ const option = (name: string) => {
   const i = rest.indexOf(`--${name}`);
   return i >= 0 ? rest[i + 1] : undefined;
 };
-const positional = rest.filter((a, i) => !a.startsWith("--") && !["--path", "--gap", "--fake"].includes(rest[i - 1] ?? ""));
+const positional = rest.filter((a, i) => !a.startsWith("--") && !["--path", "--gap", "--fake", "--speed"].includes(rest[i - 1] ?? ""));
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const readState = (): State | null => (existsSync(stateFile) ? (JSON.parse(readFileSync(stateFile, "utf8")) as State) : null);
@@ -112,7 +113,7 @@ async function up() {
   let fakePid: number | undefined;
   if (fake) {
     const fakePort = await freePort();
-    fakePid = detached("fake", "bun", [join(repoRoot, "scripts/fake-t3.ts"), fake, "--port", String(fakePort)], process.env);
+    fakePid = detached("fake", "bun", [join(repoRoot, "scripts/fake-t3.ts"), fake, "--port", String(fakePort), "--speed", option("speed") ?? "1"], process.env);
     const origin = `http://127.0.0.1:${fakePort}`;
     await waitFor("fake T3", () => fetch(`${origin}/api/projects`).then((r) => r.ok, () => false));
     env = { ...env, VITE_T3_ORIGIN: origin, VITE_T3_TOKEN: "fake" };
