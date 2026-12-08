@@ -7,9 +7,9 @@ import type { Driver, Journey } from "../lib/journey.ts";
 import { repoRoot } from "../lib/tag.ts";
 
 const CORPUS = join(repoRoot, ".pocket/ear-data/corpus");
-const pageText = (j: Driver) => j.evaluate("document.body.innerText", "read the page").then((v) => JSON.parse(v) as string);
+export const pageText = (j: Driver) => j.evaluate("document.body.innerText", "read the page").then((v) => JSON.parse(v) as string);
 
-async function seeText(j: Driver, re: RegExp, ms = 15_000): Promise<string> {
+export async function seeText(j: Driver, re: RegExp, ms = 15_000): Promise<string> {
   const end = Date.now() + ms;
   for (;;) {
     const text = await pageText(j);
@@ -22,7 +22,7 @@ async function seeText(j: Driver, re: RegExp, ms = 15_000): Promise<string> {
   }
 }
 
-const click = (j: Driver, label: string) =>
+export const click = (j: Driver, label: string) =>
   j.evaluate(`[...document.querySelectorAll("button")].find((b) => b.textContent === ${JSON.stringify(label)}).click(), "clicked"`, `tap "${label}"`);
 
 export const recorder: Journey = {

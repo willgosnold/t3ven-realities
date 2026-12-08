@@ -3,17 +3,19 @@
 // protocol, so pocket is proved in a real browser with no new dependency. State lives in .pocket/
 // (gitignored). Chromium's headless shell comes from Playwright's cache (~/.cache/ms-playwright) or $CHROME.
 //
-//   bun scripts/pocket.ts up [--fake <scenario> [--tailnet <login>]] [--ear] [--wav <file>] [--size 412x915] [--path /pocket.html | @ear/record]
+//   bun scripts/pocket.ts up [--fake <scenario> [--tailnet <login>]] [--ear [--lexicon <file>]] [--wav <file>] [--size 412x915] [--path /pocket.html | @ear/record]
 //   bun scripts/pocket.ts input tap double next previous hold=1500 talk=3000 type="words" key=Enter sleep=500
 //   bun scripts/pocket.ts shot docs/shots/pocket/01-now.png [--hud]
 //   bun scripts/pocket.ts console | eval '<js>' | status | down
 //   bun scripts/pocket.ts icons            # public/pocket/icon.svg -> icon-192.png, icon-512.png
 //
 // Like sim.ts, the HUD shows only this checkout's demo-tag threads unless --fake runs it against
-// scripts/fake-t3.ts. --ear starts a local ear (ear/main.ts) and points the app at it. --wav makes
+// scripts/fake-t3.ts. --ear starts a local ear (ear/main.ts) and points the app at it; --lexicon
+// starts that ear fresh with a lexicon, such as the invented one in ear/fixtures: no edits, no
+// recordings, nothing learned from a voice yet. --wav makes
 // Chromium's fake mic play that file once, from the moment the app opens the mic.
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -26,6 +28,8 @@ interface State {
   logCursor: number;
   /** The ear --ear started, and the secret it takes. */
   ear?: { origin: string; secret: string };
+  /** Vite, which serves the app's pages: a journey on the ear's own page can go on to the phone page. */
+  vite?: string;
 }
 
 const dir = join(repoRoot, ".pocket");
@@ -139,7 +143,14 @@ async function up() {
     const port = await freePort();
     const secret = crypto.randomUUID();
     // Its recordings go to .pocket/, never to the operator's corpus.
-    spawned(detached("ear", "bun", [join(repoRoot, "ear/main.ts"), "--port", String(port)], { ...process.env, EAR_SECRET: secret, EAR_DATA: join(dir, "ear-data") }));
+    const data = join(dir, "ear-data");
+    const lexicon = option("lexicon");
+    if (lexicon) {
+      mkdirSync(data, { recursive: true, mode: 0o700 });
+      copyFileSync(resolve(repoRoot, lexicon), join(data, "lexicon.json"));
+      for (const f of ["lexicon-edits.json", "voice.json", "corpus"]) rmSync(join(data, f), { recursive: true, force: true });
+    }
+    spawned(detached("ear", "bun", [join(repoRoot, "ear/main.ts"), "--port", String(port)], { ...process.env, EAR_SECRET: secret, EAR_DATA: data }));
     await waitFor("the ear", () => fetch(`http://127.0.0.1:${port}/`).then((r) => r.ok), 120_000);
     env = { ...env, VITE_EAR_URL: `ws://127.0.0.1:${port}`, VITE_EAR_SECRET: secret };
     ear = { origin: `http://127.0.0.1:${port}`, secret };
@@ -165,7 +176,7 @@ async function up() {
     url,
   ];
   spawned(detached("chrome", chrome(), args));
-  const state: State = { url, cdpPort, pids, logCursor: 0, ...(ear && { ear }) };
+  const state: State = { url, cdpPort, pids, logCursor: 0, vite: `http://127.0.0.1:${vitePort}`, ...(ear && { ear }) };
   writeFileSync(stateFile, JSON.stringify(state, null, 2));
   await waitFor("Chromium", () => fetch(`http://127.0.0.1:${cdpPort}/json/list`).then((r) => r.ok));
   // Vite's first dependency pass can take half a minute. The phone page mounts once the app runs;
