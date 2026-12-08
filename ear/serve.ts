@@ -1,14 +1,21 @@
 // The ear's WebSocket server. One socket per utterance, protocol in src/voice/protocol.ts.
+// It answers on any path, so it works behind a reverse proxy that mounts it under a prefix
+// (Tailscale Serve --set-path /ear) whether or not the proxy strips the prefix.
 import { timingSafeEqual } from "node:crypto";
 import type { Server, ServerWebSocket } from "bun";
 import { CLOSE_UNAUTHORIZED, SAMPLE_RATE, decodeClientMessage, type ServerMessage } from "../src/voice/protocol.ts";
 
-/** Decodes a whole utterance buffer of 16 kHz mono float samples. */
+/** "waiting" before any speech, "speaking" during it and short pauses, "ended" after a long enough silence. */
+export type SpeechState = "waiting" | "speaking" | "ended";
+
+/** Speech-to-text behind the ear. Decodes take the whole utterance as 16 kHz mono float samples. */
 export interface Engine {
   /** Fast and rough, called again and again while the operator speaks. */
-  partial(samples: Float32Array): Promise<string>;
-  /** The best text for the whole utterance, called once on release. */
-  final(samples: Float32Array): Promise<string>;
+  partial(samples: Float32Array, hints: readonly string[]): Promise<string>;
+  /** The best text for the whole utterance, called once when it ends. */
+  final(samples: Float32Array, hints: readonly string[]): Promise<string>;
+  /** A fresh end-of-speech detector for one utterance. Feed it every chunk in order. */
+  speechEnd(): { push(samples: Float32Array): SpeechState };
 }
 
 export interface EarOptions {
@@ -18,12 +25,18 @@ export interface EarOptions {
   engine: Engine;
   /** Start a new partial decode once this much new audio has arrived. */
   partialEveryMs?: number;
+  /** End an utterance in which nobody has spoken after this long. */
+  noSpeechMs?: number;
+  /** End any utterance at this length. */
+  maxUtteranceMs?: number;
 }
 
 type Phase = "awaiting-start" | "listening" | "finishing" | "closed";
 
 interface Utterance {
   phase: Phase;
+  hints: readonly string[];
+  speech: ReturnType<Engine["speechEnd"]> | null;
   chunks: Float32Array[];
   samples: number;
   carry: number | null;
@@ -34,10 +47,10 @@ interface Utterance {
 }
 
 const START_TIMEOUT_MS = 5_000;
+const samplesIn = (ms: number) => (ms * SAMPLE_RATE) / 1000;
 
-export function serveEar({ hostname, port, secret, engine, partialEveryMs = 300 }: EarOptions): Server<Utterance> {
+export function serveEar({ hostname, port, secret, engine, partialEveryMs = 300, noSpeechMs = 8_000, maxUtteranceMs = 60_000 }: EarOptions): Server<Utterance> {
   const expected = Buffer.from(secret);
-  const partialEvery = (partialEveryMs * SAMPLE_RATE) / 1000;
   const authorized = (given: string) => {
     const g = Buffer.from(given);
     return g.length === expected.length && timingSafeEqual(g, expected);
@@ -61,7 +74,8 @@ export function serveEar({ hostname, port, secret, engine, partialEveryMs = 300 
     return all;
   };
 
-  function append(u: Utterance, bytes: Uint8Array) {
+  /** s16le bytes to float samples. A frame may end mid-sample; its odd byte waits for the next frame. */
+  function append(u: Utterance, bytes: Uint8Array): Float32Array {
     let data = bytes;
     if (u.carry !== null) {
       data = new Uint8Array(bytes.length + 1);
@@ -75,18 +89,20 @@ export function serveEar({ hostname, port, secret, engine, partialEveryMs = 300 
     for (let i = 0; i < chunk.length; i++) chunk[i] = view.getInt16(i * 2, true) / 32768;
     u.chunks.push(chunk);
     u.samples += chunk.length;
+    return chunk;
   }
 
   function maybePartial(ws: Socket) {
     const u = ws.data;
-    if (u.phase !== "listening" || u.partialInFlight || u.samples - u.partialFrom < partialEvery) return;
+    if (u.phase !== "listening" || u.partialInFlight || u.samples - u.partialFrom < samplesIn(partialEveryMs)) return;
     u.partialFrom = u.samples;
-    u.partialInFlight = engine.partial(audio(u)).then(
+    u.partialInFlight = engine.partial(audio(u), u.hints).then(
       (text) => {
         u.partialInFlight = null;
-        if (u.phase !== "listening" || !text || text === u.lastPartial) return maybePartial(ws);
-        u.lastPartial = text;
-        send(ws, { type: "partial", text });
+        if (u.phase === "listening" && text && text !== u.lastPartial) {
+          u.lastPartial = text;
+          send(ws, { type: "partial", text });
+        }
         maybePartial(ws);
       },
       (e: unknown) => {
@@ -102,7 +118,7 @@ export function serveEar({ hostname, port, secret, engine, partialEveryMs = 300 
     await u.partialInFlight;
     if (u.phase !== "finishing") return;
     try {
-      const text = await engine.final(audio(u));
+      const text = await engine.final(audio(u), u.hints);
       if (u.phase !== "finishing") return;
       u.phase = "closed";
       send(ws, { type: "final", text });
@@ -112,11 +128,22 @@ export function serveEar({ hostname, port, secret, engine, partialEveryMs = 300 
     }
   }
 
+  function hear(ws: Socket, bytes: Uint8Array) {
+    const u = ws.data;
+    const state = u.speech!.push(append(u, bytes));
+    const over = u.samples >= samplesIn(maxUtteranceMs) || (state === "waiting" && u.samples >= samplesIn(noSpeechMs));
+    if (state === "ended" || over) void finish(ws);
+    else maybePartial(ws);
+  }
+
   return Bun.serve<Utterance>({
     hostname,
     port,
     fetch(req, server) {
-      const fresh: Utterance = { phase: "awaiting-start", chunks: [], samples: 0, carry: null, partialFrom: 0, partialInFlight: null, lastPartial: "", startTimer: null };
+      const fresh: Utterance = {
+        phase: "awaiting-start", hints: [], speech: null, chunks: [], samples: 0, carry: null,
+        partialFrom: 0, partialInFlight: null, lastPartial: "", startTimer: null,
+      };
       if (server.upgrade(req, { data: fresh })) return undefined;
       return new Response("t3ven ear: connect with a WebSocket\n");
     },
@@ -127,19 +154,20 @@ export function serveEar({ hostname, port, secret, engine, partialEveryMs = 300 
       message(ws, message) {
         const u = ws.data;
         if (typeof message !== "string") {
-          if (u.phase === "listening") {
-            append(u, message);
-            maybePartial(ws);
-          } else if (u.phase === "awaiting-start") fail(ws, "audio before start", 1008);
+          if (u.phase === "listening") hear(ws, message);
+          else if (u.phase === "awaiting-start") fail(ws, "audio before start", 1008);
           return;
         }
         const m = decodeClientMessage(message);
         if (m?.type === "start" && u.phase === "awaiting-start") {
           clearTimeout(u.startTimer!);
           if (!authorized(m.secret)) return fail(ws, "unauthorized", CLOSE_UNAUTHORIZED);
-          u.phase = "listening";
-        } else if (m?.type === "end" && u.phase === "listening") void finish(ws);
-        else fail(ws, `unexpected message in ${u.phase}`, 1008);
+          Object.assign(u, { phase: "listening", hints: m.hints, speech: engine.speechEnd() });
+        } else if (m?.type === "end") {
+          // The ear may have ended the utterance itself a moment before the operator did.
+          if (u.phase === "listening") void finish(ws);
+          else if (u.phase === "awaiting-start") fail(ws, "end before start", 1008);
+        } else fail(ws, `unexpected message in ${u.phase}`, 1008);
       },
       close(ws) {
         clearTimeout(ws.data.startTimer!);
