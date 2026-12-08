@@ -34,7 +34,7 @@ ROWS = {
     "evenapp": [
         ("Bridge storage keeps 20 KB under one key", "Default rows; phrases kept in memory"),
         ("Even app restart keeps the session", "Pair again with one code"),
-        ("Even app's page counts as the operator's own", "The pairing form with a t3 pair code, or its origin in tailnet.json"),
+        ("Even app's page counts as the operator's own", "Allow it on pocket's Settings, or the pairing form with a t3 pair code"),
         ("Page survives a phone lock", "Every wake is a cold start, restored"),
     ],
     "network": [
@@ -43,7 +43,7 @@ ROWS = {
         ("Tailscale Serve vouches for the operator", "The ear secret, the pairing form, the t3po://pair link"),
     ],
     "alerts": [
-        ("Even app's notify poll carries the operator's login", "Its origin in tailnet.json; ntfy, or T-3PO for Android"),
+        ("Even app's notify poll carries the operator's login", "Allow its origin on pocket's Settings; ntfy, or T-3PO for Android"),
         ("Even app mirrors phone notifications to the glasses", "Even Hub notifications from the notifier"),
         ("Notifications arrive while locked", "ntfy, or T-3PO for Android"),
     ],

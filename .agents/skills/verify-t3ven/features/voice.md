@@ -16,6 +16,8 @@ sends on a tap. Words to a working thread steer its running turn.
 - `voice-t3`: with the voice setting's `speech` at `t3`, T3 Code's own speech (`/ws/voice`) writes
   the words, the take ends once they stop changing, and the correction is T3's cleanup or the
   ear's (`correctedBy`). The screens are the same as with the ear.
+- `voice-pick`: the phone page's Models section, `Speech to text`, picks the ear or T3 Code, one
+  line each with its cost; `Corrected by` shows only with T3. The next take uses the pick.
 
 ## How to get to it (user POV)
 
@@ -57,6 +59,19 @@ and no release. The fake's `/ws/voice` hears no words, only loud audio, and writ
 - **Cleaned.** The fake's cleanup answers 0.8 s later: `Run the tests again and commit if they pass.`:
   shot `03-t3-cleaned`.
 - **Send.** `click`. The server logs `message.dispatch on rotate staging certs: "Run the tests again`.
+
+Run `bun scripts/verify.ts run voice-pick` for the pick on the phone page. No query: the app starts on
+the ear, the default.
+
+- **The row.** `Speech to text` reads `The ear: 3.4% word errors ...`, `T3 Code: 5.2% ...` and
+  `one take at a time`. Shot `speech-ear`.
+- **The ear's take.** Hold on `rotate staging certs`, play the clip: the ear's words over
+  `Tap sends.`, and for a second the fake logs no `voice start`. Double tap cancels.
+- **Pick T3.** Pick `t3` under `Speech to text`: `Corrected by` appears. Shot `speech-t3`. Pick
+  `t3` under it: `T3's own cleanup takes 2.0 to 2.4 s, so it misses the 1.5 s cutoff today`.
+  Shot `speech-t3-cleanup`.
+- **The next take.** Hold again: the server logs `voice start with N custom words`, the words
+  come from T3, and its cleanup is asked (`voice cleanup`). Shot `t3-take`.
 
 ## Gotchas
 

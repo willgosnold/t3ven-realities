@@ -397,7 +397,10 @@ test("the models live on the ear: read and changed with the secret, kept in a pr
   const settings = earSettings({ file, reviser: switchable, running: "parakeet", installed: ["parakeet"] });
   const { url } = start({}, { reviser: switchable, settings });
   const ear = { url, secret: SECRET };
-  expect(await readEarSettings(ear)).toEqual({ correction: { model: "haiku", effort: "low" }, cutoffMs: REVISE_WITHIN_MS, engine: { running: "parakeet", next: "parakeet", installed: ["parakeet"] } });
+  const read = await readEarSettings(ear);
+  expect(read).toMatchObject({ correction: { model: "haiku", effort: "low" }, cutoffMs: REVISE_WITHIN_MS, engine: { running: "parakeet", next: "parakeet", installed: ["parakeet"] } });
+  // The parts with no setting, as the ear runs them, so the phone's line cannot go stale.
+  expect(read.fixed.map((p) => p.name)).toEqual(["Moonshine base", "Silero VAD v5", "Five Piper voices"]);
   expect((await readEarSettings({ url, secret: "wrong" }).catch((e: Error) => e.message))).toMatch(/401/);
   expect((await writeEarSettings(ear, { correction: { model: "sonnet", effort: "medium" } })).correction).toEqual({ model: "sonnet", effort: "medium" });
   expect(await switchable.revise("hi", { vocabulary: [], recent: [] })).toBe("sonnet: hi");

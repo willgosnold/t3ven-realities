@@ -18,6 +18,7 @@ import { pairing } from "./pairing.ts";
 import { pairingTailnet, pairingTailnetGlasses } from "./pairing-tailnet.ts";
 import { pocket } from "./pocket.ts";
 import { recorder } from "./recorder.ts";
+import { refused } from "./refused.ts";
 import { rest } from "./rest.ts";
 import { t3po } from "./t3po.ts";
 import { t3poModel } from "./t3po-model.ts";
@@ -25,6 +26,7 @@ import { t3poReset } from "./t3po-reset.ts";
 import { t3poUndo } from "./t3po-undo.ts";
 import { reply, thread } from "./thread.ts";
 import { voice } from "./voice.ts";
+import { voicePick } from "./voice-pick.ts";
 import { voiceRevise } from "./voice-revise.ts";
 import { voiceT3 } from "./voice-t3.ts";
 import { wake } from "./wake.ts";
@@ -57,6 +59,7 @@ export const JOURNEYS: Record<string, Journey> = {
   "pairing-tailnet-glasses": pairingTailnetGlasses,
   pocket,
   recorder,
+  refused,
   reply,
   rest,
   t3po,
@@ -65,6 +68,7 @@ export const JOURNEYS: Record<string, Journey> = {
   "t3po-undo": t3poUndo,
   thread,
   voice,
+  "voice-pick": voicePick,
   "voice-revise": voiceRevise,
   "voice-t3": voiceT3,
   wake,

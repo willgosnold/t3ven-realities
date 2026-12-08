@@ -42,7 +42,8 @@ model wrote one.
 - **What it digests.** It watches the shell. A top-level card on Now whose latest run finished or
   failed gets a digest of that run's last reply, read with the request that started the run
   (`client.readLastTurn`). Asking and approval cards, working threads, children and subagents get
-  none. A turn that ended over a day ago gets none, so a restart digests only today's deck.
+  none. A turn that ended over a day ago gets none, so a restart calls the model only for today's
+  cards it has no kept digest for.
 - **No call when none is needed.** A reply that fits four lines of 40 once its markdown is gone is
   its own digest (`fits`); an old reply's `HUD:` block is its digest (`block`).
 - **The call.** `claude -p` once, no tools, no MCP, no settings, no session kept, at the effort
@@ -54,9 +55,14 @@ model wrote one.
   second miss is no digest. Nothing is repaired. A CLI that cannot start is logged once.
 - **Bounded.** At most two calls at once, newest card first. `/v1/status` counts calls, failures,
   rejections, free digests, queued and running, with no thread text.
-- **Cache.** Memory only, keyed by thread and run. A file cache would save the deck's calls after
-  a restart (a handful, rare) and would keep the operator's digests on disk; it does not earn
-  its place. The model and effort are the only file, `~/.config/t3ven/digest.json`, mode 0600.
+- **Cache.** Keyed by thread and run, in memory and in `~/.config/t3ven/digests.json` beside the
+  settings (`digest.json`), both mode 0600, so a restart serves the deck's digests again with no
+  model call. Restarts are not rare while the app is built: each redeploy used to cost about
+  fourteen calls. A digest leaves when its thread leaves T3's shell (archived), when the thread's
+  next run replaces it, or a day after it was written; a restart drops any older one it finds. A
+  settled card's digest stays until then, so a snoozed card that comes back to Now needs no second
+  call. The file is rewritten whole on each change. It holds the operator's summaries, on bob,
+  which their rule on the tailnet and bob covers.
 - **On disk from the CLI.** Checked for a one-shot call with `--no-session-persistence`: no
   transcript under `~/.claude/projects`, nothing in the working folder, which stays empty. The
   CLI touched one plugin cache file under `~/.claude/plugins/store`, with no thread text in it.

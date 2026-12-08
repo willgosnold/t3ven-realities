@@ -25,7 +25,8 @@ import type { Findings } from "../hud/check.ts";
 import { G2, type Hardware } from "../surface/profile.ts";
 import type { SurfaceKind } from "../surface/surface.ts";
 import { loadVoice, saveVoice, type VoiceSettings } from "./voice.ts";
-import { mountPhonePage, type EarNote, type T3poView } from "./page.ts";
+import { mountPhonePage, type EarNote, type RefusedView, type T3poView } from "./page.ts";
+import { allowRefused, readRefused, type Refused } from "../config/refused.ts";
 import { mountWords } from "./words.ts";
 import type { ModelChoice } from "../t3/models.ts";
 import type { ModelSelection } from "../t3/types.ts";
@@ -140,6 +141,7 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
   let modelsRead = 0;
   let wake: WakeView = NO_WAKE;
   let wakeRead = 0;
+  let refused: RefusedView = { list: null, failed: null };
   const currentEar = () => {
     const session = activeSession(state);
     return earFor(ear, session?.origin ?? null, session?.source === "tailnet") ?? opts.dev?.ear ?? null;
@@ -177,16 +179,11 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
     loadModels: () => void loadModels(),
     setT3poModel: (model) => opts.setT3poModel?.(model) ?? Promise.reject(new Error("no T3 connection")),
     testEar: () => void testEar(),
-    setAutoSend(on) {
-      voice = { ...voice, autoSend: on };
-      saveVoice(opts.store, voice).catch((e) => console.warn(`[t3ven] could not store the voice setting: ${e}`));
-      draw();
-    },
+    setAutoSend: (on) => setVoice({ autoSend: on }),
+    setSpeech: (change) => setVoice(change),
     setListen(on) {
-      voice = { ...voice, listen: on };
-      saveVoice(opts.store, voice).catch((e) => console.warn(`[t3ven] could not store the voice setting: ${e}`));
+      setVoice({ listen: on });
       listening();
-      draw();
     },
     setRest(change) {
       rest = { ...rest, ...change };
@@ -196,6 +193,7 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
     },
     setSwitch: (key, on) => setHardware({ ...hardware, hardware: { ...hardware.hardware, [key]: on } }),
     runCheck: () => opts.runCheck?.(),
+    allowRefused: (r) => void allow(r),
     removePhrase: (key) => book.remove(key),
     setLearning: (on) => book.setLearning(on),
     refreshModels: () => void readModels(),
@@ -222,7 +220,25 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
   });
 
   mountWords(opts.root, currentEar, fetchFn);
-  const draw = () => page.render(state, now(), ear, { ...voice, note }, rest, phrases, t3po, hardware, models, wake);
+  const draw = () => page.render(state, now(), ear, { ...voice, note }, rest, phrases, t3po, hardware, models, refused, wake);
+
+  /** Reads the pages the T3 machine refused with the operator's login. */
+  async function readRefusals() {
+    const session = activeSession(state);
+    if (!session) return;
+    const list = await readRefused(session.origin, fetchFn);
+    if (activeSession(state) !== session) return;
+    refused = { ...refused, list };
+    draw();
+  }
+
+  async function allow(r: Refused) {
+    const session = activeSession(state);
+    if (!session) return;
+    const ok = await allowRefused(session.origin, r, fetchFn).then(() => true, () => false);
+    refused = { ...refused, failed: ok ? null : r.origin };
+    await readRefusals();
+  }
 
   function digestEndpoint(): DigestEndpoint | null {
     const session = activeSession(state);
@@ -344,6 +360,12 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
     setNote(result.ok ? { kind: "ok", ms: result.ms } : { kind: "problem", problem: result.problem });
   }
 
+  function setVoice(change: Partial<VoiceSettings>) {
+    voice = { ...voice, ...change };
+    saveVoice(opts.store, voice).catch((e) => console.warn(`[t3ven] could not store the voice setting: ${e}`));
+    draw();
+  }
+
   function setNote(next: EarNote | null) {
     note = next;
     draw();
@@ -369,6 +391,7 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
       opts.onSession?.(session);
       watchExpiry(session);
       void readModels();
+      void readRefusals();
     }
   }
 
@@ -424,6 +447,7 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
   async function recheck() {
     const session = activeSession(state);
     if (!session) return;
+    void readRefusals();
     const check = await checkSession(session, { fetch: fetchFn, now });
     if (activeSession(state) !== session) return;
     if (check.kind === "dead") {

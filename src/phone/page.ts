@@ -11,12 +11,13 @@ import { choiceOf, describeModel, effortOf, levelFor, sameSelection, selectionFo
 import type { ModelSelection } from "../t3/types.ts";
 import type { RestSettings } from "../hud/state.ts";
 import { restLabel, restSub } from "./rest.ts";
-import { VOICE_DEFAULTS, type VoiceSettings } from "./voice.ts";
+import { VOICE_DEFAULTS, type SpeechBy, type VoiceSettings } from "./voice.ts";
 import { reportOf, unchecked, summaryOf, SWITCH_ORDER, SWITCHES, type HardwareSettings } from "./hardware.ts";
 import { G2, type HardwareKey } from "../surface/profile.ts";
 import type { DigestEffort, DigestModel, DigestSettings } from "../digest/client.ts";
 import type { Correction } from "../voice/earSettings.ts";
-import { digestRow, earRows, fixedRow, NO_MODELS, suggestionsLine, type ModelsView } from "./models.ts";
+import type { Refused } from "../config/refused.ts";
+import { digestRow, earRows, fixedRow, NO_MODELS, speechRow, suggestionsLine, type ModelsView } from "./models.ts";
 import { NO_WAKE, wakeCard, type WakeView } from "./wake.ts";
 
 /** The line under the ear setting: a test running or its answer, or why talking last failed. */
@@ -39,6 +40,14 @@ export interface T3poView {
   /** The last read of the models failed. */
   catalogFailed: boolean;
 }
+
+/** The pages the T3 machine refused with the operator's login, and the one bob would not allow. Null list: not read. */
+export interface RefusedView {
+  list: Refused[] | null;
+  failed: string | null;
+}
+
+const NO_REFUSED: RefusedView = { list: null, failed: null };
 
 const NO_T3PO: T3poView = { current: undefined, fallback: { instanceId: "", model: "" }, catalog: null, catalogFailed: false };
 
@@ -70,11 +79,15 @@ export interface PageHandlers {
   setAutoSend(on: boolean): void;
   /** Listen for T-3PO's name while the display is awake. */
   setListen(on: boolean): void;
+  /** Picks who writes down what the operator says, or who corrects T3's speech. Applies from the next take. */
+  setSpeech(change: Partial<Pick<VoiceSettings, "speech" | "correctedBy">>): void;
   setRest(change: Partial<RestSettings>): void;
   /** Sets one hardware answer. */
   setSwitch(key: HardwareKey, on: boolean): void;
   /** Starts the first-day check on the glasses. */
   runCheck(): void;
+  /** Lets this page in from now on: the T3 machine adds its origin to tailnet.json. */
+  allowRefused(r: Refused): void;
   /** Takes one learned phrase out of Quick reply. */
   removePhrase(key: string): void;
   /** Off forgets every learned phrase and learns no more. */
@@ -98,7 +111,7 @@ export interface PageHandlers {
 export type Field = "address" | "code" | "ear-address" | "ear-secret" | "digest-address" | "wake-phrase";
 
 export interface PhonePage {
-  render(state: PhoneState, now: number, ear?: EarSetting | null, voice?: VoiceView, rest?: RestSettings, phrases?: Phrases, t3po?: T3poView, hardware?: HardwareSettings, models?: ModelsView, wake?: WakeView): void;
+  render(state: PhoneState, now: number, ear?: EarSetting | null, voice?: VoiceView, rest?: RestSettings, phrases?: Phrases, t3po?: T3poView, hardware?: HardwareSettings, models?: ModelsView, refused?: RefusedView, wake?: WakeView): void;
   /** Marks a form field with a plain reason, without leaving the form. */
   fieldError(field: Field, reason: string): void;
 }
@@ -306,7 +319,7 @@ function t3poModelRow(view: T3poView, draft: T3poDraft | null, open: boolean, sa
  * The hardware answers: one switch per guess about the glasses, the first-day check that sets
  * them, and the last check's table to paste into an issue.
  */
-function hardwareCard(h: HardwareSettings): string {
+function hardwareCard(h: HardwareSettings, refused: Refused[] | null): string {
   const rows = SWITCH_ORDER.map(
     (key) => `
       <label class="row toggle" data-slot="hw-${key}">
@@ -319,7 +332,7 @@ function hardwareCard(h: HardwareSettings): string {
       <div class="row ear" data-slot="check-report">
         <div class="row-title">Last check</div>
         <p class="row-sub">${esc(new Date(h.last.at).toLocaleString())}, on ${h.last.surface === "pocket" ? "pocket" : "the glasses"}. ${esc(summaryOf(h.last))} The switches below are set from it. Paste the table into an issue.</p>
-        <textarea class="report" readonly rows="9" aria-label="First-day check table">${esc(reportOf(h.last))}</textarea>
+        <textarea class="report" readonly rows="9" aria-label="First-day check table">${esc(reportOf(h.last, refused))}</textarea>
         <button class="quiet" type="button" data-action="check-copy">Copy the table</button>
       </div>`
     : "";
@@ -332,6 +345,28 @@ function hardwareCard(h: HardwareSettings): string {
         <button class="chip" data-action="check-run">Run the check</button>
       </div>
       ${last}
+      ${rows.join("")}
+    </section>`;
+}
+
+const WHO: Record<Refused["by"][number], string> = { pairing: "to pair", alerts: "for alerts" };
+
+/** One line per page the T3 machine refused with the operator's login, each with one tap to let it in. */
+function refusedCard(server: string, view: RefusedView): string {
+  if (!view.list?.length) return "";
+  const rows = view.list.map((r) => {
+    const when = `${r.count} ${r.count === 1 ? "time" : "times"}, last at ${new Date(r.lastAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}, asking ${r.by.map((b) => WHO[b]).join(" and ")}.`;
+    const shared = r.origin === "null";
+    const failed = view.failed === r.origin ? `<p class="ear-line bad" role="status">${esc(server)} did not allow it. Only your own page can: allow it from pocket on your tailnet.</p>` : "";
+    return `
+      <div class="row ear" data-slot="refused">
+        <div class="row-title">${esc(server)} refused a page from ${esc(r.origin)}.${shared ? "" : " Allow it?"}</div>
+        <p class="row-sub">${esc(when)} ${shared ? "That page has no origin of its own, and allowing it would let any sandboxed page in. Pair it with a code instead." : "It came with your login, so it is likely yours, such as the Even app's page. Allow only a page you know."}</p>
+        ${shared ? "" : `<button class="primary" type="button" data-action="refused-allow" data-origin="${esc(r.origin)}">Allow it</button>`}
+      </div>${failed}`;
+  });
+  return `
+    <section class="card settings" aria-label="Refused pages">
       ${rows.join("")}
     </section>`;
 }
@@ -360,7 +395,7 @@ function phrasesCard(phrases: Phrases, suggestions: boolean | null): string {
 }
 
 /** Every model the app calls, one row each, with what the choice costs. */
-function modelsCard(t3po: string, models: ModelsView, digestEditing: boolean): string {
+function modelsCard(t3po: string, models: ModelsView, voice: VoiceView, digestEditing: boolean): string {
   return `
     <section class="card settings" aria-label="Models">
       <h2>Models</h2>
@@ -371,12 +406,13 @@ function modelsCard(t3po: string, models: ModelsView, digestEditing: boolean): s
         <button class="chip" data-action="reset-t3po">Reset</button>
       </div>
       ${digestRow(models.digest, digestEditing)}
+      ${speechRow(voice)}
       ${earRows(models.ear)}
-      ${fixedRow()}
+      ${fixedRow(models.ear)}
     </section>`;
 }
 
-function paired(state: Extract<PhoneState, { kind: "paired" }>, now: number, ear: EarSetting | null, earOpen: boolean, voice: VoiceView, rest: RestSettings, phrases: Phrases, t3po: string, hardware: HardwareSettings, models: ModelsView, digestEditing: boolean, wake: WakeView): Part[] {
+function paired(state: Extract<PhoneState, { kind: "paired" }>, now: number, ear: EarSetting | null, earOpen: boolean, voice: VoiceView, rest: RestSettings, phrases: Phrases, t3po: string, hardware: HardwareSettings, models: ModelsView, digestEditing: boolean, refused: RefusedView, wake: WakeView): Part[] {
   const { session, live } = state;
   const clock = sessionClock(session, now);
   const needs =
@@ -418,17 +454,18 @@ function paired(state: Extract<PhoneState, { kind: "paired" }>, now: number, ear
   const forget = `<button class="danger" data-action="forget">Forget ${esc(session.serverName)}</button>`;
   return [
     ["server", server],
+    ["refused", refusedCard(session.serverName, refused)],
     ["settings", settings],
     ["wake", wakeCard(wake)],
-    ["models", modelsCard(t3po, models, digestEditing)],
-    ["hardware", hardwareCard(hardware)],
+    ["models", modelsCard(t3po, models, voice, digestEditing)],
+    ["hardware", hardwareCard(hardware, refused.list)],
     ["phrases", phrasesCard(phrases, models.suggestions)],
     ["forget", forget],
   ];
 }
 
-function body(state: PhoneState, now: number, ear: EarSetting | null, earOpen: boolean, voice: VoiceView, rest: RestSettings, phrases: Phrases, t3po: string, hardware: HardwareSettings, models: ModelsView, digestEditing: boolean, wake: WakeView): Part[] {
-  if (state.kind === "paired") return paired(state, now, ear, earOpen, voice, rest, phrases, t3po, hardware, models, digestEditing, wake);
+function body(state: PhoneState, now: number, ear: EarSetting | null, earOpen: boolean, voice: VoiceView, rest: RestSettings, phrases: Phrases, t3po: string, hardware: HardwareSettings, models: ModelsView, digestEditing: boolean, refused: RefusedView, wake: WakeView): Part[] {
+  if (state.kind === "paired") return paired(state, now, ear, earOpen, voice, rest, phrases, t3po, hardware, models, digestEditing, refused, wake);
   return [[state.kind, single(state)]];
 }
 
@@ -483,7 +520,7 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
   let t3poFailed = false;
   /** The picker just opened: bring it into view once its fields are drawn. */
   let t3poReveal = false;
-  let last: { state: PhoneState; now: number; ear: EarSetting | null; voice: VoiceView; rest: RestSettings; phrases: Phrases; t3po: T3poView; hardware: HardwareSettings; models: ModelsView; wake: WakeView } | null = null;
+  let last: { state: PhoneState; now: number; ear: EarSetting | null; voice: VoiceView; rest: RestSettings; phrases: Phrases; t3po: T3poView; hardware: HardwareSettings; models: ModelsView; refused: RefusedView; wake: WakeView } | null = null;
   const shown = new Map<string, string>();
 
   root.classList.add("phone");
@@ -507,7 +544,7 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
     top.innerHTML = `
       <div class="brand">T3ven <span>Realities</span></div>
       <div class="pill ${tone}"><i></i>${text}</div>`;
-    const parts = body(state, last.now, last.ear, earOpen, last.voice, last.rest, last.phrases, t3poModelRow(t3po, t3poDraft, t3poOpen, t3poSaving, t3poFailed), last.hardware, last.models, digestEditing, last.wake);
+    const parts = body(state, last.now, last.ear, earOpen, last.voice, last.rest, last.phrases, t3poModelRow(t3po, t3poDraft, t3poOpen, t3poSaving, t3poFailed), last.hardware, last.models, digestEditing, last.refused, last.wake);
     const sections = [...main.children] as HTMLElement[];
     if (sections.length !== parts.length || parts.some(([key], i) => sections[i]!.dataset.part !== key)) {
       shown.clear();
@@ -565,6 +602,8 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
     const input = e.target as HTMLInputElement;
     if (input.dataset.action === "auto-send") handlers.setAutoSend(input.checked);
     if (input.dataset.action === "listen") handlers.setListen(input.checked);
+    if (input.dataset.action === "speech") handlers.setSpeech({ speech: input.value as SpeechBy });
+    if (input.dataset.action === "corrected-by") handlers.setSpeech({ correctedBy: input.value as SpeechBy });
     if (input.dataset.action === "rest-after") handlers.setRest({ afterMs: input.value === "never" ? null : Number(input.value) });
     if (input.dataset.action === "rest-count") handlers.setRest({ count: input.checked });
     if (input.dataset.action === "learn") handlers.setLearning(input.checked);
@@ -604,6 +643,10 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
       return draw();
     }
     if (action === "check-run") return handlers.runCheck();
+    if (action === "refused-allow") {
+      const r = last?.refused.list?.find((x) => x.origin === button.dataset.origin);
+      return r && handlers.allowRefused(r);
+    }
     if (action === "check-copy") return void copyReport(button);
     if (action === "t3po-model-edit" || action === "t3po-model-retry") {
       t3poOpen = true;
@@ -683,8 +726,8 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
   }
 
   return {
-    render(state, now, ear = null, voice = NO_VOICE, rest = REST.defaults, phrases = NO_PHRASES, t3po = NO_T3PO, hardware = unchecked(G2.hardware), models = NO_MODELS, wake = NO_WAKE) {
-      last = { state, now, ear, voice, rest, phrases, t3po, hardware, models, wake };
+    render(state, now, ear = null, voice = NO_VOICE, rest = REST.defaults, phrases = NO_PHRASES, t3po = NO_T3PO, hardware = unchecked(G2.hardware), models = NO_MODELS, refused = NO_REFUSED, wake = NO_WAKE) {
+      last = { state, now, ear, voice, rest, phrases, t3po, hardware, models, refused, wake };
       draw();
     },
     fieldError(field, reason) {

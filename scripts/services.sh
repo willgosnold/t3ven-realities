@@ -58,12 +58,16 @@ case "${1:-}" in
     cp deploy/systemd/t3ven-lexicon.timer "$units/t3ven-lexicon.timer"
     systemctl --user daemon-reload
     systemctl --user enable "${names[@]/%/.service}"
-    systemctl --user restart "${names[@]/%/.service}"
+    # T3VEN_RESTART names the units to restart (scripts/deploy.sh sets it, maybe empty); unset, all of them.
+    # Every unit is started either way, which leaves one already running alone.
+    restart=(${T3VEN_RESTART-${names[*]}})
+    [ ${#restart[@]} -eq 0 ] || systemctl --user restart "${restart[@]/%/.service}"
+    systemctl --user start "${names[@]/%/.service}"
     systemctl --user enable --now t3ven-lexicon.timer
     echo "the lexicon rebuilds each night; build it now with: systemctl --user start t3ven-lexicon"
     [ "$(loginctl show-user "$USER" -p Linger --value)" = yes ] ||
       echo "To keep them running after logout and start them at boot, run: sudo loginctl enable-linger $USER"
-    echo "started ${names[*]}. The ear loads its models and pocket builds for a few seconds; then: scripts/services.sh status"
+    echo "restarted ${restart[*]:-none}, started any not running. The ear loads its models and pocket builds for a few seconds; then: scripts/services.sh status"
     ;;
   status)
     systemctl --user --no-pager --lines=0 status "${names[@]/%/.service}" t3ven-lexicon.timer | grep -E '^●|Active:|Trigger:' || true

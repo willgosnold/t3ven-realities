@@ -19,6 +19,9 @@ phrases, Forget.
 - `pair-ok`: the right code pairs; the phone shows the server and `N threads need you`.
 - `pair-deck`: the glasses show Now once paired.
 - `phone-settings`: Ear, Send without confirming, Rest after, Count while resting, Reset T-3PO.
+- `pair-allow`: a page refused with the operator's login shows on the phone page as
+  `<server> refused a page from <origin>. Allow it?`; `Allow it` adds it to tailnet.json and the
+  same request then gets a session. The first-day check's table says the same.
 
 ## How to get to it (user POV)
 
@@ -28,7 +31,7 @@ phrases, Forget.
 
 ## Driving it with verify.ts
 
-    bun scripts/verify.ts run pairing-tailnet pairing-tailnet-glasses pairing
+    bun scripts/verify.ts run pairing-tailnet pairing-tailnet-glasses pairing refused
 
 Preconditions:
 
@@ -46,6 +49,13 @@ Preconditions:
 - **Reuse.** `Back to the HUD`, reload: the deck again, and in 3 s the server logs no second `session: issued`.
 
 `pairing-tailnet-glasses` (simulator): the server logs `session: issued t3ven-glasses-fake-phone ...`, the glasses show the deck, the phone page reads `Connected over your tailnet as you@example.com`.
+
+`refused` (pocket): the fake's tailnet.json is a temp file of its own, never `~/.config/t3ven`.
+
+- **Refused.** The journey asks `/t3ven/v1/session?for=glasses` with `Origin: https://even.example`: 401, and the server logs `session: refused a page from https://even.example`.
+- **Shown.** Reload (the operator opening pocket), tap `Settings`: `fake T3 refused a page from https://even.example. Allow it?` over `1 time, last at ..., asking to pair.` Shot `pocket-refused`.
+- **Allowed.** Tap `Allow it`: the server logs `tailnet: allowed https://even.example`, and the line leaves. Shot `pocket-allowed`.
+- **Passes.** The same request gets a session: `session: issued t3ven-glasses-fake-phone`.
 
 `pairing` (simulator, the fallback):
 

@@ -52,18 +52,18 @@ The HUD is one pure kernel. It runs in the Even app for the glasses and in a bro
 | `t3ven-digest` | 8794, `/digest`, `t3ven-digest` read |
 | `t3ven-lexicon` | Timer at 04:00, the notifier's read token |
 
-`scripts/services.sh install` restarts all five services. `git pull` alone restarts nothing. `scripts/services.sh remove` deletes the units and prints the sessions, env files and secrets left, with the command that ends each.
+`scripts/deploy.sh` pulls, installs and restarts only the services whose code or unit changed, waits until each answers, and rebuilds the APK and the maps only when `android/` or `docs/map/src` changed; `--dry-run` prints the plan. `scripts/services.sh install` alone restarts all five. `scripts/services.sh remove` deletes the units and prints the sessions, env files and secrets left, with the command that ends each.
 
 ## Where the models run {#models}
 
 | Model | Default, where to change it |
 | --- | --- |
-| Speech, in the ear | Parakeet v2 finals; Models, Voice engine |
+| Speech, in the ear | Parakeet v2 finals; Models, Voice engine. Speech to text may pick T3 Code's own instead; the ear by default |
 | Correction | Haiku 5.5 low; Models, Voice correction |
 | Digest | Sonnet 5.5 low; Models, Card summaries (model and effort) |
 | T-3PO | Opus 5.5 medium, full access; Models, T-3PO model |
 | T3's suggestion | T3 Code's own; T3 Code Settings, Labs |
-| Partials, end of speech, lexicon probe | Moonshine, Silero VAD, Piper voices; no choice, named on Models' Fixed line |
+| Partials, end of speech, lexicon probe | Moonshine, Silero VAD, Piper voices; no choice, reported by the ear on Models' Fixed line |
 
 ## What is unproven {#unproven}
 
@@ -74,7 +74,7 @@ The HUD is one pure kernel. It runs in the Even app for the glasses and in a bro
 | Gestures | 4: Talk rows, silence ends a take, firmware lists |
 | Even app and phone | 4: cold-start restore, pair again, phrases in memory, the pairing form |
 | Tailnet and network | 3: secrets and codes, pocket in the browser, first lines |
-| Alerts | 3: Even Hub notifications, ntfy, Android, the poll's origin in `tailnet.json` |
+| Alerts | 3: Even Hub notifications, ntfy, Android, allowing the poll's origin on pocket's Settings |
 | Pocket | 3: the simulator is the reference |
 | Ear | 2: synthetic voices measured mostly wrong, real corrections outrank them; the ear stays the default speech |
 | Android | 4: typing, reconnect on open, paste the pair link, polling |

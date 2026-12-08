@@ -2,6 +2,7 @@
 // launches: under a key of their own per surface, so a check in pocket never sets the glasses'
 // switches, nor the reverse. The Even app keeps the glasses' in its bridge storage, and pocket
 // keeps its own in the browser's.
+import type { Refused } from "../config/refused.ts";
 import type { Store } from "../config/session.ts";
 import { CHECKED, report, verdict, type Findings } from "../hud/check.ts";
 import { decodeHardware, HARDWARE_KEYS, type Hardware, type HardwareKey } from "../surface/profile.ts";
@@ -64,8 +65,15 @@ export const SWITCH_ORDER: readonly HardwareKey[] = CHECKED.map((c) => c.key);
 export const summaryOf = (run: CheckRun): string =>
   SWITCH_ORDER.filter((k) => run.found[k]).map((k) => `${SWITCHES[k].title}: ${run.found[k]!.value ? "yes" : "no"}.`).join(" ");
 
-/** The last check's table, to paste into an issue. */
-export const reportOf = (run: CheckRun): string => report(run.found, run.at, WHERE[run.surface]);
+/**
+ * The last check's table, to paste into an issue, with one row read live from the T3 machine: the
+ * pages it refused with the operator's login, which is how a glasses page that could not pair shows.
+ * Null: they could not be read.
+ */
+export function reportOf(run: CheckRun, refused: readonly Refused[] | null = null): string {
+  const result = !refused ? "Not read" : refused.length ? refused.map((r) => `Refused ${r.origin} ${r.count} ${r.count === 1 ? "time" : "times"} (${r.by.join(", ")})`).join("; ") : "Nothing refused";
+  return `${report(run.found, run.at, WHERE[run.surface])}\n| The T3 machine takes this app's requests over your tailnet | ${result} | pages refused with your login, read when this table was drawn | \`origins\` in tailnet.json, or Allow on the phone page |`;
+}
 
 /** Each switch on the phone page: its name and one plain sentence. */
 export const SWITCHES: Record<HardwareKey, { title: string; sub: string }> = {

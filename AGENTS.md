@@ -54,8 +54,8 @@ for good.
 - `~/Projects/t3code` is the T3 Code source. Read it for contracts. Never edit it. On bob it is
   checked out at the tag of the server that runs there.
 - Work runs on bob, a headless server with 20 cores and 62 GB of RAM, shared with the operator's
-  own work. Free disk changes (6 GB once, 255 GB on 2026-12-08). Run `df -h /` before any download and never let free
-  space drop under 2 GB. Keep downloads small and delete what you do not keep.
+  own work. It has plenty of disk (about 250 GB free on 2026-12-08). Run `df -h /` before a
+  download over 5 GB, and delete what you do not keep.
 - Tokens live in `.env.local` only. Never in git, logs, PR text or screenshots.
 - **The tailnet is the trust boundary** (the operator's standing rule, 2026-12-08). The operator is
   the only person on it. Reaching a service over the tailnet is proof enough of who is asking, so

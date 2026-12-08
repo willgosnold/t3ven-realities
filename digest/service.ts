@@ -3,10 +3,10 @@
 // old HUD block, else one model call. Serves digests to whoever can read the threads on T3.
 // See docs/DIGEST.md.
 import { createHash } from "node:crypto";
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { DIGEST_DEFAULT_EFFORT, DIGEST_EFFORTS, DIGEST_MODELS, type DigestEffort, type DigestModel, type DigestSettings } from "../src/digest/client.ts";
-import { freeDigest, type Digest } from "../src/digest/digest.ts";
+import { decodeDigest, freeDigest, type Digest } from "../src/digest/digest.ts";
 import { applyShellItems, attention, deck, emptyShell, type Shell } from "../src/hud/shell.ts";
 import { connectT3, type T3Client } from "../src/t3/client.ts";
 import { onlyTitled } from "../src/t3/filter.ts";
@@ -24,6 +24,8 @@ export interface DigestOptions {
   summarize: Summarize;
   /** Where the operator's model and effort live, mode 0600. */
   settingsFile: string;
+  /** Where the digests outlive a restart, mode 0600, beside the settings. Absent: memory only. */
+  digestsFile?: string;
   /** The model before the operator picks one. */
   defaultModel: DigestModel;
   /** The operator, who needs no token through Tailscale Serve. Null or absent: the token only. */
@@ -87,10 +89,34 @@ export function loadSettings(file: string, fallback: DigestModel): Required<Dige
   };
 }
 
-function saveSettings(file: string, settings: Required<DigestSettings>) {
+/** A private file, replaced whole so a crash mid-write leaves the old one. */
+function savePrivate(file: string, body: unknown) {
   mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
-  writeFileSync(file, JSON.stringify(settings) + "\n", { mode: 0o600 });
-  chmodSync(file, 0o600);
+  const tmp = `${file}.tmp`;
+  writeFileSync(tmp, JSON.stringify(body) + "\n", { mode: 0o600 });
+  chmodSync(tmp, 0o600);
+  renameSync(tmp, file);
+}
+
+/** A digest and when it was written. */
+interface Kept {
+  digest: Digest;
+  at: number;
+}
+
+/** The digests a previous run kept, each written within a day of `now`. */
+function loadKept(file: string | undefined, now: number): Map<ThreadId, Kept> {
+  const kept = new Map<ThreadId, Kept>();
+  if (!file) return kept;
+  try {
+    const v = JSON.parse(readFileSync(file, "utf8")) as { digests?: unknown };
+    for (const raw of Array.isArray(v.digests) ? v.digests : []) {
+      const digest = decodeDigest(raw);
+      const at = (raw as { at?: unknown }).at;
+      if (digest && typeof at === "number" && now - at <= MAX_AGE_MS) kept.set(digest.threadId, { digest, at });
+    }
+  } catch {}
+  return kept;
 }
 
 /** The settings after a `PUT`: a model, an effort, or both, each one sent known. */
@@ -129,7 +155,11 @@ export function startDigest(opts: DigestOptions): DigestService {
   let { model, effort } = loadSettings(opts.settingsFile, opts.defaultModel);
   let shell: Shell = emptyShell();
   let t3: ConnectionStatus = "connecting";
-  const digests = new Map<ThreadId, Digest>();
+  const kept = loadKept(opts.digestsFile, now());
+  const digests = new Map<ThreadId, Digest>([...kept].map(([id, k]) => [id, k.digest]));
+  const writtenAt = new Map<ThreadId, number>([...kept].map(([id, k]) => [id, k.at]));
+  /** Until the first shell arrives, no thread is known, so none of the kept digests may be dropped. */
+  let synced = false;
   const jobs = new Map<string, Job>();
   const counts = { calls: 0, failures: 0, rejected: 0, free: 0 };
   let cliWarned = false;
@@ -138,8 +168,20 @@ export function startDigest(opts: DigestOptions): DigestService {
 
   const keyOf = (threadId: string, runId: string) => `${threadId}@${runId}`;
 
+  /** Keeps the digests across a restart. A write that fails only costs the calls after the next one. */
+  function persist() {
+    if (!opts.digestsFile) return;
+    try {
+      savePrivate(opts.digestsFile, { version: 1, digests: [...digests.values()].map((d) => ({ ...d, at: writtenAt.get(d.threadId) ?? now() })) });
+    } catch (err) {
+      log({ event: "digests-not-kept", error: String(err) });
+    }
+  }
+
   function store(d: Digest, ms: number) {
     digests.set(d.threadId, d);
+    writtenAt.set(d.threadId, now());
+    persist();
     log({ event: "digest", threadId: d.threadId, runId: d.runId, source: d.source, ms });
     for (const l of listeners) l(d);
   }
@@ -161,7 +203,14 @@ export function startDigest(opts: DigestOptions): DigestService {
     }
     // A card that left (settled, archived, started again) needs nothing more.
     for (const [key, job] of jobs) if (!live.has(key) && job.phase !== "calling") jobs.delete(key);
-    for (const id of digests.keys()) if (!shell.threads.has(id)) digests.delete(id);
+    const had = digests.size;
+    for (const id of digests.keys()) {
+      if ((synced && !shell.threads.has(id)) || now() - (writtenAt.get(id) ?? 0) > MAX_AGE_MS) {
+        digests.delete(id);
+        writtenAt.delete(id);
+      }
+    }
+    if (digests.size !== had) persist();
     pump();
   }
 
@@ -222,6 +271,7 @@ export function startDigest(opts: DigestOptions): DigestService {
     onRefused: () => log({ event: "t3-refused", hint: "the digest service's T3 token was turned away" }),
     onShellItems(items) {
       shell = applyShellItems(shell, onlyTitled(items, opts.only));
+      synced ||= items.some((i) => i.kind === "snapshot");
       scan();
     },
   });
@@ -309,7 +359,7 @@ export function startDigest(opts: DigestOptions): DigestService {
         if (path === "/v1/settings" && req.method === "GET") return settings();
         if (path === "/v1/settings" && req.method === "PUT") {
           ({ model, effort } = changed({ model, effort }, await req.json().catch(() => null)));
-          saveSettings(opts.settingsFile, { model, effort });
+          savePrivate(opts.settingsFile, { model, effort });
           log({ event: "settings", model, effort });
           scan();
           return settings();
@@ -323,7 +373,7 @@ export function startDigest(opts: DigestOptions): DigestService {
     },
   });
 
-  if (existsSync(opts.settingsFile)) chmodSync(opts.settingsFile, 0o600);
+  for (const f of [opts.settingsFile, opts.digestsFile]) if (f && existsSync(f)) chmodSync(f, 0o600);
   return {
     url: `http://${server.hostname}:${server.port}`,
     status,

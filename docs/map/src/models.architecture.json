@@ -56,7 +56,7 @@
       "label": "Speech models",
       "sublabel": "local CPU in the ear",
       "tag": "Parakeet v2",
-      "explanation": "Reads the PCM audio and the hints. Moonshine writes partials and Silero hears the end of speech; both are fixed, and the phone's Fixed line names them. Parakeet TDT 0.6B v2 writes finals; parakeet-unified is the other choice, applied when the ear restarts. Writes text only. Each recording from the recorder is decoded the same way with no hints, so the operator's voice teaches the lexicon.",
+      "explanation": "Reads the PCM audio and the hints. Moonshine writes partials and Silero hears the end of speech; both are fixed, the ear reports them at /settings, and the phone's Fixed line reads that. Parakeet TDT 0.6B v2 writes finals; parakeet-unified is the other choice, applied when the ear restarts. The phone's Speech to text row may send takes to T3 Code's own speech instead, corrected by the ear or by T3's cleanup; the ear is the default, kept on each device. Writes text only. Each recording from the recorder is decoded the same way with no hints, so the operator's voice teaches the lexicon.",
       "sources": [
         {
           "path": "ear/engine.ts",
@@ -361,8 +361,8 @@
       "dot": "amber",
       "title": "Runs with no choice",
       "items": [
-        "Moonshine partials and Silero end of speech: named on the phone's Fixed line",
-        "The lexicon's Piper voices: named on the phone's Fixed line; its Parakeet probe uses the ear's engine",
+        "Moonshine partials and Silero end of speech: the ear reports them, and the phone's Fixed line reads that",
+        "The lexicon's Piper voices: reported by the ear the same way; its Parakeet probe uses the ear's engine",
         "The Android recogniser",
         "T3's suggestion: a note on the phone, switched in T3 Code"
       ]

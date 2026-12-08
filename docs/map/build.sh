@@ -7,6 +7,8 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 archify="${ARCHIFY:-$HOME/.claude/skills/archify}/bin/archify.mjs"
 export ARCHIFY_UPDATE_CHECK_DISABLED=1
+# Archify's browser check needs a Chromium. Unless one is named, use Playwright's through our wrapper.
+if [ -z "${ARCHIFY_CHROME:-}" ] && scripts/lib/archify-chrome.sh --find >/dev/null 2>&1; then export ARCHIFY_CHROME="$PWD/scripts/lib/archify-chrome.sh"; fi
 evidence=$(mktemp -d)
 trap 'rm -rf "$evidence"; rm -f docs/map/*.delivery.json docs/map/*.finalize*.json' EXIT
 

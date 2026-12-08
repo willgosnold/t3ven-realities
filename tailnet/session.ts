@@ -5,6 +5,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { dirname } from "node:path";
 import { SESSION_SCOPES } from "../src/config/pairing.ts";
+import type { RefusalLog } from "./refused.ts";
 import { caller, LOGIN_HEADER, type Trust } from "./trust.ts";
 
 export interface Issued {
@@ -66,6 +67,8 @@ export interface SessionRouteOptions {
   readonly labelPrefix: string;
   readonly device?: (ip: string) => string | null;
   readonly log?: (line: string) => void;
+  /** Where a page refused with the operator's login is remembered, for the phone page to allow. */
+  readonly refused?: RefusalLog;
 }
 
 const APPS = new Set(["pocket", "glasses"]);
@@ -82,7 +85,8 @@ export function sessionRoute(opts: SessionRouteOptions): (req: Request) => Promi
     if (who.kind === "funnel") return reply(403, { error: "this service is tailnet only" });
     if (who.kind !== "operator") {
       // An origin refused with a login is how the operator learns their own page's origin, for tailnet.json.
-      if (origin && req.headers.has(LOGIN_HEADER)) opts.log?.(`session: refused a page from ${origin}; if it is yours, add it to "origins" in tailnet.json`);
+      if (origin && req.headers.has(LOGIN_HEADER)) opts.log?.(`session: refused a page from ${origin}; if it is yours, allow it on the phone page or add it to "origins" in tailnet.json`);
+      opts.refused?.note(req.headers);
       return reply(401, { error: "not the operator on the tailnet: pair with a code" });
     }
     const app = new URL(req.url).searchParams.get("for") ?? "pocket";
