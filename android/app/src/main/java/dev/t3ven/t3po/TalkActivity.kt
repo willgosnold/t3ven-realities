@@ -31,6 +31,8 @@ class TalkActivity : Activity() {
     private lateinit var again: Button
     private var recognizer: SpeechRecognizer? = null
     private var phase = Phase.READY
+    private var onDevice = false
+    private var skipOnDevice = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -88,8 +90,9 @@ class TalkActivity : Activity() {
             return
         }
         val r = recognizer ?: when {
-            SpeechRecognizer.isOnDeviceRecognitionAvailable(this) -> SpeechRecognizer.createOnDeviceSpeechRecognizer(this)
-            SpeechRecognizer.isRecognitionAvailable(this) -> SpeechRecognizer.createSpeechRecognizer(this)
+            !skipOnDevice && SpeechRecognizer.isOnDeviceRecognitionAvailable(this) ->
+                SpeechRecognizer.createOnDeviceSpeechRecognizer(this).also { onDevice = true }
+            SpeechRecognizer.isRecognitionAvailable(this) -> SpeechRecognizer.createSpeechRecognizer(this).also { onDevice = false }
             else -> null
         }
         if (r == null) {
@@ -100,13 +103,13 @@ class TalkActivity : Activity() {
         r.setRecognitionListener(listener)
         words.setText("")
         show(Phase.LISTENING, "Listening...")
-        r.startListening(
-            Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-                .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true),
-        )
+        r.startListening(speech())
     }
+
+    private fun speech() = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+        .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+        .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+        .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         if (requestCode != MIC) return
@@ -128,10 +131,23 @@ class TalkActivity : Activity() {
         override fun onError(error: Int) {
             if (phase != Phase.LISTENING) return
             val heard = words.text.isNotBlank()
+            val noModel = error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED || error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE
+            if (onDevice && noModel && !heard) {
+                // The on-device model for this language is not on the phone yet. Ask for it for next
+                // time, and listen with the phone's regular recogniser now.
+                recognizer?.let { r -> runCatching { r.triggerModelDownload(speech()) } }
+                recognizer?.destroy()
+                recognizer = null
+                skipOnDevice = true
+                return listen()
+            }
             show(Phase.READY, when {
                 heard -> "Tap Send. Speak records over it."
                 error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "Nothing heard. Tap Speak to try again."
-                else -> "The recogniser failed ($error). Type, or tap Speak."
+                noModel -> "This phone has no speech model for your language yet. Type, then tap Send."
+                error == SpeechRecognizer.ERROR_NETWORK || error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "The recogniser needs the network. Type, or tap Speak."
+                error == SpeechRecognizer.ERROR_AUDIO -> "The microphone gave no audio. Type, or tap Speak."
+                else -> "The recogniser stopped (error $error). Type, or tap Speak."
             })
         }
 

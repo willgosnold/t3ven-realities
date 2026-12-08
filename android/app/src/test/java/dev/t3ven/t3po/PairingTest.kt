@@ -21,14 +21,14 @@ class PairingTest {
     @Test
     fun `cleans a typed gateway address`() {
         assertEquals("https://bob.tail3b824a.ts.net/t3po", gatewayUrl(" https://bob.tail3b824a.ts.net/t3po/ "))
-        assertEquals("http://10.0.2.2:8792", gatewayUrl("http://10.0.2.2:8792"))
+        assertEquals("http://10.0.2.2:8793", gatewayUrl("http://10.0.2.2:8793"))
         assertNull(gatewayUrl("bob.tail3b824a.ts.net"))
     }
 
     @Test
     fun `the pocket page sits on the gateway's origin`() {
         assertEquals("https://bob.tail3b824a.ts.net/t3ven/pocket.html", defaultPocketUrl("https://bob.tail3b824a.ts.net/t3po"))
-        assertEquals("http://10.0.2.2:8792/t3ven/pocket.html", defaultPocketUrl("http://10.0.2.2:8792"))
+        assertEquals("http://10.0.2.2:8793/t3ven/pocket.html", defaultPocketUrl("http://10.0.2.2:8793"))
     }
 
     @Test

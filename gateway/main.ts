@@ -2,7 +2,7 @@
 // Runs the phone gateway against the T3 server in VITE_T3_ORIGIN, with the session in VITE_T3_TOKEN.
 // A dev checkout sees and touches only its demo threads; T3VEN_GATEWAY_ALL=1 (the service) lifts that.
 //
-//   bun gateway/main.ts                 # 127.0.0.1:8792, secret in ~/.config/t3ven/gateway-secret
+//   bun gateway/main.ts                 # 127.0.0.1:8793, secret in ~/.config/t3ven/gateway-secret
 //   bun gateway/pair.ts <public url>    # the link and QR the phone pairs with
 import { T3PO_NAME } from "../src/t3po/t3po.ts";
 import { demoTag } from "../scripts/lib/tag.ts";
@@ -19,7 +19,7 @@ const gateway = startGateway({
   t3: { origin, token },
   secret: gatewaySecret(),
   host: process.env.GATEWAY_HOST ?? "127.0.0.1",
-  port: Number(process.env.GATEWAY_PORT ?? 8792),
+  port: Number(process.env.GATEWAY_PORT ?? 8793),
   only,
   t3poName: all ? T3PO_NAME : `${only}: ${T3PO_NAME}`,
 });

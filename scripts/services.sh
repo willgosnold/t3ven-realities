@@ -20,7 +20,7 @@ probe() {
   printf 'ear       %s\n' "$(curl -fsS -m 3 http://127.0.0.1:${EAR_PORT:-8765}/ 2>&1 | head -1)"
   [ -n "$secret" ] && printf 'ear secret in %s\n' "${EAR_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/t3ven-ear}/secret"
   printf 'notifier  %s\n' "$(curl -fsS -m 3 http://127.0.0.1:${NOTIFY_PORT:-8791}/even/widget 2>&1)"
-  printf 'gateway   %s\n' "$(curl -sS -m 3 -o /dev/null -w '%{http_code} (401 without the secret is up)' http://127.0.0.1:8792/v1/deck 2>&1)"
+  printf 'gateway   %s\n' "$(curl -sS -m 3 -o /dev/null -w '%{http_code} (401 without the secret is up)' http://127.0.0.1:8793/v1/deck 2>&1)"
 }
 
 case "${1:-}" in

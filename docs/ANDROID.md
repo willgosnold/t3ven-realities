@@ -50,7 +50,7 @@ update each other. Pick one source and stay on it, or uninstall first and pair a
 
 On bob, after the merge: `scripts/services.sh install` writes `~/.config/t3ven/gateway.env`
 (the gateway's own T3 session, `orchestration:read` and `orchestration:operate`, labelled
-`t3ven-gateway`) and starts `t3ven-gateway` on `127.0.0.1:8792`. The secret is created on first
+`t3ven-gateway`) and starts `t3ven-gateway` on `127.0.0.1:8793`. The secret is created on first
 run in `~/.config/t3ven/gateway-secret` (mode 600). The orchestrator mounts it under Tailscale
 Serve, for example at `https://bob.tail3b824a.ts.net/t3po`. The gateway routes on whatever
 follows `/v1/`, so the mount may strip its path or keep it.

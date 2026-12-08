@@ -73,7 +73,10 @@ class Notifier(private val context: Context) {
                 putString(EXTRA_STOPPED, shown.stoppedAt)
                 putString(EXTRA_DIGEST, shown.digest)
             })
-        runCatching { Instant.parse(card.stoppedAt).toEpochMilli() }.getOrNull()?.let { b.setWhen(it).setShowWhen(true) }
+        // A server clock ahead of the phone's would read "in 2m"; a stop is never in the future.
+        runCatching { Instant.parse(card.stoppedAt).toEpochMilli() }.getOrNull()?.let {
+            b.setWhen(minOf(it, System.currentTimeMillis())).setShowWhen(true)
+        }
         note?.let { b.setSubText(it) }
         sent?.let { b.setRemoteInputHistory(arrayOf(it)) }
         view.actions.forEachIndexed { i, action -> b.addAction(action(card, action, i)) }
