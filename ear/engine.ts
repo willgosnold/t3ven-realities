@@ -1,42 +1,123 @@
-// The measured winner (docs/EAR.md): Moonshine re-decodes the growing buffer for partials,
-// Parakeet decodes the whole utterance once on release. Both run on sherpa-onnx.
+// The measured winner (docs/EAR.md) on sherpa-onnx: Moonshine re-decodes the growing buffer for
+// partials, Parakeet decodes the whole utterance once at the end, Silero VAD hears the end of
+// speech. Hints bias Parakeet through hotwords, and a correction pass snaps near-misses in both
+// partials and finals to the hint's spelling.
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { MODELS, ensureModel } from "./models.ts";
-import type { Engine } from "./serve.ts";
+import { correctWithHints, squash } from "./hints.ts";
+import { MODELS, ensureFile, ensureModel } from "./models.ts";
+import type { Engine, SpeechState } from "./serve.ts";
 
-interface OfflineRecognizer {
-  createStream(): { acceptWaveform(w: { samples: Float32Array; sampleRate: number }): void };
+interface Recognizer {
+  createStream(hotwords?: string): { acceptWaveform(w: { samples: Float32Array; sampleRate: number }): void };
   decodeAsync(stream: unknown): Promise<unknown>;
   getResult(stream: unknown): { text: string };
 }
+interface Vad {
+  acceptWaveform(samples: Float32Array): void;
+  isDetected(): boolean;
+  isEmpty(): boolean;
+}
 const sherpa = createRequire(import.meta.url)("sherpa-onnx-node") as {
-  OfflineRecognizer: { createAsync(config: object): Promise<OfflineRecognizer> };
+  OfflineRecognizer: { createAsync(config: object): Promise<Recognizer> };
+  Vad: new (config: object, bufferSeconds: number) => Vad;
 };
 
-async function recognizer(modelConfig: object): Promise<(samples: Float32Array) => Promise<string>> {
-  const rec = await sherpa.OfflineRecognizer.createAsync({ featConfig: { sampleRate: 16000, featureDim: 80 }, modelConfig });
-  return async (samples) => {
-    const stream = rec.createStream();
+export interface EngineOptions {
+  threads: number;
+  /** Silence after speech that ends an utterance. */
+  silenceMs: number;
+  /** Parakeet decoding. Hotwords need modified_beam_search. */
+  decoding?: "greedy_search" | "modified_beam_search";
+  /** How hard hotwords pull. 0 turns them off. */
+  hotwordScore?: number;
+  /** Snap near-misses to the hints' spelling. */
+  correct?: boolean;
+}
+
+async function decoder(config: object): Promise<(samples: Float32Array, hotwords?: string) => Promise<string>> {
+  const rec = await sherpa.OfflineRecognizer.createAsync({ featConfig: { sampleRate: 16000, featureDim: 80 }, ...config });
+  return async (samples, hotwords) => {
+    const stream = hotwords ? rec.createStream(hotwords) : rec.createStream();
     stream.acceptWaveform({ samples, sampleRate: 16000 });
     await rec.decodeAsync(stream);
     return rec.getResult(stream).text.trim();
   };
 }
 
-export async function sherpaEngine(threads: number): Promise<Engine> {
-  const [moon, para] = await Promise.all([ensureModel(MODELS.moonshine), ensureModel(MODELS.parakeet)]);
-  const [partial, final] = await Promise.all([
-    recognizer({
-      moonshine: { encoder: `${moon}/encoder_model.ort`, mergedDecoder: `${moon}/decoder_model_merged.ort` },
-      tokens: `${moon}/tokens.txt`,
-      numThreads: threads,
+/**
+ * Hints as sherpa hotwords: each phrase as Parakeet's own word pieces, longest match first.
+ * Parakeet ships no bpe.vocab, so this approximates its tokenizer from tokens.txt.
+ */
+function hotwordEncoder(tokensFile: string, score: number) {
+  const pieces = new Set(readFileSync(tokensFile, "utf8").split("\n").map((l) => l.slice(0, l.lastIndexOf(" "))));
+  const encodeWord = (word: string) => {
+    const out: string[] = [];
+    for (let i = 0, w = `▁${word}`; i < w.length; ) {
+      let j = w.length;
+      while (j > i + 1 && !pieces.has(w.slice(i, j))) j--;
+      out.push(w.slice(i, j));
+      i = j;
+    }
+    return out;
+  };
+  let last: { hints: readonly string[]; encoded: string } = { hints: [], encoded: "" };
+  return (hints: readonly string[]): string => {
+    if (hints !== last.hints) {
+      const phrases = hints.map((h) => h.split(/[\s-]+/).map(squash).filter(Boolean).flatMap(encodeWord).join(" ")).filter(Boolean);
+      last = { hints, encoded: phrases.map((p) => `${p} :${score}`).join("/") };
+    }
+    return last.encoded;
+  };
+}
+
+export async function sherpaEngine({ threads, silenceMs, decoding = "modified_beam_search", hotwordScore = 2, correct = true }: EngineOptions): Promise<Engine> {
+  const [moon, para, vad] = await Promise.all([ensureModel(MODELS.moonshine), ensureModel(MODELS.parakeet), ensureFile(MODELS.vad)]);
+  const [moonshine, parakeet] = await Promise.all([
+    decoder({
+      modelConfig: {
+        moonshine: { encoder: `${moon}/encoder_model.ort`, mergedDecoder: `${moon}/decoder_model_merged.ort` },
+        tokens: `${moon}/tokens.txt`,
+        numThreads: threads,
+      },
     }),
-    recognizer({
-      transducer: { encoder: `${para}/encoder.int8.onnx`, decoder: `${para}/decoder.int8.onnx`, joiner: `${para}/joiner.int8.onnx` },
-      modelType: "nemo_transducer",
-      tokens: `${para}/tokens.txt`,
-      numThreads: threads,
+    decoder({
+      decodingMethod: decoding,
+      maxActivePaths: 4,
+      modelConfig: {
+        transducer: { encoder: `${para}/encoder.int8.onnx`, decoder: `${para}/decoder.int8.onnx`, joiner: `${para}/joiner.int8.onnx` },
+        modelType: "nemo_transducer",
+        tokens: `${para}/tokens.txt`,
+        numThreads: threads,
+      },
     }),
   ]);
-  return { partial, final };
+  const hotwords = hotwordEncoder(`${para}/tokens.txt`, hotwordScore);
+  const fix = (text: string, hints: readonly string[]) => (correct ? correctWithHints(text, hints) : text);
+  const useHotwords = decoding === "modified_beam_search" && hotwordScore > 0;
+  const vadDetector = () =>
+    new sherpa.Vad(
+      { sileroVad: { model: vad, threshold: 0.5, minSilenceDuration: silenceMs / 1000, minSpeechDuration: 0.25, windowSize: 512 }, sampleRate: 16000, numThreads: 1 },
+      70,
+    );
+  let spare: Vad | null = vadDetector();
+
+  return {
+    partial: async (samples, hints) => fix(await moonshine(samples), hints),
+    final: async (samples, hints) => fix(await parakeet(samples, useHotwords && hints.length ? hotwords(hints) : undefined), hints),
+    speechEnd() {
+      const detector = spare ?? vadDetector();
+      spare = null;
+      setTimeout(() => (spare ??= vadDetector())); // building one takes 50-100 ms; keep it off the next start
+      let heard = false;
+      return {
+        push(samples): SpeechState {
+          detector.acceptWaveform(samples);
+          if (!detector.isEmpty()) return "ended"; // a finished segment: speech, then silenceMs of quiet
+          heard ||= detector.isDetected();
+          return heard ? "speaking" : "waiting";
+        },
+      };
+    },
+  };
 }

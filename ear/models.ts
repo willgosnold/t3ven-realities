@@ -11,10 +11,25 @@ export const MODELS = {
   moonshine: "sherpa-onnx-moonshine-base-en-quantized-2026-02-27",
   /** Finals: NVIDIA Parakeet TDT 0.6B v2, English, int8. CC-BY-4.0. 460 MB download. */
   parakeet: "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8",
+  /** End of speech: Silero VAD v5. MIT. 2 MB, a single file. */
+  vad: "silero_vad_v5.onnx",
 } as const;
 
 export function cacheDir(): string {
   return process.env.EAR_CACHE ?? join(process.env.XDG_CACHE_HOME ?? join(homedir(), ".cache"), "t3ven-ear");
+}
+
+/** Returns the path of a single-file model, downloading it first if it is missing. */
+export async function ensureFile(name: string, cache = cacheDir()): Promise<string> {
+  const file = join(cache, name);
+  if (existsSync(file)) return file;
+  mkdirSync(cache, { recursive: true });
+  console.log(`ear: downloading ${name} into ${cache}`);
+  const res = await fetch(`${RELEASES}/asr-models/${name}`);
+  if (!res.ok) throw new Error(`download ${name} failed: HTTP ${res.status}`);
+  await Bun.write(`${file}.partial`, res);
+  renameSync(`${file}.partial`, file);
+  return file;
 }
 
 /** Returns the model's directory, downloading and unpacking it first if it is missing. */
