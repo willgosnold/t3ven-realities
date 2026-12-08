@@ -1,0 +1,37 @@
+log   [EvenAppBridge] Bridge initialized
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+debug [ShadowTimers] setInterval id=4 delay=30000ms queued (queue=4)
+debug [vite] connected.
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+debug [ShadowTimers] setInterval id=10 delay=10000ms queued (queue=3)
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+debug [ShadowTimers] setInterval id=17 delay=10000ms queued (queue=3)
+error [fetch] 404 Not Found http://127.0.0.1:43169/digest/v1/settings
+debug [ShadowTimers] setInterval id=20 delay=20000ms queued (queue=6)
+log   [t3ven-realities] live
+error [fetch] 404 Not Found http://127.0.0.1:43169/digest/v1/settings
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+error [fetch] Fetch is aborted http://127.0.0.1:43169/digest/v1/events
+error [fetch] 404 Not Found http://127.0.0.1:43169/digest/v1/digest?threads=fake-launched-2
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+error [fetch] Fetch is aborted http://127.0.0.1:43169/digest/v1/events
+error [fetch] 404 Not Found http://127.0.0.1:43169/digest/v1/digest?threads=fake-launched-2
+error [fetch] Fetch is aborted http://127.0.0.1:43169/digest/v1/events
+error [fetch] 404 Not Found http://127.0.0.1:43169/digest/v1/digest?threads=fake-launched-3
+error [fetch] 404 Not Found http://127.0.0.1:43169/digest/v1/events
+log   [t3ven-realities] digest service: Error: digest events answered 404
+error [fetch] 404 Not Found http://127.0.0.1:43169/digest/v1/digest?threads=fake-launched-2
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage

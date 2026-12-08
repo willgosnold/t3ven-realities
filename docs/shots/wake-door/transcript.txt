@@ -1,0 +1,31 @@
+journey wake-door: simulator, feature wake, fake scenario working, ?rest=never, ready in 30 s
+> start gateway: bun gateway/main.ts
+= gateway: gateway on http://127.0.0.1:29385: all threads; secret in GATEWAY_SECRET
+= /1 agent working/
+    Now
+    
+    
+    
+                                                    All clear
+    
+                                             1 agent working
+    ____________________________________________________________
+= hook, unaddressed: pasted "Dear Sam, the staging certs are rotated."
+= server never logged /message\.dispatch/
+= hook, addressed: pasted ""
+= server: [fake-t3] command message.dispatch on T-3PO: "start a new thread to fix the oauth redirect"
+= server: [fake-t3] launch fix the oauth redirect in proj-web by T-3PO
+> phone: scroll to "Wake phrases"
+= phone /Sent to T-3PO\s*Started: fix the oauth redirect/i
+# shot docs/shots/wake-door/01-sent-to-t3po.png (phone)
+> phone: tap "Undo"
+= server: [fake-t3] command thread.stop on fix the oauth redirect
+= server: [fake-t3] command thread.archive on fix the oauth redirect
+= since the last gesture: /Undone/
+# shot docs/shots/wake-door/02-undone-on-glasses.png
+    1/1 done just now                                                                Undone
+    + T-3PO
+    
+    Undone: fix the oauth redirect
+    ____________________________________________________________
+PASS

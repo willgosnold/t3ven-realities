@@ -25,7 +25,7 @@ journey wake-pocket: pocket, feature wake, fake scenario working, ready in 4 s
     also check the staging certs
     ____________________________________________________________
     Tap sends. Double tap cancels.
-# shot docs/shots/wake/01-typed-to-thread.png
+# shot docs/shots/wake-pocket/01-typed-to-thread.png
     steer -> infra: rotate staging certs
     also check the staging certs
     ____________________________________________________________
@@ -44,7 +44,7 @@ journey wake-pocket: pocket, feature wake, fake scenario working, ready in 4 s
     what is running?
     ____________________________________________________________
     Tap sends. Double tap cancels.
-# shot docs/shots/wake/02-typed-to-t3po.png
+# shot docs/shots/wake-pocket/02-typed-to-t3po.png
     -> T-3PO
     what is running?
     ____________________________________________________________
