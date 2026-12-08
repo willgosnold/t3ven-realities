@@ -12,6 +12,7 @@ import type {
 } from "../t3/types.ts";
 import type { VoiceProblem } from "../voice/problems.ts";
 import type { Page } from "./page.ts";
+import { NO_PHRASES, type Phrases } from "./phrases.ts";
 import { emptyShell, type Shell } from "./shell.ts";
 
 /** One member per screen. The registry in ./screens/index.ts maps each `kind` to its module. */
@@ -98,6 +99,8 @@ export type Msg =
   | { type: "nav.restore"; screens: Screen[] }
   | { type: "notice"; text: string }
   | { type: "notice.clear"; id: number }
+  /** What the phone keeps of the operator's own phrases, on load and on every change. */
+  | { type: "phrases"; phrases: Phrases }
   /** The rest timer `id` ran out. */
   | { type: "rest.due"; id: number }
   /** The phone's rest settings, at launch and on every change. */
@@ -198,6 +201,8 @@ export interface State {
   questions: ReadonlyMap<RuntimeRequestId, readonly Question[] | null>;
   /** Wall time in ms at the last `clock` msg, 0 before the first. */
   now: number;
+  /** The operator's own phrases, for Quick reply. */
+  phrases: Phrases;
   /** The stop each thread's feed was read for, so a card reads its reply once per stop. */
   reads: ReadonlyMap<ThreadId, string>;
   rest: Rest;
@@ -223,6 +228,7 @@ export const initialState = (): State => ({
   notice: { id: 0, text: "" },
   questions: new Map(),
   now: 0,
+  phrases: NO_PHRASES,
   reads: new Map(),
   rest: { kind: "awake", id: 0 },
   restSettings: { afterMs: null, count: true },

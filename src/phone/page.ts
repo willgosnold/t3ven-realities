@@ -3,6 +3,7 @@ import "./phone.css";
 import { defaultEarUrl, earAllowed, earFor, type EarSetting } from "../config/ear.ts";
 import { ALLOWED_ORIGINS, type PairError } from "../config/pairing.ts";
 import { sessionClock } from "../config/session.ts";
+import { learned, NO_PHRASES, type Phrases } from "../hud/phrases.ts";
 import { PROBLEM_PHONE, type VoiceProblem } from "../voice/problems.ts";
 import { hostOf, type PhoneState } from "./state.ts";
 import { REST } from "../hud/rest.ts";
@@ -34,12 +35,16 @@ export interface PageHandlers {
   testEar(): void;
   setAutoSend(on: boolean): void;
   setRest(change: Partial<RestSettings>): void;
+  /** Takes one learned phrase out of Quick reply. */
+  removePhrase(key: string): void;
+  /** Off forgets every learned phrase and learns no more. */
+  setLearning(on: boolean): void;
 }
 
 export type Field = "address" | "code" | "ear-address" | "ear-secret";
 
 export interface PhonePage {
-  render(state: PhoneState, now: number, ear?: EarSetting | null, voice?: VoiceView, rest?: RestSettings): void;
+  render(state: PhoneState, now: number, ear?: EarSetting | null, voice?: VoiceView, rest?: RestSettings, phrases?: Phrases): void;
   /** Marks a form field with a plain reason, without leaving the form. */
   fieldError(field: Field, reason: string): void;
 }
@@ -174,7 +179,29 @@ function restRows(rest: RestSettings): string {
       </label>`;
 }
 
-function paired(state: Extract<PhoneState, { kind: "paired" }>, now: number, ear: EarSetting | null, earOpen: boolean, voice: VoiceView, rest: RestSettings): Part[] {
+/** Quick reply's learned phrases: the switch, and each phrase with a way to remove it. */
+function phrasesCard(phrases: Phrases): string {
+  const list = learned(phrases);
+  const rows = list.map(
+    (x) => `
+      <div class="row" data-slot="phrase">
+        <div><div class="row-title">${esc(x.text)}</div><div class="row-sub">Sent ${x.count} times</div></div>
+        <button class="chip" data-action="phrase-remove" data-key="${esc(x.key)}">Remove</button>
+      </div>`,
+  );
+  const empty = `<p class="meta">None yet. A short message you send from the glasses to two threads becomes a phrase.</p>`;
+  return `
+    <section class="card settings" aria-label="Quick reply phrases">
+      <h2>Quick reply</h2>
+      <label class="row toggle" data-slot="learn">
+        <div><div class="row-title">Learn my phrases</div><div class="row-sub">Quick reply leads with the short messages you send most from the glasses, after a failure, a finished run, or into work. They stay on this phone. Turning this off forgets them.</div></div>
+        <input type="checkbox" data-action="learn"${phrases.learning ? " checked" : ""} />
+      </label>
+      ${phrases.learning ? (rows.length ? rows.join("") : empty) : ""}
+    </section>`;
+}
+
+function paired(state: Extract<PhoneState, { kind: "paired" }>, now: number, ear: EarSetting | null, earOpen: boolean, voice: VoiceView, rest: RestSettings, phrases: Phrases): Part[] {
   const { session, live } = state;
   const clock = sessionClock(session, now);
   const needs =
@@ -217,12 +244,13 @@ function paired(state: Extract<PhoneState, { kind: "paired" }>, now: number, ear
   return [
     ["server", server],
     ["settings", settings],
+    ["phrases", phrasesCard(phrases)],
     ["forget", forget],
   ];
 }
 
-function body(state: PhoneState, now: number, ear: EarSetting | null, earOpen: boolean, voice: VoiceView, rest: RestSettings): Part[] {
-  if (state.kind === "paired") return paired(state, now, ear, earOpen, voice, rest);
+function body(state: PhoneState, now: number, ear: EarSetting | null, earOpen: boolean, voice: VoiceView, rest: RestSettings, phrases: Phrases): Part[] {
+  if (state.kind === "paired") return paired(state, now, ear, earOpen, voice, rest, phrases);
   return [[state.kind, single(state)]];
 }
 
@@ -270,7 +298,7 @@ const CONFIRM: Record<string, string> = { forget: "Tap again to forget", "reset-
 export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): PhonePage {
   let armed: { button: HTMLElement; label: string; timer: ReturnType<typeof setTimeout> } | null = null;
   let earOpen = false;
-  let last: { state: PhoneState; now: number; ear: EarSetting | null; voice: VoiceView; rest: RestSettings } | null = null;
+  let last: { state: PhoneState; now: number; ear: EarSetting | null; voice: VoiceView; rest: RestSettings; phrases: Phrases } | null = null;
   const shown = new Map<string, string>();
 
   root.classList.add("phone");
@@ -287,7 +315,7 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
     top.innerHTML = `
       <div class="brand">T3ven <span>Realities</span></div>
       <div class="pill ${tone}"><i></i>${text}</div>`;
-    const parts = body(state, last.now, last.ear, earOpen, last.voice, last.rest);
+    const parts = body(state, last.now, last.ear, earOpen, last.voice, last.rest, last.phrases);
     const sections = [...main.children] as HTMLElement[];
     if (sections.length !== parts.length || parts.some(([key], i) => sections[i]!.dataset.part !== key)) {
       shown.clear();
@@ -327,6 +355,7 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
     if (input.dataset.action === "auto-send") handlers.setAutoSend(input.checked);
     if (input.dataset.action === "rest-after") handlers.setRest({ afterMs: input.value === "never" ? null : Number(input.value) });
     if (input.dataset.action === "rest-count") handlers.setRest({ count: input.checked });
+    if (input.dataset.action === "learn") handlers.setLearning(input.checked);
   });
   root.addEventListener("click", (e) => {
     const button = (e.target as HTMLElement).closest("[data-action]") as HTMLButtonElement | null;
@@ -341,6 +370,7 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
       return;
     }
     if (action === "ear-test") return handlers.testEar();
+    if (action === "phrase-remove") return handlers.removePhrase(button.dataset.key ?? "");
     if (action === "ear-clear") {
       earOpen = false;
       return handlers.clearEar();
@@ -372,8 +402,8 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
   }
 
   return {
-    render(state, now, ear = null, voice = NO_VOICE, rest = REST.defaults) {
-      last = { state, now, ear, voice, rest };
+    render(state, now, ear = null, voice = NO_VOICE, rest = REST.defaults, phrases = NO_PHRASES) {
+      last = { state, now, ear, voice, rest, phrases };
       draw();
     },
     fieldError(field, reason) {

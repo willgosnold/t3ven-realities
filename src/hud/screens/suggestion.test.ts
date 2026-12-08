@@ -39,7 +39,8 @@ describe("the card's menu", () => {
     expect(row).toEndWith('..."');
     const shown = tapLabel(state, row, view);
     expect(shown.effects.filter((e) => e.type === "say")).toEqual([]);
-    expect(textOf(view(shown.state))).toStartWith("apply the same rate limit to the stripe and github webhook\nhandlers and add a test for each\n\nTap sends.");
+    expect(textOf(view(shown.state))).toBe("apply the same rate limit to the stripe and github webhook\nhandlers and add a test for each");
+    expect(view(shown.state).hint).toStartWith("Tap sends.");
     expect(run(shown.state, tap).effects).toContainEqual({ type: "say", to: { kind: "thread", threadId: "a" }, text });
   });
 
@@ -60,9 +61,9 @@ describe("quick reply", () => {
     return tapLabel(actions, "Quick reply", view).state;
   };
 
-  test("puts the suggestion first, quoted, above the canned replies", () => {
+  test("puts the suggestion first, quoted, above the canned replies, five rows in all", () => {
     const state = onQuick(suggest("do step 3"));
-    expect(labels(view(state))).toEqual(['"do step 3"', "Continue", "Run the tests", "Commit it", "Explain briefly", "Stop and summarize"]);
+    expect(labels(view(state))).toEqual(['"do step 3"', "Continue", "Run the tests", "Commit it", "Explain briefly"]);
     expect(tapLabel(state, '"do step 3"', view).effects).toContainEqual({ type: "say", to: { kind: "thread", threadId: "a" }, text: "do step 3" });
   });
 
@@ -71,6 +72,10 @@ describe("quick reply", () => {
     const shown = tapLabel(onQuick(suggest(text)), labels(view(onQuick(suggest(text))))[0]!, view);
     expect(shown.effects.filter((e) => e.type === "say")).toEqual([]);
     expect(run(shown.state, tap).effects).toContainEqual({ type: "say", to: { kind: "thread", threadId: "a" }, text });
+  });
+
+  test("a canned reply that says what the suggestion says is left out", () => {
+    expect(labels(view(onQuick(suggest("commit this"))))).toEqual(['"commit this"', "Continue", "Run the tests", "Explain briefly", "Stop and summarize"]);
   });
 
   test("falls back to the canned replies alone", () => {

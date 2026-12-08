@@ -14,7 +14,8 @@ test("typed words wait on the confirm page, bound where a hold would send them, 
   const confirm = run(now, typed("  also add a test  "));
   expect(top(confirm.state).kind).toBe("voice");
   expect(strip(confirm.state)).toBe("-> web: a");
-  expect(textOf(view(confirm.state))).toBe("also add a test\n\nTap sends. Double tap cancels.");
+  expect(textOf(view(confirm.state))).toStartWith("also add a test");
+  expect(confirm.state.voice?.phase).toEqual({ kind: "heard", text: "also add a test", sendsIn: null });
   expect(confirm.effects.filter((e) => e.type === "voice.listen")).toEqual([]);
 
   const sent = run(confirm.state, tap);

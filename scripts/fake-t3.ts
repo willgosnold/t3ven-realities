@@ -5,7 +5,7 @@
 //
 //   bun scripts/fake-t3.ts [scenario] [--port 4999] [--speed 1]
 //
-// Scenarios: question, finished, failure, streaming, approval, working, suggestion, facts, all (default).
+// Scenarios: question, finished, failure, streaming, approval, working, suggestion, facts, phrases, all (default).
 // The token is not checked. Commands from the client drive the threads: answer the question,
 // steer or queue a message, stop, approve, settle, snooze, archive, visit, mark unread, launch.
 import { withoutHudSuffix } from "../src/t3po/hud.ts";
@@ -315,6 +315,17 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
     return t;
   }
 
+  /** A thread whose one run already ended `ended`, written straight into its records. */
+  function past(id: string, projectId: string, title: string, task: string, ended: "completed" | "failed") {
+    const t = newThread(id, projectId, title);
+    const runId = `run-${id}-1`;
+    const messageId = `msg-${id}-${++ordinal}`;
+    t.runs.push({ id: runId, threadId: id, ordinal: 1, status: ended, userMessageId: messageId, requestedAt: now(), startedAt: now(), completedAt: now() });
+    t.messages.push({ id: messageId, threadId: id, runId, role: "user", text: task, streaming: false, createdAt: now(), updatedAt: now() });
+    t.messages.push({ id: `msg-${id}-${++ordinal}`, threadId: id, runId, role: "assistant", text: `HUD: ${ended}.`, streaming: false, createdAt: now(), updatedAt: now() });
+    if (ended === "failed") t.lastError = "the run failed";
+  }
+
   // ---- Scripts ----
 
   const read = (path: string) => ["dynamic_tool", { toolName: "Read", title: `Read ${path}`, input: { file_path: path } }] as const;
@@ -437,6 +448,15 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
         await turn.tool(...run("gh pr create --fill"), 0);
         await turn.say("HUD: legacy invoice page removed.\nPR #31 open.\nLinks to it now go to /invoices.");
       });
+    },
+    /** Three failed threads and three finished ones, to teach Quick reply from the glasses and see it differ. */
+    async phrases() {
+      past("fake-fail-1", "proj-api", "bump node in ci", "Bump node in CI.", "failed");
+      past("fake-fail-2", "proj-web", "fix flaky upload test", "Fix the flaky upload test.", "failed");
+      past("fake-fail-3", "proj-infra", "rotate the deploy key", "Rotate the deploy key.", "failed");
+      past("fake-done-1", "proj-docs", "rewrite the intro", "Rewrite the intro.", "completed");
+      past("fake-done-2", "proj-api", "tidy request logging", "Tidy the request logging.", "completed");
+      past("fake-done-3", "proj-web", "trim the bundle", "Trim the bundle.", "completed");
     },
     async working() {
       const t = newThread("fake-working", "proj-infra", "rotate staging certs");

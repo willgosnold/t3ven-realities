@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { layout, patch, SCREEN_H, type Container, type Page } from "./page.ts";
+import { layout, patch, SCREEN_H, type Container, type Page, type TextBox } from "./page.ts";
 import { textWidth } from "./text.ts";
 
 const rows = (n: number) => Array.from({ length: n }, (_, i) => ({ label: `row ${i}` }));
@@ -72,6 +72,28 @@ describe("layout", () => {
     expect(long).toMatch(/\.\.\. {2,}running$/);
     expect(textWidth(long)).toBeLessThanOrEqual(textWidth(live) + 5);
     expect(line("just text")).toBe("just text");
+  });
+});
+
+describe("look", () => {
+  const texts = (page: Page) => layout(page).flatMap((c) => (c.kind === "text" ? [c] : []));
+
+  test("the strip and the hint are dimmer than the body, and a hint takes the bottom line from it", () => {
+    const page = (hint?: string): Page => ({ strip: { text: "web: a" }, body: { kind: "text", text: "words" }, ...(hint !== undefined && { hint }) });
+    const [strip, rule, body, hint] = ["strip", "rule", "body", "hint"].map((n) => byName(layout(page("Tap sends.")), n)) as TextBox[];
+    expect(strip!.level).toBeLessThan(body!.level);
+    expect(hint!.level).toBe(strip!.level);
+    expect(rule!.content.trim()).not.toBe("");
+    expect(hint).toMatchObject({ y: body!.y + body!.h, content: "Tap sends." });
+    expect(hint!.y + hint!.h).toBe(SCREEN_H);
+    expect(byName(layout(page()), "body").h).toBeGreaterThan(body!.h);
+  });
+
+  test("a page with an empty strip and body lights nothing, and lights again as a text update", () => {
+    const dark: Page = { strip: { text: "" }, body: { kind: "text", text: "" } };
+    const lit: Page = { strip: { text: "1/2" }, body: { kind: "text", text: "a card" } };
+    expect(texts(dark).every((c) => !c.content.trim())).toBe(true);
+    expect(patch(layout(dark), layout(lit)).kind).toBe("upgrade");
   });
 });
 

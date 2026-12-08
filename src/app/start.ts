@@ -128,7 +128,7 @@ export async function startApp(surface: Surface): Promise<App> {
       // End what the old screens kept running, such as thread subscriptions and the clock.
       for (const effect of state.issued.values()) run(drivers, { type: "cancel", effect });
       // The phone's settings outlive a session.
-      const fresh = { ...initialState(), restSettings: state.restSettings };
+      const fresh = { ...initialState(), phrases: state.phrases, restSettings: state.restSettings };
       state = pairText === null ? fresh : { ...fresh, nav: [{ kind: "pair", text: pairText }] };
       paint();
     },
@@ -144,6 +144,7 @@ export async function startApp(surface: Surface): Promise<App> {
     },
     dispatch,
     exit: () => surface.exit(),
+    learn: (sent) => phone?.phrases.learn(sent),
     get ear() {
       return phone?.ear() ?? null;
     },
@@ -182,6 +183,7 @@ export async function startApp(surface: Surface): Promise<App> {
     dev,
     onState: (s) => link.follow(s),
     onRest: (settings) => dispatch({ type: "rest.settings", settings }),
+    onPhrases: (phrases) => dispatch({ type: "phrases", phrases }),
     async resetT3po() {
       if (!link.client) throw new Error("not paired");
       await resetT3po(link.client, { threads: state.shell.threads.values(), name: t3poName });

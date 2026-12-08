@@ -94,6 +94,15 @@ open a PR that is ready for review. PR body, 40 lines at most, with these headin
 empty ones dropped: `Why`, `What changed`, `Scope`, `Tradeoffs`, `Blast Radius`, `Verification`.
 Do not merge. The orchestrator reviews and merges.
 
+Screenshots go **in the PR body as images**, not only as links, whenever the change can be seen:
+a screen, the phone page, the contact sheet, a chart. Commit them under `docs/shots/<feature>/`,
+push, then embed each with the commit pinned so it never goes stale:
+`![what it shows](https://raw.githubusercontent.com/willgosnold/t3ven-realities/<head-sha>/docs/shots/<feature>/<file>.png)`.
+Put the one or two that prove the feature right under `Why`, and the rest in `Verification`. A
+before and after pair beats a single shot. Images do not count toward the 40 lines. Open the PR
+on GitHub afterwards and check that they render. Never screenshot a token or the operator's real
+thread text.
+
 ## Even Hub facts (SDK 0.0.16, simulator 0.9.5)
 
 Verified against the typings and the simulator unless marked otherwise.

@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import type { Destination, Msg } from "../hud/state.ts";
 import type { T3Client } from "../t3/client.ts";
+import type { Sent } from "../hud/phrases.ts";
 import type { SendMessageInput, T3Request } from "../t3/commands.ts";
 import type { Delivery, ThreadShell } from "../t3/types.ts";
 import { HUD_SUFFIX } from "../t3po/hud.ts";
@@ -18,6 +19,7 @@ async function say(to: Destination, text: string, opts: { threads?: ThreadShell[
   const runs: T3Request[] = [];
   const launched: Record<string, unknown>[] = [];
   const msgs: Msg[] = [];
+  const learned: Sent[] = [];
   const client = {
     async sendMessage(input: SendMessageInput) {
       if (opts.fail) throw new Error("offline");
@@ -45,6 +47,7 @@ async function say(to: Destination, text: string, opts: { threads?: ThreadShell[
     client,
     dispatch: (msg) => msgs.push(msg),
     ear: null,
+    learn: (s) => learned.push(s),
     log: () => {},
     mic: async () => true,
     streams: {} as Streams,
@@ -54,7 +57,7 @@ async function say(to: Destination, text: string, opts: { threads?: ThreadShell[
   });
   run(drivers, { type: "say", to, text });
   await new Promise((r) => setTimeout(r, 10));
-  return { sent, runs, launched, msgs };
+  return { sent, runs, launched, msgs, learned };
 }
 
 const notices = (msgs: Msg[]) => msgs.flatMap((m) => (m.type === "notice" ? [m.text] : []));
@@ -63,6 +66,14 @@ test("to a thread: the words with the HUD suffix, in auto mode, and the strip sa
   const out = await say({ kind: "thread", threadId: "a" }, "Run the tests", { delivery: "steered" });
   expect(out.sent).toEqual([{ threadId: "a", text: `Run the tests${HUD_SUFFIX}`, mode: "auto" }]);
   expect(notices(out.msgs)).toEqual(["Steered"]);
+});
+
+test("words to a thread count toward Quick reply's phrases, in the situation the thread was in; to T-3PO or a question, not", async () => {
+  const failedThread = { ...t3po("a"), title: "a", tags: [], status: "failed" as const };
+  const out = await say({ kind: "thread", threadId: "a" }, "show me the error", { threads: [failedThread] });
+  expect(out.learned).toEqual([{ id: "m1", threadId: "a", text: "show me the error", situation: "failed", at: expect.any(String) }]);
+  expect((await say({ kind: "t3po" }, "start a thread", { threads: [t3po("t3po-1")] })).learned).toEqual([]);
+  expect((await say({ kind: "answer", threadId: "a", requestId: "q", questionId: "w" }, "squash")).learned).toEqual([]);
 });
 
 test("to T-3PO when it exists: straight to that thread", async () => {
