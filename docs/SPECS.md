@@ -84,9 +84,15 @@ a time. Working threads are not here.
       Settle
 
 - Only rows that apply: `Interrupt` only while working. The strip's aside is the thread's glyph.
-- Quick reply opens a short list: T3 Code's suggested next message in quotes, if there is one,
-  then Continue, Run the tests, Commit it, Explain briefly, Stop and summarize. A tap sends it,
-  and a suggestion too long for its row shows whole first.
+- Quick reply opens at most five rows: T3 Code's suggested next message in quotes, if there is
+  one, then the operator's own phrases, then Continue, Run the tests, Commit it, Explain briefly,
+  Stop and summarize to fill. A tap sends it, and a suggestion too long for its row shows whole
+  first. A phrase is a short message the glasses sent to two or more threads, with no digit, path
+  or code in it. Phrases the operator sends in the thread's situation (failed, finished, stopped,
+  working) come first, then the rest by how often they are sent. Near duplicates show once:
+  "commit", "commit it" and "Commit this" are one row. The phone page lists the phrases, removes
+  one, and turns learning off, which forgets them. `docs/research/phrases.md` says why T3's
+  history is not read for them.
 
 ## Voice
 

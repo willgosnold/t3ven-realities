@@ -1,16 +1,17 @@
 // Quick reply: a short list of messages a tap sends. It steers a working thread and starts an idle one.
-// T3 Code's suggested next message, when the thread has one, comes first, in quotes.
+// T3 Code's suggested next message, when the thread has one, comes first, in quotes. Then the
+// operator's own phrases for the thread's situation, then defaults (see ../phrases.ts).
 import type { ThreadId } from "../../t3/types.ts";
 import { suggestionFor } from "../../t3/suggestion.ts";
 import { notify } from "../notice.ts";
 import { backToThread, confirm } from "../open.ts";
+import { replies, SITUATION } from "../phrases.ts";
 import { attention, threadName } from "../shell.ts";
 import type { Effect, Screen, ScreenModule, State, Step } from "../state.ts";
 import { asciiLine, fit } from "../text.ts";
 
 type Quick = Extract<Screen, { kind: "quick" }>;
 
-const REPLIES = ["Continue", "Run the tests", "Commit it", "Explain briefly", "Stop and summarize"];
 const ROW_BYTES = 63;
 
 /** T3 Code's predicted next message for the thread, while the run that made it is the latest. */
@@ -45,7 +46,10 @@ export const quick: ScreenModule<Quick> = {
     const row = (text: string, label = text) => ({ label, target: { kind: "quick" as const, threadId: s.threadId, text } });
     return {
       strip: { text: threadName(state.shell, t), aside: steer ? "steer ->" : "->" },
-      body: { kind: "list", items: [...(suggestion ? [row(suggestion, suggestionLabel(suggestion))] : []), ...REPLIES.map((text) => row(text))] },
+      body: {
+        kind: "list",
+        items: [...(suggestion ? [row(suggestion, suggestionLabel(suggestion))] : []), ...replies(state.phrases, SITUATION[t.status], suggestion).map((text) => row(text))],
+      },
     };
   },
 
