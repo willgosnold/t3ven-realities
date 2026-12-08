@@ -13,6 +13,7 @@ Rules for a row:
 
 | Assumption | Default we build on | If wrong | Fallback that already works | Day one check |
 |---|---|---|---|---|
+| Even app mirrors phone notifications to the glasses | T-3PO for Android posts one notification per waiting card, outcome lines included, so the Even app can mirror it as a second alert route | The glasses get no alert from the phone app | Even Hub Notifications from the notifier; the phone still rings | Turn on T-3PO under Sources > Mobile apps in the Even app, finish a demo thread |
 | Even app restart keeps the session | Session and screen live in the bridge's storage and are restored | The operator pairs again after every restart | Pairing takes one code on the phone page | Force-quit the Even app, reopen, open T3ven |
 | Font has only ASCII | HUD text is ASCII, glyphs are `? + x > !` | Nothing breaks. Richer glyphs stay unused | ASCII | A glyph test card shows candidates next to ASCII |
 | Image tiles are slow | Text containers only. Canvas stays a lab | We leave a nicer look unused | Text | Canvas bench, 10 s |

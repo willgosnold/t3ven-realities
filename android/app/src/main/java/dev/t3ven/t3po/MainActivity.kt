@@ -57,10 +57,12 @@ class MainActivity : Activity() {
         if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 0)
         }
-        if (!pair(intent) && prefs.paired) {
-            if (prefs.listen) DeckService.start(this)
-            showPocket()
-        } else if (!prefs.paired) showSettings()
+        if (!pair(intent) && prefs.paired) showPocket() else if (!prefs.paired) showSettings()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (prefs.paired && prefs.listen) DeckService.start(this)
     }
 
     override fun onNewIntent(intent: Intent) {

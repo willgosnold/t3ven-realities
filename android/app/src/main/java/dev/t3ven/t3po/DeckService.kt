@@ -52,6 +52,9 @@ class DeckService : Service() {
             running = true
             getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(network)
             loop = Thread(::listen, "t3po-events").also { it.start() }
+        } else {
+            // Opened again: skip any backoff wait and reconnect now.
+            loop?.interrupt()
         }
         return START_STICKY
     }

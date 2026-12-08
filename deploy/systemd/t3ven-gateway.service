@@ -1,0 +1,14 @@
+[Unit]
+Description=t3ven gateway: the deck and thread actions for the T-3PO Android app (docs/ANDROID.md)
+After=network-online.target
+
+[Service]
+WorkingDirectory=@REPO@
+EnvironmentFile=%h/.config/t3ven/gateway.env
+Environment=T3VEN_GATEWAY_ALL=1 GATEWAY_PORT=8792
+ExecStart=@BUN@ gateway/main.ts
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

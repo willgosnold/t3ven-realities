@@ -11,7 +11,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 units="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 env_file="${XDG_CONFIG_HOME:-$HOME/.config}/t3ven/notify.env"
-names=(t3ven-ear t3ven-notify)
+names=(t3ven-ear t3ven-notify t3ven-gateway)
+gateway_env="${XDG_CONFIG_HOME:-$HOME/.config}/t3ven/gateway.env"
 
 probe() {
   local secret
@@ -19,6 +20,7 @@ probe() {
   printf 'ear       %s\n' "$(curl -fsS -m 3 http://127.0.0.1:${EAR_PORT:-8765}/ 2>&1 | head -1)"
   [ -n "$secret" ] && printf 'ear secret in %s\n' "${EAR_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/t3ven-ear}/secret"
   printf 'notifier  %s\n' "$(curl -fsS -m 3 http://127.0.0.1:${NOTIFY_PORT:-8791}/even/widget 2>&1)"
+  printf 'gateway   %s\n' "$(curl -sS -m 3 -o /dev/null -w '%{http_code} (401 without the secret is up)' http://127.0.0.1:8792/v1/deck 2>&1)"
 }
 
 case "${1:-}" in
@@ -31,6 +33,11 @@ case "${1:-}" in
       mkdir -p "$(dirname "$env_file")"
       (umask 077 && printf 'VITE_T3_ORIGIN=%s\nVITE_T3_TOKEN=%s\n' "$origin" "$token" > "$env_file")
       echo "wrote $env_file: a read-only T3 session for the notifier (t3 auth session list shows t3ven-notify)"
+    fi
+    if [ ! -s "$gateway_env" ]; then
+      token=$(t3 auth session issue --scope orchestration:read --scope orchestration:operate --ttl "${T3VEN_GATEWAY_TTL:-365d}" --label t3ven-gateway --token-only)
+      (umask 077 && printf 'VITE_T3_ORIGIN=%s\nVITE_T3_TOKEN=%s\n' "$(sed -n 's/^VITE_T3_ORIGIN=//p' "$env_file")" "$token" > "$gateway_env")
+      echo "wrote $gateway_env: the gateway's T3 session (t3ven-gateway); pair the phone with: bun gateway/pair.ts <public url>"
     fi
     mkdir -p "$units"
     for n in "${names[@]}"; do
@@ -48,7 +55,7 @@ case "${1:-}" in
     probe
     ;;
   logs)
-    exec journalctl --user -f -u t3ven-ear -u t3ven-notify
+    exec journalctl --user -f -u t3ven-ear -u t3ven-notify -u t3ven-gateway
     ;;
   remove)
     systemctl --user disable --now "${names[@]/%/.service}" 2>/dev/null || true
