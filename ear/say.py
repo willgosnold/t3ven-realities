@@ -1,0 +1,18 @@
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["piper-tts==1.9.0"]
+# ///
+# One Piper voice reads many lines: ear/say.ts runs one of these per voice. Reads JSON lines
+# {"text": ..., "out": ...} on stdin and writes each as a WAV at the voice's own rate. Prints
+# nothing; the texts can be the operator's words.
+import json
+import sys
+import wave
+
+from piper import PiperVoice
+
+voice = PiperVoice.load(sys.argv[1])
+for line in sys.stdin:
+    job = json.loads(line)
+    with wave.open(job["out"], "wb") as w:
+        voice.synthesize_wav(job["text"], w)

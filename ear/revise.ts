@@ -7,11 +7,12 @@
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import type { Word } from "../src/voice/lexicon.ts";
 import { correctWithHints } from "./hints.ts";
 
 export interface RevisionContext {
-  /** The session's hints. */
-  vocabulary: readonly string[];
+  /** The session's hints, and the lexicon's words that sound close to the take, with how each is misheard. */
+  vocabulary: readonly Word[];
   /** The destination thread's last lines, newest last. */
   recent: readonly string[];
 }
@@ -41,14 +42,17 @@ const wordCount = (s: string) => s.split(/\s+/).filter((w) => /[a-z0-9]/i.test(w
  * most). Asking for the text in tags made the contract explicit but cost 400 ms a reply. The hints
  * snap the text again, because the model may undo a hint's spelling (T-3PO to T3PO).
  */
-export function acceptRevision(raw: string, reply: string, vocabulary: readonly string[]): string | null {
+export function acceptRevision(raw: string, reply: string, vocabulary: readonly Word[]): string | null {
   const text = reply.trim();
   if (!text || text.includes("\n") || wordCount(text) > wordCount(raw) + 1) return null;
   return correctWithHints(text, vocabulary);
 }
 
+/** A word as the model reads it: `Tailscale (heard as tail scale)`. */
+const said = ({ term, aliases }: Word) => (aliases.length ? `${term} (heard as ${aliases.join(" / ")})` : term);
+
 export const revisionPrompt = (text: string, { vocabulary, recent }: RevisionContext) =>
-  `<vocabulary>${vocabulary.join(", ")}</vocabulary>\n<recent>\n${recent.join("\n")}\n</recent>\n<transcript>${text}</transcript>`;
+  `<vocabulary>${vocabulary.map(said).join(", ")}</vocabulary>\n<recent>\n${recent.join("\n")}\n</recent>\n<transcript>${text}</transcript>`;
 
 /** The CLI binary: CLAUDE_BIN, else the one on PATH, else the mise install. Null when there is none. */
 export function claudeBin(): string | null {

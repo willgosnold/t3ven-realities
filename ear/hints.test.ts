@@ -1,5 +1,8 @@
 import { expect, test } from "bun:test";
-import { correctWithHints } from "./hints.ts";
+import { asWords, correctWithHints as snap, near } from "./hints.ts";
+import type { Word } from "../src/voice/lexicon.ts";
+
+const correctWithHints = (text: string, hints: readonly string[] | readonly Word[]) => snap(text, hints.map((h) => (typeof h === "string" ? asWords([h])[0]! : h)));
 
 const HINTS = ["T-3PO", "t3ven-realities", "worktree", "sherpa-onnx", "Qwen", "Ear Lab"];
 

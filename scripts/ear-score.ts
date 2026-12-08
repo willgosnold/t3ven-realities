@@ -72,3 +72,15 @@ export function namesRight(ref: string, hyp: string, names: readonly string[]): 
   const r = squash(ref), h = squash(hyp);
   return names.filter((n) => squash(n) && r.includes(squash(n))).map((n) => h.includes(squash(n)));
 }
+
+/** The terms a hypothesis spells, as whole words, that its reference does not: a plain word turned into a term. */
+export function falseSnaps(ref: string, hyp: string, terms: readonly string[]): string[] {
+  const spans = (text: string) => {
+    const toks = text.split(/[^A-Za-z0-9]+/).filter(Boolean).map(squash);
+    const out = new Set<string>();
+    for (let i = 0; i < toks.length; i++) for (let j = i, acc = ""; j < toks.length && j < i + 10; j++) out.add((acc += toks[j]));
+    return out;
+  };
+  const r = spans(ref), h = spans(hyp);
+  return terms.filter((t) => squash(t) && h.has(squash(t)) && !r.has(squash(t)));
+}
