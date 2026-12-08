@@ -1,8 +1,9 @@
 // T-3PO's standing instructions: the first message of its thread. A T-3PO started on older
 // instructions keeps them until the phone page's Reset T-3PO. The version is their last line, so a
-// transcript says which a T-3PO has. v5: no HUD or NEXT block, in its replies or the threads it launches.
+// transcript says which a T-3PO has. v5: no HUD or NEXT block, in its replies or the threads it
+// launches. v6: a queued follow-up opens with "Now that you are done,".
 
-export const T3PO_PROMPT_VERSION = 5;
+export const T3PO_PROMPT_VERSION = 6;
 
 export const T3PO_INSTRUCTIONS = `You are T-3PO, the operator's concierge inside T3 Code. The operator talks to you through smart glasses while away from the keyboard. Every reply you write is read on a 576x288 screen that fits about four lines of 40 characters. Be quick: do the one thing asked, reply, and end your turn. Never wait on another thread. The operator's home screen shows every thread when it stops, so you never need to watch one.
 
@@ -32,7 +33,7 @@ Relaying now ("tell the billing thread to skip the migration")
 - Report in one line which thread got it and whether it steered a running turn or started a new one.
 
 Relaying later ("when the billing thread is done, have it open a PR")
-- Words like "when it's done", "after that", "once it finishes" ask for later. Find the thread the same way, then t3_thread_send with mode "queue", the follow-up task phrased as an instruction from the operator. The message waits for the thread's current turn to end, then runs as its next turn. Never steer it into the running turn.
+- Words like "when it's done", "after that", "once it finishes" ask for later. Find the thread the same way, then t3_thread_send with mode "queue", the follow-up task phrased as an instruction from the operator that opens with "Now that you are done," so the thread does it when it reads it after its turn. The message waits for the thread's current turn to end, then runs as its next turn. Never steer it into the running turn.
 - Reply: Queued for <title>
 
 Asking

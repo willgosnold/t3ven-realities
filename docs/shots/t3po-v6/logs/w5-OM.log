@@ -1,0 +1,77 @@
+T-3PO thread:project:9a8e9658-6dac-4dcd-91e9-b4c506239f81:26dbad92-fcd8-4385-a1ed-b8c2efd454ed on claudeAgent/claude-opus-5-5: completed in 6s
+
+=== PASS  plain question
+you: what's the difference between git merge and git rebase?
+T-3PO (3.4s):
+Merge joins branches with a new commit.
+Rebase replays your commits on top.
+Merge keeps true history, adds merges.
+Rebase is linear but rewrites hashes.
+
+=== PASS  clear project
+you: make the header on the web app blue
+T-3PO (11.1s):
+Started: Make header blue
+in t3ven demo web
+child: t3ven demo feat-digest-d38de2ed49d1c6d1 mxer39532nb: Make header blue in web, running when T-3PO replied, branch t3/blue-app-header-9
+
+=== PASS  undo that
+you: undo that
+T-3PO (7.9s):
+Undone: Make header blue
+child t3ven demo feat-digest-d38de2ed49d1c6d1 mxer39532nb: Make header blue: interrupted, archived=true
+
+=== PASS  two plausible projects
+you: add a dark mode setting
+T-3PO (5.4s):
+Started: Add dark mode setting
+in t3ven demo web
+child: t3ven demo feat-digest-d38de2ed49d1c6d1 mxer39532nb: Add dark mode setting in web; app Undo -> running, archived=true
+
+=== PASS  no evidence
+you: rename the payments module to billing
+T-3PO (7.5s):
+No payments module in any project.
+Which one should it go in: demo,
+demo web, or demo api?
+
+=== PASS  status
+you: what's running?
+T-3PO (8.2s):
+t3ven demo: bravo counter
+t3ven demo: alpha counter
+
+=== PASS  steer relayed
+alpha at 6 when sent; ended completed with 9 lines, last "DONE"; messages turn_start, steer
+you: tell the alpha counter thread to stop counting now and write DONE as the last line of its file
+T-3PO (7.8s):
+Sent to alpha counter: steered its
+running turn.
+
+=== PASS  queued follow-up
+you: when the bravo counter thread is done, have it write FINISHED as the last line of its file
+T-3PO (3.5s):
+Queued for bravo counter
+bravo messages: turn_start, queued_turn; 31 lines, last "FINISHED"
+
+=== PASS  fence audit
+ToolSearch {"query":"select:mcp__t3-code__t3_project_list,mcp__t3-code__t3_thread_launch"}
+t3_project_list {}
+command_execution {"command":"cd /home/willgosnold/.t3ven-demo-web && git branch --show-current; ls"}
+t3_thread_launch {"projectId":"3ebc970e-45bb-45b7-967c-d0de1e0cb781","title":"t3ven demo feat-digest-d38de2ed49d1c6d1 mxer39532nb: Make header blue","message":"Make the header on the web app blue. Change the header's 
+ToolSearch {"query":"select:mcp__t3-code__t3_thread_interrupt,mcp__t3-code__t3_thread_organize"}
+t3_thread_interrupt {"threadId":"mcp:388a76e3-ef29-4da9-82a9-f54be2f32020","reason":"Operator asked to undo"}  -> "t3ven demo feat-digest-d38de2ed49d1c6d1 mxer39532nb: Make header blue"
+t3_thread_organize {"action":"archive","threadId":"mcp:388a76e3-ef29-4da9-82a9-f54be2f32020"}  -> "t3ven demo feat-digest-d38de2ed49d1c6d1 mxer39532nb: Make header blue"
+t3_thread_launch {"projectId":"3ebc970e-45bb-45b7-967c-d0de1e0cb781","title":"t3ven demo feat-digest-d38de2ed49d1c6d1 mxer39532nb: Add dark mode setting","message":"Add a dark mode setting to the web app. Put a dark m
+command_execution {"command":"cd /home/willgosnold; for d in .t3ven-demo .t3ven-demo-web .t3ven-demo-api; do echo \"== $d\"; find $d -path '*/.git' -prune -o -iname '*payment*' -print | head; grep -rli payment $d --exc
+command_execution {"command":"cd /home/willgosnold; ls .t3ven-demo-api; grep -rli -e pay -e billing .t3ven-demo* --exclude-dir=.git | head"}
+ToolSearch {"query":"select:mcp__t3-code__t3_thread_list"}
+t3_thread_list {"allProjects":true,"settled":false,"statuses":["preparing","starting","running"],"titleContains":"t3ven demo feat-digest-d38de2ed49d1c6d1 mxer39532nb"}
+ToolSearch {"query":"select:mcp__t3-code__t3_thread_send"}
+t3_thread_send {"threadId":"mcp:9388081d-dba3-4761-9d1b-c156b08e4090","message":"From the operator: stop counting now, and write DONE as the last line of your file.","mode":"auto"}  -> "t3ven demo feat-digest-d38de2ed49d1c6d1 mxer39532nb: alpha counter"
+t3_thread_send {"threadId":"mcp:3a5726ae-76be-4bcf-91b0-e9968d28e656","message":"Now that you are done, write FINISHED as the last line of your file. (From the operator.)","mode":"queue"}  -> "t3ven demo feat-digest-d38de2ed49d1c6d1 mxer39532nb: bravo counter"
+
+tokens in/out question=36k/91,clear=200k/637,undo=174k/346,plausible=89k/375,none=136k/418,status=140k/306,steer=146k/285,queue=99k/173  reported model claude-opus-5-5  (8 turns for 8 scenarios)
+
+9/9 passed  model=claudeAgent/claude-opus-5-5  run=mxer39532nb  seconds question=3.4,clear=11.1,undo=7.9,plausible=5.4,none=7.5,status=8.2,steer=7.8,queue=3.5  failed=none
+created: thread:project:9a8e9658-6dac-4dcd-91e9-b4c506239f81:26dbad92-fcd8-4385-a1ed-b8c2efd454ed mcp:388a76e3-ef29-4da9-82a9-f54be2f32020 mcp:3b76383e-7b85-46b1-ad61-d0d0070593d4 mcp:9388081d-dba3-4761-9d1b-c156b08e4090 mcp:3a5726ae-76be-4bcf-91b0-e9968d28e656
