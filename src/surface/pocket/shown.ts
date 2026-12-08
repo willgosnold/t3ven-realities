@@ -1,0 +1,60 @@
+// What pocket has on screen, kept the way the G2 firmware keeps it: the containers `layout` made,
+// and the highlighted row of the list. A rebuild puts the highlight back on the first row; a text
+// update leaves it. Pure.
+import { layout, patch, targetAt, type Container, type Page } from "../../hud/page.ts";
+import type { Msg } from "../../hud/state.ts";
+import type { Gesture } from "../profile.ts";
+import type { PadGesture } from "./pad.ts";
+
+export interface Shown {
+  page: Page;
+  boxes: Container[];
+  /** The highlighted row of the list that captures input. 0 when there is none. */
+  selected: number;
+}
+
+export function show(prev: Shown | null, page: Page): Shown {
+  const boxes = layout(page);
+  const kept = prev && patch(prev.boxes, boxes).kind !== "rebuild" ? prev.selected : 0;
+  return { page, boxes, selected: kept };
+}
+
+/** The list that takes input, as the glasses would route a tap or a scroll to it. */
+export const captureList = (shown: Shown) => {
+  const box = shown.boxes.find((b) => b.capture);
+  return box?.kind === "list" ? box : null;
+};
+
+const GESTURE: Record<PadGesture, Gesture> = {
+  double: "double",
+  "hold.end": "hold",
+  "hold.start": "hold",
+  next: "scroll",
+  previous: "scroll",
+  tap: "tap",
+};
+
+/**
+ * What a gesture does. On a list, a scroll moves the highlight and the loop never hears of it,
+ * and a tap carries the highlighted row's target. Elsewhere a scroll is a Msg. A gesture the
+ * profile lacks does nothing.
+ */
+export function press(shown: Shown | null, g: PadGesture, gestures: readonly Gesture[]): { shown: Shown | null; msg: Msg | null } {
+  if (!gestures.includes(GESTURE[g])) return { shown, msg: null };
+  const list = shown && captureList(shown);
+  switch (g) {
+    case "tap":
+      return { shown, msg: { type: "tap", target: shown && list ? targetAt(shown.page, shown.selected) : null } };
+    case "next":
+    case "previous": {
+      if (!shown || !list) return { shown, msg: { type: "scroll", edge: g === "next" ? "bottom" : "top" } };
+      const selected = Math.max(0, Math.min(list.items.length - 1, shown.selected + (g === "next" ? 1 : -1)));
+      return { shown: { ...shown, selected }, msg: null };
+    }
+    case "double":
+      return { shown, msg: { type: "double" } };
+    case "hold.start":
+    case "hold.end":
+      return { shown, msg: { type: g } };
+  }
+}
