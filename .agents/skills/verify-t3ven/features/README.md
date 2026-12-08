@@ -37,7 +37,8 @@ server show), and `Gotchas`.
 - [Questions and approvals](decide.md): answer a question from its choices; allow a command.
 - [Actions and Quick reply](actions.md): the Actions list, Quick reply, learned phrases.
 - [Voice](voice.md): hold, words while speaking, the ear's correction, confirm, steer a running turn.
-- [T-3PO](t3po.md): talk on the base card; the concierge thread is made and gets the words; Undo.
+- [T-3PO](t3po.md): talk on the base card; the concierge thread is made and gets the words; Undo;
+  its model on the phone page.
 - [Rest and peek](rest.md): the glasses go dark, a stop peeks, a tap opens its card.
 - [Pairing and the phone page](pairing.md): pair with a code; the phone page's settings.
 - [Notifications](notify.md): the notifier's card for the Even app's poll, and its widget.

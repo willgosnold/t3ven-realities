@@ -1,5 +1,6 @@
 import type {
   ChecksState,
+  ModelSelection,
   Unseen,
   PendingRuntimeRequest,
   PullRequest,
@@ -101,6 +102,19 @@ function currentPullRequest(v: Obj): PullRequest | null {
   return pick ? decodeLink(pick) : decodeLink(v.branchPullRequest);
 }
 
+/** A thread's `modelSelection`. Option values that are neither text nor a flag are dropped. */
+export function decodeModelSelection(v: unknown): ModelSelection | null {
+  if (!isObj(v) || typeof v.model !== "string") return null;
+  const instanceId = str(v.instanceId) || str(v.provider);
+  if (!instanceId) return null;
+  const options = Array.isArray(v.options)
+    ? v.options.flatMap((o) => (isObj(o) && typeof o.id === "string" && (typeof o.value === "string" || typeof o.value === "boolean") ? [{ id: o.id, value: o.value }] : []))
+    : isObj(v.options)
+      ? Object.entries(v.options).flatMap(([id, value]) => (typeof value === "string" || typeof value === "boolean" ? [{ id, value }] : []))
+      : [];
+  return { instanceId, model: v.model, ...(options.length ? { options } : {}) };
+}
+
 export function decodeThread(v: unknown): ThreadShell | null {
   if (!isObj(v) || typeof v.id !== "string") return null;
   const lineage = isObj(v.lineage) ? v.lineage : null;
@@ -129,6 +143,7 @@ export function decodeThread(v: unknown): ThreadShell | null {
     createdAt: strOrNull(v.createdAt),
     tags: Array.isArray(v.tags) ? v.tags.filter((tag): tag is string => typeof tag === "string") : [],
     pullRequest: currentPullRequest(v),
+    model: decodeModelSelection(v.modelSelection),
     branch: strOrNull(v.branch),
   };
 }

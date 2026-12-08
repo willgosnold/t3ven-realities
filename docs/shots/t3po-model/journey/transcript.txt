@@ -1,0 +1,34 @@
+journey t3po-model: feature t3po, fake scenario working, ready in 30 s
+= /All clear[\s\S]*1 agent working/
+    Now
+    
+    
+    
+                                                    All clear
+    
+                                             1 agent working
+    ____________________________________________________________
+= phone /T-3PO model\s*No T-3PO yet\. It starts on Claude Opus 5\.5, Medium\./
+# shot docs/shots/t3po-model/journey/01-no-t3po-yet.png (phone)
+> phone: tap "Change"
+= phone /Model\s*[\s\S]*Reasoning/
+= phone /Start T-3PO on it/
+> phone: "Model" = "claudeAgent/claude-sonnet-5-5"
+> phone: "Reasoning" = "low"
+# shot docs/shots/t3po-model/journey/02-sonnet-low-picked.png (phone)
+> phone: tap "Start T-3PO on it"
+= server: [fake-t3] launch T-3PO in proj-scratch on {"instanceId":"claudeAgent","model":"claude-sonnet-5-5","options":[{"id":"effort","value":"low"}]}
+= phone /T-3PO model\s*Claude Sonnet 5\.5, Low/
+> phone: tap "Change"
+> phone: "Model" = "codex/gpt-6.1-terra"
+> phone: "Reasoning" = "high"
+> phone: tap "Use this model"
+= server: [fake-t3] command provider.switch on T-3PO: {"instanceId":"codex","model":"gpt-6.1-terra","options":[{"id":"reasoningEffort","value":"high"}]}
+= phone /T-3PO model\s*GPT-6\.1 Terra, High/
+# shot docs/shots/t3po-model/journey/03-terra-from-t3.png (phone)
+> phone: tap "Change"
+> phone: "Reasoning" = "low"
+> phone: tap "Use this model"
+= server: [fake-t3] command thread.model-selection.set on T-3PO: {"instanceId":"codex","model":"gpt-6.1-terra","options":[{"id":"reasoningEffort","value":"low"}]}
+= phone /T-3PO model\s*GPT-6\.1 Terra, Low/
+PASS

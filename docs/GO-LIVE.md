@@ -77,7 +77,8 @@ dictated into the field (Wispr Flow works there) wait on the confirm page like s
     drops its steps and its reply comes back as a `+` page.
 14. **First T-3PO request.** Double tap back to Now, swipe past the last card, hold, ask "Which
     projects do I have?" (or tap, `Talk to T-3PO`) and tap to send. The first time, the app makes
-    T-3PO on Claude Sonnet 5.5. A `+ T-3PO` card answers in a few short lines.
+    T-3PO on Claude Opus 5.5 at medium; the phone page's `T-3PO model` changes it. A `+ T-3PO` card
+    answers in a few short lines.
 15. **Notifications.** Missed the prompt? Even app > Settings > General > Notifications >
     Glasses: turn on Glasses notifications, Sources > Plugins > T3ven Realities, and Display >
     Notification pop-ups. Leave the app, lock the phone, and on bob run

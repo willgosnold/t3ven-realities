@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { ThreadShell } from "../t3/types.ts";
 import { T3PO_INSTRUCTIONS } from "./prompt.ts";
-import { T3PO_DEFAULT_MODEL, T3PO_NAME, type T3poClient, ensureT3po, findT3po, resetT3po } from "./t3po.ts";
+import { T3PO_DEFAULT_MODEL, T3PO_NAME, type T3poClient, ensureT3po, findT3po, resetT3po, setT3poModel } from "./t3po.ts";
 
 const thread = (id: string, over: Partial<ThreadShell> = {}): ThreadShell => ({
   id,
@@ -83,7 +83,7 @@ describe("ensureT3po", () => {
       workspaceStrategy: { type: "root" },
       initialMessage: { text: T3PO_INSTRUCTIONS, attachments: [] },
     });
-    expect(T3PO_DEFAULT_MODEL).toEqual({ instanceId: "claudeAgent", model: "claude-sonnet-5-5", options: [{ id: "effort", value: "low" }] });
+    expect(T3PO_DEFAULT_MODEL).toEqual({ instanceId: "claudeAgent", model: "claude-opus-5-5", options: [{ id: "effort", value: "medium" }] });
     expect(sent[2]!.payload).toMatchObject({ type: "thread.tag.set", threadId: "new1", tag: T3PO_NAME, tagged: true });
     expect(sent[3]!.payload).toMatchObject({ type: "thread.pin", threadId: "new1" });
   });
@@ -102,4 +102,46 @@ test("resetT3po starts a fresh thread and archives every older one", async () =>
   expect(id).toBe("new1");
   const archived = sent.filter((s) => s.payload.type === "thread.archive").map((s) => s.payload.threadId);
   expect(archived.sort()).toEqual(["a", "b"]);
+});
+
+test("resetT3po keeps the model the operator chose for the old T-3PO", async () => {
+  const { client, sent } = fakeClient();
+  const opus = { instanceId: "claudeAgent", model: "claude-opus-5-5", options: [{ id: "effort", value: "low" }] };
+  await resetT3po(client, { threads: [thread("a", { model: opus })] });
+  expect(sent.find((s) => s.tag === "launch")?.payload.modelSelection).toEqual(opus);
+  await resetT3po(client, { threads: [] });
+  expect(sent.filter((s) => s.tag === "launch").at(-1)?.payload.modelSelection).toEqual(T3PO_DEFAULT_MODEL);
+});
+
+describe("setT3poModel", () => {
+  const sonnetLow = { instanceId: "claudeAgent", model: "claude-sonnet-5-5", options: [{ id: "effort", value: "low" }] };
+  const opusMedium = { instanceId: "claudeAgent", model: "claude-opus-5-5", options: [{ id: "effort", value: "medium" }] };
+  const terra = { instanceId: "codex", model: "gpt-6.1-terra", options: [{ id: "reasoningEffort", value: "low" }] };
+
+  test("moves the live T-3PO to the model for its next turn, on the same provider", async () => {
+    const { client, sent } = fakeClient();
+    const id = await setT3poModel(client, { threads: [thread("t", { model: sonnetLow })] }, opusMedium);
+    expect(id).toBe("t");
+    expect(sent).toEqual([{ tag: "dispatch", payload: expect.objectContaining({ type: "thread.model-selection.set", threadId: "t", modelSelection: opusMedium }) }]);
+  });
+
+  test("switches provider the way T3 Code does when the model is another provider's", async () => {
+    const { client, sent } = fakeClient();
+    await setT3poModel(client, { threads: [thread("t", { model: sonnetLow })] }, terra);
+    expect(sent.map((s) => s.payload.type)).toEqual(["provider.switch"]);
+  });
+
+  test("sends nothing when T-3PO already runs that model, whatever the option order", async () => {
+    const { client, sent } = fakeClient();
+    const current = { ...opusMedium, options: [{ id: "fastMode", value: true }, { id: "effort", value: "medium" }] };
+    const wanted = { ...opusMedium, options: [{ id: "effort", value: "medium" }, { id: "fastMode", value: true }] };
+    expect(await setT3poModel(client, { threads: [thread("t", { model: current })] }, wanted)).toBe("t");
+    expect(sent).toEqual([]);
+  });
+
+  test("with no T-3PO yet, starts one on the chosen model", async () => {
+    const { client, sent } = fakeClient();
+    expect(await setT3poModel(client, { threads: [] }, opusMedium)).toBe("new1");
+    expect(sent.find((s) => s.tag === "launch")?.payload.modelSelection).toEqual(opusMedium);
+  });
 });

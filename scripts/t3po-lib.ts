@@ -137,3 +137,30 @@ export async function settle(threadId: string, timeoutMs = 600_000): Promise<Thr
     if (!BUSY.has(t.status) || Date.now() > end) return t;
   }
 }
+
+export interface TurnUsage {
+  /** The model the provider reported running the turn, which can differ from the one asked for. */
+  model: string | null;
+  /** Every input token, cached ones included. */
+  input: number | null;
+  cached: number | null;
+  output: number | null;
+  seconds: number | null;
+}
+
+/** Each provider turn of a thread, oldest first, with the token use T3 recorded for it. */
+export async function turnUsage(threadId: string): Promise<TurnUsage[]> {
+  type Usage = { inputTokens?: number; cachedInputTokens?: number; outputTokens?: number };
+  type Turn = { startedAt: string | null; completedAt: string | null; model?: string; turnTokenUsage?: Usage };
+  const body = (await getJson(`/api/orchestration/threads/${encodeURIComponent(threadId)}/bounded`)) as { projection?: { providerTurns?: Turn[] } };
+  const secs = (t: Turn) => (t.startedAt && t.completedAt ? (Date.parse(t.completedAt) - Date.parse(t.startedAt)) / 1000 : null);
+  return [...(body.projection?.providerTurns ?? [])]
+    .sort((a, b) => (a.startedAt ?? "").localeCompare(b.startedAt ?? ""))
+    .map((t) => ({
+      model: t.model ?? null,
+      input: t.turnTokenUsage?.inputTokens ?? null,
+      cached: t.turnTokenUsage?.cachedInputTokens ?? null,
+      output: t.turnTokenUsage?.outputTokens ?? null,
+      seconds: secs(t),
+    }));
+}
