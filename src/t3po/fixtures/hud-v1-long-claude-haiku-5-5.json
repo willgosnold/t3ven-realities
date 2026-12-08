@@ -1,0 +1,38 @@
+[
+  {
+    "label": "v1",
+    "set": "long",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "rep": 0,
+    "turn": 0,
+    "prompt": "append the numbers 1 to 25 to calc_claudehaiku55_0.txt, one shell command per number, one tool call each, never batch. Then tell me their sum and delete the file.",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>)",
+    "status": "completed",
+    "ms": 41771,
+    "reply": "The sum of 1 through 25 is **325**. I appended each number in its own shell command, confirmed the file held all 25 lines in order, and then deleted `calc_claudehaiku55_0.txt`.\n\nHUD:\nDone: sum of 1-25 = 325\nFile appended 25 lines, then deleted\nConfirmed deleted"
+  },
+  {
+    "label": "v1",
+    "set": "long",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "rep": 1,
+    "turn": 0,
+    "prompt": "append the numbers 1 to 25 to calc_claudehaiku55_1.txt, one shell command per number, one tool call each, never batch. Then tell me their sum and delete the file.",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>)",
+    "status": "completed",
+    "ms": 42284,
+    "reply": "The numbers 1 through 25 were appended one per shell call, and I checked the file before deleting it. The sum is **325**. The file `calc_claudehaiku55_1.txt` is deleted.\n\nHUD:\nSum 1-25 = 325. File deleted.\nAppended 1-25, one call each."
+  },
+  {
+    "label": "v1",
+    "set": "long",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "rep": 2,
+    "turn": 0,
+    "prompt": "append the numbers 1 to 25 to calc_claudehaiku55_2.txt, one shell command per number, one tool call each, never batch. Then tell me their sum and delete the file.",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>)",
+    "status": "completed",
+    "ms": 40250,
+    "reply": "Appended 1 through 25 to `calc_claudehaiku55_2.txt` in 25 separate shell calls, then deleted the file.\n\n**Sum of 1 to 25: 325**\n\nHUD:\nDone. Sum of 1-25 = 325\nAppended 1-25 one per call\nFile calc_claudehaiku55_2.txt deleted"
+  }
+]

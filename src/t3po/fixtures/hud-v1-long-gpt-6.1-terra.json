@@ -1,0 +1,38 @@
+[
+  {
+    "label": "v1",
+    "set": "long",
+    "model": "codex/gpt-6.1-terra",
+    "rep": 0,
+    "turn": 0,
+    "prompt": "append the numbers 1 to 25 to calc_gpt61terra_0.txt, one shell command per number, one tool call each, never batch. Then tell me their sum and delete the file.",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>)",
+    "status": "completed",
+    "ms": 52651,
+    "reply": "HUD:\nSum: 325\nFile deleted."
+  },
+  {
+    "label": "v1",
+    "set": "long",
+    "model": "codex/gpt-6.1-terra",
+    "rep": 1,
+    "turn": 0,
+    "prompt": "append the numbers 1 to 25 to calc_gpt61terra_1.txt, one shell command per number, one tool call each, never batch. Then tell me their sum and delete the file.",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>)",
+    "status": "completed",
+    "ms": 51513,
+    "reply": "HUD:\nSum: 325\nFile deleted."
+  },
+  {
+    "label": "v1",
+    "set": "long",
+    "model": "codex/gpt-6.1-terra",
+    "rep": 2,
+    "turn": 0,
+    "prompt": "append the numbers 1 to 25 to calc_gpt61terra_2.txt, one shell command per number, one tool call each, never batch. Then tell me their sum and delete the file.",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>)",
+    "status": "completed",
+    "ms": 61193,
+    "reply": "HUD:\nSum: 325\nFile deleted."
+  }
+]
