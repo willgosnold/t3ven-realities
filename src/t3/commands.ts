@@ -1,6 +1,6 @@
 // Pure builders for every command the glasses send. Each returns the RPC tag and payload;
 // `client.run(request)` sends it. Shapes follow packages/contracts/src/orchestrationV2.ts.
-import type { ApprovalDecision, ProjectId, RuntimeRequestId, ThreadId } from "./types.ts";
+import type { ApprovalDecision, ModelSelection, ProjectId, RuntimeRequestId, ThreadId } from "./types.ts";
 
 export interface T3Request {
   tag: "orchestration.dispatchCommand" | "orchestration.launchThread";
@@ -71,7 +71,7 @@ export interface LaunchThreadInput {
   projectId: ProjectId;
   title: string;
   text: string;
-  model: { instanceId: string; model: string };
+  model: ModelSelection;
   runtimeMode: RuntimeMode;
   /** A new git worktree from this ref (`origin/main`, `HEAD`). Absent runs in the project root. */
   worktree?: { baseRef: string; branch?: string };
@@ -121,4 +121,14 @@ export function markVisited(threadId: ThreadId, visitedAt: string): T3Request {
 
 export function markUnread(threadId: ThreadId): T3Request {
   return dispatch({ type: "thread.mark-unread", commandId: newId(), threadId });
+}
+
+/**
+ * Puts a thread on another model from its next turn, keeping its context, as T3 Code's model
+ * picker does (shared/model.ts modelSelectionCommandType): the same provider takes
+ * `thread.model-selection.set`, another provider `provider.switch`.
+ */
+export function setModel(threadId: ThreadId, currentInstanceId: string, model: ModelSelection): T3Request {
+  const type = currentInstanceId === model.instanceId ? "thread.model-selection.set" : "provider.switch";
+  return dispatch({ type, commandId: newId(), threadId, modelSelection: model });
 }
