@@ -117,11 +117,16 @@ async function up() {
   mkdirSync(dir, { recursive: true });
   const fake = option("fake");
   if (!fake && !existsSync(join(repoRoot, ".env.local"))) throw new Error("missing .env.local; run scripts/dev-env.sh");
+  // Every process is on record the moment it starts, so `down` cleans up after a failed `up` too.
   const pids: number[] = [];
+  const spawned = (pid: number) => {
+    pids.push(pid);
+    writeFileSync(stateFile, JSON.stringify({ url: "", cdpPort: 0, pids, logCursor: 0 }, null, 2));
+  };
   let env: Record<string, string | undefined> = { ...process.env, VITE_T3_TITLE_FILTER: fake ? "" : demoTag() };
   if (fake) {
     const port = await freePort();
-    pids.push(detached("fake", "bun", [join(repoRoot, "scripts/fake-t3.ts"), fake, "--port", String(port)]));
+    spawned(detached("fake", "bun", [join(repoRoot, "scripts/fake-t3.ts"), fake, "--port", String(port)]));
     const origin = `http://127.0.0.1:${port}`;
     await waitFor("fake T3", () => fetch(`${origin}/api/projects`).then((r) => r.ok));
     env = { ...env, VITE_T3_ORIGIN: origin, VITE_T3_TOKEN: "fake" };
@@ -129,13 +134,13 @@ async function up() {
   if (flag("ear")) {
     const port = await freePort();
     const secret = crypto.randomUUID();
-    pids.push(detached("ear", "bun", [join(repoRoot, "ear/main.ts"), "--port", String(port)], { ...process.env, EAR_SECRET: secret }));
+    spawned(detached("ear", "bun", [join(repoRoot, "ear/main.ts"), "--port", String(port)], { ...process.env, EAR_SECRET: secret }));
     await waitFor("the ear", () => fetch(`http://127.0.0.1:${port}/`).then((r) => r.ok), 120_000);
     env = { ...env, VITE_EAR_URL: `ws://127.0.0.1:${port}`, VITE_EAR_SECRET: secret };
   }
   const vitePort = await freePort();
   // Vite allows one dev server per project unless told otherwise; this one runs beside sim.ts's.
-  pids.push(detached("vite", "bun", ["x", "vite", "--host", "127.0.0.1", "--port", String(vitePort), "--strictPort", "--bypass-lock"], env));
+  spawned(detached("vite", "bun", ["x", "vite", "--host", "127.0.0.1", "--port", String(vitePort), "--strictPort", "--bypass-lock"], env));
   const url = `http://127.0.0.1:${vitePort}${option("path") ?? "/pocket.html"}`;
   await waitFor("vite", () => fetch(url).then((r) => r.ok));
 
@@ -149,7 +154,7 @@ async function up() {
     ...(wav ? [`--use-file-for-fake-audio-capture=${resolve(wav)}%noloop`] : []),
     url,
   ];
-  pids.push(detached("chrome", chrome(), args));
+  spawned(detached("chrome", chrome(), args));
   const state: State = { url, cdpPort, pids, logCursor: 0 };
   writeFileSync(stateFile, JSON.stringify(state, null, 2));
   await waitFor("Chromium", () => fetch(`http://127.0.0.1:${cdpPort}/json/list`).then((r) => r.ok));
