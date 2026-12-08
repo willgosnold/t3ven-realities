@@ -50,7 +50,8 @@ function forms({ term, aliases }: Word): Form[] {
 
 function spelled(hint: string): Form[] {
   const file = /^(.+)\.([A-Za-z0-9]{1,5})$/.exec(hint);
-  const words = spoken(hint).split(/[^A-Za-z0-9]+/).filter(Boolean).length;
+  // Letter and digit runs count too, so "T-3PO" may be heard as the three words "T three PO".
+  const words = Math.max(spoken(hint).split(/[^A-Za-z0-9]+/).filter(Boolean).length, hint.match(/[A-Za-z]+|[0-9]+/g)?.length ?? 1);
   if (file) {
     const [, stem, ext] = file as unknown as [string, string, string];
     const e = squash(ext);
@@ -84,7 +85,9 @@ function matches(text: string, hints: readonly Word[], slack: (body: string) => 
       if (!body) continue;
       const allowed = exact ? 0 : slack(body);
       for (let i = 0; i < words.length; i++) {
-        for (let n = 1; n <= span + 2 && n <= heard[i]!.length; n++) {
+        // A short word never spans more words than it has parts: "is it" is not "Isit".
+        const most = body.length < 6 && !exact ? span : span + 2;
+        for (let n = 1; n <= most && n <= heard[i]!.length; n++) {
           const said = heard[i]![n - 1]!;
           if (Math.abs(said.length - body.length - tail.length) > allowed + 1) continue;
           const start = words[i]!.start, end = words[i + n - 1]!.end;

@@ -43,3 +43,19 @@ test("a file name the recognizer wrote with a dot may have its extension one let
   expect(correctWithHints("Look at open.tes where the hints are built.", ["open.ts"])).toBe("Look at open.ts where the hints are built.");
   expect(correctWithHints("It opens the tests.", ["open.ts"])).toBe("It opens the tests.");
 });
+
+test("a short word is never made of everyday words run together", () => {
+  expect(correctWithHints("We went in so far that it broke.", ["Inso"])).toBe("We went in so far that it broke.");
+  expect(correctWithHints("Ask inso about it.", ["Inso"])).toBe("Ask Inso about it.");
+});
+
+test("an alias snaps exactly, and only exactly", () => {
+  const words = [{ term: "Xiomara", aliases: ["CEO Mara"] }];
+  expect(snap("Ask CEO Mara to check it.", words)).toBe("Ask Xiomara to check it.");
+  expect(snap("Ask the CEO, Maria, to check it.", words)).toBe("Ask the CEO, Maria, to check it.");
+});
+
+test("near finds the lexicon words that sound close to a take, and only those", () => {
+  const words = [{ term: "Grafana", aliases: [] }, { term: "kubelet", aliases: [] }];
+  expect(near("add a graffana panel", words).map((w) => w.term)).toEqual(["Grafana"]);
+});
