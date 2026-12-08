@@ -1,0 +1,495 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "What runs on bob",
+    "output": "docs/map/bob.html",
+    "quality_profile": "showcase",
+    "locale": "en",
+    "feedback_links": false,
+    "parentHref": "maps.html?theme=dark",
+    "repository": {
+      "url": "https://github.com/willgosnold/t3ven-realities.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "1ee7fc778ed0ba36980e9750fff53f7311aa4f62"
+    },
+    "views": [
+      {
+        "id": "paths",
+        "label": "Tailscale paths",
+        "focus": [
+          "serve",
+          "t3",
+          "ear",
+          "notify",
+          "pocket",
+          "gateway",
+          "digest"
+        ],
+        "note": "One HTTPS name, tailnet only. Every service binds 127.0.0.1."
+      },
+      {
+        "id": "sessions",
+        "label": "T3 sessions",
+        "focus": [
+          "t3",
+          "notify",
+          "gateway",
+          "digest",
+          "lexicon"
+        ],
+        "note": "Three service sessions, issued once by services.sh install, 365 days each."
+      },
+      {
+        "id": "ear",
+        "label": "The ear's files",
+        "focus": [
+          "ear",
+          "eardata",
+          "lexicon",
+          "claude"
+        ],
+        "note": "The ear and the nightly lexicon share the ear's data folder."
+      }
+    ]
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 4,
+    "gapX": 150,
+    "gapY": 34,
+    "cellW": 180,
+    "cellH": 60
+  },
+  "components": [
+    {
+      "id": "serve",
+      "type": "security",
+      "label": "Tailscale Serve",
+      "sublabel": "bob.tail3b824a.ts.net",
+      "tag": "tailnet only",
+      "explanation": "Set by hand from docs/GO-LIVE.md; no script runs tailscale serve. Paths: / T3, /ear, /even, /t3ven, /t3po, /digest, and /apk/ for files.",
+      "sources": [
+        {
+          "path": "docs/GO-LIVE.md",
+          "line": 43,
+          "end_line": 56
+        },
+        {
+          "path": "docs/ANDROID.md",
+          "line": 53,
+          "end_line": 60
+        }
+      ],
+      "row": 2,
+      "col": 0,
+      "size": [
+        190,
+        58
+      ]
+    },
+    {
+      "id": "t3",
+      "type": "backend",
+      "label": "T3 Code server",
+      "sublabel": "100.81.1.81:3773",
+      "emphasis": true,
+      "explanation": "Not ours and never restarted by us. Holds the service sessions below and each paired device's session.",
+      "sources": [
+        {
+          "path": "scripts/services.sh",
+          "line": 33,
+          "end_line": 51
+        }
+      ],
+      "row": 3,
+      "col": 2,
+      "size": [
+        190,
+        58
+      ]
+    },
+    {
+      "id": "ear",
+      "type": "backend",
+      "label": "t3ven-ear",
+      "sublabel": ":8765, bash -lc",
+      "explanation": "Restart on failure. WebSocket on any path takes the ear secret in its first message. /settings, /lexicon, /corpus take it as a bearer. /record is an open page.",
+      "sources": [
+        {
+          "path": "deploy/systemd/t3ven-ear.service",
+          "line": 9,
+          "end_line": 11
+        },
+        {
+          "path": "ear/serve.ts",
+          "line": 234,
+          "end_line": 261
+        }
+      ],
+      "row": 0,
+      "col": 1,
+      "size": [
+        190,
+        58
+      ]
+    },
+    {
+      "id": "notify",
+      "type": "backend",
+      "label": "t3ven-notify",
+      "sublabel": ":8791, notify-watch.ts",
+      "explanation": "GET /widget and POST /notify, no auth. Would also post to ntfy if NTFY_TOPIC were set; install sets none.",
+      "sources": [
+        {
+          "path": "deploy/systemd/t3ven-notify.service",
+          "line": 7,
+          "end_line": 11
+        },
+        {
+          "path": "scripts/notify-watch.ts",
+          "line": 48,
+          "end_line": 64
+        }
+      ],
+      "row": 1,
+      "col": 1,
+      "size": [
+        190,
+        58
+      ]
+    },
+    {
+      "id": "pocket",
+      "type": "backend",
+      "label": "t3ven-pocket",
+      "sublabel": ":8792, serve-dist.ts",
+      "explanation": "ExecStartPre runs bun run build, so every start rebuilds dist/. Serves it with no auth under /t3ven.",
+      "sources": [
+        {
+          "path": "deploy/systemd/t3ven-pocket.service",
+          "line": 7,
+          "end_line": 9
+        },
+        {
+          "path": "scripts/serve-dist.ts",
+          "line": 24,
+          "end_line": 41
+        }
+      ],
+      "row": 2,
+      "col": 1,
+      "size": [
+        190,
+        58
+      ]
+    },
+    {
+      "id": "gateway",
+      "type": "backend",
+      "label": "t3ven-gateway",
+      "sublabel": ":8793, gateway/main.ts",
+      "explanation": "T3VEN_GATEWAY_ALL=1 lifts the demo fence. Every request needs the gateway secret, compared in constant time.",
+      "sources": [
+        {
+          "path": "deploy/systemd/t3ven-gateway.service",
+          "line": 7,
+          "end_line": 11
+        },
+        {
+          "path": "gateway/main.ts",
+          "line": 20,
+          "end_line": 27
+        }
+      ],
+      "row": 3,
+      "col": 1,
+      "size": [
+        190,
+        58
+      ]
+    },
+    {
+      "id": "digest",
+      "type": "backend",
+      "label": "t3ven-digest",
+      "sublabel": ":8794, bash -lc",
+      "explanation": "At most two model calls at once, newest card first. Memory cache only. /v1/status open; the rest checks a caller's T3 token at T3.",
+      "sources": [
+        {
+          "path": "deploy/systemd/t3ven-digest.service",
+          "line": 7,
+          "end_line": 14
+        },
+        {
+          "path": "digest/service.ts",
+          "line": 271,
+          "end_line": 298
+        }
+      ],
+      "row": 4,
+      "col": 1,
+      "size": [
+        190,
+        58
+      ]
+    },
+    {
+      "id": "lexicon",
+      "type": "backend",
+      "label": "t3ven-lexicon",
+      "sublabel": "oneshot, 04:00 timer",
+      "explanation": "Nice 15, idle IO. Reads T3 messages, git history, gh pull requests, host and unit names, and the ear's corrections. Probes words with Piper voices and Parakeet. Counts only in its log.",
+      "sources": [
+        {
+          "path": "deploy/systemd/t3ven-lexicon.service",
+          "line": 5,
+          "end_line": 11
+        },
+        {
+          "path": "deploy/systemd/t3ven-lexicon.timer",
+          "line": 4,
+          "end_line": 7
+        },
+        {
+          "path": "scripts/lexicon.ts",
+          "line": 120,
+          "end_line": 214
+        }
+      ],
+      "row": 5,
+      "col": 1,
+      "size": [
+        190,
+        58
+      ]
+    },
+    {
+      "id": "eardata",
+      "type": "database",
+      "label": "~/.local/share/t3ven-ear",
+      "sublabel": "corpus, lexicon, corrections",
+      "explanation": "corpus/ recordings, lexicon.json and lexicon-probes.json from the nightly build, lexicon-edits.json from the Words page, corrections.jsonl appended by the ear. Owner only.",
+      "sources": [
+        {
+          "path": "ear/lexicon.ts",
+          "line": 1,
+          "end_line": 18
+        },
+        {
+          "path": "ear/corpus.ts"
+        }
+      ],
+      "row": 5,
+      "col": 2,
+      "size": [
+        190,
+        58
+      ]
+    },
+    {
+      "id": "dist",
+      "type": "database",
+      "label": "dist/",
+      "sublabel": "built page, no token",
+      "sources": [
+        {
+          "path": "scripts/check-build.ts"
+        }
+      ],
+      "row": 2,
+      "col": 2,
+      "size": [
+        190,
+        58
+      ]
+    },
+    {
+      "id": "claude",
+      "type": "cloud",
+      "label": "Claude Code CLI",
+      "sublabel": "this machine's login",
+      "explanation": "The ear and the digest reach it through a login shell. Calls go to Anthropic.",
+      "sources": [
+        {
+          "path": "ear/revise.ts",
+          "line": 74,
+          "end_line": 78
+        },
+        {
+          "path": "digest/model.ts",
+          "line": 30,
+          "end_line": 36
+        }
+      ],
+      "row": 1,
+      "col": 3,
+      "size": [
+        190,
+        58
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "systemd --user units, all on 127.0.0.1",
+      "wraps": [
+        "ear",
+        "notify",
+        "pocket",
+        "gateway",
+        "digest",
+        "lexicon"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "serve-t3",
+      "from": "serve",
+      "to": "t3",
+      "label": "/"
+    },
+    {
+      "id": "serve-ear",
+      "from": "serve",
+      "to": "ear",
+      "label": "/ear"
+    },
+    {
+      "id": "serve-notify",
+      "from": "serve",
+      "to": "notify",
+      "label": "/even"
+    },
+    {
+      "id": "serve-pocket",
+      "from": "serve",
+      "to": "pocket",
+      "label": "/t3ven"
+    },
+    {
+      "id": "serve-gateway",
+      "from": "serve",
+      "to": "gateway",
+      "label": "/t3po"
+    },
+    {
+      "id": "serve-digest",
+      "from": "serve",
+      "to": "digest",
+      "label": "/digest"
+    },
+    {
+      "id": "notify-t3",
+      "from": "notify",
+      "to": "t3",
+      "label": "t3ven-notify, read",
+      "variant": "security"
+    },
+    {
+      "id": "gateway-t3",
+      "from": "gateway",
+      "to": "t3",
+      "label": "t3ven-gateway, read + operate",
+      "variant": "security"
+    },
+    {
+      "id": "digest-t3",
+      "from": "digest",
+      "to": "t3",
+      "label": "t3ven-digest, read",
+      "variant": "security"
+    },
+    {
+      "id": "lexicon-t3",
+      "from": "lexicon",
+      "to": "t3",
+      "label": "notifier's read token",
+      "variant": "security"
+    },
+    {
+      "id": "gateway-digest",
+      "from": "gateway",
+      "to": "digest",
+      "label": "loopback"
+    },
+    {
+      "id": "ear-data",
+      "from": "ear",
+      "to": "eardata",
+      "label": "reads lexicon",
+      "variant": "dashed"
+    },
+    {
+      "id": "lexicon-data",
+      "from": "lexicon",
+      "to": "eardata",
+      "label": "writes lexicon.json",
+      "variant": "dashed"
+    },
+    {
+      "id": "pocket-dist",
+      "from": "pocket",
+      "to": "dist",
+      "label": "build, then serve",
+      "variant": "dashed"
+    },
+    {
+      "id": "ear-claude",
+      "from": "ear",
+      "to": "claude",
+      "label": "correction"
+    },
+    {
+      "id": "digest-claude",
+      "from": "digest",
+      "to": "claude",
+      "label": "digest"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "orange",
+      "title": "What a redeploy restarts",
+      "items": [
+        "git pull alone restarts nothing",
+        "scripts/services.sh install rewrites the units and restarts all five services",
+        "pocket rebuilds dist/ on every start",
+        "Tokens are issued only when an env file is missing",
+        "The lexicon timer is enabled, not run; Tailscale paths are set by hand"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Sessions on T3",
+      "items": [
+        "t3ven-notify: read, 365 days, also used by the lexicon",
+        "t3ven-digest: read, 365 days",
+        "t3ven-gateway: read + operate, 365 days",
+        "Each paired glasses or pocket device: read + operate, 30 days"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Files each service keeps",
+      "items": [
+        "ear: ~/.cache/t3ven-ear (secret, settings.json, 570 MB of models); ~/.local/share/t3ven-ear (corpus, lexicon-edits.json, corrections.jsonl)",
+        "lexicon: writes lexicon.json and lexicon-probes.json beside the ear's data",
+        "notify, digest, gateway: tokens in ~/.config/t3ven/*.env, written by services.sh install",
+        "gateway: ~/.config/t3ven/gateway-secret, mode 600",
+        "digest: ~/.config/t3ven/digest.json (the model) and an empty ~/.cache/t3ven-digest/cwd",
+        "pocket: dist/, rebuilt from the checkout"
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "Also under /apk/",
+      "items": [
+        "~/.local/share/t3ven/apk: Android builds and these maps, served as files"
+      ]
+    }
+  ]
+}
