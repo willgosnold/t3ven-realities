@@ -24,7 +24,7 @@ describe("the card's menu", () => {
     const state = menu(done, DONE);
     expect(labels(view(state))).toEqual(['Send "Commit and push it"', 'Send "Add a test for the burst case"', "Open", "Talk", "Snooze", "Settle"]);
     const out = tapLabel(state, 'Send "Add a test for the burst case"', view);
-    expect(out.effects).toContainEqual({ type: "say", to: { kind: "thread", threadId: "a" }, text: "Add a test for the burst case" });
+    expect(out.effects).toContainEqual({ type: "say", to: { kind: "thread", threadId: "a" }, text: "Add a test for the burst case", offered: true });
     expect(top(out.state).kind).toBe("home");
     expect(view(out.state).strip?.aside).toBe("Sent");
   });
@@ -64,7 +64,7 @@ describe("the card's menu", () => {
     const shown = tapLabel(state, row, view);
     expect(shown.effects.filter((e) => e.type === "say")).toEqual([]);
     expect(textOf(view(shown.state))).toContain("stripe and github");
-    expect(run(shown.state, tap).effects).toContainEqual({ type: "say", to: { kind: "thread", threadId: "a" }, text });
+    expect(run(shown.state, tap).effects).toContainEqual({ type: "say", to: { kind: "thread", threadId: "a" }, text, offered: true });
   });
 
   test("no rows from a reply with no block, a malformed block, or a reply older than the latest run", () => {
@@ -112,6 +112,6 @@ describe("quick reply", () => {
 
   test("a tap sends the agent's words to the thread", () => {
     const out = tapLabel(quickOn(DONE), '"Commit and push it"', view);
-    expect(out.effects).toContainEqual({ type: "say", to: { kind: "thread", threadId: "a" }, text: "Commit and push it" });
+    expect(out.effects).toContainEqual({ type: "say", to: { kind: "thread", threadId: "a" }, text: "Commit and push it", offered: true });
   });
 });

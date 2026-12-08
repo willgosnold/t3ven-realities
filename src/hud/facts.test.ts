@@ -85,7 +85,7 @@ describe("facts on Now and on the thread", () => {
     const menu = run(live([green]), suggest, tap).state;
     expect(labels(view(menu))).toEqual(['Send "commit this"', "Merge it", "Open", "Talk", "Snooze", "Settle"]);
     const out = tapLabel(menu, "Merge it", view);
-    expect(out.effects).toContainEqual({ type: "say", to: { kind: "thread", threadId: "a" }, text: "Merge it" });
+    expect(out.effects).toContainEqual({ type: "say", to: { kind: "thread", threadId: "a" }, text: "Merge it", offered: true });
     expect(top(out.state).kind).toBe("home");
   });
 

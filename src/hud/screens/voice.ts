@@ -75,7 +75,7 @@ function landing(state: State, to: Destination): State {
 /** The words go out. An answer moves on to the next question. */
 function send(state: State, take: Take, text: string): Step {
   const closed: State = { ...landing(pop(state), take.to), voice: null };
-  const say: Effect = { type: "say", to: take.to, text };
+  const say: Effect = { type: "say", to: take.to, text, ...(take.offered && { offered: true }) };
   const to = take.to;
   if (to.kind !== "answer") return notify({ state: closed, effects: [say] }, "Sent");
   const answered: State = { ...closed, questions: new Map(closed.questions).set(to.requestId, null) };

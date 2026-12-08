@@ -30,5 +30,5 @@ test("Quick reply on a failed thread and on a finished one lead with what the op
 
 test("a tap sends the operator's phrase to the thread", () => {
   const state = quickOn("f", run(live([failed("f")]), phrases).state);
-  expect(tapLabel(state, "Show me the error", view).effects).toContainEqual({ type: "say", to: { kind: "thread", threadId: "f" }, text: "Show me the error" });
+  expect(tapLabel(state, "Show me the error", view).effects).toContainEqual({ type: "say", to: { kind: "thread", threadId: "f" }, text: "Show me the error", offered: true });
 });

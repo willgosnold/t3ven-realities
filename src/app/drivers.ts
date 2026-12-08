@@ -85,11 +85,11 @@ export function createDrivers(ctx: DriverContext): Drivers {
     if (delivery !== "unknown") ctx.dispatch({ type: "notice", text: DELIVERED[delivery] });
     return messageId;
   };
-  /** Words to a thread count toward Quick reply's phrases, in the situation the thread was in when sent. */
-  const reply = async (threadId: ThreadId, text: string) => {
+  /** Words the operator said or typed to a thread count toward Quick reply's phrases, in the situation the thread was in when sent. Words a row offered do not. */
+  const reply = async (threadId: ThreadId, text: string, offered: boolean) => {
     const status = [...ctx.threads()].find((t) => t.id === threadId)?.status ?? "idle";
     const id = await deliver(threadId, text, "auto");
-    ctx.learn?.({ id, threadId, text, situation: SITUATION[status], at: new Date().toISOString() });
+    if (!offered) ctx.learn?.({ id, threadId, text, situation: SITUATION[status], at: new Date().toISOString() });
   };
 
   return {
@@ -115,9 +115,9 @@ export function createDrivers(ctx: DriverContext): Drivers {
       keep(e, () => clearTimeout(timer));
     },
     // An answer is the value the agent's question tool gets back, so it carries no HUD suffix.
-    say: ({ to, text }) => {
+    say: ({ to, text, offered }) => {
       if (to.kind === "answer") return void answer(to.threadId, to.requestId, { [to.questionId]: text });
-      if (to.kind === "thread") return void reply(to.threadId, text).catch(failed("Send failed"));
+      if (to.kind === "thread") return void reply(to.threadId, text, !!offered).catch(failed("Send failed"));
       // A T-3PO made just now is still reading its instructions, so the words wait for that turn.
       void ensureT3po(ctx.client, { threads: ctx.threads(), name: ctx.t3poName })
         .then(({ threadId, created }) => deliver(threadId, text, created ? "queue" : "auto"))

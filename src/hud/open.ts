@@ -105,11 +105,12 @@ export function talk(state: State, to: Destination, by?: Msg): Step {
 }
 
 /**
- * Shows words the operator did not say, such as a suggestion too long for its row, on the voice
- * screen's confirm page before they go: a tap sends them, a double tap cancels, a hold records over them.
+ * Shows words the operator did not say, typed words or a row's words too long for it, on the voice
+ * screen's confirm page before they go: a tap sends them, a double tap cancels, a hold records over
+ * them. `offered`: a row offered them, so they teach no phrase.
  */
-export function confirm(state: State, to: Destination, text: string): Step {
-  const take: Take = { id: state.takes + 1, to, hints: [], phase: { kind: "heard", text, sendsIn: null } };
+export function confirm(state: State, to: Destination, text: string, offered = false): Step {
+  const take: Take = { id: state.takes + 1, to, hints: [], ...(offered && { offered: true }), phase: { kind: "heard", text, sendsIn: null } };
   return { state: push({ ...state, takes: take.id, voice: take }, { kind: "voice", take: take.id }), effects: [] };
 }
 

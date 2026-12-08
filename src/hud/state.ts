@@ -83,6 +83,8 @@ export interface Take {
   context?: readonly string[];
   /** A hold started it, so its release, whenever one arrives, ends it. */
   held?: boolean;
+  /** A row offered the words, too long to show whole there. They teach no phrase. */
+  offered?: true;
   phase: TakePhase;
 }
 
@@ -169,7 +171,8 @@ export type Effect =
   /** A `rest.due` msg after `ms`, unless cancelled first. */
   | { type: "rest.timer"; id: number; ms: number }
   /** Words to a destination. The driver asks a thread or T-3PO for a HUD block and reports the delivery in the strip. */
-  | { type: "say"; to: Destination; text: string }
+  /** `offered`: a row offered the words, so they are not the operator's own and teach no phrase. */
+  | { type: "say"; to: Destination; text: string; offered?: true }
   | { type: "t3.answer"; threadId: ThreadId; requestId: RuntimeRequestId; answers: Record<string, string | string[]> }
   | { type: "t3.fetchQuestion"; threadId: ThreadId; requestId: RuntimeRequestId }
   | { type: "t3.interrupt"; threadId: ThreadId }
