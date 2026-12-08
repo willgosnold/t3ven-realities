@@ -3,6 +3,7 @@
 import "./surface/pocket/pocket.css";
 import { log, startApp } from "./app/start.ts";
 import { pocketSurface } from "./surface/pocket/index.ts";
+import { mountSimulate } from "./surface/pocket/panel.ts";
 
 const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const sheet = byId("settings");
@@ -18,4 +19,5 @@ const surface = pocketSurface(
   { screen: byId("screen"), pad: byId("pad"), talk: byId("talk"), form: byId("say"), words: byId("words") },
   log,
 );
+void mountSimulate(byId("simulate"), surface.store, (sim) => surface.simulate(sim));
 void startApp(surface).catch((e) => log(`fatal: ${String(e)}`));
