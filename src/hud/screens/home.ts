@@ -139,12 +139,13 @@ export const home: ScreenModule<Home> = {
     return t ? talkTo(state, t.id) : { kind: "t3po" };
   },
 
-  /** The clock for the card's age and snoozes that end, and one read of the card's reply per stop. */
+  /** The clock for the card's age and snoozes that end, and one read per stop of the card's reply and the next card's, so a swipe lands on a reply. */
   wants(state, s) {
     const { cards, index } = shown(state, s);
     const t = cards[index];
-    const read: Effect[] =
-      t && state.connection === "live" && state.reads.get(t.id) !== stoppedAt(t) ? [{ type: "t3.read", threadId: t.id, stop: stoppedAt(t) }] : [];
+    const unread = (c: ThreadShell | undefined): Effect[] =>
+      c && state.connection === "live" && state.reads.get(c.id) !== stoppedAt(c) ? [{ type: "t3.read", threadId: c.id, stop: stoppedAt(c) }] : [];
+    const read = [...unread(t), ...unread(cards[index + 1])];
     // The card's suggestion is in hand before its menu opens, so the menu never grows a row late.
     return [{ type: "clock" }, ...read, ...(t ? [wantSuggestion(t.id)] : [])];
   },

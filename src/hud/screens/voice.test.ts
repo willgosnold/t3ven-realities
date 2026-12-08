@@ -197,7 +197,7 @@ describe("confirm, then send", () => {
     const { state, effects } = run(card, tapTarget(card, "Say it"), final("Keep them separate."), tap);
     expect(says(effects)).toEqual([{ type: "say", to: { kind: "answer", threadId: "r", requestId: "q-r", questionId: "squash" }, text: "Keep them separate." }]);
     expect(top(state)).toEqual({ kind: "question", threadId: "q", requestId: "q-q", picked: [], full: false });
-    expect(state.questions.get("q-r")).toBeNull();
+    expect(state.answered.has("q-r")).toBe(true);
   });
 });
 

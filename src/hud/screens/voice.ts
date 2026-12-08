@@ -3,7 +3,7 @@
 // to the send, so every change is a text update in place.
 import { PROBLEM_TEXT } from "../../voice/problems.ts";
 import { notify } from "../notice.ts";
-import { backToThread, destinationLabel, nextQuestion, talk } from "../open.ts";
+import { answer, backToThread, destinationLabel, nextQuestion, talk } from "../open.ts";
 import { grid, type Grid } from "../page.ts";
 import { attention } from "../shell.ts";
 import { pop, top, type Destination, type Effect, type Msg, type Screen, type ScreenModule, type State, type Step, type Take, type TakePhase } from "../state.ts";
@@ -78,7 +78,7 @@ function send(state: State, take: Take, text: string): Step {
   const say: Effect = { type: "say", to: take.to, text, ...(take.offered && { offered: true }) };
   const to = take.to;
   if (to.kind !== "answer") return notify({ state: closed, effects: [say] }, "Sent");
-  const answered: State = { ...closed, questions: new Map(closed.questions).set(to.requestId, null) };
+  const answered = answer(closed, to.requestId);
   const below = top(answered);
   const next = below.kind === "question" && below.requestId === to.requestId ? nextQuestion(answered, to.threadId) : { state: answered, effects: [] };
   return notify({ state: next.state, effects: [say, ...next.effects] }, "Sent");

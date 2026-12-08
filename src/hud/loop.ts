@@ -106,8 +106,12 @@ function slices(state: State, msg: Msg): State {
       return { ...state, phrases: msg.phrases };
     case "t3.connection":
       return { ...state, connection: msg.status };
-    case "t3.question":
-      return { ...state, questions: new Map(state.questions).set(msg.requestId, msg.questions) };
+    case "t3.question": {
+      // A question read again, after an answer that failed, can be answered again.
+      const answered = new Set(state.answered);
+      answered.delete(msg.requestId);
+      return { ...state, answered, questions: new Map(state.questions).set(msg.requestId, msg.questions) };
+    }
     case "t3.read": {
       const pending = msg.feed.pending;
       return {

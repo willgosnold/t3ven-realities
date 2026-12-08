@@ -238,7 +238,9 @@ export interface State {
   nav: Nav;
   /** A short word in the strip's aside, such as `Sent`. Empty text shows nothing. See ./notice.ts. */
   notice: { id: number; text: string };
-  /** Questions by request, read when a card opens. Null once answered here or gone at the server. */
+  /** Requests the operator answered here. Their questions stay, so a card keeps its text until it leaves. */
+  answered: ReadonlySet<RuntimeRequestId>;
+  /** Questions by request, read when a card opens. Null once gone at the server. */
   questions: ReadonlyMap<RuntimeRequestId, readonly Question[] | null>;
   /** Wall time in ms at the last `clock` msg, 0 before the first. */
   now: number;
@@ -267,6 +269,7 @@ export interface State {
 }
 
 export const initialState = (profile: Profile = G2, surface: SurfaceKind = "glasses"): State => ({
+  answered: new Set(),
   away: new Set(),
   connection: "connecting",
   cursor: 0,
