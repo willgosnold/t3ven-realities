@@ -91,6 +91,8 @@ export interface DevEnv {
   readonly ear?: { readonly url: string; readonly secret: string } | undefined;
   /** `VITE_DIGEST_URL`, used while the phone has no digest address of its own. */
   readonly digest?: string | undefined;
+  /** `VITE_GATEWAY_URL`: the gateway, where the wake phrases live, when it is not at the server's /t3po. */
+  readonly gateway?: string | undefined;
 }
 
 /** The stored session, else the dev session from .env.local, else null. */

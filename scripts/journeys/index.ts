@@ -27,6 +27,9 @@ import { voice } from "./voice.ts";
 import { voicePick } from "./voice-pick.ts";
 import { voiceRevise } from "./voice-revise.ts";
 import { voiceT3 } from "./voice-t3.ts";
+import { wake } from "./wake.ts";
+import { wakeDoor } from "./wake-door.ts";
+import { wakePocket } from "./wake-pocket.ts";
 import { words } from "./words.ts";
 import { wordsRound } from "./words-round.ts";
 
@@ -64,6 +67,9 @@ export const JOURNEYS: Record<string, Journey> = {
   "voice-pick": voicePick,
   "voice-revise": voiceRevise,
   "voice-t3": voiceT3,
+  wake,
+  "wake-door": wakeDoor,
+  "wake-pocket": wakePocket,
   words,
   "words-round": wordsRound,
 };

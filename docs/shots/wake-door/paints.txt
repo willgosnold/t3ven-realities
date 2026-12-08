@@ -1,0 +1,8 @@
+27.0s createStartUpPageContainer: Now                                                                                 connecting /                                         Connecting to T3 / ____________________________________________________________
+28.0s textContainerUpgrade: Now /                                         Connecting to T3 / ____________________________________________________________
+28.0s textContainerUpgrade: Now /                                                 All clear /                                          1 agent working / ____________________________________________________________
+33.3s textContainerUpgrade: Now /                                                 All clear /                                         2 agents working / ____________________________________________________________
+34.3s textContainerUpgrade: 1/1 done just now /                                                 All clear /                                         2 agents working / ____________________________________________________________
+34.3s textContainerUpgrade: 1/1 done just now / + T-3PO / Started: fix the oauth redirect / in web / ____________________________________________________________
+34.3s textContainerUpgrade: 1/1 done just now                                                                Undone / + T-3PO / Started: fix the oauth redirect / in web / ____________________________________________________________
+34.4s textContainerUpgrade: 1/1 done just now                                                                Undone / + T-3PO / Undone: fix the oauth redirect / ____________________________________________________________

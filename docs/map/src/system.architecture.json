@@ -12,7 +12,7 @@
       "url": "https://github.com/willgosnold/t3ven-realities.git",
       "provider": "github",
       "link_mode": "web",
-      "revision": "a8d3961817cddd37613a428732adcd0bead145f7"
+      "revision": "11a3e87af0f0eaa08fce80d64dd87b6fe4382ce8"
     },
     "views": [
       {
@@ -45,14 +45,15 @@
       },
       {
         "id": "android",
-        "label": "Android path",
+        "label": "Android and desk",
         "focus": [
           "android",
+          "desk",
           "gateway",
           "t3",
           "digest"
         ],
-        "note": "T-3PO for Android talks only to the gateway, which holds the T3 protocol."
+        "note": "T-3PO for Android talks only to the gateway, which holds the T3 protocol. Desk dictation reaches T-3PO through its door, POST /v1/say."
       },
       {
         "id": "alerts",
@@ -160,13 +161,13 @@
       "sublabel": "src/hud pure, src/app edge",
       "tag": "Surface port",
       "emphasis": true,
-      "explanation": "One loop: msg, update, state and effects, view, page. Drivers run effects against T3, the ear and the digest. Same bundle on both surfaces.",
+      "explanation": "One loop: msg, update, state and effects, view, page. Drivers run effects against T3, the ear and the digest. Same bundle on both surfaces. Words that start with a wake phrase go to T-3PO from any screen (src/voice/address.ts); the phrases come from the gateway.",
       "href": "kernel.html?theme=dark",
       "sources": [
         {
           "path": "src/hud/loop.ts",
-          "line": 19,
-          "end_line": 57
+          "line": 20,
+          "end_line": 58
         },
         {
           "path": "src/app/drivers.ts",
@@ -189,6 +190,18 @@
       "sources": [
         {
           "path": "android/app/src/main/java/dev/t3ven/t3po/Gateway.kt"
+        }
+      ]
+    },
+    {
+      "id": "desk",
+      "type": "external",
+      "label": "Desk dictation",
+      "sublabel": "Handy hook, any shell tool",
+      "explanation": "desk/t3po-hook sends each transcript to the gateway's door. Addressed words go to T-3PO and paste nothing; the rest pastes as it came, also when the gateway is down.",
+      "sources": [
+        {
+          "path": "desk/t3po-hook"
         }
       ]
     },
@@ -271,18 +284,23 @@
       "id": "gateway",
       "type": "backend",
       "label": "gateway :8793",
-      "sublabel": "deck + actions, /t3po",
-      "explanation": "Holds the T3 protocol for Android: deck, events, say, answer, snooze, settle, T-3PO. Admits the operator's tailnet login, else the gateway secret.",
+      "sublabel": "deck, actions, the door, /t3po",
+      "explanation": "Holds the T3 protocol for Android: deck, events, say, answer, snooze, settle, T-3PO. Keeps the wake phrases (~/.config/t3ven/wake.json) and is the door for desk tools: POST /v1/say routes dictated text, POST /v1/t3po/undo is T-3PO's own Undo. Admits the operator's tailnet login, else the gateway secret.",
       "sources": [
         {
           "path": "gateway/gateway.ts",
-          "line": 256,
-          "end_line": 280
+          "line": 214,
+          "end_line": 235
+        },
+        {
+          "path": "gateway/wake.ts",
+          "line": 34,
+          "end_line": 56
         },
         {
           "path": "gateway/main.ts",
-          "line": 20,
-          "end_line": 28
+          "line": 21,
+          "end_line": 29
         }
       ]
     },
@@ -430,6 +448,20 @@
       "variant": "security"
     },
     {
+      "id": "desk-gateway",
+      "from": "desk",
+      "to": "gateway",
+      "label": "POST /t3po/v1/say, login",
+      "variant": "security"
+    },
+    {
+      "id": "hud-gateway",
+      "from": "hud",
+      "to": "gateway",
+      "label": "GET /t3po/v1/wake, phrases",
+      "variant": "dashed"
+    },
+    {
       "id": "gateway-t3",
       "from": "gateway",
       "to": "t3",
@@ -479,7 +511,8 @@
       "items": [
         "Glasses: the .ehpk in the Even app, not yet on real glasses",
         "Pocket: the same HUD in a phone or laptop browser",
-        "T-3PO for Android: notifications and a talk sheet, through the gateway"
+        "T-3PO for Android: notifications and a talk sheet, through the gateway",
+        "Desk: Handy's transcription hook sends \"Hey T-3PO, ...\" through the gateway's door"
       ]
     },
     {

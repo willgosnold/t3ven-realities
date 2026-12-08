@@ -12,7 +12,7 @@
       "url": "https://github.com/willgosnold/t3ven-realities.git",
       "provider": "github",
       "link_mode": "web",
-      "revision": "a8d3961817cddd37613a428732adcd0bead145f7"
+      "revision": "11a3e87af0f0eaa08fce80d64dd87b6fe4382ce8"
     },
     "views": [
       {
@@ -86,13 +86,13 @@
       "sources": [
         {
           "path": "src/hud/loop.ts",
-          "line": 43,
-          "end_line": 57
+          "line": 44,
+          "end_line": 58
         },
         {
           "path": "src/hud/loop.ts",
-          "line": 88,
-          "end_line": 143
+          "line": 89,
+          "end_line": 146
         }
       ]
     },
@@ -105,13 +105,13 @@
       "sources": [
         {
           "path": "src/hud/state.ts",
-          "line": 24,
-          "end_line": 48
+          "line": 25,
+          "end_line": 49
         },
         {
           "path": "src/hud/state.ts",
-          "line": 106,
-          "end_line": 156
+          "line": 107,
+          "end_line": 159
         }
       ]
     },
@@ -130,8 +130,8 @@
         },
         {
           "path": "src/hud/screens/voice.ts",
-          "line": 44,
-          "end_line": 47
+          "line": 58,
+          "end_line": 61
         }
       ]
     },
@@ -144,8 +144,8 @@
       "sources": [
         {
           "path": "src/hud/loop.ts",
-          "line": 48,
-          "end_line": 53
+          "line": 49,
+          "end_line": 54
         },
         {
           "path": "src/hud/page.ts",
@@ -163,8 +163,8 @@
       "sources": [
         {
           "path": "src/hud/loop.ts",
-          "line": 19,
-          "end_line": 30
+          "line": 20,
+          "end_line": 31
         }
       ]
     },
@@ -196,8 +196,8 @@
         },
         {
           "path": "src/app/start.ts",
-          "line": 79,
-          "end_line": 98
+          "line": 81,
+          "end_line": 100
         }
       ]
     },
@@ -231,13 +231,13 @@
       "sources": [
         {
           "path": "src/hud/state.ts",
-          "line": 166,
-          "end_line": 204
+          "line": 169,
+          "end_line": 207
         },
         {
           "path": "src/hud/loop.ts",
-          "line": 185,
-          "end_line": 199
+          "line": 194,
+          "end_line": 208
         }
       ]
     },

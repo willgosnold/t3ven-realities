@@ -1,6 +1,7 @@
 // Voice: the words while the operator speaks, then the final text with where it goes. Tap sends,
 // double tap cancels, hold records over it. The body is one text container from the first word
 // to the send, so every change is a text update in place.
+import { addressOf } from "../../voice/address.ts";
 import { PROBLEM_TEXT } from "../../voice/problems.ts";
 import { notify } from "../notice.ts";
 import { answer, backToThread, destinationLabel, nextQuestion, talk } from "../open.ts";
@@ -26,6 +27,19 @@ function arrow(state: State, to: Destination): string {
   return t && attention(t).glyph === ">" ? "steer ->" : "->";
 }
 
+/**
+ * Where the words go and what of them goes: an address at their start sends the rest to T-3PO,
+ * whatever screen the take began on. Derived from the words every time, so the strip turns the
+ * moment the ear hears the name, and a correction can turn it either way.
+ */
+function aimed(state: State, take: Take, words: string): { to: Destination; text: string } {
+  const a = addressOf(words, state.wake);
+  return a.to === "t3po" ? { to: { kind: "t3po" }, text: a.text } : { to: take.to, text: words };
+}
+
+/** The words a phase holds, raw. */
+const wordsOf = (phase: TakePhase): string => (phase.kind === "listening" || phase.kind === "ending" ? phase.words : phase.kind === "heard" ? phase.text : "");
+
 /** The strip's aside: whether the mic is open. */
 const MIC: Record<TakePhase["kind"], string> = { empty: "", ending: "...", failed: "", heard: "", listening: "REC" };
 
@@ -39,15 +53,15 @@ const head = (g: Grid, text: string) => paginate(fold(text, g.glyphs), g.body.wi
  * The words on the page, and the gestures under them. A held take asks the operator to let go
  * only when releases are known to arrive; a tap ends any take either way.
  */
-function face(g: Grid, take: Take, release: boolean): { text: string; hint: string } {
+function face(g: Grid, take: Take, words: string, release: boolean): { text: string; hint: string } {
   const phase = take.phase;
   switch (phase.kind) {
     case "listening":
-      return { text: phase.words ? tail(g, phase.words) : "Listening...", hint: take.held && release ? "Let go when done. Double tap cancels." : "Tap when done. Double tap cancels." };
+      return { text: words ? tail(g, words) : "Listening...", hint: take.held && release ? "Let go when done. Double tap cancels." : "Tap when done. Double tap cancels." };
     case "ending":
-      return { text: tail(g, phase.words) || "...", hint: "Double tap cancels." };
+      return { text: tail(g, words) || "...", hint: "Double tap cancels." };
     case "heard":
-      return { text: head(g, phase.text), hint: phase.sendsIn === null ? "Tap sends. Double tap cancels." : `Sends in ${phase.sendsIn}. Double tap cancels.` };
+      return { text: head(g, words), hint: phase.sendsIn === null ? "Tap sends. Double tap cancels." : `Sends in ${phase.sendsIn}. Double tap cancels.` };
     case "empty":
       return { text: "Heard nothing. Nothing was sent.", hint: "Tap to try again. Double tap goes back." };
     case "failed":
@@ -72,11 +86,12 @@ function landing(state: State, to: Destination): State {
   return onStack ? backToThread(state, to.threadId) : state;
 }
 
-/** The words go out. An answer moves on to the next question. */
-function send(state: State, take: Take, text: string): Step {
-  const closed: State = { ...landing(pop(state), take.to), voice: null };
-  const say: Effect = { type: "say", to: take.to, text, ...(take.offered && { offered: true }) };
-  const to = take.to;
+/** The words go out, to T-3PO when they start with an address. An answer moves on to the next question. A bare address listens again, for T-3PO. */
+function send(state: State, take: Take, words: string): Step {
+  const { to, text } = aimed(state, take, words);
+  if (!text) return talk(state, to);
+  const closed: State = { ...landing(pop(state), to), voice: null };
+  const say: Effect = { type: "say", to, text, ...(take.offered && { offered: true }) };
   if (to.kind !== "answer") return notify({ state: closed, effects: [say] }, "Sent");
   const answered = answer(closed, to.requestId);
   const below = top(answered);
@@ -101,15 +116,18 @@ function heard(state: State, take: Take, msg: Msg): Step | null {
     case "voice.final": {
       if (!recording) return null;
       if (heardNothing(msg.text)) return { state: withPhase(state, take, { kind: "empty" }), effects: [] };
+      const text = msg.text.trim();
+      const { to, text: words } = aimed(state, take, text);
+      if (to.kind === "t3po" && !words) return talk(state, to);
       // T-3PO can start work with full access, so it always waits for a tap.
-      const sendsIn = msg.autoSend && take.to.kind !== "t3po" ? COUNTDOWN_S : null;
-      return { state: withPhase(state, take, { kind: "heard", text: msg.text.trim(), sendsIn }), effects: [] };
+      const sendsIn = msg.autoSend && to.kind !== "t3po" ? COUNTDOWN_S : null;
+      return { state: withPhase(state, take, { kind: "heard", text, sendsIn }), effects: [] };
     }
     case "voice.revised": {
       if (phase.kind !== "heard" || heardNothing(msg.text)) return null;
       const text = msg.text.trim();
-      // New words get the whole countdown, so nothing sends that showed for less than it.
-      const sendsIn = phase.sendsIn !== null && text !== phase.text ? COUNTDOWN_S : phase.sendsIn;
+      // New words get the whole countdown, so nothing sends that showed for less than it. Words that now name T-3PO wait for a tap.
+      const sendsIn = aimed(state, take, text).to.kind === "t3po" ? null : phase.sendsIn !== null && text !== phase.text ? COUNTDOWN_S : phase.sendsIn;
       return { state: withPhase(state, take, { ...phase, text, sendsIn }), effects: [] };
     }
     case "voice.failed":
@@ -149,8 +167,9 @@ function gesture(state: State, take: Take, msg: Msg): Step {
 export const voice: ScreenModule<Voice> = {
   view(state) {
     const take = state.voice!;
-    const { text, hint } = face(grid(state.profile), take, state.profile.hardware.release);
-    return { strip: { text: `${arrow(state, take.to)} ${destinationLabel(state, take.to)}`, aside: MIC[take.phase.kind] }, body: { kind: "text", text }, hint };
+    const { to, text: words } = aimed(state, take, wordsOf(take.phase));
+    const { text, hint } = face(grid(state.profile), take, words, state.profile.hardware.release);
+    return { strip: { text: `${arrow(state, to)} ${destinationLabel(state, to)}`, aside: MIC[take.phase.kind] }, body: { kind: "text", text }, hint };
   },
 
   update(state, _s, msg) {

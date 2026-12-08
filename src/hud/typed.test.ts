@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { view } from "./loop.ts";
-import { asking, finished, live, run, textOf, working } from "./screens/fixtures.ts";
+import { asking, finished, live, openFromNow, run, textOf, working } from "./screens/fixtures.ts";
 import { top, type Msg, type State } from "./state.ts";
 import type { Question } from "../t3/types.ts";
 
@@ -56,4 +56,15 @@ test("typed words wake resting glasses and wait on the confirm page", () => {
   const woken = run(resting, typed("also add a test")).state;
   expect(woken.rest.kind).toBe("awake");
   expect(strip(woken)).toBe("-> web: a");
+});
+
+test("typed words with an address go to T-3PO, shown without the phrase, and a bare one opens a take for T-3PO", () => {
+  const now = live([working("w", 2)]);
+  const thread = run(now, ...openFromNow(now, "w")).state;
+  const confirm = run(thread, typed("Hey T-3PO, start the billing work")).state;
+  expect(view(confirm).strip?.text).toBe("-> T-3PO");
+  expect(textOf(view(confirm))).toStartWith("start the billing work");
+  expect(run(confirm, { type: "tap", target: null }).effects.filter((e) => e.type === "say")).toEqual([{ type: "say", to: { kind: "t3po" }, text: "start the billing work" }]);
+  const bare = run(thread, typed("T-3PO")).state;
+  expect(bare.voice).toMatchObject({ to: { kind: "t3po" }, phase: { kind: "listening" } });
 });

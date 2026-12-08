@@ -18,6 +18,7 @@ import type { DigestEffort, DigestModel, DigestSettings } from "../digest/client
 import type { Correction } from "../voice/earSettings.ts";
 import type { Refused } from "../config/refused.ts";
 import { digestRow, earRows, fixedRow, NO_MODELS, speechRow, suggestionsLine, type ModelsView } from "./models.ts";
+import { NO_WAKE, wakeCard, type WakeView } from "./wake.ts";
 
 /** The line under the ear setting: a test running or its answer, or why talking last failed. */
 export type EarNote = { kind: "testing" } | { kind: "ok"; ms: number } | { kind: "problem"; problem: VoiceProblem };
@@ -97,12 +98,18 @@ export interface PageHandlers {
   saveDigestAddress(address: string): boolean;
   setCorrection(correction: Correction): void;
   setEngine(engine: string): void;
+  /** Sets the whole list of wake phrases on the gateway. False: refused here, with the reason on the field. */
+  setWake(phrases: string[]): boolean;
+  /** Asks the gateway for the wake phrases again. */
+  refreshWake(): void;
+  /** T-3PO's own Undo: stops and archives what its latest run launched. */
+  undoT3po(): void;
 }
 
-export type Field = "address" | "code" | "ear-address" | "ear-secret" | "digest-address";
+export type Field = "address" | "code" | "ear-address" | "ear-secret" | "digest-address" | "wake-phrase";
 
 export interface PhonePage {
-  render(state: PhoneState, now: number, ear?: EarSetting | null, voice?: VoiceView, rest?: RestSettings, phrases?: Phrases, t3po?: T3poView, hardware?: HardwareSettings, models?: ModelsView, refused?: RefusedView): void;
+  render(state: PhoneState, now: number, ear?: EarSetting | null, voice?: VoiceView, rest?: RestSettings, phrases?: Phrases, t3po?: T3poView, hardware?: HardwareSettings, models?: ModelsView, refused?: RefusedView, wake?: WakeView): void;
   /** Marks a form field with a plain reason, without leaving the form. */
   fieldError(field: Field, reason: string): void;
 }
@@ -393,7 +400,7 @@ function modelsCard(t3po: string, models: ModelsView, voice: VoiceView, digestEd
     </section>`;
 }
 
-function paired(state: Extract<PhoneState, { kind: "paired" }>, now: number, ear: EarSetting | null, earOpen: boolean, voice: VoiceView, rest: RestSettings, phrases: Phrases, t3po: string, hardware: HardwareSettings, models: ModelsView, digestEditing: boolean, refused: RefusedView): Part[] {
+function paired(state: Extract<PhoneState, { kind: "paired" }>, now: number, ear: EarSetting | null, earOpen: boolean, voice: VoiceView, rest: RestSettings, phrases: Phrases, t3po: string, hardware: HardwareSettings, models: ModelsView, digestEditing: boolean, refused: RefusedView, wake: WakeView): Part[] {
   const { session, live } = state;
   const clock = sessionClock(session, now);
   const needs =
@@ -436,6 +443,7 @@ function paired(state: Extract<PhoneState, { kind: "paired" }>, now: number, ear
     ["server", server],
     ["refused", refusedCard(session.serverName, refused)],
     ["settings", settings],
+    ["wake", wakeCard(wake)],
     ["models", modelsCard(t3po, models, voice, digestEditing)],
     ["hardware", hardwareCard(hardware, refused.list)],
     ["phrases", phrasesCard(phrases, models.suggestions)],
@@ -443,8 +451,8 @@ function paired(state: Extract<PhoneState, { kind: "paired" }>, now: number, ear
   ];
 }
 
-function body(state: PhoneState, now: number, ear: EarSetting | null, earOpen: boolean, voice: VoiceView, rest: RestSettings, phrases: Phrases, t3po: string, hardware: HardwareSettings, models: ModelsView, digestEditing: boolean, refused: RefusedView): Part[] {
-  if (state.kind === "paired") return paired(state, now, ear, earOpen, voice, rest, phrases, t3po, hardware, models, digestEditing, refused);
+function body(state: PhoneState, now: number, ear: EarSetting | null, earOpen: boolean, voice: VoiceView, rest: RestSettings, phrases: Phrases, t3po: string, hardware: HardwareSettings, models: ModelsView, digestEditing: boolean, refused: RefusedView, wake: WakeView): Part[] {
+  if (state.kind === "paired") return paired(state, now, ear, earOpen, voice, rest, phrases, t3po, hardware, models, digestEditing, refused, wake);
   return [[state.kind, single(state)]];
 }
 
@@ -499,7 +507,7 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
   let t3poFailed = false;
   /** The picker just opened: bring it into view once its fields are drawn. */
   let t3poReveal = false;
-  let last: { state: PhoneState; now: number; ear: EarSetting | null; voice: VoiceView; rest: RestSettings; phrases: Phrases; t3po: T3poView; hardware: HardwareSettings; models: ModelsView; refused: RefusedView } | null = null;
+  let last: { state: PhoneState; now: number; ear: EarSetting | null; voice: VoiceView; rest: RestSettings; phrases: Phrases; t3po: T3poView; hardware: HardwareSettings; models: ModelsView; refused: RefusedView; wake: WakeView } | null = null;
   const shown = new Map<string, string>();
 
   root.classList.add("phone");
@@ -523,7 +531,7 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
     top.innerHTML = `
       <div class="brand">T3ven <span>Realities</span></div>
       <div class="pill ${tone}"><i></i>${text}</div>`;
-    const parts = body(state, last.now, last.ear, earOpen, last.voice, last.rest, last.phrases, t3poModelRow(t3po, t3poDraft, t3poOpen, t3poSaving, t3poFailed), last.hardware, last.models, digestEditing, last.refused);
+    const parts = body(state, last.now, last.ear, earOpen, last.voice, last.rest, last.phrases, t3poModelRow(t3po, t3poDraft, t3poOpen, t3poSaving, t3poFailed), last.hardware, last.models, digestEditing, last.refused, last.wake);
     const sections = [...main.children] as HTMLElement[];
     if (sections.length !== parts.length || parts.some(([key], i) => sections[i]!.dataset.part !== key)) {
       shown.clear();
@@ -564,6 +572,12 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
       if (!handlers.saveDigestAddress(field("digest-address"))) return;
       digestEditing = false;
       draw();
+    } else if (formEl.matches("form[data-wake]")) {
+      e.preventDefault();
+      const wake = last?.wake.phrases;
+      const phrase = field("wake-phrase").trim();
+      if (wake?.kind !== "ok" || !phrase) return;
+      handlers.setWake([...wake.value, phrase]);
     } else if (formEl.matches("form[data-ear]")) {
       e.preventDefault();
       if (!handlers.saveEar(field("ear-address"), field("ear-secret"))) return;
@@ -633,6 +647,16 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
       return draw();
     }
     if (action === "phrase-remove") return handlers.removePhrase(button.dataset.key ?? "");
+    if (action === "wake-remove") {
+      const wake = last?.wake.phrases;
+      return void (wake?.kind === "ok" && handlers.setWake(wake.value.filter((x) => x !== button.dataset.key)));
+    }
+    if (action === "wake-retry") return handlers.refreshWake();
+    if (action === "t3po-undo") {
+      button.disabled = true;
+      button.textContent = "Undoing...";
+      return handlers.undoT3po();
+    }
     if (action === "ear-clear") {
       earOpen = false;
       return handlers.clearEar();
@@ -688,8 +712,8 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
   }
 
   return {
-    render(state, now, ear = null, voice = NO_VOICE, rest = REST.defaults, phrases = NO_PHRASES, t3po = NO_T3PO, hardware = unchecked(G2.hardware), models = NO_MODELS, refused = NO_REFUSED) {
-      last = { state, now, ear, voice, rest, phrases, t3po, hardware, models, refused };
+    render(state, now, ear = null, voice = NO_VOICE, rest = REST.defaults, phrases = NO_PHRASES, t3po = NO_T3PO, hardware = unchecked(G2.hardware), models = NO_MODELS, refused = NO_REFUSED, wake = NO_WAKE) {
+      last = { state, now, ear, voice, rest, phrases, t3po, hardware, models, refused, wake };
       draw();
     },
     fieldError(field, reason) {

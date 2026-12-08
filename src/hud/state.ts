@@ -19,6 +19,7 @@ import type { VoiceProblem } from "../voice/problems.ts";
 import type { Page } from "./page.ts";
 import { NO_PHRASES, type Phrases } from "./phrases.ts";
 import { emptyShell, type Shell } from "./shell.ts";
+import { WAKE_DEFAULTS } from "../voice/address.ts";
 
 /** One member per screen. The registry in ./screens/index.ts maps each `kind` to its module. */
 export type Screen =
@@ -127,6 +128,8 @@ export type Msg =
   | ({ type: "painted" } & Painted)
   /** What the phone keeps of the operator's own phrases, on load and on every change. */
   | { type: "phrases"; phrases: Phrases }
+  /** The operator's wake phrases, from the gateway, at launch and on every change. */
+  | { type: "wake"; phrases: readonly string[] }
   /** The rest timer `id` ran out. */
   | { type: "rest.due"; id: number }
   /** The phone's rest settings, at launch and on every change. */
@@ -275,6 +278,8 @@ export interface State {
   undone: ReadonlyMap<ThreadId, { stop: string; titles: readonly string[] }>;
   /** The utterance on the voice screen, or null when there is none. */
   voice: Take | null;
+  /** The operator's wake phrases: words that start with one go to T-3PO from any screen. */
+  wake: readonly string[];
 }
 
 export const initialState = (profile: Profile = G2, surface: SurfaceKind = "glasses"): State => ({
@@ -301,6 +306,7 @@ export const initialState = (profile: Profile = G2, surface: SurfaceKind = "glas
   takes: 0,
   undone: new Map(),
   voice: null,
+  wake: WAKE_DEFAULTS,
 });
 
 export interface Step {

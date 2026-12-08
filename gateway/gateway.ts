@@ -9,6 +9,9 @@ import { answerQuestion, settleThread, snoozeThread } from "../src/t3/commands.t
 import { onlyTitled } from "../src/t3/filter.ts";
 import type { ConnectionStatus, Suggestion, ThreadFeed, ThreadId } from "../src/t3/types.ts";
 import { ensureT3po, findT3po } from "../src/t3po/t3po.ts";
+import { undoLaunches } from "../src/t3po/undo.ts";
+import { addressOf } from "../src/voice/address.ts";
+import { wakeStore } from "./wake.ts";
 import { deckOf, resolveAnswer, waiting, type Deck, type Read } from "./deck.ts";
 import { admit, type Trust } from "../tailnet/trust.ts";
 
@@ -29,6 +32,8 @@ export interface GatewayOptions {
    * or unreachable, every card keeps its reply's first lines.
    */
   digest?: { url: string; token: string };
+  /** Where the wake phrases live. Absent: the defaults, kept in memory only. */
+  wakeFile?: string;
   log?(entry: object): void;
 }
 
@@ -48,6 +53,8 @@ const READ_MS = 5_000;
 const TEXT_MAX = 8_000;
 const SNOOZE_DEFAULT_H = 1;
 const T3PO_SHOW_MS = 5_000;
+/** A browser page, the phone page or pocket, may call: the tailnet header or the secret still decides. */
+const CORS = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST, PUT", "access-control-allow-headers": "authorization, content-type" };
 
 class HttpError extends Error {
   constructor(
@@ -67,12 +74,15 @@ function sameSecret(given: string, secret: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-async function textOf(req: Request): Promise<string> {
-  const body = (await req.json().catch(() => null)) as { text?: unknown } | null;
-  const text = typeof body?.text === "string" ? body.text.trim() : "";
-  if (!text) throw new HttpError(400, "say what? send {\"text\": \"...\"}");
-  if (text.length > TEXT_MAX) throw new HttpError(413, `text over ${TEXT_MAX} characters`);
-  return text;
+/** The words in a request, trimmed unless `asSaid`: the door hands unaddressed text back exactly as it came, JSON or plain. */
+async function textOf(req: Request, { asSaid = false } = {}): Promise<string> {
+  // A shell tool sends the words as plain text: no JSON to escape them in.
+  const plain = asSaid && (req.headers.get("content-type") ?? "").startsWith("text/plain");
+  const body = plain ? { text: await req.text() } : ((await req.json().catch(() => null)) as { text?: unknown } | null);
+  const raw = typeof body?.text === "string" ? body.text : "";
+  if (!raw.trim()) throw new HttpError(400, "say what? send {\"text\": \"...\"}");
+  if (raw.length > TEXT_MAX) throw new HttpError(413, `text over ${TEXT_MAX} characters`);
+  return asSaid ? raw : raw.trim();
 }
 
 async function snoozeUntil(req: Request, now: number): Promise<string> {
@@ -96,6 +106,7 @@ export function startGateway(opts: GatewayOptions): Gateway {
   const digester = digestWatcher(() => digestLink ?? null, { log: (msg) => log({ event: "digest-unreachable", error: msg }) });
   const listeners = new Set<(deck: Deck) => void>();
   let last = "";
+  const wake = wakeStore(opts.wakeFile, (line) => log({ event: "wake", detail: line }));
 
   const current = () => deckOf({ shell, reads, suggestions, digests, status }, Date.now());
 
@@ -179,8 +190,8 @@ export function startGateway(opts: GatewayOptions): Gateway {
     return t;
   }
 
-  async function say(threadId: ThreadId, text: string): Promise<Result> {
-    const { delivery } = await client.sendMessage({ threadId, text });
+  async function say(threadId: ThreadId, text: string, mode: "auto" | "queue" = "auto"): Promise<Result> {
+    const { delivery } = await client.sendMessage({ threadId, text, mode });
     return delivery === "unknown" ? "sent" : delivery;
   }
 
@@ -193,10 +204,33 @@ export function startGateway(opts: GatewayOptions): Gateway {
         const until = Date.now() + T3PO_SHOW_MS;
         while (findT3po(shell.threads.values(), opts.t3poName)?.id !== threadId && Date.now() < until) await Bun.sleep(100);
       }
-      return { result: await say(threadId, text), threadId, created };
+      // A T-3PO made just now is still reading its instructions, so the words wait for that turn.
+      return { result: await say(threadId, text, created ? "queue" : "auto"), threadId, created };
     });
     t3poQueue = job.catch(() => {});
     return job;
+  }
+
+  /**
+   * The door: dictated text from any tool on the tailnet. An address sends the rest to T-3PO; the
+   * rest comes back untouched and nothing is sent. Unaddressed text is never logged.
+   */
+  async function door(text: string): Promise<{ routed: "t3po" | "none"; text: string; sent: boolean }> {
+    const addressed = addressOf(text, wake.phrases());
+    if (addressed.to === "none") return { routed: "none", text, sent: false };
+    if (!addressed.text) return { routed: "t3po", text: "", sent: false };
+    await sayT3po(addressed.text);
+    return { routed: "t3po", text: addressed.text, sent: true };
+  }
+
+  /** T-3PO's own Undo: stops and archives what its latest run launched, each proven by its first message. */
+  async function undo(): Promise<{ undone: { threadId: ThreadId; title: string }[] }> {
+    const t3po = findT3po(shell.threads.values(), opts.t3poName);
+    if (!t3po) return { undone: [] };
+    // Titles first: an archived thread leaves the shell.
+    const threads = [...shell.threads.values()];
+    const ids = await undoLaunches(client, t3po, threads);
+    return { undone: ids.map((id) => ({ threadId: id, title: threads.find((t) => t.id === id)?.title ?? "" })) };
   }
 
   async function answer(threadId: ThreadId, text: string): Promise<Result> {
@@ -258,6 +292,14 @@ export function startGateway(opts: GatewayOptions): Gateway {
     port: opts.port ?? 0,
     idleTimeout: 60,
     async fetch(req) {
+      if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+      const res = await respond(req);
+      for (const [k, v] of Object.entries(CORS)) res.headers.set(k, v);
+      return res;
+    },
+  });
+
+  async function respond(req: Request): Promise<Response> {
       const url = new URL(req.url);
       // Tailscale Serve mounts the gateway on a path and may or may not strip it, so route on what follows /v1.
       const path = url.pathname.slice(Math.max(0, url.pathname.indexOf("/v1/")));
@@ -266,6 +308,17 @@ export function startGateway(opts: GatewayOptions): Gateway {
       try {
         if (req.method === "GET" && path === "/v1/deck") return Response.json(current(), { headers: { "cache-control": "no-store" } });
         if (req.method === "GET" && path === "/v1/events") return events();
+        if (path === "/v1/wake") return wake.route(req);
+        if (req.method === "POST" && path === "/v1/say") {
+          const out = await door(await textOf(req, { asSaid: true }));
+          log({ event: "say", routed: out.routed, sent: out.sent });
+          return Response.json(out);
+        }
+        if (req.method === "POST" && path === "/v1/t3po/undo") {
+          const out = await undo();
+          log({ event: "t3po.undo", undone: out.undone.map((u) => u.threadId) });
+          return Response.json(out);
+        }
         if (req.method === "POST" && path === "/v1/t3po/say") {
           const out = await sayT3po(await textOf(req));
           log({ event: "t3po.say", ...out });
@@ -283,8 +336,7 @@ export function startGateway(opts: GatewayOptions): Gateway {
         log({ event: "error", path, status, error: String(err) });
         return Response.json({ error: err instanceof Error ? err.message : String(err) }, { status });
       }
-    },
-  });
+  }
 
   return {
     url: `http://${server.hostname}:${server.port}`,

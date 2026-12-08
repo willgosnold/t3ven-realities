@@ -1,0 +1,9 @@
+fake T3 (working) on http://127.0.0.1:46239
+[fake-t3] command message.dispatch on rotate staging certs: "also check the staging certs"
+[fake-t3] message to rotate staging certs: "also check the staging certs"
+[fake-t3] launch T-3PO in proj-scratch on {"instanceId":"claudeAgent","model":"claude-opus-5-5","options":[{"id":"effort","value":"medium"}]}
+[fake-t3] command thread.tag.set on T-3PO
+[fake-t3] command thread.pin on T-3PO
+[fake-t3] command message.dispatch on T-3PO: "what is running?"
+[fake-t3] message to T-3PO: "what is running?"
+[fake-t3] command thread.visit on rotate staging certs

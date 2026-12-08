@@ -89,6 +89,9 @@ snaps near-misses to them (`ear/hints.ts`), from how they are said ("ear client 
 "feat slash ear two", "max hints"). A file name matches only with its extension heard, so
 "opens" never becomes `open.ts`.
 
+The names in the operator's wake phrases (`docs/WAKE.md`) go into every take's hints too, so
+"Hey Jarvis" is spelled right once it is a phrase.
+
 The names corpus is the recorder's 40 sentences in 5 Piper voices (`bun scripts/ear-corpus.ts
 --named`), 200 clips with 170 mentions of names, and a session of 102 hints of which most are
 names nobody says (`SESSION` in `src/labs/ear/sentences.ts`).

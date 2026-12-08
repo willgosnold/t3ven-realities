@@ -5,7 +5,8 @@
 //
 //   bun scripts/fake-t3.ts [scenario] [--port 4999] [--speed 1] [--tailnet <login>]
 //
-// It also serves pocket's POST /t3ven/v1/session (tailnet/session.ts), as bob does beside T3.
+// It also serves pocket's POST /t3ven/v1/session (tailnet/session.ts) and the gateway's wake phrases at
+// /t3po/v1/wake (gateway/wake.ts), as bob does beside T3.
 // --tailnet stands in for Tailscale Serve: every request carries that login, as from the operator
 // on the tailnet, so a fresh page gets a session with nothing typed. Without it the route says 401.
 //
@@ -22,6 +23,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { sessionRoute } from "../tailnet/session.ts";
+import { wakeStore } from "../gateway/wake.ts";
 import { refusalLog } from "../tailnet/refused.ts";
 import { liveTrust, LOGIN_HEADER } from "../tailnet/trust.ts";
 
@@ -789,7 +791,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
   const CORS = {
     "access-control-allow-origin": "*",
     "access-control-allow-headers": "authorization, content-type, x-t3-orchestration-protocol",
-    "access-control-allow-methods": "GET, POST, OPTIONS",
+    "access-control-allow-methods": "GET, POST, PUT, OPTIONS",
   };
   const json = (body: unknown, status = 200) => Response.json(body, { status, headers: CORS });
 
@@ -806,6 +808,8 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
     issue: async (label) => ({ token: `fake-tailnet-${++claims}`, sessionId: `fake-tailnet-${claims}`, expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString() }),
     log: (line) => console.log(`[fake-t3] ${line}`),
   });
+  /** The gateway's wake phrases, as bob serves them beside T3 at /t3po. */
+  const wake = wakeStore(undefined, (line) => console.log(`[fake-t3] wake ${line}`));
   const viaServe = (req: Request) => {
     if (!opts.tailnet) return req;
     const headers = new Headers(req.headers);
@@ -821,6 +825,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
       if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
       if (url.pathname === "/t3ven/v1/session") return claim(viaServe(req));
       if (url.pathname === "/t3ven/v1/refused") return refused.route(viaServe(req));
+      if (url.pathname === "/t3po/v1/wake") return wake.route(req).then((res) => (Object.entries(CORS).forEach(([k, v]) => res.headers.set(k, v)), res));
       if (url.pathname === "/api/auth/websocket-ticket/rpc") return json({ ticket: "fake-ticket" });
       if (url.pathname === "/ws") return srv.upgrade(req, { data: {} }) ? undefined : new Response("upgrade failed", { status: 400 });
       if (url.pathname === "/api/auth/websocket-ticket/media") return json({ ticket: "fake-media-ticket" });

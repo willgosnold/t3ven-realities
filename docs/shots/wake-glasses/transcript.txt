@@ -1,0 +1,67 @@
+journey wake: simulator, feature wake, fake scenario working, ready in 31 s
+= /1 agent working/
+    Now
+    
+    
+    
+                                                    All clear
+    
+                                             1 agent working
+    ____________________________________________________________
+> click
+> down
+> choose /^Working$/ (row 2 of the 2 shown, as text)
+> click
+> choose /rotate staging certs/ (row 1 of the 1 shown, as text)
+> click
+= /infra: rotate staging certs/
+    infra: rotate staging certs                                                  > 20m
+    Starting...
+    ____________________________________________________________
+> long_press
+= /^steer -> infra: rotate staging certs +REC\n[\s\S]*Listening\.\.\./
+    steer -> infra: rotate staging certs                                      REC
+    Listening...
+    ____________________________________________________________
+    Let go when done. Double tap cancels.
+# shot docs/shots/wake-glasses/01-before-address.png
+    steer -> infra: rotate staging certs                                      REC
+    Listening...
+    ____________________________________________________________
+    Let go when done. Double tap cancels.
+> mic: ear/fixtures/hey-t3po-new-thread.wav
+= /^-> T-3PO/
+    -> T-3PO                                                                                     REC
+    start a new thread to fix this
+    ____________________________________________________________
+    Let go when done. Double tap cancels.
+# shot docs/shots/wake-glasses/02-address-heard.png
+    -> T-3PO                                                                                     REC
+    start a new thread to fix this
+    ____________________________________________________________
+    Let go when done. Double tap cancels.
+= the strip turned while recording: true
+> wait 3000 ms
+> long_press_release
+= /^-> T-3PO\n[\s\S]*start a new thread[\s\S]*Tap sends\. Double tap cancels\./
+    -> T-3PO
+    start a new thread to fix the OA3 direct.
+    ____________________________________________________________
+    Tap sends. Double tap cancels.
+# shot docs/shots/wake-glasses/03-confirm-to-t3po.png
+    -> T-3PO
+    start a new thread to fix the OA3 direct.
+    ____________________________________________________________
+    Tap sends. Double tap cancels.
+> click
+= server: [fake-t3] command message.dispatch on T-3PO: "start a new thread to fix the OA3 direct."
+= server: [fake-t3] launch fix the oauth redirect in proj-web by T-3PO
+= server never logged /message\.dispatch on rotate staging certs/
+> phone: scroll to "Wake phrases"
+= phone /Wake phrases[\s\S]*Hey T-3PO[\s\S]*T-3PO/i
+> phone: "Add a phrase" = "Hey Jarvis"
+> phone: tap "Add"
+= phone /Wake phrases[\s\S]*Hey Jarvis/i
+= server: [fake-t3] wake set 3 phrases
+# shot docs/shots/wake-glasses/04-wake-phrases.png (phone)
+PASS

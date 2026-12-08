@@ -12,7 +12,7 @@
       "url": "https://github.com/willgosnold/t3ven-realities.git",
       "provider": "github",
       "link_mode": "web",
-      "revision": "a8d3961817cddd37613a428732adcd0bead145f7"
+      "revision": "11a3e87af0f0eaa08fce80d64dd87b6fe4382ce8"
     },
     "views": [
       {
@@ -200,7 +200,7 @@
       "type": "backend",
       "label": "t3ven-gateway",
       "sublabel": ":8793, gateway/main.ts",
-      "explanation": "T3VEN_GATEWAY_ALL=1 lifts the demo fence. Admits the operator's tailnet login, else the gateway secret, compared in constant time.",
+      "explanation": "T3VEN_GATEWAY_ALL=1 lifts the demo fence. Admits the operator's tailnet login, else the gateway secret, compared in constant time. Keeps the wake phrases in ~/.config/t3ven/wake.json and routes dictated text at POST /v1/say.",
       "sources": [
         {
           "path": "deploy/systemd/t3ven-gateway.service",
@@ -209,8 +209,8 @@
         },
         {
           "path": "gateway/main.ts",
-          "line": 20,
-          "end_line": 28
+          "line": 21,
+          "end_line": 29
         }
       ],
       "row": 3,
@@ -500,6 +500,7 @@
         "lexicon: writes lexicon.json and lexicon-probes.json beside the ear's data",
         "notify, digest, gateway: tokens in ~/.config/t3ven/*.env, written by services.sh install",
         "gateway: ~/.config/t3ven/gateway-secret, mode 600",
+        "gateway: ~/.config/t3ven/wake.json, the wake phrases, written by the phone page",
         "digest: ~/.config/t3ven/digest.json (the model and effort), digests.json beside it (a day of digests, so a restart calls no model again), both mode 600, and an empty ~/.cache/t3ven-digest/cwd",
         "pocket: dist/, rebuilt from the checkout",
         "ear, notify, gateway, digest, pocket: ~/.config/t3ven/tailnet.json, optional, overrides the login and adds page origins; each reads it again when it changes, and pocket and notify write an origin the operator allows"

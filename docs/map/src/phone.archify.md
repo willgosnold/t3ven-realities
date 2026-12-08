@@ -7,7 +7,7 @@ The HUD is one pure kernel. It runs in the Even app for the glasses and in a bro
 - 28 guesses each have a fallback that works today.[](source:assumptions)
 
 @answer scope="main at commit a8d3961, 2026-12-08. The diagrams with the same facts are on the other maps."
-@meta locale=en repo_url=https://github.com/willgosnold/t3ven-realities.git repo_revision=a8d3961817cddd37613a428732adcd0bead145f7
+@meta locale=en repo_url=https://github.com/willgosnold/t3ven-realities.git repo_revision=11a3e87af0f0eaa08fce80d64dd87b6fe4382ce8
 @source trust title="tailnet/trust.ts: the login is the key" path=tailnet/trust.ts lines=1:6
 @source units title="scripts/services.sh install" path=scripts/services.sh lines=31:63
 @source assumptions title="docs/ASSUMPTIONS.md" path=docs/ASSUMPTIONS.md lines=17:48
