@@ -3,6 +3,7 @@ import type { Journey } from "../lib/journey.ts";
 import { actions } from "./actions.ts";
 import { card } from "./card.ts";
 import { decide } from "./decide.ts";
+import { menus } from "./menus.ts";
 import { notify } from "./notify.ts";
 import { now } from "./now.ts";
 import { pairing } from "./pairing.ts";
@@ -18,6 +19,7 @@ export const JOURNEYS: Record<string, Journey> = {
   actions,
   card,
   decide,
+  menus,
   notify,
   now,
   pairing,

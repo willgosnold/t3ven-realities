@@ -30,9 +30,30 @@ export interface Painted {
   containers: Shown[];
 }
 
-/** The glasses page as plain text: each container in id order, list rows one per line. */
+/**
+ * A menu painted as text (src/hud/page.ts): the last block of the body's lines, every one marked
+ * with the cursor `> ` or indented to line up with it, and one marked.
+ */
+export function textMenu(text: string): { rows: string[]; cursor: number; start: number } | null {
+  const lines = text.split("\n");
+  const start = lines.lastIndexOf("") + 1;
+  const block = lines.slice(start);
+  if (!block.every((l) => /^(> | {3})\S/.test(l)) || block.filter((l) => l.startsWith("> ")).length !== 1) return null;
+  return { rows: block.map((l) => l.slice(l.startsWith("> ") ? 2 : 3)), cursor: block.findIndex((l) => l.startsWith("> ")), start };
+}
+
+/** A text body with its menu's rows plain, one per line, as a list shows them. */
+const plain = (text: string) => {
+  const m = textMenu(text);
+  return m ? [...text.split("\n").slice(0, m.start), ...m.rows].join("\n") : text;
+};
+
+/**
+ * The glasses page as plain text: each container in id order, menu rows one per line whether
+ * they paint as a list or as text, so one assertion holds on both paths.
+ */
 export const pageText = (p: Painted | null) =>
-  (p?.containers ?? []).map((c) => (c.kind === "text" ? c.text : c.items.join("\n"))).join("\n");
+  (p?.containers ?? []).map((c) => (c.kind === "text" ? (c.capture ? plain(c.text) : c.text) : c.items.join("\n"))).join("\n");
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -130,8 +151,9 @@ export class Driver {
     }
   }
 
-  /** Scrolls the list on the glasses to the row matching `row` and taps it. */
+  /** Scrolls the menu on the glasses to the row matching `row` and taps it, as a list or as text. */
   async choose(row: RegExp): Promise<void> {
+    if (!this.listShown()) return this.chooseText(row);
     const list = this.list();
     const at = list.items.findIndex((i) => row.test(i));
     if (at < 0) throw new Error(`no row matches ${row}; the list holds: ${list.items.join(" / ")}`);
@@ -139,6 +161,17 @@ export class Driver {
     this.syncCursor();
     const steps = at - this.cursor;
     await this.press(...Array<Input>(Math.abs(steps)).fill(steps > 0 ? "down" : "up"), "click");
+  }
+
+  /** The row under a text menu's cursor, or null when no menu painted as text is on the glasses. */
+  cursorRow(): string | null {
+    const m = textMenu(this.capturedText());
+    return m ? m.rows[m.cursor]! : null;
+  }
+
+  /** Page rebuilds since the app started: the slow call that text menus avoid. */
+  rebuilds(): number {
+    return this.glasses.rebuilds;
   }
 
   /** The glasses screenshot, saved as NN-name.png in the evidence folder. */
@@ -245,6 +278,35 @@ export class Driver {
   wait(ms: number) {
     this.note(`> wait ${ms} ms`);
     return sleep(ms);
+  }
+
+  /** A text menu: swipe the cursor until it is on the row, watching it move, then tap. */
+  private async chooseText(row: RegExp): Promise<void> {
+    let dir: Input = "down";
+    let was = "";
+    for (let i = 0; i < 30; i++) {
+      const m = textMenu(this.capturedText());
+      if (!m) throw new Error(`the glasses show no menu: ${flat(this.screen())}`);
+      if (row.test(m.rows[m.cursor]!)) {
+        this.note(`> choose ${row} (row ${m.cursor + 1} of the ${m.rows.length} shown, as text)`);
+        return this.press("click");
+      }
+      const at = m.rows.findIndex((r) => row.test(r));
+      if (at >= 0) dir = at > m.cursor ? "down" : "up";
+      else if (`${m.cursor} ${m.rows}` === was) dir = dir === "down" ? "up" : "down";
+      was = `${m.cursor} ${m.rows}`;
+      await this.press(dir);
+    }
+    throw new Error(`no row matches ${row}; the menu shows: ${flat(this.screen())}`);
+  }
+
+  private capturedText(): string {
+    const c = this.glasses.page?.containers.find((c) => c.capture);
+    return c?.kind === "text" ? c.text : "";
+  }
+
+  private listShown(): boolean {
+    return Boolean(this.glasses.page?.containers.some((c) => c.kind === "list" && c.capture));
   }
 
   private list() {
