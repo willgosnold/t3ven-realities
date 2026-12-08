@@ -5,15 +5,15 @@ T-3PO is one long-lived T3 thread that the glasses talk to from the home screen.
 ## API for a screen author
 | Call | Does |
 |---|---|
-| `withHudSuffix(text)` | Appends `HUD_SUFFIX` to any message sent from the glasses. |
-| `extractHud(reply)` | `{ hud: string[] \| null, body }`. Shows `hud.slice(0, HUD_MAX_LINES)` first, body after. Lines are cleaned to ASCII. |
-| `t3poHome(projects)` | The "No project" scratch project id, or null. |
-| `findT3po(threads)` | The live T-3PO thread from the shell, or null. |
-| `ensureT3po(client, { threads, projectId })` | Finds T-3PO or creates and pins it with the standing instructions. Returns its id. |
-| `resetT3po(client, { threads, projectId })` | Launches a fresh T-3PO, then archives every older one. For the phone page. |
-| `t3poMessage(spoken)` | What to send T-3PO for speech on the home screen. |
+| `withHudSuffix(text)`, `withoutHudSuffix(text)` | Add `HUD_SUFFIX` to a message from the glasses, or take it off one to show it. |
+| `extractHud(reply)` | `{ hud: string[] \| null, body }`. Lines are cleaned to ASCII. `outcomeFirst` in `src/hud/text.ts` shows `hud.slice(0, HUD_MAX_LINES)` first. |
+| `findT3po(threads, name?)` | The live T-3PO thread from the shell, or null. |
+| `ensureT3po(client, { threads, name? })` | Finds T-3PO, or creates, tags and pins it with the standing instructions. Returns `{ threadId, created }`. |
+| `resetT3po(client, { threads, name? })` | Launches a fresh T-3PO, then archives every older one. The phone page's Reset T-3PO. |
 
-Recognition is the exact title `T-3PO` on a live top-level thread, newest wins. The shell decoder drops thread tags, so a tag cannot be used yet. T-3PO lives in T3's "No project" scratch project, which gives it a private folder outside any repo. If the server has none, `t3poHome` returns null; the wiring task should add `projects.ensureScratch` to `src/t3/client.ts`.
+The app never calls these directly from a screen. A screen returns `{ type: "say", to: { kind: "t3po" }, text }` and the driver in `src/app/drivers.ts` calls `ensureT3po`, adds the suffix and sends. A T-3PO made just then gets the words queued behind its first turn, which reads the instructions. `bun scripts/say.ts t3po "<words>"` runs that driver against the server in `.env.local`, fenced to the demo tag.
+
+Recognition is the thread tag `T-3PO` on a live top-level thread, newest wins. The tag survives a rename, and a thread merely titled T-3PO is not taken for it. A dev checkout uses `<demo tag>: T-3PO` as title and tag, so the dev fence shows it and a real T-3PO stays out of reach. T-3PO lives in T3's "No project" scratch project, which gives it a private folder outside any repo; `client.ensureScratch()` (`projects.ensureScratch`) makes it on a server that has none.
 
 ## The prompt (`src/t3po/prompt.ts`) and why
 - The screen comes first: five short plain lines, never long output, every reply ending in a `HUD:` block.
@@ -47,4 +47,4 @@ Method: `scripts/t3po-hud-collect.ts` sent glasses-style messages to demo thread
 
 ## What T-3PO cannot do
 - Wait without being busy: it holds a turn open while a child runs. Keep its instructions forever: they are its first message, and compaction can blur them; reset restores them.
-- Answer or approve for a child: it reports the question, and the operator answers on that thread. Survive a rename: the title is the key, so `ensureT3po` creates another.
+- Answer or approve for a child: it reports the question, and the operator answers on that thread. Lose its tag: untagged in T3 Code, it is no longer T-3PO, and `ensureT3po` creates another.

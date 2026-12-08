@@ -39,6 +39,10 @@ Drivers at the edge run the effects and report results back as more msgs.
 - Keep every union and table in alphabetical order, so parallel branches touch different lines.
 - `src/hud/open.ts` decides where a tap on a thread leads (`openThread` from a list, `tapThread`
   on the thread itself). Screens call it and never route by hand.
+- Words from the glasses, to a thread, T-3PO or a question, go out as one `say` effect with a
+  `Destination`. Its driver adds the HUD suffix to messages and reports `Steered`, `Started` or
+  `Queued`. `talk(state, to)` in `src/hud/open.ts` starts voice for a destination, and
+  `destinationLabel(state, to)` names it.
 - An action says it was taken with `notify(step, "Sent")` from `src/hud/notice.ts`: one word in
   the strip's aside for 3 s, wherever the operator lands. A driver reports a failure the same way
   by dispatching `{ type: "notice", text: "Send failed" }`.
@@ -55,8 +59,8 @@ Drivers at the edge run the effects and report results back as more msgs.
 
 ## Add an effect and its driver
 
-1. Add a member to `Effect` in `src/hud/state.ts`: `| { type: "t3.send"; threadId; text }`.
-2. Add a `"t3.send"` entry to `createDrivers` in `src/app/drivers.ts`. Typecheck insists. The
+1. Add a member to `Effect` in `src/hud/state.ts`: `| { type: "t3.settle"; threadId }`.
+2. Add a `"t3.settle"` entry to `createDrivers` in `src/app/drivers.ts`. Typecheck insists. The
    driver uses `ctx.client` or `ctx.bridge` and reports back with `ctx.dispatch(msg)`.
 3. For a result, add a member to `Msg`. Store it in a new `State` field, set in `initialState`
    and in the `slices` switch in `src/hud/loop.ts`, or handle it in a screen's `update`.

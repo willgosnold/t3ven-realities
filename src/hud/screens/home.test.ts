@@ -66,13 +66,20 @@ describe("Now: the deck", () => {
 });
 
 describe("Now: a card", () => {
-  test("the glyph, project and title, how long ago it stopped, then the reply's outcome", () => {
+  test("the glyph, project and title, how long ago it stopped, then the reply's HUD lines alone", () => {
     const t = finished("fix oauth redirect", { projectId: "api", updatedAt: iso(T0 - 12 * MIN) });
-    const state = run(live([t]), read(t, "**HUD:** redirect loop fixed.\n12 auth tests pass.")).state;
+    const reply = "I traced it to the callback.\n\n**HUD:**\n- Redirect loop fixed\n- 12 auth tests pass\n- a\n- b\n- fifth line";
+    const state = run(live([t]), read(t, reply)).state;
     const [head, gap, ...body] = textOf(view(state)).split("\n");
     expect(head).toMatch(/^\+ api: fix oauth redirect {2,}12m$/);
     expect(gap).toBe("");
-    expect(body).toEqual(["HUD: redirect loop fixed.", "12 auth tests pass."]);
+    expect(body).toEqual(["Redirect loop fixed", "12 auth tests pass", "a", "b"]);
+  });
+
+  test("a reply with no HUD block shows from its top, as before", () => {
+    const t = finished("a");
+    const state = run(live([t]), read(t, "## Done\nAll **green**.")).state;
+    expect(textOf(view(state)).split("\n").slice(2)).toEqual(["Done", "All green."]);
   });
 
   test("shows loading until its read lands, and a failure leads with its error", () => {
