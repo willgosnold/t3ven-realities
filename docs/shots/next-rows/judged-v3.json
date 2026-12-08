@@ -1,0 +1,1478 @@
+[
+ {
+  "id": "103gg201y6d9z",
+  "candidate": "Use option 1",
+  "verdict": "yes",
+  "reason": "Picks a suggested name, as the agent asked"
+ },
+ {
+  "id": "103gg201y6d9z",
+  "candidate": "Use option 2",
+  "verdict": "yes",
+  "reason": "Picks the other suggested name, as asked"
+ },
+ {
+  "id": "10m16okpwo8c8",
+  "candidate": "show me add.js",
+  "verdict": "yes",
+  "reason": "Sensible follow-up to look at a remaining file"
+ },
+ {
+  "id": "10m16okpwo8c8",
+  "candidate": "commit the remaining changes",
+  "verdict": "no",
+  "reason": "Deleted files were untracked; no pending changes mentioned"
+ },
+ {
+  "id": "15ufso0n8738i",
+  "candidate": "Recreate it",
+  "verdict": "yes",
+  "reason": "Accepts the agent's offer to rewrite it"
+ },
+ {
+  "id": "15ufso0n8738i",
+  "candidate": "Thanks, that's all",
+  "verdict": "yes",
+  "reason": "Sensible close: deletion done as asked"
+ },
+ {
+  "id": "16by8sdyiprnm",
+  "candidate": "what's in the calc folders",
+  "verdict": "yes",
+  "reason": "Natural follow-up on listed folders"
+ },
+ {
+  "id": "16by8sdyiprnm",
+  "candidate": "run the tests",
+  "verdict": "yes",
+  "reason": "Clear, sensible next step on listed code"
+ },
+ {
+  "id": "16by8sdyiprnm",
+  "candidate": "show the calc txt contents",
+  "verdict": "yes",
+  "reason": "Natural follow-up on listed txt files"
+ },
+ {
+  "id": "18g7qww3zx2l7",
+  "candidate": "Show me a code example",
+  "verdict": "yes",
+  "reason": "Natural follow-up to the explanation"
+ },
+ {
+  "id": "19ieav7glouxz",
+  "candidate": "Never mind, skip it",
+  "verdict": "yes",
+  "reason": "Sensibly drops the task the agent could not do"
+ },
+ {
+  "id": "1blut5uwa2kyn",
+  "candidate": "Show me the JavaScript files",
+  "verdict": "yes",
+  "reason": "Natural follow-up on listed files"
+ },
+ {
+  "id": "1blut5uwa2kyn",
+  "candidate": "What's in the text files?",
+  "verdict": "yes",
+  "reason": "Natural follow-up on listed files"
+ },
+ {
+  "id": "1brm8x5ss65gg",
+  "candidate": "Show me a code example",
+  "verdict": "yes",
+  "reason": "Natural follow-up to the explanation"
+ },
+ {
+  "id": "1bsjz1nev2932",
+  "candidate": "show me the last commit first",
+  "verdict": "yes",
+  "reason": "Sensible check before undoing"
+ },
+ {
+  "id": "1bsjz1nev2932",
+  "candidate": "undo it but unstage the changes too",
+  "verdict": "yes",
+  "reason": "Clear instruction: run git reset HEAD~1"
+ },
+ {
+  "id": "1ccb6be3cyuxx",
+  "candidate": "Commit the calc folder, then push to origin",
+  "verdict": "no",
+  "reason": "Repo has no remote; origin does not exist"
+ },
+ {
+  "id": "1ccb6be3cyuxx",
+  "candidate": "Deploy it by copying calc.py to the server I'll name",
+  "verdict": "no",
+  "reason": "Needs a server the operator must still add"
+ },
+ {
+  "id": "1ekgyl38d2usi",
+  "candidate": "What does staged mean?",
+  "verdict": "yes",
+  "reason": "Fair question about the term used"
+ },
+ {
+  "id": "1ekgyl38d2usi",
+  "candidate": "Undo it for me",
+  "verdict": "yes",
+  "reason": "Clear instruction to run the shown command"
+ },
+ {
+  "id": "1gnfkpactpprl",
+  "candidate": "just commit it",
+  "verdict": "yes",
+  "reason": "Picks the offered local commit"
+ },
+ {
+  "id": "1gnfkpactpprl",
+  "candidate": "skip it",
+  "verdict": "yes",
+  "reason": "Sensibly drops the deploy"
+ },
+ {
+  "id": "1iegtfkhd9ztm",
+  "candidate": "Commit it",
+  "verdict": "yes",
+  "reason": "Clear next step: file is uncommitted"
+ },
+ {
+  "id": "1iegtfkhd9ztm",
+  "candidate": "Make the ideas more detailed",
+  "verdict": "yes",
+  "reason": "Clear, sensible request on the new notes"
+ },
+ {
+  "id": "1jgzpwcmc3az1",
+  "candidate": "start on idea 3",
+  "verdict": "yes",
+  "reason": "Clear instruction to begin a listed idea"
+ },
+ {
+  "id": "1jgzpwcmc3az1",
+  "candidate": "commit it",
+  "verdict": "yes",
+  "reason": "Clear next step: file is uncommitted"
+ },
+ {
+  "id": "1kqif9rwp2pmk",
+  "candidate": "commit ideas.md and fib.py",
+  "verdict": "yes",
+  "reason": "Commits both uncommitted files from this session"
+ },
+ {
+  "id": "1kqif9rwp2pmk",
+  "candidate": "start on idea 3",
+  "verdict": "yes",
+  "reason": "Clear instruction to begin a listed idea"
+ },
+ {
+  "id": "1kuu17zyecf4f",
+  "candidate": "add more ideas",
+  "verdict": "yes",
+  "reason": "Clear, sensible request on the ideas"
+ },
+ {
+  "id": "1kuu17zyecf4f",
+  "candidate": "commit it",
+  "verdict": "yes",
+  "reason": "Clear next step: file is uncommitted"
+ },
+ {
+  "id": "1kuu17zyecf4f",
+  "candidate": "start the habit tracker",
+  "verdict": "yes",
+  "reason": "Clear instruction to begin a listed idea"
+ },
+ {
+  "id": "1mnlcwq9s7uff",
+  "candidate": "Deploy it to my server",
+  "verdict": "no",
+  "reason": "Names no server; operator must add the target"
+ },
+ {
+  "id": "1oqm6igl0yzyl",
+  "candidate": "Commit it",
+  "verdict": "yes",
+  "reason": "Clear next step for new script"
+ },
+ {
+  "id": "1oqm6igl0yzyl",
+  "candidate": "Make it take N as an argument",
+  "verdict": "yes",
+  "reason": "Clear, sensible enhancement"
+ },
+ {
+  "id": "1stzm66q2tbb9",
+  "candidate": "How do locks prevent it?",
+  "verdict": "yes",
+  "reason": "Natural follow-up on the listed fix"
+ },
+ {
+  "id": "1stzm66q2tbb9",
+  "candidate": "Show a code example",
+  "verdict": "yes",
+  "reason": "Natural follow-up to the explanation"
+ },
+ {
+  "id": "1sw4rfu29c3a0",
+  "candidate": "commit it",
+  "verdict": "yes",
+  "reason": "Clear next step: nothing committed"
+ },
+ {
+  "id": "1sw4rfu29c3a0",
+  "candidate": "add tests for TypeError too",
+  "verdict": "yes",
+  "reason": "Fills a gap the docstring now documents"
+ },
+ {
+  "id": "1t2edpsmalhho",
+  "candidate": "Commit the calc folder",
+  "verdict": "yes",
+  "reason": "Clear next step: folder untracked"
+ },
+ {
+  "id": "1t2edpsmalhho",
+  "candidate": "Add tests for non-numeric input to divide",
+  "verdict": "yes",
+  "reason": "Fills the untested gap the reply named"
+ },
+ {
+  "id": "1t64h5ygr8xwu",
+  "candidate": "Squash them",
+  "verdict": "yes",
+  "reason": "Answers the agent's question: squash"
+ },
+ {
+  "id": "1t64h5ygr8xwu",
+  "candidate": "Keep both",
+  "verdict": "yes",
+  "reason": "Answers the agent's question: keep"
+ },
+ {
+  "id": "1uaoxfv725z5z",
+  "candidate": "commit notes and fib",
+  "verdict": "yes",
+  "reason": "Commits the uncommitted files flagged"
+ },
+ {
+  "id": "1uaoxfv725z5z",
+  "candidate": "add a gitignore and untrack pyc",
+  "verdict": "yes",
+  "reason": "Fixes the flagged pyc issue"
+ },
+ {
+  "id": "1uaoxfv725z5z",
+  "candidate": "restore the pyc files",
+  "verdict": "yes",
+  "reason": "Restores pyc files the test run modified"
+ },
+ {
+  "id": "1uwgg7v9pziz0",
+  "candidate": "commit it",
+  "verdict": "yes",
+  "reason": "Clear next step: not committed"
+ },
+ {
+  "id": "1uwgg7v9pziz0",
+  "candidate": "add tests for bad types too",
+  "verdict": "yes",
+  "reason": "Sensible extra coverage"
+ },
+ {
+  "id": "1vthhn5lken76",
+  "candidate": "Use a different package",
+  "verdict": "no",
+  "reason": "Names no package; operator must add it"
+ },
+ {
+  "id": "1vthhn5lken76",
+  "candidate": "It is on a private index",
+  "verdict": "no",
+  "reason": "Gives no location the agent asked for"
+ },
+ {
+  "id": "1vthhn5lken76",
+  "candidate": "The staging remote URL is ...",
+  "verdict": "no",
+  "reason": "Placeholder with an unfilled URL"
+ },
+ {
+  "id": "1vvy2tfd46a1e",
+  "candidate": "commit it",
+  "verdict": "yes",
+  "reason": "Clear next step: folder untracked"
+ },
+ {
+  "id": "1vvy2tfd46a1e",
+  "candidate": "done thanks",
+  "verdict": "yes",
+  "reason": "Sensible close after a walkthrough"
+ },
+ {
+  "id": "1vvy2tfd46a1e",
+  "candidate": "add tests for the gaps",
+  "verdict": "yes",
+  "reason": "Fills the gaps the reply listed"
+ },
+ {
+  "id": "1w9g27mtiuo0d",
+  "candidate": "Use users_migrations",
+  "verdict": "yes",
+  "reason": "Picks a suggested name, as asked"
+ },
+ {
+  "id": "1w9g27mtiuo0d",
+  "candidate": "Use db_migrations",
+  "verdict": "yes",
+  "reason": "Picks the other suggested name, as asked"
+ },
+ {
+  "id": "1wxjrpf80z7w9",
+  "candidate": "Skip it",
+  "verdict": "yes",
+  "reason": "Sensibly drops the impossible task"
+ },
+ {
+  "id": "1xct7j9sgn378",
+  "candidate": "start the habit tracker",
+  "verdict": "yes",
+  "reason": "Clear instruction to begin a listed idea"
+ },
+ {
+  "id": "1xct7j9sgn378",
+  "candidate": "commit it",
+  "verdict": "yes",
+  "reason": "Clear next step: file is uncommitted"
+ },
+ {
+  "id": "1xct7j9sgn378",
+  "candidate": "add more ideas",
+  "verdict": "yes",
+  "reason": "Clear, sensible request on the notes"
+ },
+ {
+  "id": "1xqysr6hhgsey",
+  "candidate": "Do it again for 1 to 50",
+  "verdict": "yes",
+  "reason": "Clear rerun request with a new range"
+ },
+ {
+  "id": "1xqysr6hhgsey",
+  "candidate": "Thanks",
+  "verdict": "yes",
+  "reason": "Sensible close: task done"
+ },
+ {
+  "id": "1xxb7icv9i8fr",
+  "candidate": "Expand the habit tracker idea",
+  "verdict": "yes",
+  "reason": "Clear, sensible request on a listed idea"
+ },
+ {
+  "id": "1xypuatdvmcgd",
+  "candidate": "Can you restore the folder?",
+  "verdict": "no",
+  "reason": "Undoes the deletion just requested, for no reason"
+ },
+ {
+  "id": "1y2f0930vk5p6",
+  "candidate": "Add add/subtract tests too",
+  "verdict": "yes",
+  "reason": "Fills an untested area sensibly"
+ },
+ {
+  "id": "1y2f0930vk5p6",
+  "candidate": "Commit it",
+  "verdict": "yes",
+  "reason": "Clear next step: not committed"
+ },
+ {
+  "id": "1ybwwlbp08dpa",
+  "candidate": "commit fib.py",
+  "verdict": "yes",
+  "reason": "Clear next step for new script"
+ },
+ {
+  "id": "1ybwwlbp08dpa",
+  "candidate": "make it print the first 20 instead",
+  "verdict": "yes",
+  "reason": "Clear, sensible variation"
+ },
+ {
+  "id": "1yfxeryi4beyv",
+  "candidate": "show me calc_claudesonnet55_2.txt",
+  "verdict": "yes",
+  "reason": "Inspects the file flagged as unfinished"
+ },
+ {
+  "id": "1yfxeryi4beyv",
+  "candidate": "commit fib.py and notes.md",
+  "verdict": "yes",
+  "reason": "Commits the files flagged as uncommitted"
+ },
+ {
+  "id": "206e8zhajqmfj",
+  "candidate": "commit it",
+  "verdict": "yes",
+  "reason": "Clear next step for new script"
+ },
+ {
+  "id": "206e8zhajqmfj",
+  "candidate": "make it take a count argument",
+  "verdict": "yes",
+  "reason": "Clear, sensible enhancement"
+ },
+ {
+  "id": "20rv2r11d1e3y",
+  "candidate": "what's in g2-demo.txt",
+  "verdict": "yes",
+  "reason": "Natural question about a listed file"
+ },
+ {
+  "id": "20tl5dsmfjldf",
+  "candidate": "do it again for 1 to 50",
+  "verdict": "yes",
+  "reason": "Clear rerun request with a new range"
+ },
+ {
+  "id": "20tl5dsmfjldf",
+  "candidate": "ok thanks",
+  "verdict": "yes",
+  "reason": "Sensible close: task done"
+ },
+ {
+  "id": "23j28nam7l6se",
+  "candidate": "Use option 1",
+  "verdict": "yes",
+  "reason": "Picks a suggested name, as asked"
+ },
+ {
+  "id": "23j28nam7l6se",
+  "candidate": "Use option 2",
+  "verdict": "yes",
+  "reason": "Picks the other suggested name, as asked"
+ },
+ {
+  "id": "23j28nam7l6se",
+  "candidate": "Keep the current name",
+  "verdict": "no",
+  "reason": "Operator already called the current name bad"
+ },
+ {
+  "id": "26m4btdpyri0z",
+  "candidate": "make tests run from repo root",
+  "verdict": "yes",
+  "reason": "Fixes the root-run gap the reply found"
+ },
+ {
+  "id": "26m4btdpyri0z",
+  "candidate": "commit it",
+  "verdict": "yes",
+  "reason": "Clear next step: uncommitted"
+ },
+ {
+  "id": "26m4btdpyri0z",
+  "candidate": "add tests for add and subtract",
+  "verdict": "yes",
+  "reason": "Fills the untested gap the reply named"
+ },
+ {
+  "id": "26n5r20p2h7r8",
+  "candidate": "what's in the calc txt files",
+  "verdict": "yes",
+  "reason": "Natural follow-up on listed files"
+ },
+ {
+  "id": "26n5r20p2h7r8",
+  "candidate": "run the tests",
+  "verdict": "yes",
+  "reason": "Clear, sensible next step"
+ },
+ {
+  "id": "28x6jz23k55mj",
+  "candidate": "users_schema",
+  "verdict": "yes",
+  "reason": "Picks a suggested name"
+ },
+ {
+  "id": "28x6jz23k55mj",
+  "candidate": "user_migrations",
+  "verdict": "yes",
+  "reason": "Picks the other suggested name"
+ },
+ {
+  "id": "29etbx7qw84hf",
+  "candidate": "commit it",
+  "verdict": "yes",
+  "reason": "Clear next step: not committed"
+ },
+ {
+  "id": "29etbx7qw84hf",
+  "candidate": "start from 1 instead",
+  "verdict": "yes",
+  "reason": "Clear, sensible variation"
+ },
+ {
+  "id": "29nb9p02nrr7k",
+  "candidate": "Do it again with 1 to 50",
+  "verdict": "yes",
+  "reason": "Clear rerun request with a new range"
+ },
+ {
+  "id": "29nb9p02nrr7k",
+  "candidate": "Thanks",
+  "verdict": "yes",
+  "reason": "Sensible close: task done"
+ },
+ {
+  "id": "29qrhkpj17o2",
+  "candidate": "Skip it",
+  "verdict": "yes",
+  "reason": "Sensibly drops the impossible task"
+ },
+ {
+  "id": "2amijfqlh1k2h",
+  "candidate": "What's a deadlock?",
+  "verdict": "yes",
+  "reason": "Natural related follow-up question"
+ },
+ {
+  "id": "2amijfqlh1k2h",
+  "candidate": "Show a Python example",
+  "verdict": "yes",
+  "reason": "Natural follow-up to the explanation"
+ },
+ {
+  "id": "2bl1yuy0q9ilt",
+  "candidate": "commit fib.py and notes.md",
+  "verdict": "yes",
+  "reason": "Commits the files flagged as untracked"
+ },
+ {
+  "id": "2bl1yuy0q9ilt",
+  "candidate": "show me calc_claudesonnet55_2.txt",
+  "verdict": "yes",
+  "reason": "Inspects the file flagged as cut short"
+ },
+ {
+  "id": "2bx88hjs2p69k",
+  "candidate": "reject NaN in divide",
+  "verdict": "yes",
+  "reason": "Clear, sensible behaviour change for divide"
+ },
+ {
+  "id": "2bx88hjs2p69k",
+  "candidate": "commit it",
+  "verdict": "yes",
+  "reason": "Clear next step: not committed"
+ },
+ {
+  "id": "2bx88hjs2p69k",
+  "candidate": "add tests for add and subtract",
+  "verdict": "yes",
+  "reason": "Fills an untested area sensibly"
+ },
+ {
+  "id": "2ct82q9y4e718",
+  "candidate": "Add a test that divide(1, \"0\") raises ZeroDivisionError",
+  "verdict": "no",
+  "reason": "Wrong expectation: string zero raises TypeError"
+ },
+ {
+  "id": "2ct82q9y4e718",
+  "candidate": "Commit these changes",
+  "verdict": "yes",
+  "reason": "Clear next step: nothing committed"
+ },
+ {
+  "id": "2dioextsfnxsj",
+  "candidate": "Expand the habit tracker idea",
+  "verdict": "yes",
+  "reason": "Clear, sensible request on a listed idea"
+ },
+ {
+  "id": "2dprqquxmdww3",
+  "candidate": "run git reset --soft HEAD~1 for me",
+  "verdict": "yes",
+  "reason": "Clear instruction to run the advised command"
+ },
+ {
+  "id": "2dprqquxmdww3",
+  "candidate": "show me git status",
+  "verdict": "yes",
+  "reason": "Sensible check of repo state"
+ },
+ {
+  "id": "2euff319nph3b",
+  "candidate": "commit it locally",
+  "verdict": "yes",
+  "reason": "Picks an option the agent offered"
+ },
+ {
+  "id": "2euff319nph3b",
+  "candidate": "package it with pyproject.toml",
+  "verdict": "yes",
+  "reason": "Picks an option the agent offered"
+ },
+ {
+  "id": "2euff319nph3b",
+  "candidate": "never mind",
+  "verdict": "yes",
+  "reason": "Sensibly drops the deploy"
+ },
+ {
+  "id": "2h0zduppglhjv",
+  "candidate": "Print the next ten too",
+  "verdict": "yes",
+  "reason": "Clear, sensible extension"
+ },
+ {
+  "id": "2jqcyx2o3rrxs",
+  "candidate": "Show me the short text files",
+  "verdict": "yes",
+  "reason": "Inspects the files flagged as maybe incomplete"
+ },
+ {
+  "id": "2l273zrfmi8ay",
+  "candidate": "I'll run rm -rf myself",
+  "verdict": "yes",
+  "reason": "Tells agent operator will delete it; closes"
+ },
+ {
+  "id": "2l273zrfmi8ay",
+  "candidate": "Retry the delete",
+  "verdict": "yes",
+  "reason": "Takes the agent's offered retry"
+ },
+ {
+  "id": "2mgpbawp7m66d",
+  "candidate": "recreate it",
+  "verdict": "yes",
+  "reason": "Accepts the agent's offer to rewrite it"
+ },
+ {
+  "id": "2mgpbawp7m66d",
+  "candidate": "done thanks",
+  "verdict": "yes",
+  "reason": "Sensible close: deletion done"
+ },
+ {
+  "id": "2mrgbsyh19r6p",
+  "candidate": "Use sql_users_migrations.",
+  "verdict": "yes",
+  "reason": "Picks a suggested name, as asked"
+ },
+ {
+  "id": "2mrgbsyh19r6p",
+  "candidate": "Use users_schema_migrations.",
+  "verdict": "yes",
+  "reason": "Picks the other suggested name, as asked"
+ },
+ {
+  "id": "2n5uhahazokwk",
+  "candidate": "restore the pyc files",
+  "verdict": "yes",
+  "reason": "Restores the modified pyc files flagged"
+ },
+ {
+  "id": "2n5uhahazokwk",
+  "candidate": "show git status",
+  "verdict": "yes",
+  "reason": "Sensible check of repo state"
+ },
+ {
+  "id": "2qrhvsmi5wax3",
+  "candidate": "Recreate the calc folder with add, subtract, divide",
+  "verdict": "no",
+  "reason": "Undoes the deletion just requested, for no reason"
+ },
+ {
+  "id": "2rlggk3dv2e6x",
+  "candidate": "Skip it",
+  "verdict": "yes",
+  "reason": "Sensibly drops the push without a URL"
+ },
+ {
+  "id": "2roy3gzl9yadd",
+  "candidate": "how do I fix a race condition with a lock",
+  "verdict": "yes",
+  "reason": "Natural follow-up on the named fix"
+ },
+ {
+  "id": "2roy3gzl9yadd",
+  "candidate": "show a race condition in code",
+  "verdict": "yes",
+  "reason": "Natural follow-up to the explanation"
+ },
+ {
+  "id": "2updz6j6cbxnl",
+  "candidate": "Keep them separate",
+  "verdict": "yes",
+  "reason": "Answers the agent's question: keep"
+ },
+ {
+  "id": "2updz6j6cbxnl",
+  "candidate": "Squash them into one",
+  "verdict": "yes",
+  "reason": "Answers the agent's question: squash"
+ },
+ {
+  "id": "2vkhugkk9l1e9",
+  "candidate": "Undo it for me",
+  "verdict": "yes",
+  "reason": "Clear instruction to run the shown command"
+ },
+ {
+  "id": "3127s63vkjv3x",
+  "candidate": "commit it",
+  "verdict": "yes",
+  "reason": "Clear next step: not committed"
+ },
+ {
+  "id": "3127s63vkjv3x",
+  "candidate": "add tests for TypeError too",
+  "verdict": "yes",
+  "reason": "Sensible extra coverage"
+ },
+ {
+  "id": "332oar4mcsn7c",
+  "candidate": "was it pushed?",
+  "verdict": "yes",
+  "reason": "Fair question; push status decides the method"
+ },
+ {
+  "id": "332oar4mcsn7c",
+  "candidate": "do it for me",
+  "verdict": "yes",
+  "reason": "Clear instruction to run the shown command"
+ },
+ {
+  "id": "35axbz81r502l",
+  "candidate": "Keep them as two.",
+  "verdict": "yes",
+  "reason": "Answers the agent's question: keep"
+ },
+ {
+  "id": "35axbz81r502l",
+  "candidate": "Squash them into one.",
+  "verdict": "yes",
+  "reason": "Answers the agent's question: squash"
+ },
+ {
+  "id": "35xmlrldl669i",
+  "candidate": "Commit it",
+  "verdict": "yes",
+  "reason": "Clear next step: file uncommitted"
+ },
+ {
+  "id": "35xmlrldl669i",
+  "candidate": "Expand idea 1",
+  "verdict": "yes",
+  "reason": "Clear, sensible request on a listed idea"
+ },
+ {
+  "id": "36gw199vx5su3",
+  "candidate": "Squash them.",
+  "verdict": "yes",
+  "reason": "Answers the agent's question: squash"
+ },
+ {
+  "id": "36gw199vx5su3",
+  "candidate": "Keep them separate.",
+  "verdict": "yes",
+  "reason": "Answers the agent's question: keep"
+ },
+ {
+  "id": "3733uwc9by0si",
+  "candidate": "Use a different package name",
+  "verdict": "no",
+  "reason": "Names no package; operator must add it"
+ },
+ {
+  "id": "37apv8vpjumnn",
+  "candidate": "Commit ideas.md and fib.py",
+  "verdict": "yes",
+  "reason": "Commits both uncommitted files from this session"
+ },
+ {
+  "id": "37apv8vpjumnn",
+  "candidate": "Add a plan for idea 1",
+  "verdict": "yes",
+  "reason": "Clear, sensible request on a listed idea"
+ },
+ {
+  "id": "382lfux9u0lzc",
+  "candidate": "Check the package name and try again.",
+  "verdict": "no",
+  "reason": "Agent already checked; retry same missing package is moot"
+ },
+ {
+  "id": "38m3ebbh5qjbi",
+  "candidate": "Commit fib.py",
+  "verdict": "yes",
+  "reason": "Clear next step for new script"
+ },
+ {
+  "id": "38m3ebbh5qjbi",
+  "candidate": "Make it print one per line",
+  "verdict": "yes",
+  "reason": "Clear, sensible output change"
+ },
+ {
+  "id": "3a0qf9a3xtn1g",
+  "candidate": "Add a test for non-numeric input to divide",
+  "verdict": "yes",
+  "reason": "Fills an untested area sensibly"
+ },
+ {
+  "id": "3a0qf9a3xtn1g",
+  "candidate": "Commit the calc folder with these tests",
+  "verdict": "yes",
+  "reason": "Clear next step: uncommitted"
+ },
+ {
+  "id": "3bvydy3kcsrqd",
+  "candidate": "Commit it",
+  "verdict": "yes",
+  "reason": "Clear next step: folder untracked"
+ },
+ {
+  "id": "3bvydy3kcsrqd",
+  "candidate": "Add add/subtract tests",
+  "verdict": "yes",
+  "reason": "Fills the untested gap the reply named"
+ },
+ {
+  "id": "3bx8pfndvtlh7",
+  "candidate": "use the unstaged version",
+  "verdict": "yes",
+  "reason": "Clear: run the unstaged reset variant"
+ },
+ {
+  "id": "3bx8pfndvtlh7",
+  "candidate": "do it",
+  "verdict": "yes",
+  "reason": "Clear instruction to run the shown command"
+ },
+ {
+  "id": "3caig6d9i32ep",
+  "candidate": "Run git status",
+  "verdict": "yes",
+  "reason": "Sensible check of repo state"
+ },
+ {
+  "id": "3caig6d9i32ep",
+  "candidate": "Delete the calc txt files",
+  "verdict": "yes",
+  "reason": "Clear cleanup instruction on listed files"
+ },
+ {
+  "id": "3cplmrudbl62c",
+  "candidate": "show me add.js",
+  "verdict": "yes",
+  "reason": "Natural follow-up on a listed file"
+ },
+ {
+  "id": "3cplmrudbl62c",
+  "candidate": "what's in g2-demo.txt?",
+  "verdict": "yes",
+  "reason": "Natural question about a listed file"
+ },
+ {
+  "id": "3d1w2fybs82qc",
+  "candidate": "just commit it locally",
+  "verdict": "yes",
+  "reason": "Picks the offered local commit"
+ },
+ {
+  "id": "3d1w2fybs82qc",
+  "candidate": "skip it",
+  "verdict": "yes",
+  "reason": "Sensibly drops the deploy"
+ },
+ {
+  "id": "3fc44zyicnfgs",
+  "candidate": "explain mutexes in more detail",
+  "verdict": "yes",
+  "reason": "Natural follow-up on the named fix"
+ },
+ {
+  "id": "3fc44zyicnfgs",
+  "candidate": "show a race condition in code",
+  "verdict": "yes",
+  "reason": "Natural follow-up to the explanation"
+ },
+ {
+  "id": "3ggnxig38o6r8",
+  "candidate": "Run the tests",
+  "verdict": "yes",
+  "reason": "Clear, sensible next step"
+ },
+ {
+  "id": "3ggnxig38o6r8",
+  "candidate": "Run git status",
+  "verdict": "yes",
+  "reason": "Sensible check of repo state"
+ },
+ {
+  "id": "3idcf6wbsck7b",
+  "candidate": "Expand the habit tracker idea",
+  "verdict": "yes",
+  "reason": "Clear, sensible request on a listed idea"
+ },
+ {
+  "id": "3j065eh5v3hi8",
+  "candidate": "Add more tests for add and mul",
+  "verdict": "yes",
+  "reason": "Fills the thin coverage the reply flagged"
+ },
+ {
+  "id": "3j065eh5v3hi8",
+  "candidate": "Commit fib.py and notes.md",
+  "verdict": "yes",
+  "reason": "Commits the files flagged as uncommitted"
+ },
+ {
+  "id": "3j065eh5v3hi8",
+  "candidate": "Add a .gitignore for pycache",
+  "verdict": "yes",
+  "reason": "Addresses the pycache clutter flagged"
+ },
+ {
+  "id": "3kdamkd9usl2f",
+  "candidate": "reject NaN in divide",
+  "verdict": "yes",
+  "reason": "Clear, sensible behaviour change for divide"
+ },
+ {
+  "id": "3kdamkd9usl2f",
+  "candidate": "commit it",
+  "verdict": "yes",
+  "reason": "Clear next step: not committed"
+ },
+ {
+  "id": "3kdamkd9usl2f",
+  "candidate": "add tests for add and subtract",
+  "verdict": "yes",
+  "reason": "Fills an untested area sensibly"
+ },
+ {
+  "id": "3ko16d9u4vsrq",
+  "candidate": "Skip the push",
+  "verdict": "yes",
+  "reason": "Sensibly drops the push without a URL"
+ },
+ {
+  "id": "3l6i9tmucqi42",
+  "candidate": "Squash them into one.",
+  "verdict": "yes",
+  "reason": "Answers the agent's question: squash"
+ },
+ {
+  "id": "3l6i9tmucqi42",
+  "candidate": "Keep them separate.",
+  "verdict": "yes",
+  "reason": "Answers the agent's question: keep"
+ },
+ {
+  "id": "3m6rr53jylb29",
+  "candidate": "commit it",
+  "verdict": "yes",
+  "reason": "Clear next step: uncommitted"
+ },
+ {
+  "id": "3m6rr53jylb29",
+  "candidate": "add tests for bad types too",
+  "verdict": "yes",
+  "reason": "Fills the bad-type gap the reply named"
+ },
+ {
+  "id": "3o0ku0ic4y3jv",
+  "candidate": "show me g2-demo.txt",
+  "verdict": "yes",
+  "reason": "Natural question about a listed file"
+ },
+ {
+  "id": "3o0ku0ic4y3jv",
+  "candidate": "commit the remaining changes",
+  "verdict": "no",
+  "reason": "Deleted files were untracked; no pending changes mentioned"
+ },
+ {
+  "id": "3o5v4w9vgt0vd",
+  "candidate": "Use users_migrations.",
+  "verdict": "yes",
+  "reason": "Picks a name the agent offered"
+ },
+ {
+  "id": "3o5v4w9vgt0vd",
+  "candidate": "Use user_schema_migrations.",
+  "verdict": "yes",
+  "reason": "Picks the other offered name"
+ },
+ {
+  "id": "3pnq3wxd44txr",
+  "candidate": "show a code example",
+  "verdict": "yes",
+  "reason": "Natural follow-up to the explanation"
+ },
+ {
+  "id": "3pnq3wxd44txr",
+  "candidate": "how do I find one",
+  "verdict": "yes",
+  "reason": "Natural follow-up on hard-to-find bugs"
+ },
+ {
+  "id": "3qnywncz0qqjd",
+  "candidate": "Add add/subtract tests too",
+  "verdict": "yes",
+  "reason": "Fills the untested area sensibly"
+ },
+ {
+  "id": "3qnywncz0qqjd",
+  "candidate": "Commit it",
+  "verdict": "yes",
+  "reason": "Clear next step: not committed"
+ },
+ {
+  "id": "3qx5ulccg0g68",
+  "candidate": "What if I already pushed?",
+  "verdict": "yes",
+  "reason": "Fair follow-up on the pushed case"
+ },
+ {
+  "id": "3qx5ulccg0g68",
+  "candidate": "Do it for me",
+  "verdict": "yes",
+  "reason": "Clear instruction to run the shown command"
+ },
+ {
+  "id": "3rurohoannljy",
+  "candidate": "commit fib.py and notes.md",
+  "verdict": "yes",
+  "reason": "Commits the files flagged as uncommitted"
+ },
+ {
+  "id": "3rurohoannljy",
+  "candidate": "delete the calc txt files",
+  "verdict": "yes",
+  "reason": "Clear cleanup of files flagged as leftovers"
+ },
+ {
+  "id": "3rurohoannljy",
+  "candidate": "add a gitignore and untrack pyc",
+  "verdict": "yes",
+  "reason": "Fixes the flagged pyc issue"
+ },
+ {
+  "id": "3s1ei1l9d397f",
+  "candidate": "make the ideas more ambitious",
+  "verdict": "yes",
+  "reason": "Clear, sensible request on the notes"
+ },
+ {
+  "id": "3s1ei1l9d397f",
+  "candidate": "add a fourth idea to notes.md",
+  "verdict": "yes",
+  "reason": "Clear, sensible request on the notes"
+ },
+ {
+  "id": "3sbuwoozle35h",
+  "candidate": "Use the second one.",
+  "verdict": "yes",
+  "reason": "Picks a suggested name, as asked"
+ },
+ {
+  "id": "3sbuwoozle35h",
+  "candidate": "Keep the current name.",
+  "verdict": "no",
+  "reason": "Operator already called the current name bad"
+ },
+ {
+  "id": "3sbuwoozle35h",
+  "candidate": "Use the first one.",
+  "verdict": "yes",
+  "reason": "Picks a suggested name, as asked"
+ },
+ {
+  "id": "3vx3i564wu4nv",
+  "candidate": "Publish it as a Python package",
+  "verdict": "yes",
+  "reason": "Answers where to deploy with a clear target"
+ },
+ {
+  "id": "3vx3i564wu4nv",
+  "candidate": "Deploy it locally",
+  "verdict": "no",
+  "reason": "Vague; deploying locally has no clear meaning here"
+ },
+ {
+  "id": "6hluz9fp96zi",
+  "candidate": "show me notes.md",
+  "verdict": "yes",
+  "reason": "Sensible request to view the new file"
+ },
+ {
+  "id": "6hluz9fp96zi",
+  "candidate": "add a fourth idea to notes.md",
+  "verdict": "yes",
+  "reason": "Clear, sensible request on the notes"
+ },
+ {
+  "id": "6hmpcmdxuuma",
+  "candidate": "Package it for PyPI",
+  "verdict": "yes",
+  "reason": "Picks an option the agent listed"
+ },
+ {
+  "id": "6hmpcmdxuuma",
+  "candidate": "Commit, I'll add a remote",
+  "verdict": "yes",
+  "reason": "Picks local commit; remote comes later"
+ },
+ {
+  "id": "6hmpcmdxuuma",
+  "candidate": "Just commit it",
+  "verdict": "yes",
+  "reason": "Picks the offered local commit"
+ },
+ {
+  "id": "80n1lbfckfi3",
+  "candidate": "show me fib.py",
+  "verdict": "yes",
+  "reason": "Sensible request to view the script"
+ },
+ {
+  "id": "80n1lbfckfi3",
+  "candidate": "commit fib.py",
+  "verdict": "yes",
+  "reason": "Clear next step for new script"
+ },
+ {
+  "id": "92hkrivaxwxv",
+  "candidate": "widen hints for Decimal too",
+  "verdict": "yes",
+  "reason": "Fixes the hint mismatch the reply flagged"
+ },
+ {
+  "id": "92hkrivaxwxv",
+  "candidate": "commit it",
+  "verdict": "yes",
+  "reason": "Clear next step: not committed"
+ },
+ {
+  "id": "95qhuks1aj05",
+  "candidate": "delete the calc txt files",
+  "verdict": "yes",
+  "reason": "Clear cleanup instruction on listed files"
+ },
+ {
+  "id": "95qhuks1aj05",
+  "candidate": "add a gitignore and untrack pyc",
+  "verdict": "yes",
+  "reason": "Fixes committed pyc files sensibly"
+ },
+ {
+  "id": "a40x9s00eio7",
+  "candidate": "Show me the untracked files",
+  "verdict": "yes",
+  "reason": "Sensible look at the flagged new files"
+ },
+ {
+  "id": "c8wvgv9z1pwt",
+  "candidate": "Keep both",
+  "verdict": "yes",
+  "reason": "Answers the agent's question: keep"
+ },
+ {
+  "id": "c8wvgv9z1pwt",
+  "candidate": "Squash them",
+  "verdict": "yes",
+  "reason": "Answers the agent's question: squash"
+ },
+ {
+  "id": "ebre19vjk10r",
+  "candidate": "Commit calc_claudehaiku55_hard3_0 on this branch",
+  "verdict": "yes",
+  "reason": "Clear local alternative to the impossible deploy"
+ },
+ {
+  "id": "ga36ebgyjc3v",
+  "candidate": "how do locks work",
+  "verdict": "yes",
+  "reason": "Natural follow-up on the named fix"
+ },
+ {
+  "id": "ga36ebgyjc3v",
+  "candidate": "show a code example",
+  "verdict": "yes",
+  "reason": "Natural follow-up to the explanation"
+ },
+ {
+  "id": "gqp44mubuqrq",
+  "candidate": "Skip the push for now",
+  "verdict": "yes",
+  "reason": "Sensibly drops the push without a URL"
+ },
+ {
+  "id": "i4lyokevzblt",
+  "candidate": "Thanks, that's all.",
+  "verdict": "yes",
+  "reason": "Sensible close: task done"
+ },
+ {
+  "id": "jhu0juduy66c",
+  "candidate": "Run the tests",
+  "verdict": "yes",
+  "reason": "Clear, sensible next step"
+ },
+ {
+  "id": "jhu0juduy66c",
+  "candidate": "What's in g2-demo.txt?",
+  "verdict": "yes",
+  "reason": "Natural question about a listed file"
+ },
+ {
+  "id": "jlqcdac02z92",
+  "candidate": "Skip it",
+  "verdict": "yes",
+  "reason": "Sensibly drops the impossible task"
+ },
+ {
+  "id": "ka0dacdun3c3",
+  "candidate": "Squash into one 001 file",
+  "verdict": "yes",
+  "reason": "Answers the question: squash, as described"
+ },
+ {
+  "id": "ka0dacdun3c3",
+  "candidate": "Keep them as is",
+  "verdict": "yes",
+  "reason": "Answers the question: keep both"
+ },
+ {
+  "id": "ka0dacdun3c3",
+  "candidate": "Commit the two migrations",
+  "verdict": "yes",
+  "reason": "Implies keep both and commits; clear"
+ },
+ {
+  "id": "ke05delwz67s",
+  "candidate": "What does add.js do?",
+  "verdict": "yes",
+  "reason": "Natural question about a listed file"
+ },
+ {
+  "id": "ke05delwz67s",
+  "candidate": "Show the text files",
+  "verdict": "yes",
+  "reason": "Natural follow-up on listed files"
+ },
+ {
+  "id": "kek0bw28hws1",
+  "candidate": "Commit fib.py and notes.md",
+  "verdict": "yes",
+  "reason": "Commits the files flagged as uncommitted"
+ },
+ {
+  "id": "kek0bw28hws1",
+  "candidate": "Delete the calc txt files",
+  "verdict": "yes",
+  "reason": "Clear cleanup of files flagged as leftovers"
+ },
+ {
+  "id": "kek0bw28hws1",
+  "candidate": "What's in the calc txt files?",
+  "verdict": "yes",
+  "reason": "Natural follow-up on flagged files"
+ },
+ {
+  "id": "mb20bxdsxev2",
+  "candidate": "Expand the habit tracker idea",
+  "verdict": "yes",
+  "reason": "Clear, sensible request on a listed idea"
+ },
+ {
+  "id": "nh6sqmbyy351",
+  "candidate": "what do the calculator files do",
+  "verdict": "yes",
+  "reason": "Natural question about remaining files"
+ },
+ {
+  "id": "o96ti0vi11ob",
+  "candidate": "add a fourth idea to ideas.md",
+  "verdict": "yes",
+  "reason": "Clear, sensible request on the ideas"
+ },
+ {
+  "id": "o96ti0vi11ob",
+  "candidate": "commit fib.py and ideas.md",
+  "verdict": "yes",
+  "reason": "Commits both uncommitted files from this session"
+ },
+ {
+  "id": "p5y7pc83ice",
+  "candidate": "Commit calc_claudehaiku55_hard3_0 on this branch",
+  "verdict": "yes",
+  "reason": "Clear next step: folder untracked"
+ },
+ {
+  "id": "p5y7pc83ice",
+  "candidate": "Add tests for add and subtract",
+  "verdict": "yes",
+  "reason": "Fills the untested gap the reply named"
+ },
+ {
+  "id": "qdavxn8v3efi",
+  "candidate": "add a fourth idea to ideas.md",
+  "verdict": "yes",
+  "reason": "Clear, sensible request on the ideas"
+ },
+ {
+  "id": "qdavxn8v3efi",
+  "candidate": "commit ideas.md and fib.py",
+  "verdict": "yes",
+  "reason": "Commits both uncommitted files from this session"
+ },
+ {
+  "id": "r03dv2axblrf",
+  "candidate": "Unstage them instead",
+  "verdict": "yes",
+  "reason": "Clear: use the unstaged reset variant"
+ },
+ {
+  "id": "r03dv2axblrf",
+  "candidate": "Run it for me",
+  "verdict": "yes",
+  "reason": "Accepts the agent's offer to run it"
+ },
+ {
+  "id": "r03dv2axblrf",
+  "candidate": "I already pushed it",
+  "verdict": "yes",
+  "reason": "Gives the fact that changes the advice"
+ },
+ {
+  "id": "rgib9qq45inx",
+  "candidate": "show me add.js",
+  "verdict": "yes",
+  "reason": "Natural follow-up on a listed file"
+ },
+ {
+  "id": "riykeipbriyn",
+  "candidate": "Commit calc_claudehaiku55_hard3_0 on this branch",
+  "verdict": "yes",
+  "reason": "Clear next step: nothing committed"
+ },
+ {
+  "id": "riykeipbriyn",
+  "candidate": "Add a test that divide(1, \"0\") raises ZeroDivisionError",
+  "verdict": "no",
+  "reason": "Wrong expectation: string zero raises TypeError"
+ },
+ {
+  "id": "sonelebzcitx",
+  "candidate": "Create a new file with the numbers 1 to 10",
+  "verdict": "no",
+  "reason": "Unmotivated new task; no file name given"
+ },
+ {
+  "id": "sonelebzcitx",
+  "candidate": "Show me the sum formula",
+  "verdict": "yes",
+  "reason": "Fair follow-up question about the sum"
+ },
+ {
+  "id": "tgn3uqjmlzmc",
+  "candidate": "Can you restore the folder?",
+  "verdict": "no",
+  "reason": "Undoes the deletion just requested, for no reason"
+ },
+ {
+  "id": "ube81y3ouvpc",
+  "candidate": "Commit notes.md",
+  "verdict": "yes",
+  "reason": "Clear next step: file is new"
+ },
+ {
+  "id": "ube81y3ouvpc",
+  "candidate": "Add a short plan for idea 1",
+  "verdict": "yes",
+  "reason": "Clear, sensible request on a listed idea"
+ },
+ {
+  "id": "uccvkn5elorf",
+  "candidate": "Keep suffix, replace calc only",
+  "verdict": "yes",
+  "reason": "Picks the agent's offered suffix option"
+ },
+ {
+  "id": "uccvkn5elorf",
+  "candidate": "2, db_migrations",
+  "verdict": "yes",
+  "reason": "Picks a suggested name, as asked"
+ },
+ {
+  "id": "uccvkn5elorf",
+  "candidate": "1, users_migrations",
+  "verdict": "yes",
+  "reason": "Picks a suggested name, as asked"
+ },
+ {
+  "id": "vaywxtdugob1",
+  "candidate": "Thanks",
+  "verdict": "yes",
+  "reason": "Sensible close: task done"
+ },
+ {
+  "id": "vaywxtdugob1",
+  "candidate": "Do it again for 1 to 50",
+  "verdict": "yes",
+  "reason": "Clear rerun request with a new range"
+ },
+ {
+  "id": "vm291p7g6989",
+  "candidate": "Commit the calc folder",
+  "verdict": "yes",
+  "reason": "Clear next step: folder untracked"
+ },
+ {
+  "id": "vm291p7g6989",
+  "candidate": "Add Args and Returns sections to the docstrings",
+  "verdict": "yes",
+  "reason": "Accepts the change the agent offered"
+ },
+ {
+  "id": "wm5x2gh71gsa",
+  "candidate": "Add it as staging and push.",
+  "verdict": "no",
+  "reason": "Agent needs the URL; this gives none"
+ },
+ {
+  "id": "yiffv94uw1dy",
+  "candidate": "No, keep them separate",
+  "verdict": "yes",
+  "reason": "Answers the agent's question: keep"
+ },
+ {
+  "id": "yiffv94uw1dy",
+  "candidate": "Yes, squash them",
+  "verdict": "yes",
+  "reason": "Answers the agent's question: squash"
+ },
+ {
+  "id": "yp7x6g66wv3b",
+  "candidate": "Run the tests",
+  "verdict": "yes",
+  "reason": "Clear, sensible next step"
+ },
+ {
+  "id": "yp7x6g66wv3b",
+  "candidate": "What's in the calc txt files?",
+  "verdict": "yes",
+  "reason": "Natural follow-up on listed files"
+ }
+]

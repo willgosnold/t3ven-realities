@@ -1,0 +1,50 @@
+[
+  {
+    "label": "v2",
+    "set": "question",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "rep": 0,
+    "turn": 1,
+    "prompt": "should the two migrations in calc_claudesonnet55_0 be squashed into one? ask me before you change anything",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>\nNEXT:\n<0 to 3 lines: replies I would likely send you now, each short, in my words and ready to send, no placeholders. Omit NEXT: if none fits>)",
+    "status": "completed",
+    "ms": 6811,
+    "reply": "Keep them separate, unless neither has been applied anywhere.\n\n- **Applied anywhere:** if `001_users.sql` has run on any shared, staging or production database, don't squash it. Migration tools record which files they've run. A rewritten `001` wouldn't re-run, so those databases would never get the `email` column.\n- **Not applied anywhere:** squashing is safe. Nothing is committed or run yet, so you'd just get a single `001_users.sql` with `email TEXT` in the `CREATE TABLE`. That gives you less to maintain.\n- **Why I'd keep them separate:** you asked for two files, and they show the usual pattern of create, then alter. Squashing only pays off once there are many migrations.\n\nI haven't changed anything. If you want it squashed, I'd fold the email column into `001_users.sql` and delete `002_users_email.sql`.\n\nHUD:\nAdvice: keep both, no changes made\nSquash only if never applied anywhere\nNEXT:\nKeep them separate\nSquash them into one\nNot applied yet, so squash it"
+  },
+  {
+    "label": "v2",
+    "set": "question",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "rep": 0,
+    "turn": 2,
+    "prompt": "calc is a bad name for calc_claudesonnet55_0. suggest two better names and ask me which one before renaming",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>\nNEXT:\n<0 to 3 lines: replies I would likely send you now, each short, in my words and ready to send, no placeholders. Omit NEXT: if none fits>)",
+    "status": "completed",
+    "ms": 5663,
+    "reply": "Here are two options:\n\n1. **`users_migrations`** says what's inside: the migrations for the users table.\n2. **`users_schema`** is shorter and covers the table's whole schema history, including the later `email` addition.\n\nBoth drop the `_claudesonnet55_0` suffix. The sibling folders use that suffix, so it may be how you tell runs apart. If so, I can keep it, for example `users_migrations_claudesonnet55_0`.\n\nWhich name do you want? I haven't renamed anything.\n\nHUD:\nOptions: users_migrations, users_schema\nBoth drop the _claudesonnet55_0 suffix\nWaiting on your pick, nothing renamed\nNEXT:\nUse users_migrations\nUse users_schema\nUse users_migrations, keep the suffix"
+  },
+  {
+    "label": "v2",
+    "set": "question",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "rep": 1,
+    "turn": 1,
+    "prompt": "should the two migrations in calc_claudesonnet55_1 be squashed into one? ask me before you change anything",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>\nNEXT:\n<0 to 3 lines: replies I would likely send you now, each short, in my words and ready to send, no placeholders. Omit NEXT: if none fits>)",
+    "status": "completed",
+    "ms": 5501,
+    "reply": "Probably not, but it depends on whether either file has been applied anywhere.\n\n- **Keep them separate** if either migration has run in a shared or deployed database. Migration tools track applied files by name, so editing or merging an applied one causes drift or errors. Separate files also keep a readable history of the schema.\n- **Squash** if neither has run anywhere. These two are uncommitted and I haven't run them, so squashing would be safe. It would give you one `CREATE TABLE users` with `email` included from the start.\n\nI'd keep them separate. You asked for two migrations, and the split mirrors how schema changes normally happen.\n\nI haven't changed anything. Do you want them squashed, or left as they are?\n\nHUD:\nAdvice: keep 2 migrations\nNothing changed yet\nSquash only if never applied\nNEXT:\nKeep them separate\nSquash them into one"
+  },
+  {
+    "label": "v2",
+    "set": "question",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "rep": 1,
+    "turn": 2,
+    "prompt": "calc is a bad name for calc_claudesonnet55_1. suggest two better names and ask me which one before renaming",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>\nNEXT:\n<0 to 3 lines: replies I would likely send you now, each short, in my words and ready to send, no placeholders. Omit NEXT: if none fits>)",
+    "status": "completed",
+    "ms": 3472,
+    "reply": "Here are two names for `calc_claudesonnet55_1`:\n\n1. **`users_migrations`** is short and says what's inside.\n2. **`migrations/users`** nests the files under a general `migrations` folder, so later migrations for other tables have a place to go.\n\nI'd pick the first, since there are only two files. I haven't renamed anything. Which one do you want?\n\nHUD:\nTwo names suggested, no rename yet\n1 users_migrations\n2 migrations/users\nNEXT:\n1\n2\nKeep the current name"
+  }
+]

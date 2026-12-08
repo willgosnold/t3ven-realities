@@ -67,4 +67,8 @@ sends each suggestion back once, and records the next. Raw samples: `suggestions
   goes with the HUD suffix. Now subscribes for the card on screen, so the row is there on open.
 - Quick reply lists the suggestion first, quoted, above the five canned replies, and the canned
   replies alone when there is none. `scripts/fake-t3.ts suggestion` plays both cases.
-- Not built: asking the agent for more suggestions in its `HUD:` block, to cover failures and questions.
+- Since built: the agent offers up to three replies under `NEXT:` in its HUD block, and they lead
+  both menus. Once it does, T3 Code's suggestion on Claude threads is a copy of one of them (41 of
+  41 measured), so the menus drop it as a repeat; on Codex threads it fills in where the agent
+  wrote none, half of the time with something sendable. `docs/T3PO.md` (NEXT options) has the
+  numbers and the recommendation to turn the setting off.

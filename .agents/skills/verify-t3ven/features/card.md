@@ -10,7 +10,10 @@ its PR, and the outcome. A tap opens the card's menu, whose rows follow from the
 - `card-merge`: `Merge it` leads when the PR is open and green, and sends those words.
 - `card-snooze`: `Snooze` offers `1 hour`, `3 hours`, `Tomorrow`, and the card leaves.
 - `card-settle`: `Settle` takes the card away and shows the next, or `All clear`.
-- `card-suggestion`: `Send "<suggestion>"` leads when T3 Code suggests a next message.
+- `card-next`: `Send "<reply>"` rows lead, up to three, when the agent's reply to the glasses
+  ended with `NEXT:` lines: on a failed card, a card that asks in prose and a finished one.
+- `card-suggestion`: `Send "<suggestion>"` follows them when T3 Code suggests a next message
+  that does not say what an offered reply says. Five reply rows at most.
 
 ## How to get to it (user POV)
 
@@ -18,7 +21,8 @@ its PR, and the outcome. A tap opens the card's menu, whose rows follow from the
 
 ## Driving it with verify.ts
 
-Run `bun scripts/verify.ts run card`.
+Run `bun scripts/verify.ts run card` for the facts, snooze and settle, and
+`bun scripts/verify.ts run next` for the agent's replies.
 
 Preconditions:
 
@@ -34,6 +38,15 @@ Preconditions:
 - **Settle.** `click`, choose `Settle`. The server logs `thread.settle on add retry to the webhook sender` and the base card says `All clear`.
 - **Proof.** Shots `01-red-card-facts` to `07-settled-all-clear`.
 
+Journey `next`, fake scenario `next`: three seen threads whose replies end in `NEXT:` lines.
+
+- **Failed.** Card `1/3  failed` shows `x infra: bump node to 24 in ci`, the error, then `Install failed on node 24`. `click`: `Send "Retry after bumping sharp and canvas"`, `Send "Skip the node bump"`, `Open`, `Talk`, `Snooze`, `Settle`.
+- **Asks in prose.** `double_click`, `down`. Card `2/3  done`, `web: tidy the billing migrations`, `Squash or keep separate?`. `click`: `Send "Squash them into one"`, `Send "Keep them separate"`, `Open`.
+- **Sent.** Choose `Send "Keep them separate"`. The server logs `message.dispatch on tidy the billing migrations: "Keep them separate` with the HUD suffix, and the strip says `Sent`.
+- **Finished, beside T3 Code's suggestion.** `click` on `api: add rate limit to the public api`: `Send "Commit and push it"`, `Send "Add a test for the burst case"`, `Send "commit this"`, `Open`.
+- **Quick reply.** `Open`, `click`, `Quick reply`: `"Commit and push it"`, `"Add a test for the burst case"`, `"commit this"`, `Continue`, `Run the tests` (`Commit it` repeats `commit this`, so it is left out).
+- **Proof.** Shots `01-failed-card` to `06-done-quick-reply` in `docs/shots/next-rows/journey/` (`--out docs/shots/next-rows/journey`: a rerun replaces that folder).
+
 ## Gotchas
 
 - Only `1 hour` is driven. `3 hours` and `Tomorrow` are shown in shot `03`, not proven, and
@@ -44,5 +57,9 @@ Preconditions:
   which is the base card once that card leaves. When the thread stops again its card returns
   ahead of the operator: press `up`.
 - `Sent` and `Started` each last 3 s and can both paint within 100 ms. Use `j.saw`, not `j.see`.
-- The suggestion row is not in this journey. Scenario `suggestion` has `commit this` and a long
-  suggestion that opens the voice confirm page instead of sending (`docs/GAUNTLET.md`).
+- The suggestion row is not in journey `card`. Scenario `suggestion` has `commit this` and a long
+  suggestion that opens the voice confirm page instead of sending (`docs/GAUNTLET.md`); `next`
+  shows it after the agent's replies.
+- A real failed run rarely has a `NEXT:` block: when the provider dies mid-turn the agent writes
+  no closing reply. The fake's failed card writes one and then fails, to drive the rows. A turn
+  that ends by reporting a failure is `completed` in T3, so it is a `+` card with the rows.

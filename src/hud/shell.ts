@@ -1,5 +1,6 @@
 // The T3 shell as the HUD sees it: merge stream items, classify threads by what they need.
-import type { ProjectId, ProjectShell, RuntimeRequestId, ShellItem, ThreadId, ThreadShell } from "../t3/types.ts";
+import type { FeedReply, ProjectId, ProjectShell, RuntimeRequestId, ShellItem, ThreadId, ThreadShell } from "../t3/types.ts";
+import { extractHud } from "../t3po/hud.ts";
 import { T3PO_NAME } from "../t3po/t3po.ts";
 import type { State } from "./state.ts";
 import { asciiLine, textWidth } from "./text.ts";
@@ -85,6 +86,17 @@ export const attention = (t: ThreadShell): Attention => ATTENTION.find((a) => a.
 
 /** Whether the thread has a run going or waiting on something. */
 export const isWorking = (t: ThreadShell): boolean => BUSY.has(t.status);
+
+/**
+ * The replies the agent offered under its HUD block, while `reply` belongs to the latest run and
+ * the thread neither works nor waits on a request. None for a reply without a block, which is any
+ * turn that did not come from the glasses.
+ */
+export function agentOptions(t: ThreadShell, reply: FeedReply | null | undefined): string[] {
+  if (!reply || reply.streaming || isWorking(t) || t.pendingRuntimeRequest) return [];
+  if (t.latestRunStartedAt && Date.parse(reply.createdAt) < Date.parse(t.latestRunStartedAt)) return [];
+  return extractHud(reply.text).next;
+}
 
 function isSettled(t: ThreadShell): boolean {
   if (t.settledOverride === "settled") return true;

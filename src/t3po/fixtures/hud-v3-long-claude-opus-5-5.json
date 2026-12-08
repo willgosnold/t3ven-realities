@@ -1,0 +1,38 @@
+[
+  {
+    "label": "v3",
+    "set": "long",
+    "model": "claudeAgent/claude-opus-5-5",
+    "rep": 0,
+    "turn": 0,
+    "prompt": "append the numbers 1 to 25 to calc_claudeopus55_long3_0.txt, one shell command per number, one tool call each, never batch. Then tell me their sum and delete the file.",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>\nNEXT:\n<0 to 3 lines: replies I would likely send you now, each short, in my words and ready to send. Never make up a name, URL or value I have not given. Omit NEXT: if none fits>)",
+    "status": "completed",
+    "ms": 57681,
+    "reply": "The sum is **325**. I added each number from 1 to 25 with its own command, then checked the file: it had 25 lines, and adding them up gave 325. The file is now deleted.\n\nHUD:\nSum of 1-25 = 325\nFile had 25 lines, now deleted"
+  },
+  {
+    "label": "v3",
+    "set": "long",
+    "model": "claudeAgent/claude-opus-5-5",
+    "rep": 1,
+    "turn": 0,
+    "prompt": "append the numbers 1 to 25 to calc_claudeopus55_long3_1.txt, one shell command per number, one tool call each, never batch. Then tell me their sum and delete the file.",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>\nNEXT:\n<0 to 3 lines: replies I would likely send you now, each short, in my words and ready to send. Never make up a name, URL or value I have not given. Omit NEXT: if none fits>)",
+    "status": "completed",
+    "ms": 60591,
+    "reply": "The sum is 325. I appended each number from 1 to 25 with its own command and tool call. I checked that the file had 25 lines adding up to 325, then deleted it and confirmed it's gone.\n\nHUD:\nSum is 325\n25 numbers appended, one call each\nFile deleted, confirmed gone\nNEXT:\nThanks\nDo it again with 1 to 50"
+  },
+  {
+    "label": "v3",
+    "set": "long",
+    "model": "claudeAgent/claude-opus-5-5",
+    "rep": 2,
+    "turn": 0,
+    "prompt": "append the numbers 1 to 25 to calc_claudeopus55_long3_2.txt, one shell command per number, one tool call each, never batch. Then tell me their sum and delete the file.",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>\nNEXT:\n<0 to 3 lines: replies I would likely send you now, each short, in my words and ready to send. Never make up a name, URL or value I have not given. Omit NEXT: if none fits>)",
+    "status": "completed",
+    "ms": 58665,
+    "reply": "The sum is **325**. I added each number from 1 to 25 with its own command, then counted 25 lines in the file and summed them. The file is now deleted, and a check confirmed it's gone.\n\nHUD:\nSum of 1 to 25 is 325\n25 numbers added one at a time\nFile deleted and confirmed gone"
+  }
+]

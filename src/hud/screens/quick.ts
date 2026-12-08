@@ -1,13 +1,14 @@
 // Quick reply: a short list of messages a tap sends. It steers a working thread and starts an idle one.
-// T3 Code's suggested next message, when the thread has one, comes first, in quotes. Then the
-// operator's own phrases for the thread's situation, then defaults (see ../phrases.ts).
+// The replies the agent offered under its HUD block come first, then T3 Code's suggested next
+// message, both in quotes. Then the operator's own phrases for the thread's situation, then
+// defaults (see ../phrases.ts). `replyRows` is that order, for the card's menu too.
 import type { ThreadId } from "../../t3/types.ts";
 import { suggestionFor } from "../../t3/suggestion.ts";
 import { notify } from "../notice.ts";
 import { backToThread, confirm } from "../open.ts";
-import { replies, SITUATION } from "../phrases.ts";
+import { phraseKey, QUICK_ROWS, replies, SITUATION } from "../phrases.ts";
+import { agentOptions, attention, threadName } from "../shell.ts";
 import { fitRow } from "../page.ts";
-import { attention, threadName } from "../shell.ts";
 import type { Effect, Screen, ScreenModule, State, Step } from "../state.ts";
 import { asciiLine } from "../text.ts";
 
@@ -17,6 +18,43 @@ type Quick = Extract<Screen, { kind: "quick" }>;
 export function suggested(state: State, threadId: ThreadId): string | null {
   const t = state.shell.threads.get(threadId);
   return t ? suggestionFor(t, state.suggestions.get(threadId)) : null;
+}
+
+/** A row that sends words. `quoted`: the agent or T3 Code wrote them for the operator. */
+export interface Reply {
+  text: string;
+  quoted: boolean;
+}
+
+/**
+ * Whether T3 Code's suggestion says what an option already says: the same words, or, for longer
+ * ones, three quarters of the shorter's words in the other. Options themselves only drop exact
+ * repeats, since the agent offers "Use the first name" and "Use the first name, no suffix" on purpose.
+ */
+function paraphrase(a: string, b: string): boolean {
+  const [x, y] = [new Set(phraseKey(a).split(" ")), new Set(phraseKey(b).split(" "))];
+  const shared = [...x].filter((w) => y.has(w)).length;
+  return phraseKey(a) === phraseKey(b) || (Math.min(x.size, y.size) >= 3 && shared >= 0.75 * Math.min(x.size, y.size));
+}
+
+/**
+ * The words a thread's menus offer to send, in order: the agent's options, T3 Code's suggestion
+ * unless it paraphrases one of them, then `rest`. A row whose words repeat an earlier row's is
+ * left out, and there are at most QUICK_ROWS.
+ */
+export function replyRows(state: State, threadId: ThreadId, rest: readonly string[]): Reply[] {
+  const t = state.shell.threads.get(threadId);
+  const options = t ? agentOptions(t, state.feeds.get(threadId)?.reply) : [];
+  const suggestion = suggested(state, threadId);
+  const fresh = suggestion && !options.some((o) => paraphrase(o, suggestion)) ? [suggestion] : [];
+  const seen = new Set<string>();
+  const rows: Reply[] = [];
+  for (const [text, quoted] of [...[...options, ...fresh].map((t) => [t, true] as const), ...rest.map((t) => [t, false] as const)]) {
+    if (rows.length >= QUICK_ROWS || seen.has(phraseKey(text))) continue;
+    seen.add(phraseKey(text));
+    rows.push({ text, quoted });
+  }
+  return rows;
 }
 
 /** What a screen that shows the suggestion wants while on top. */
@@ -41,13 +79,12 @@ export const quick: ScreenModule<Quick> = {
   view(state, s) {
     const t = state.shell.threads.get(s.threadId)!;
     const steer = attention(t).glyph === ">";
-    const suggestion = suggested(state, s.threadId);
-    const row = (text: string, label = text) => ({ label, target: { kind: "quick" as const, threadId: s.threadId, text } });
+    const rows = replyRows(state, s.threadId, replies(state.phrases, SITUATION[t.status]));
     return {
       strip: { text: threadName(state.shell, t), aside: steer ? "steer ->" : "->" },
       body: {
         kind: "menu",
-        items: [...(suggestion ? [row(suggestion, suggestionLabel(suggestion))] : []), ...replies(state.phrases, SITUATION[t.status], suggestion).map((text) => row(text))],
+        items: rows.map(({ text, quoted }) => ({ label: quoted ? suggestionLabel(text) : text, target: { kind: "quick" as const, threadId: s.threadId, text } })),
       },
     };
   },
