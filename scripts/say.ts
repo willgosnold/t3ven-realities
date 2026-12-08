@@ -35,14 +35,19 @@ if (!text.trim()) throw new Error("say what?");
 
 const notice = new Promise<string>((resolve) => {
   const drivers = createDrivers({
+    autoSend: false,
     bridge: {} as EvenAppBridge,
     client: live.client,
     dispatch: (msg) => msg.type === "notice" && resolve(msg.text),
     ear: null,
     log: (msg) => console.error(msg),
+    mic: async () => false,
     streams: {} as Streams,
     threads: tagged,
     t3poName,
+    transcriber: () => {
+      throw new Error("say.ts sends text, it does not listen");
+    },
   });
   run(drivers, { type: "say", to, text });
 });

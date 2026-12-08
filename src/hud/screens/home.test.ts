@@ -225,7 +225,7 @@ describe("Now: a card's menu", () => {
   });
 
   test("Talk hands the thread to voice", () => {
-    expect(tapRow(run(live([finished("a")]), tap).state, "Talk").state.notice.text).toBe("No voice yet");
+    expect(tapRow(run(live([finished("a")]), tap).state, "Talk").state.voice?.to).toEqual({ kind: "thread", threadId: "a" });
   });
 });
 
@@ -281,7 +281,7 @@ describe("Now: the base card", () => {
   test("its menu talks to T-3PO or lists the working threads, and a tap opens one live", () => {
     const menu = run(live([working("w1", 1), working("w2", 7)]), tap).state;
     expect(labels(view(menu))).toEqual(["Talk to T-3PO", "Working"]);
-    expect(tapRow(menu, "Talk to T-3PO").state.notice.text).toBe("No voice yet");
+    expect(tapRow(menu, "Talk to T-3PO").state.voice?.to).toEqual({ kind: "t3po" });
     const list = tapRow(menu, "Working").state;
     expect(labels(view(list))).toEqual(["web: w1", "web: w2  5m"]);
     const opened = tapRow(list, "web: w1").state;

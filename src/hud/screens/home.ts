@@ -5,6 +5,7 @@ import { BODY, MAX_TEXT_BYTES, type Page } from "../page.ts";
 import { attention, deck, shortProject, stoppedAt, workingThreads } from "../shell.ts";
 import { push, replace, type Effect, type Screen, type ScreenModule, type State, type Step } from "../state.ts";
 import { asciiLine, paginate, spread } from "../text.ts";
+import { talkTo } from "../open.ts";
 import { wantSuggestion } from "./quick.ts";
 import { replyText } from "./thread.ts";
 
@@ -95,8 +96,15 @@ export const home: ScreenModule<Home> = {
       const t = cards[index];
       return { state: push(state, t ? { kind: "card", threadId: t.id } : { kind: "base" }), effects: [] };
     }
-    if (msg.type === "double") return;
+    if (msg.type === "double" || msg.type === "hold.start") return;
     return hold(state, s);
+  },
+
+  /** A card's own thread, or T-3PO from the base card. */
+  talksTo(state, s) {
+    const { cards, index } = shown(state, s);
+    const t = cards[index];
+    return t ? talkTo(state, t.id) : { kind: "t3po" };
   },
 
   /** The clock for the card's age and snoozes that end, and one read of the card's reply per stop. */

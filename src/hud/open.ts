@@ -1,9 +1,10 @@
 // Where a tap on a thread leads. Every screen that lists or shows a thread asks here, so the
 // routing lives in one place and screens never decide it by hand.
+import { MAX_HINT_LENGTH, MAX_HINTS } from "../voice/protocol.ts";
 import type { RuntimeRequestId, ThreadId, ThreadShell } from "../t3/types.ts";
 import { notify } from "./notice.ts";
 import { activeThreads, pendingApproval, threadName } from "./shell.ts";
-import { pop, push, replace, top, type Destination, type Effect, type Screen, type State, type Step } from "./state.ts";
+import { pop, push, replace, top, type Destination, type Effect, type Screen, type State, type Step, type Take } from "./state.ts";
 
 /** The question the thread is asking, unless it was answered here or found gone. */
 function asking(state: State, t: ThreadShell): RuntimeRequestId | null {
@@ -61,9 +62,29 @@ export function putAway(state: State, threadId: ThreadId, effect: Effect, word: 
   return notify({ state: home, effects: [effect] }, word);
 }
 
-/** The operator taps `Talk` or `Say it`. The voice screen will take it from here; until then it says so. */
-export function talk(state: State, _to: Destination): Step {
-  return notify({ state, effects: [] }, "No voice yet");
+/** Words for a thread: the answer to its question when it asks one that takes words, else a message. */
+export function talkTo(state: State, threadId: ThreadId): Destination {
+  const r = state.shell.threads.get(threadId)?.pendingRuntimeRequest;
+  const questions = r?.kind === "user_input" ? state.questions.get(r.id) : null;
+  const q = questions?.length === 1 ? questions[0]! : null;
+  return r && q?.allowCustomAnswer ? { kind: "answer", threadId, requestId: r.id, questionId: q.id } : { kind: "thread", threadId };
+}
+
+/** Names the operator is likely to say, so the ear spells them right. */
+function hints(state: State): string[] {
+  const names = ["T-3PO", ...[...state.shell.projects.values()].map((p) => p.title), ...activeThreads(state.shell).map((t) => t.title)];
+  return [...new Set(names.map((n) => n.trim()).filter((n) => n && n.length <= MAX_HINT_LENGTH))].slice(0, MAX_HINTS);
+}
+
+/**
+ * Starts listening for words to `to`: a tap on `Talk` or `Say it`, or a hold. Talking again on the
+ * voice screen records over what it heard.
+ */
+export function talk(state: State, to: Destination): Step {
+  const take: Take = { id: state.takes + 1, to, hints: hints(state), phase: { kind: "listening", words: "" } };
+  const next: State = { ...state, takes: take.id, voice: take };
+  const screen: Screen = { kind: "voice", take: take.id };
+  return { state: top(state).kind === "voice" ? replace(next, screen) : push(next, screen), effects: [] };
 }
 
 /** Where the words will go, as a screen names it: `web: refactor billing`, or `T-3PO`. */

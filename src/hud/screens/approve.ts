@@ -41,4 +41,6 @@ export const approve: ScreenModule<Approve> = {
   },
 
   alive: (state, s) => pending(state, s) !== null,
+
+  talksTo: (_state, s) => ({ kind: "thread", threadId: s.threadId }),
 };

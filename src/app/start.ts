@@ -10,8 +10,9 @@ import { connectT3, type T3Client } from "../t3/client.ts";
 import { onlyTitled } from "../t3/filter.ts";
 import type { ShellItem } from "../t3/types.ts";
 import { resetT3po, T3PO_NAME } from "../t3po/t3po.ts";
+import { earTranscriber } from "../voice/earClient.ts";
 import { createLink, liveStatus, NAV_KEY, readNav, saveNav } from "./boot.ts";
-import { createBridgeQueue, queuedStorage } from "./bridge.ts";
+import { createBridgeQueue, deadline, queuedStorage } from "./bridge.ts";
 import { createDrivers, run } from "./drivers.ts";
 import { createStreams, route, type Streams } from "./events.ts";
 import { createRenderer } from "./render.ts";
@@ -19,13 +20,19 @@ import { createRenderer } from "./render.ts";
 const DATA_PAINT_MS = 300;
 
 /**
- * Development only, so a production build carries no token, origin or filter. The .env.local
- * session stands in until the phone pairs; `?dev=0` starts unpaired. The title filter is the dev
- * fence: simulated taps reach only demo threads.
+ * Development only, so a production build carries no token, origin, ear secret or filter. The
+ * .env.local session and ear stand in until the phone sets them; `?dev=0` starts unpaired. The
+ * title filter is the dev fence: simulated taps reach only demo threads.
  */
 const dev: DevEnv =
   import.meta.env.DEV && new URLSearchParams(location.search).get("dev") !== "0"
-    ? { origin: import.meta.env.VITE_T3_ORIGIN as string | undefined, token: import.meta.env.VITE_T3_TOKEN as string | undefined }
+    ? {
+        origin: import.meta.env.VITE_T3_ORIGIN as string | undefined,
+        token: import.meta.env.VITE_T3_TOKEN as string | undefined,
+        ear: import.meta.env.VITE_EAR_URL && import.meta.env.VITE_EAR_SECRET
+          ? { url: import.meta.env.VITE_EAR_URL as string, secret: import.meta.env.VITE_EAR_SECRET as string }
+          : undefined,
+      }
     : {};
 const titleFilter = import.meta.env.DEV ? ((import.meta.env.VITE_T3_TITLE_FILTER as string | undefined) ?? "") : "";
 /** T-3PO's title and tag. A dev checkout's carries the demo tag, so the dev fence lets it through. */
@@ -80,6 +87,8 @@ export async function startApp(): Promise<App> {
     }
     if (INPUT_MSGS.has(msg.type)) paint();
     else paintSoon();
+    if (msg.type === "voice.failed") phone?.earProblem(msg.problem);
+    if (msg.type === "voice.final") phone?.earProblem(null);
     phone?.setLive(liveStatus(state));
     keepNav();
   }
@@ -129,6 +138,9 @@ export async function startApp(): Promise<App> {
   });
 
   const drivers = createDrivers({
+    get autoSend() {
+      return phone?.autoSend() ?? false;
+    },
     bridge,
     get client() {
       if (!link.client) throw new Error("not paired");
@@ -139,9 +151,11 @@ export async function startApp(): Promise<App> {
       return phone?.ear() ?? null;
     },
     log,
+    mic: (on) => serial(() => deadline(bridge.audioControl(on), on ? "mic on" : "mic off")),
     streams,
     threads: () => state.shell.threads.values(),
     t3poName,
+    transcriber: earTranscriber,
   });
 
   /** The page or the glasses app came back. Check the socket and the session now, not on the next retry. */
@@ -158,7 +172,9 @@ export async function startApp(): Promise<App> {
   });
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") wake("visible");
+    else dispatch({ type: "app.hidden" });
   });
+  window.addEventListener("pagehide", () => dispatch({ type: "app.hidden" }));
   window.addEventListener("pageshow", (e) => {
     if (e.persisted) wake("pageshow");
   });

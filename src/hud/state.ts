@@ -10,6 +10,7 @@ import type {
   ThreadFeed,
   ThreadId,
 } from "../t3/types.ts";
+import type { VoiceProblem } from "../voice/problems.ts";
 import type { Page } from "./page.ts";
 import { emptyShell, type Shell } from "./shell.ts";
 
@@ -33,6 +34,8 @@ export type Screen =
   | { kind: "snooze"; threadId: ThreadId }
   /** `page` is the page of the reply `replyId` on screen. Another reply starts at its first page. */
   | { kind: "thread"; threadId: ThreadId; page?: { replyId: string; index: number } }
+  /** Listening, then the words heard. `take` is `State.voice.id`; the utterance itself lives in `State.voice`. */
+  | { kind: "voice"; take: number }
   | { kind: "working" };
 
 /** What a list row stands for. A tap carries the target of the row that was on the glasses. */
@@ -57,10 +60,35 @@ export type Destination =
   | { kind: "t3po" }
   | { kind: "thread"; threadId: ThreadId };
 
+/**
+ * One utterance, from the first frame to its fate. `id` grows with every take, so a transcript
+ * that arrives late for an earlier take is dropped.
+ */
+export interface Take {
+  id: number;
+  to: Destination;
+  /** Names the ear should spell right, taken once when the take starts. */
+  hints: readonly string[];
+  phase: TakePhase;
+}
+
+export type TakePhase =
+  /** The mic is open. `words` is the ear's best guess so far. */
+  | { kind: "listening"; words: string }
+  /** The operator stopped; the mic is closed and the final text is on its way. */
+  | { kind: "ending"; words: string }
+  /** The final text, waiting for a tap. `sendsIn` counts down the seconds to sending it unasked. */
+  | { kind: "heard"; text: string; sendsIn: number | null }
+  /** The ear heard nothing worth sending. */
+  | { kind: "empty" }
+  | { kind: "failed"; problem: VoiceProblem };
+
 /** Which input surface a gesture came from, when the event says. */
 export type Source = "left" | "right" | "ring";
 
 export type Msg =
+  /** The page or the glasses app went to the background. Recording stops. */
+  | { type: "app.hidden" }
   /** A settle or snooze sent from here failed, so the card comes back. */
   | { type: "away.undo"; threadId: ThreadId }
   | { type: "clock"; now: number }
@@ -80,9 +108,16 @@ export type Msg =
   /** A thread's prompt suggestion, now and on every change while wanted. */
   | { type: "t3.suggestion"; threadId: ThreadId; suggestion: Suggestion | null }
   | { type: "t3.thread"; feed: ThreadFeed }
-  | { type: "tap"; target: Target | null; source?: Source };
+  | { type: "tap"; target: Target | null; source?: Source }
+  /** The final text. `autoSend`: the operator asked on the phone to send without a tap. */
+  | { type: "voice.final"; take: number; text: string; autoSend: boolean }
+  | { type: "voice.failed"; take: number; problem: VoiceProblem }
+  | { type: "voice.partial"; take: number; text: string }
+  /** A second of the countdown to sending passed. */
+  | { type: "voice.tick"; take: number };
 
-export const INPUT_MSGS: ReadonlySet<Msg["type"]> = new Set(["double", "hold.end", "hold.start", "scroll", "tap"]);
+/** Msgs that paint at once. The final text answers the operator's release, so it paints at once too. */
+export const INPUT_MSGS: ReadonlySet<Msg["type"]> = new Set(["double", "hold.end", "hold.start", "scroll", "tap", "voice.final"]);
 
 /** Plain data. A driver in src/app/drivers.ts runs each type. */
 export type Effect =
@@ -106,7 +141,13 @@ export type Effect =
   | { type: "t3.subscribeSuggestion"; threadId: ThreadId }
   /** A `t3.thread` msg with the thread's feed on every change while wanted. */
   | { type: "t3.subscribeThread"; threadId: ThreadId }
-  | { type: "t3.visit"; threadId: ThreadId; at: string };
+  | { type: "t3.visit"; threadId: ThreadId; at: string }
+  /** A `voice.tick` msg each second while wanted. */
+  | { type: "voice.countdown"; take: number }
+  /** Stop the take's mic and ask the ear for its final text. */
+  | { type: "voice.end"; take: number }
+  /** While wanted, the mic is open and its frames go to the ear. Cancelled, the mic closes and the take is dropped. */
+  | { type: "voice.listen"; take: number; hints: readonly string[] };
 
 /** Two effects with the same key are the same want. */
 export const effectKey = (e: Effect): string => JSON.stringify(e);
@@ -136,6 +177,10 @@ export interface State {
   shell: Shell;
   /** The latest prompt suggestion of each thread a screen wanted one for. See `suggestionFor`. */
   suggestions: ReadonlyMap<ThreadId, Suggestion | null>;
+  /** How many takes were started, so each has its own id. */
+  takes: number;
+  /** The utterance on the voice screen, or null when there is none. */
+  voice: Take | null;
 }
 
 export const initialState = (): State => ({
@@ -151,6 +196,8 @@ export const initialState = (): State => ({
   runStarts: new Map(),
   shell: emptyShell(),
   suggestions: new Map(),
+  takes: 0,
+  voice: null,
 });
 
 export interface Step {
@@ -181,4 +228,9 @@ export interface ScreenModule<S extends Screen> {
    * cancelled when it is no longer wanted, so a subscription here lasts exactly as long as the want.
    */
   wants?(state: State, screen: S): Effect[];
+  /**
+   * Where a hold sends the words from this screen. Null: nowhere, a hold does nothing. Absent:
+   * T-3PO. The kernel's default hold handler asks here, so a screen needs no hold code.
+   */
+  talksTo?(state: State, screen: S): Destination | null;
 }

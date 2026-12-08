@@ -41,14 +41,17 @@ async function say(to: Destination, text: string, opts: { threads?: ThreadShell[
     },
   } as unknown as T3Client;
   const drivers = createDrivers({
+    autoSend: false,
     bridge: {} as EvenAppBridge,
     client,
     dispatch: (msg) => msgs.push(msg),
     ear: null,
     log: () => {},
+    mic: async () => true,
     streams: {} as Streams,
     threads: () => opts.threads ?? [],
     t3poName: "T-3PO",
+    transcriber: () => ({ open: () => { throw new Error("no ear in this test"); } }),
   });
   run(drivers, { type: "say", to, text });
   await new Promise((r) => setTimeout(r, 10));

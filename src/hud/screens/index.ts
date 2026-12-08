@@ -10,6 +10,7 @@ import { question } from "./question.ts";
 import { quick } from "./quick.ts";
 import { snooze } from "./snooze.ts";
 import { thread } from "./thread.ts";
+import { voice } from "./voice.ts";
 import { working } from "./working.ts";
 
 export const screens: { [K in Screen["kind"]]: ScreenModule<Extract<Screen, { kind: K }>> } = {
@@ -23,5 +24,6 @@ export const screens: { [K in Screen["kind"]]: ScreenModule<Extract<Screen, { ki
   quick,
   snooze,
   thread,
+  voice,
   working,
 };

@@ -6,4 +6,5 @@ type Pair = { kind: "pair"; text: string };
 export const pair: ScreenModule<Pair> = {
   view: (_state, s) => ({ body: { kind: "text", text: s.text } }),
   update() {},
+  talksTo: () => null,
 };
