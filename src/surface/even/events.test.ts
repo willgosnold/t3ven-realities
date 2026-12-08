@@ -8,7 +8,7 @@ import {
   Text_ItemEvent,
 } from "@evenrealities/even_hub_sdk";
 import type { Page } from "../../hud/page.ts";
-import { createStreams, type Imu } from "../surface.ts";
+import { createStreams } from "../surface.ts";
 import { route } from "./events.ts";
 
 const shown: Page = {
@@ -55,20 +55,20 @@ describe("route", () => {
     expect(route(text(OsEventTypeList.SCROLL_BOTTOM_EVENT), shown, streams, "list")).toEqual({ type: "scroll", edge: "bottom" });
   });
 
-  test("audio frames and IMU samples go to their ports, not the loop", () => {
+  test("audio frames go to the audio port, not the loop", () => {
     const frames: Uint8Array[] = [];
-    const samples: Imu[] = [];
     const s = createStreams();
     s.audio.subscribe((f) => frames.push(f));
-    const stop = s.imu.subscribe((v) => samples.push(v));
     const pcm = new Uint8Array([1, 2, 3, 4]);
     expect(route({ audioEvent: new AudioEvent({ audioPcm: pcm }) }, shown, s, "list")).toBeNull();
+    expect(frames).toEqual([pcm]);
+  });
+
+  test("an IMU frame is no gesture, and no stream carries it: nothing reads head motion yet", () => {
+    const s = createStreams();
     const imu = { sysEvent: new Sys_ItemEvent({ eventType: OsEventTypeList.IMU_DATA_REPORT, imuData: new IMU_Report_Data({ x: 1, y: 2, z: 3 }) }) };
     expect(route(imu, shown, s, "list")).toBeNull();
-    stop();
-    route(imu, shown, s, "list");
-    expect(frames).toEqual([pcm]);
-    expect(samples).toEqual([{ x: 1, y: 2, z: 3 }]);
+    expect(Object.keys(s)).toEqual(["audio"]);
   });
 });
 
