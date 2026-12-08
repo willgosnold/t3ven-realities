@@ -1,37 +1,8 @@
 // Glasses events in. Gestures become Msgs; high-rate streams bypass the loop through ports.
 import { EventSourceType, OsEventTypeList, type EvenHubEvent } from "@evenrealities/even_hub_sdk";
-import { targetAt, type Page } from "../hud/page.ts";
-import type { Msg, Source } from "../hud/state.ts";
-
-export interface Port<T> {
-  subscribe(fn: (value: T) => void): () => void;
-  emit(value: T): void;
-}
-
-function port<T>(): Port<T> {
-  const subs = new Set<(value: T) => void>();
-  return {
-    subscribe(fn) {
-      subs.add(fn);
-      return () => subs.delete(fn);
-    },
-    emit: (value) => subs.forEach((fn) => fn(value)),
-  };
-}
-
-export interface Imu {
-  x: number;
-  y: number;
-  z: number;
-}
-
-/** Mic frames are 16 kHz signed 16-bit little-endian mono PCM. */
-export interface Streams {
-  audio: Port<Uint8Array>;
-  imu: Port<Imu>;
-}
-
-export const createStreams = (): Streams => ({ audio: port(), imu: port() });
+import { targetAt, type Page } from "../../hud/page.ts";
+import type { Msg, Source } from "../../hud/state.ts";
+import type { Streams } from "../surface.ts";
 
 const SOURCES: Partial<Record<number, Source>> = {
   [EventSourceType.TOUCH_EVENT_FROM_GLASSES_R]: "right",

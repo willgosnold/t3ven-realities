@@ -40,6 +40,13 @@ open on an invisible monitor.
     bun scripts/sim.ts console             # new app console lines
     bun scripts/sim.ts down                # always run this when you finish
 
+Pocket, the same HUD in a browser, has its own harness on headless Chromium at phone size:
+
+    bun scripts/pocket.ts up --fake question [--ear --wav ear/fixtures/run-tests-commit.wav]
+    bun scripts/pocket.ts input tap next double hold=1500 type="words" key=Enter
+    bun scripts/pocket.ts shot docs/shots/<feature>/01-<name>.png [--hud]
+    bun scripts/pocket.ts down             # always run this when you finish
+
 For speech, start the sim under `ALSA_CONFIG_PATH=.sim/asound.conf` with `bun scripts/ear-sim-mic.ts serve`
 running (its header has the steps). Without the feeder the first hold hangs the simulator for good.
 
@@ -72,7 +79,8 @@ container captures events, a few seconds after load.
 ## Code rules
 
 - Pure core, effects at the edge. `src/hud/` has no SDK or network imports. `src/t3/` is the
-  only code that talks to T3. `src/main.ts` wires things to the SDK.
+  only code that talks to T3. `src/surface/even/` is the only code that imports the SDK, behind
+  the `Surface` port that `startApp` takes. Device numbers live in `src/surface/profile.ts`.
 - Decode external data at the boundary into hand-written types. Trust the types inside.
 - Test behaviour through public functions with `bun test`. No tests of private helpers.
 - HUD text is ASCII. The hardware font is unverified for anything else.

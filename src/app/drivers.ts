@@ -1,5 +1,4 @@
 // Effects out. One driver per Effect type; results come back as Msgs.
-import type { EvenAppBridge } from "@evenrealities/even_hub_sdk";
 import type { Ear } from "../config/ear.ts";
 import { SITUATION, type Sent } from "../hud/phrases.ts";
 import { effectKey, type Effect, type Msg } from "../hud/state.ts";
@@ -10,21 +9,22 @@ import { withHudSuffix } from "../t3po/hud.ts";
 import { ensureT3po } from "../t3po/t3po.ts";
 import { undoLaunches } from "../t3po/undo.ts";
 import type { Transcriber } from "../voice/transcriber.ts";
-import type { Streams } from "./events.ts";
+import type { Streams } from "../surface/surface.ts";
 import { voiceDrivers } from "./voice.ts";
 
 export interface DriverContext {
   /** The phone's setting: send the final text after a countdown, without a tap. */
   readonly autoSend: boolean;
-  bridge: EvenAppBridge;
   client: T3Client;
   dispatch(msg: Msg): void;
   /** Where the voice code sends audio, or null until the operator sets the ear up on the phone. */
   readonly ear: Ear | null;
+  /** Leaves the app. */
+  exit(): void;
   /** A message the operator sent to a thread from the glasses, for Quick reply's phrases. */
   learn?(sent: Sent): void;
   log(msg: string): void;
-  /** Turns the glasses mic on or off, on the bridge queue. Resolves false when the glasses refuse. */
+  /** Turns the mic on or off. Resolves false when the device refuses. */
   mic(on: boolean): Promise<boolean>;
   streams: Streams;
   /** The live threads in the shell, where T-3PO is found. */
@@ -91,7 +91,7 @@ export function createDrivers(ctx: DriverContext): Drivers {
   };
 
   return {
-    "app.exit": () => void ctx.bridge.shutDownPageContainer(1),
+    "app.exit": () => ctx.exit(),
     cancel: (e) => {
       running.get(effectKey(e.effect))?.();
       running.delete(effectKey(e.effect));

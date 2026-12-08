@@ -1,0 +1,13 @@
+[Unit]
+Description=t3ven pocket: the HUD in a browser, from dist/ (docs/GO-LIVE.md)
+After=network-online.target
+
+[Service]
+WorkingDirectory=@REPO@
+ExecStartPre=@BUN@ run build
+ExecStart=@BUN@ scripts/serve-dist.ts --host 127.0.0.1 --port 8792 --mount /t3ven
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

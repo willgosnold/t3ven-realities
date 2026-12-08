@@ -5,7 +5,7 @@ import type { Ear } from "../config/ear.ts";
 import type { Effect, Msg } from "../hud/state.ts";
 import { problemOf, type VoiceProblem } from "../voice/problems.ts";
 import type { Transcriber } from "../voice/transcriber.ts";
-import type { Port } from "./events.ts";
+import type { Port } from "../surface/surface.ts";
 
 export interface VoiceContext {
   dispatch(msg: Msg): void;

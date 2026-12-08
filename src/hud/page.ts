@@ -1,5 +1,6 @@
 // What a screen draws, and how it lands on the 576x288 glasses as containers. Pure: the
-// renderer in src/app turns containers into SDK calls.
+// surface in src/surface paints the containers.
+import { G2 } from "../surface/profile.ts";
 import type { Target } from "./state.ts";
 import { asciiLine, asciiOnly, fit, lineCount, spread, textWidth, truncateBytes } from "./text.ts";
 
@@ -34,17 +35,18 @@ export function targetAt(page: Page, index: number): Target | null {
 
 // ---------------------------------------------------------------- layout
 
-const SCREEN_W = 576;
-export const SCREEN_H = 288;
-const MAX_ITEMS = 20;
-const MAX_ITEM_BYTES = 63;
+// Device numbers come from the profile. The rest of this block is the HUD's own design.
+const SCREEN_W = G2.screen.w;
+export const SCREEN_H = G2.screen.h;
+const MAX_ITEMS = G2.list.items;
+const MAX_ITEM_BYTES = G2.list.itemBytes;
 /** Bytes in a text container on create or rebuild. At 1000 the page is rejected and the bridge call never settles. */
-export const MAX_TEXT_BYTES = 999;
+export const MAX_TEXT_BYTES = G2.text.createBytes;
 const STRIP_H = 36;
 const INSET = 8;
 const PAD = 4;
-const ROW_H = 40;
-const LINE_H = 27;
+const ROW_H = G2.list.rowH;
+const LINE_H = G2.text.lineH;
 const MAX_CHOICE_ROWS = 4;
 const STRIP_W = SCREEN_W - 2 * INSET;
 const STRIP_SLACK = 6;
