@@ -3,7 +3,7 @@
 // how each comes out of the recogniser, and `build` keeps the ones that come out wrong, ranked
 // by how often and how lately the operator uses them and how badly they are heard. scripts/lexicon.ts
 // gathers the operator's world and runs this; docs/EAR.md has the method and the numbers.
-import { kept, type Entry, type Lexicon, type Source, type Word } from "../src/voice/lexicon.ts";
+import { evidenceOf, keyOf, kept, type Entry, type Evidence, type Lexicon, type Source, type Word } from "../src/voice/lexicon.ts";
 import { FILE, isCode } from "../src/voice/vocabulary.ts";
 import type { English } from "./english.ts";
 import { squash } from "./hints.ts";
@@ -23,10 +23,16 @@ export interface Dated {
 export interface World {
   /** The operator's own messages. */
   readonly messages: readonly Dated[];
-  /** People's names: commit authors, pull request authors and reviewers. */
+  /** People's names: commit and pull request authors in repositories the operator commits to. */
   readonly people: readonly Dated[];
-  /** Repositories, projects, dependencies, hosts, services, branch words. */
+  /** The names of T3 projects and their repositories. */
   readonly projects: readonly Dated[];
+  /** Words of branch names. */
+  readonly branches: readonly Dated[];
+  /** Dependency names from manifests. */
+  readonly dependencies: readonly Dated[];
+  /** Host and service names. */
+  readonly machines: readonly Dated[];
   /** The operator's own custom words in T3 Code. Always kept. */
   readonly t3: readonly Word[];
   /** What the ear's correction pass changed in real use: `heard` became `wrote`. */
@@ -96,7 +102,6 @@ export function sayOf(term: string): string {
     .trim();
 }
 
-const keyOf = (s: string) => s.trim().toLowerCase();
 const words = (s: string) => s.trim().split(/\s+/);
 const later = (a: string | null, b: string | null) => (!a ? b : !b ? a : a > b ? a : b);
 
@@ -148,10 +153,11 @@ export function candidates(world: World, english: English): Candidate[] {
     if (parts.length >= 2 && parts.length <= 4) note(name, "people", p.at);
     if (parts[0]!.length >= 3 && /^\p{Lu}/u.test(parts[0]!)) note(parts[0]!, "people", p.at);
   }
-  for (const p of world.projects) {
-    const name = p.text.trim();
-    if (isCandidate(name, english) || (words(name).length <= 4 && words(name).some((w) => isCandidate(w, english)))) note(name, "projects", p.at);
-  }
+  for (const source of FACTS)
+    for (const p of world[source]) {
+      const name = p.text.trim();
+      if (isCandidate(name, english) || (words(name).length <= 4 && words(name).some((w) => isCandidate(w, english)))) note(name, source, p.at);
+    }
   for (const w of world.t3) note(w.term, "t3", null, { aliases: [...w.aliases] });
   for (const c of world.corrections) if (words(c.wrote).some((w) => isCandidate(w, english))) note(c.wrote, "corrections", c.at, { corrected: 1, misheard: [c.heard] });
 
@@ -172,9 +178,19 @@ export function candidates(world: World, english: English): Candidate[] {
   });
 }
 
-/** Which candidates to ask the recogniser about first: the most said, then the most sourced. */
+/** Names a file holds, by the source they earn. */
+const FACTS = ["projects", "branches", "dependencies", "machines"] as const;
+
+/** What says the operator says a candidate, before any recording has. */
+export const evidence = (c: Candidate): Evidence => evidenceOf({ ...c, pinned: false, voice: null });
+
+/**
+ * Which candidates to ask the recogniser about first: the most said, then the most sourced. A word
+ * with no evidence is never asked about: it earns no slot, and if the operator's voice ever gets it
+ * wrong, what the voice wrote replaces what the probe would have.
+ */
 export const probeOrder = (cs: readonly Candidate[]) =>
-  [...cs].filter((c) => !c.sources.includes("t3")).sort((a, b) => b.said - a.said || b.sources.length - a.sources.length || (b.lastSeen ?? "").localeCompare(a.lastSeen ?? ""));
+  [...cs].filter((c) => !c.sources.includes("t3") && evidence(c) !== "none").sort((a, b) => b.said - a.said || b.sources.length - a.sources.length || (b.lastSeen ?? "").localeCompare(a.lastSeen ?? ""));
 
 /**
  * What the recogniser wrote for the word between a carrier's known words, or null when the
@@ -234,8 +250,10 @@ export function score(e: Pick<Entry, "said" | "lastSeen" | "heard" | "corrected"
 }
 
 /**
- * The lexicon: every candidate that is misheard, corrected or the operator's own, best first; and
- * the ones the synthetic voices all got right, which take no slot until the operator's voice disagrees.
+ * The lexicon: every candidate with evidence that is misheard, corrected or the operator's own,
+ * the words the operator uses before the names, best first; and the rest, which take no slot
+ * until the operator's voice gets one wrong: the ones the synthetic voices all got right, and the
+ * ones only a branch, a dependency or a machine names.
  */
 export function build(cs: readonly Candidate[], heard: ReadonlyMap<string, Heard>, english: English, now: Date): Lexicon {
   const entries: Entry[] = [];
@@ -254,11 +272,55 @@ export function build(cs: readonly Candidate[], heard: ReadonlyMap<string, Heard
     const good = [...counts.values()].filter((x) => goodAlias(x.alias, c.term, english, x.n));
     const aliases = [...new Set([...c.aliases, ...good.sort((a, b) => b.n - a.n).map((x) => x.alias)])].slice(0, 8);
     const entry: Entry = { term: c.term, aliases, sources: c.sources, said: c.said, lastSeen: c.lastSeen, heard: h, voice: null, corrected: c.corrected, pinned: false };
-    if (kept(entry) || c.corrected || (h && h.right < h.of)) entries.push(entry);
-    else if (h) fine.push(entry);
+    const has = evidence(c);
+    if (has !== "none" && (kept(entry) || c.corrected || (h && h.right < h.of))) entries.push(entry);
+    else if (h || has === "none") fine.push(entry);
   }
-  const rank = (e: Entry) => (kept(e) ? Infinity : score(e, now));
-  entries.sort((a, b) => rank(b) - rank(a) || a.term.localeCompare(b.term));
+  const tier = (e: Entry) => (kept(e) ? 0 : evidenceOf(e) === "uses" ? 1 : 2);
+  entries.sort((a, b) => tier(a) - tier(b) || score(b, now) - score(a, now) || a.term.localeCompare(b.term));
   fine.sort((a, b) => b.said - a.said || a.term.localeCompare(b.term));
   return { builtAt: now.toISOString(), entries: entries.slice(0, MAX_ENTRIES), fine: fine.slice(0, MAX_ENTRIES) };
+}
+
+/** The recorder takes at most this many characters a sentence (ear/serve.ts). */
+const SENTENCE_CHARS = 300;
+const SENTENCE_WORDS = { min: 6, max: 30 } as const;
+
+/** Whether a sentence reads aloud as written: no code, link, path or hash, and not too short or long. */
+function readable(s: string): boolean {
+  const n = s.split(/\s+/).length;
+  return !/`|:\/\/|\bwww\.|@|[\\/]|\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,}\b/i.test(s) && n >= SENTENCE_WORDS.min && n <= SENTENCE_WORDS.max && s.length < SENTENCE_CHARS;
+}
+
+/** A message's sentences, one per line or per full stop, outside code blocks and without list marks. */
+function sentencesIn(text: string): string[] {
+  return text
+    .replace(/```[\s\S]*?(```|$)/g, "\n")
+    .split(/\n+/)
+    .flatMap((line) => line.replace(/^\s*(?:[-*>]|\d+[.)])\s+/, "").split(/(?<=[.!?])\s+(?=[A-Z0-9"'(])/))
+    .map((s) => s.trim().replace(/\s+/g, " "))
+    .filter(Boolean);
+}
+
+/** Whether a sentence says a term: its words, in order, as whole tokens. */
+export function carries(sentence: string, term: string): boolean {
+  const toks = tokensOf(sentence).map((t) => t.toLowerCase());
+  const ws = tokensOf(term).map((t) => t.toLowerCase());
+  return ws.length > 0 && toks.some((_, i) => ws.every((w, k) => toks[i + k] === w));
+}
+
+/**
+ * For each term the operator wrote, one sentence of theirs that says it and reads aloud as
+ * written: 6 to 30 words, under the recorder's 300 characters, with no code, path, link or hash.
+ * The newest message wins. A term with none gets no entry, and the round falls back to a template.
+ */
+export function ownSentences(messages: readonly Dated[], terms: readonly string[]): Map<string, string> {
+  const newest = [...messages].sort((a, b) => (b.at ?? "").localeCompare(a.at ?? ""));
+  const usable = newest.flatMap((m) => sentencesIn(m.text).filter(readable));
+  const out = new Map<string, string>();
+  for (const term of terms) {
+    const s = usable.find((u) => carries(u, term));
+    if (s) out.set(keyOf(term), s);
+  }
+  return out;
 }

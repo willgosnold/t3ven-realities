@@ -1,9 +1,11 @@
 #!/usr/bin/env bun
 // Builds the lexicon: the operator's own words, with how the recogniser mishears each. Reads,
 // never writes, everything it mines: T3 with read requests only, git, gh, manifests, host and
-// service names, and the ear's own corrections. Probes each new candidate with Piper voices and
-// the recogniser, all on this machine, and writes <data>/lexicon.json for the ear (mode 600).
-// Prints counts only, never a word. docs/EAR.md has the method and the numbers.
+// service names, and the ear's own corrections. Probes each new candidate with evidence with
+// Piper voices and the recogniser, all on this machine, and writes <data>/lexicon.json for the
+// ear, and <data>/lexicon-sentences.json, one sentence of the operator's own for each word they
+// wrote, for the recorder's round (both mode 600). Prints counts only, never a word or a sentence.
+// docs/EAR.md has the method and the numbers.
 //
 //   nice bun scripts/lexicon.ts [--data dir] [--budget 600] [--threads 2]
 //   bun scripts/lexicon.ts --world names|heldout [--data dir]     a made-up world, for the benches
@@ -22,12 +24,12 @@ import { basename, join } from "node:path";
 import { parseArgs } from "node:util";
 import { english } from "../ear/english.ts";
 import { lexiconFiles, writePrivate } from "../ear/lexicon.ts";
-import { build, candidates, isCandidate, probeOrder, tokensOf, type Candidate, type Dated, type World } from "../ear/mine.ts";
+import { build, candidates, evidence, heardRight, isCandidate, ownSentences, probeOrder, tokensOf, type Candidate, type Dated, type World } from "../ear/mine.ts";
 import { dataDir } from "../ear/models.ts";
 import { probe, probeCache, rawRecogniser } from "../ear/probe.ts";
 import { HELD_OUT } from "../src/labs/ear/heldout.ts";
 import { SESSION } from "../src/labs/ear/sentences.ts";
-import { SOURCES, type Word } from "../src/voice/lexicon.ts";
+import { evidenceOf, keyOf, SOURCES, type Word } from "../src/voice/lexicon.ts";
 import { vocabulary } from "../src/voice/vocabulary.ts";
 import { withoutHudSuffix } from "../src/t3/old-hud.ts";
 
@@ -102,7 +104,7 @@ const read = (file: string) => {
 };
 
 /** Dependency names a manifest declares: package.json, Cargo.toml, pyproject.toml, go.mod. */
-function dependencies(root: string): string[] {
+function manifestDependencies(root: string): string[] {
   const out: string[] = [];
   try {
     const pkg = JSON.parse(read(join(root, "package.json")) || "{}") as Record<string, Record<string, string> | undefined>;
@@ -141,9 +143,14 @@ async function liveWorld(dir: string): Promise<World> {
   for (const t of threads.values()) {
     if (t.title.startsWith("t3ven demo")) continue;
     count("threads");
-    const body = (await live.client.get(`/api/orchestration/threads/${encodeURIComponent(t.id)}/transcript`, headers).catch(() => null)) as { items?: { item?: { type?: string; createdBy?: string; text?: string; startedAt?: string; createdAt?: string } }[] } | null;
+    const body = (await live.client.get(`/api/orchestration/threads/${encodeURIComponent(t.id)}/transcript`, headers).catch(() => null)) as { items?: { item?: { type?: string; createdBy?: string; text?: string; startedAt?: string; createdAt?: string; scheduledTaskId?: string; idleCompaction?: string; context?: { guest?: unknown } } }[] } | null;
     for (const { item } of body?.items ?? []) {
       if (item?.type !== "user_message" || item.createdBy !== "user" || !item.text) continue;
+      // T3's own marks of a message no person typed here: a schedule, a guest, its idle compaction.
+      if (item.scheduledTaskId || item.context?.guest || item.idleCompaction || /^\[Triggered by schedule task: /.test(item.text)) {
+        count("machineMessages");
+        continue;
+      }
       // Long messages are pasted logs and files, not words the operator says.
       if (item.text.length > 4000) continue;
       messages.push({ text: withoutHudSuffix(item.text), at: item.startedAt ?? item.createdAt ?? null });
@@ -159,8 +166,14 @@ async function liveWorld(dir: string): Promise<World> {
   live.close();
 
   const projects: Dated[] = [];
+  const branches: Dated[] = [];
+  const dependencies: Dated[] = [];
+  const machines: Dated[] = [];
   const people: Dated[] = [];
   const repos = new Set<string>();
+  // The operator's commit identities: a repository none of them committed to is one they only cloned.
+  const gh = JSON.parse(run(["gh", "api", "user"]) || "{}") as { id?: number; login?: string };
+  const me = new Set([run(["git", "config", "--global", "user.email"]).trim(), ...(gh.id ? [`${gh.id}+${gh.login}@users.noreply.github.com`, `${gh.login}@users.noreply.github.com`] : [])].filter(Boolean).map((e) => e.toLowerCase()));
   for (const p of archived.projects ?? []) {
     count("projects");
     projects.push({ text: p.title, at: p.updatedAt ?? null });
@@ -171,31 +184,38 @@ async function liveWorld(dir: string): Promise<World> {
     repos.add(top);
     count("repositories");
     projects.push({ text: basename(root), at: p.updatedAt ?? null });
-    for (const line of run(["git", "log", "--all", "--no-merges", "-n", "20000", "--format=%aN%x09%aI%x09%cN%x09%cI"], root).split("\n")) {
-      const [a, aAt, c, cAt] = line.split("\t");
+    const log = run(["git", "log", "--all", "--no-merges", "-n", "20000", "--format=%aN%x09%aI%x09%cN%x09%cI%x09%aE%x09%cE"], root).split("\n").map((l) => l.split("\t"));
+    const mine = [...me, run(["git", "config", "user.email"], root).trim().toLowerCase()].filter(Boolean);
+    const committed = log.some(([, , , , aE, cE]) => mine.includes((aE ?? "").toLowerCase()) || mine.includes((cE ?? "").toLowerCase()));
+    count(committed ? "repositoriesCommittedTo" : "repositoriesOnlyCloned");
+    for (const [a, aAt, c, cAt] of log) {
+      if (!committed) {
+        if (a) count("peopleInClonedRepositories");
+        continue;
+      }
       if (a) people.push({ text: a, at: aAt ?? null });
       if (c && c !== a) people.push({ text: c, at: cAt ?? null });
     }
     for (const line of run(["git", "for-each-ref", "--format=%(refname:lstrip=-1)%09%(committerdate:iso-strict)", "refs/heads"], root).split("\n")) {
       const [ref, at] = line.split("\t");
-      for (const w of (ref ?? "").split(/[/_.-]+/)) if (w) projects.push({ text: w, at: at ?? null });
+      for (const w of (ref ?? "").split(/[/_.-]+/)) if (w) branches.push({ text: w, at: at ?? null });
     }
-    for (const d of dependencies(root)) projects.push({ text: d, at: null });
+    for (const d of manifestDependencies(root)) dependencies.push({ text: d, at: null });
     const nwo = /github\.com[:/]([^/\s]+\/[^/\s]+?)(?:\.git)?$/.exec(run(["git", "remote", "get-url", "origin"], root).trim())?.[1];
-    if (nwo) {
+    if (nwo && committed) {
       const prs = JSON.parse(run(["gh", "pr", "list", "-R", nwo, "--state", "all", "--limit", "300", "--json", "author,createdAt"]) || "[]") as { author?: { name?: string; is_bot?: boolean }; createdAt?: string }[];
       count("pullRequests", prs.length);
       for (const pr of prs) if (pr.author?.name && !pr.author.is_bot) people.push({ text: pr.author.name, at: pr.createdAt ?? null });
     }
   }
-  for (const m of read(join(homedir(), ".ssh", "config")).matchAll(/^\s*Host\s+(.+)$/gim)) for (const h of m[1]!.split(/\s+/)) if (!/[*?]/.test(h)) projects.push({ text: h, at: null });
+  for (const m of read(join(homedir(), ".ssh", "config")).matchAll(/^\s*Host\s+(.+)$/gim)) for (const h of m[1]!.split(/\s+/)) if (!/[*?]/.test(h)) machines.push({ text: h, at: null });
   try {
     const ts = JSON.parse(run(["tailscale", "status", "--json"]) || "{}") as { Self?: { HostName?: string }; Peer?: Record<string, { HostName?: string }> };
-    for (const p of [ts.Self, ...Object.values(ts.Peer ?? {})]) if (p?.HostName) projects.push({ text: p.HostName, at: null });
+    for (const p of [ts.Self, ...Object.values(ts.Peer ?? {})]) if (p?.HostName) machines.push({ text: p.HostName, at: null });
   } catch {}
   for (const line of run(["systemctl", "--user", "list-unit-files", "--no-legend", "--type=service,timer"]).split("\n")) {
     const unit = line.split(/\s+/)[0]?.replace(/\.(service|timer)$/, "").replace(/@$/, "");
-    if (unit) projects.push({ text: unit, at: null });
+    if (unit) machines.push({ text: unit, at: null });
   }
   count("people", people.length);
 
@@ -210,14 +230,17 @@ async function liveWorld(dir: string): Promise<World> {
       }
     });
   count("corrections", corrections.length);
-  return { messages, people, projects, t3, corrections };
+  return { messages, people, projects, branches, dependencies, machines, t3, corrections };
 }
 
 /** The names corpus's own world: the session in src/labs/ear/sentences.ts. */
 const namesWorld = (): World => ({
   messages: SESSION.activity.map((text) => ({ text, at: null })),
   people: [],
-  projects: [...SESSION.names, ...SESSION.branches, ...vocabulary(SESSION)].map((text) => ({ text, at: null })),
+  projects: [...SESSION.names, ...vocabulary(SESSION)].map((text) => ({ text, at: null })),
+  branches: SESSION.branches.map((text) => ({ text, at: null })),
+  dependencies: [],
+  machines: [],
   t3: [],
   corrections: [],
 });
@@ -227,6 +250,9 @@ const heldOutWorld = (): World => ({
   messages: [],
   people: HELD_OUT.filter((h) => h.kind === "person").map((h) => ({ text: h.term, at: null })),
   projects: HELD_OUT.filter((h) => h.kind !== "person").map((h) => ({ text: h.term, at: null })),
+  branches: [],
+  dependencies: [],
+  machines: [],
   t3: [],
   corrections: [],
 });
@@ -250,8 +276,10 @@ const spent = fresh.length ? await probe(fresh.map((c) => c.say), cache, await r
 const heard = new Map(cs.flatMap((c) => (cache.get(c.say) ? [[c.say, cache.get(c.say)!] as const] : [])));
 const lexicon = build(cs, heard, eng, new Date());
 writePrivate(lexiconFiles(dir).lexicon, JSON.stringify(lexicon, null, 1) + "\n");
+const wrote = [...lexicon.entries, ...lexicon.fine].filter((e) => e.said > 0).map((e) => e.term);
+const sentences = ownSentences(world.messages, wrote);
+writePrivate(lexiconFiles(dir).sentences, JSON.stringify({ sentences: Object.fromEntries(sentences) }, null, 1) + "\n");
 
-const slot = new Set(lexicon.entries.map((e) => e.term));
 const bySource = Object.fromEntries(
   SOURCES.map((s) => {
     const mine = cs.filter((c) => c.sources.includes(s));
@@ -260,7 +288,8 @@ const bySource = Object.fromEntries(
     return [s, {
       candidates: mine.length,
       probed: probed.length,
-      heardRightEveryTime: probed.filter((c) => !slot.has(c.term) && !c.corrected).length,
+      heardRightEveryTime: probed.filter((c) => heard.get(c.say)!.every((h) => h !== null && heardRight(h, c.term))).length,
+      noEvidence: mine.filter((c) => evidence(c) === "none").length,
       earnedSlot: entries.length,
       withAliases: entries.filter((e) => e.aliases.length).length,
     }];
@@ -274,6 +303,8 @@ console.log(JSON.stringify({
   notYetProbed: probeOrder(cs).filter((c) => !cache.get(c.say)).length,
   bySource,
   entries: lexicon.entries.length,
+  byEvidence: Object.fromEntries((["uses", "name", "none"] as const).map((k) => [k, { candidates: cs.filter((c) => evidence(c) === k).length, entries: lexicon.entries.filter((e) => evidenceOf(e) === k).length }])),
+  ownSentences: { wordsWritten: wrote.length, withSentence: wrote.filter((t) => sentences.has(keyOf(t))).length },
   withAliases: lexicon.entries.filter((e) => e.aliases.length).length,
   seconds: { gather: +((gathered - t0) / 1000).toFixed(1), synth: +(spent.synthMs / 1000).toFixed(1), decode: +(spent.decodeMs / 1000).toFixed(1), all: +((performance.now() - t0) / 1000).toFixed(1) },
 }, null, 1));
