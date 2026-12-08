@@ -9,6 +9,7 @@ import {
   type EvenAppBridge,
 } from "@evenrealities/even_hub_sdk";
 import { layout, patch, type Container, type Page } from "../hud/page.ts";
+import { createBridgeQueue, deadline, type Serial } from "./bridge.ts";
 
 function sdkPage(containers: readonly Container[]) {
   const box = (c: Container) => ({
@@ -29,17 +30,6 @@ function sdkPage(containers: readonly Container[]) {
   return { containerTotalNum: containers.length, ...(textObject.length && { textObject }), ...(listObject.length && { listObject }) };
 }
 
-const BRIDGE_TIMEOUT_MS = 3000;
-
-/** A bridge call that never settles would jam the paint queue, so every call gets a deadline. */
-function deadline<T>(call: Promise<T>, what: string): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`${what} timed out`)), BRIDGE_TIMEOUT_MS);
-  });
-  return Promise.race([call, timeout]).finally(() => clearTimeout(timer));
-}
-
 async function confirm(call: Promise<boolean>, what: string): Promise<void> {
   if (!(await deadline(call, what))) throw new Error(`${what} rejected`);
 }
@@ -50,12 +40,12 @@ export interface Renderer {
   paint(page: Page): void;
 }
 
-export function createRenderer(bridge: EvenAppBridge, log: (msg: string) => void): Renderer {
+/** `serial` is the bridge queue. Pass the app's own so storage calls wait behind paints. */
+export function createRenderer(bridge: EvenAppBridge, log: (msg: string) => void, serial: Serial = createBridgeQueue()): Renderer {
   let shown: Page | null = null;
   /** The last layout the bridge confirmed. Null after a failure, so the next paint rebuilds. */
   let onGlasses: Container[] | null = null;
   let started = false;
-  let queue: Promise<unknown> = Promise.resolve();
 
   async function send(next: Container[]) {
     if (!started) {
@@ -82,15 +72,15 @@ export function createRenderer(bridge: EvenAppBridge, log: (msg: string) => void
     paint(page) {
       const next = layout(page);
       shown = page;
-      queue = queue.then(() => send(next)).then(
-        () => {
+      void serial(async () => {
+        try {
+          await send(next);
           onGlasses = next;
-        },
-        (e) => {
+        } catch (e) {
           onGlasses = null;
           log(`render failed: ${String(e)}`);
-        },
-      );
+        }
+      });
     },
   };
 }

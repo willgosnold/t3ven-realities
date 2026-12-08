@@ -9,8 +9,10 @@ You pair once from the phone, and the session lasts 30 days.
 1. Install Tailscale, sign in to the same tailnet as bob, and leave it on.
 2. Check that `https://bob.tail3b824a.ts.net/.well-known/t3/environment` opens in Chrome on the phone.
 3. In the Even app, turn on Developer Mode and open the Even Hub tab.
-4. Install T3ven: scan `evenhub qr --url http://<bob tailnet IP>:5173` while `bun run dev` runs
-   on bob, or sideload the `.ehpk` once one is built.
+4. Install T3ven. For daily use, install a private `.ehpk` build: a QR sideload dies when the
+   phone locks. To try the app, scan `evenhub qr --url "http://<bob tailnet IP>:5173/?dev=0"`
+   while `bun run dev` runs on bob. Without `?dev=0`, a dev server connects with the
+   `.env.local` token instead of asking you to pair.
 
 ## Pair
 
@@ -28,8 +30,24 @@ You pair once from the phone, and the session lasts 30 days.
   connected while you do.
 - If the session dies early (revoked, or the server reset), the page and the glasses both say
   "Pair again".
-- Forget on the phone only drops it from the phone. To cut it off on bob, find "T3ven glasses"
-  in `t3 auth session list` and run `t3 auth session revoke <id>`.
+- Forget on the phone drops the session from the phone only. The page then shows the
+  `t3 auth session revoke <id>` command that ends the session on bob as well.
+- When the phone wakes, or the glasses app comes back to the front, the app checks its socket at
+  once. A live socket answers a ping within 2 seconds. A dead socket is replaced.
+- When the page restarts from cold, the app reopens the screen you were on, unless its thread or
+  question is gone.
+
+## The ear
+
+The ear is the speech-to-text service for talking to the glasses. It runs under the same name
+as T3, at `wss://bob.tail3b824a.ts.net/ear`.
+
+1. On the phone page, tap **Set up** next to Ear.
+2. Enter the ear's shared secret. Leave the address empty unless your ear runs somewhere else.
+3. Tap **Save**.
+
+The ear setting survives Forget and a new pairing. An address under an origin that `app.json`
+does not list gets a warning, because a packaged build cannot reach it.
 
 ## Why this address
 
@@ -48,3 +66,7 @@ You pair once from the phone, and the session lasts 30 days.
 - That `setLocalStorage` keeps the session across Even app restarts. The simulator keeps it
   across page reloads only.
 - That an `evenhub qr` dev session enforces the `app.json` whitelist at all.
+- That the WebView fires `visibilitychange` or `pageshow` when the phone wakes, and whether the
+  glasses send `FOREGROUND_ENTER_EVENT` then. The simulator sends it when the system menu opens.
+- That bridge storage keeps the screen stack through a cold start. The simulator keeps it
+  through a page reload.

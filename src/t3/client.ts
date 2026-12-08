@@ -10,6 +10,8 @@ export interface T3Options {
   token: string;
   onShellItems?(items: ShellItem[]): void;
   onStatus(status: ConnectionStatus): void;
+  /** T3 turned the token away (401 or 403) when asked for a socket ticket. The client keeps retrying. */
+  onRefused?(): void;
 }
 
 export interface T3Client {
@@ -37,10 +39,17 @@ export interface T3Client {
   dispatch(payload: Record<string, unknown>): Promise<unknown>;
   launchThread(payload: Record<string, unknown>): Promise<unknown>;
   latestReply(threadId: ThreadId): Promise<Reply | null>;
+  /**
+   * The page woke up. Reconnects now if the socket is down, or pings an open socket and replaces
+   * it if nothing comes back within a few seconds.
+   */
+  wake(): void;
   close(): void;
 }
 
 const PING_MS = 20_000;
+/** An open socket that sends nothing back this long after a ping is dead. */
+const PROBE_MS = 2000;
 const BACKOFF_MS = [500, 1000, 2000, 4000, 8000, 15_000];
 const DELIVERY_READS = 6;
 const DELIVERY_GAP_MS = 400;
@@ -57,6 +66,7 @@ export function connectT3(opts: T3Options): T3Client {
   let nextId = 1;
   let pingTimer: ReturnType<typeof setInterval> | undefined;
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
+  let probeTimer: ReturnType<typeof setTimeout> | undefined;
   const pending = new Map<string, Pending>();
   const subscriptions = new Set<Subscription>();
   const streams = new Map<string, Subscription>();
@@ -113,6 +123,7 @@ export function connectT3(opts: T3Options): T3Client {
         method: "POST",
         headers: { authorization: `Bearer ${opts.token}` },
       });
+      if ((res.status === 401 || res.status === 403) && !closed) opts.onRefused?.();
       if (!res.ok) throw new Error(`ticket request failed: ${res.status}`);
       const { ticket } = (await res.json()) as { ticket: string };
       const url = new URL(origin);
@@ -129,11 +140,13 @@ export function connectT3(opts: T3Options): T3Client {
     socket.onopen = () => {
       attempt = 0;
       for (const sub of subscriptions) start(sub);
-      pingTimer = setInterval(() => send({ _tag: "Ping" }), PING_MS);
+      pingTimer = setInterval(probe, PING_MS);
       setStatus("live");
     };
 
     socket.onmessage = (ev) => {
+      clearTimeout(probeTimer);
+      probeTimer = undefined;
       let frames: unknown[];
       try {
         const parsed: unknown = JSON.parse(String(ev.data));
@@ -144,19 +157,32 @@ export function connectT3(opts: T3Options): T3Client {
       for (const f of frames) handleFrame(f as Record<string, unknown>);
     };
 
-    socket.onclose = () => {
-      if (ws !== socket) return;
-      ws = null;
-      clearInterval(pingTimer);
-      streams.clear();
-      for (const sub of subscriptions) sub.requestId = null;
-      failPending("T3 connection closed");
-      if (!closed) {
-        setStatus("offline");
-        retry();
-      }
-    };
+    socket.onclose = () => drop(socket);
     socket.onerror = () => socket.close();
+  }
+
+  function drop(socket: WebSocket) {
+    if (ws !== socket) return;
+    ws = null;
+    clearInterval(pingTimer);
+    clearTimeout(probeTimer);
+    probeTimer = undefined;
+    streams.clear();
+    for (const sub of subscriptions) sub.requestId = null;
+    failPending("T3 connection closed");
+    retry();
+  }
+
+  /** Pings, and drops the socket at once if nothing arrives in time. A dead socket may never close. */
+  function probe() {
+    const socket = ws;
+    if (!socket || !isOpen() || probeTimer !== undefined) return;
+    send({ _tag: "Ping" });
+    probeTimer = setTimeout(() => {
+      probeTimer = undefined;
+      drop(socket);
+      socket.close();
+    }, PROBE_MS);
   }
 
   function handleFrame(f: Record<string, unknown>) {
@@ -190,7 +216,10 @@ export function connectT3(opts: T3Options): T3Client {
     setStatus("offline");
     const delay = BACKOFF_MS[Math.min(attempt, BACKOFF_MS.length - 1)]!;
     attempt++;
-    retryTimer = setTimeout(() => void open(), delay);
+    retryTimer = setTimeout(() => {
+      retryTimer = undefined;
+      void open();
+    }, delay);
   }
 
   async function get(path: string, headers: Record<string, string> = {}): Promise<unknown> {
@@ -252,9 +281,18 @@ export function connectT3(opts: T3Options): T3Client {
       const snapshot = await readBounded(threadId);
       return snapshot ? latestMessage(snapshot) : null;
     },
+    wake() {
+      if (closed) return;
+      if (retryTimer === undefined) return probe();
+      clearTimeout(retryTimer);
+      retryTimer = undefined;
+      attempt = 0;
+      void open();
+    },
     close() {
       closed = true;
       clearTimeout(retryTimer);
+      clearTimeout(probeTimer);
       clearInterval(pingTimer);
       subscriptions.clear();
       streams.clear();

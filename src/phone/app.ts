@@ -1,5 +1,6 @@
-// The phone side of the app: holds the session, runs pairing, and keeps the page and the boot
-// code told. The boot code connects T3 with whatever `onSession` hands it and feeds live status back.
+// The phone side of the app: holds the session and the ear setting, runs pairing, and keeps the
+// page and the boot code told. The boot code follows `onState` and feeds live status back.
+import { earFor, loadEar, parseEar, saveEar, type Ear, type EarSetting } from "../config/ear.ts";
 import { checkSession, pair, parsePairing } from "../config/pairing.ts";
 import {
   forgetSession,
@@ -20,8 +21,8 @@ export interface PhoneOptions {
   readonly fetch?: typeof fetch;
   readonly now?: () => number;
   /** A session to connect with, or null when there is none. Called on every change. */
-  onSession(session: Session | null): void;
-  /** Every state change, so the glasses can show `glassesText(state)`. */
+  onSession?(session: Session | null): void;
+  /** Every state change. `activeSession` and `glassesText` of it say what the app should do. */
   onState?(state: PhoneState): void;
 }
 
@@ -31,6 +32,8 @@ export interface PhoneApp {
   /** The T3 client was refused. Asks the server, and shows "pair again" if the session is dead. */
   recheck(): Promise<void>;
   readonly state: () => PhoneState;
+  /** The ear for the paired server, or null until the operator sets it up. */
+  readonly ear: () => Ear | null;
 }
 
 const CONNECTING: Live = { connection: "connecting", needsYou: null };
@@ -41,6 +44,7 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
   const now = opts.now ?? Date.now;
   let state: PhoneState = { kind: "unpaired", address: "", notice: null, keep: null };
   let expiryTimer: ReturnType<typeof setTimeout> | undefined;
+  let ear: EarSetting | null = await loadEar(opts.store);
 
   const page = mountPhonePage(opts.root, {
     pair: (address, code) => void submit(address, code),
@@ -53,16 +57,33 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
       if (keep && state.kind !== "paired") set({ kind: "paired", session: keep, live: CONNECTING });
     },
     forget: () => void forget(),
+    saveEar(address, secret) {
+      if (state.kind !== "paired") return false;
+      const parsed = parseEar(address, secret, state.session.origin, ear);
+      if (!parsed.ok) {
+        page.fieldError(`ear-${parsed.field}`, parsed.reason);
+        return false;
+      }
+      setEar(parsed.setting);
+      return true;
+    },
+    clearEar: () => setEar(null),
   });
+
+  function setEar(next: EarSetting | null) {
+    ear = next;
+    saveEar(opts.store, next).catch((e) => console.warn(`[t3ven] could not store the ear: ${e}`));
+    page.render(state, now(), ear);
+  }
 
   function set(next: PhoneState) {
     const before = state;
     state = next;
-    page.render(state, now());
+    page.render(state, now(), ear);
     opts.onState?.(state);
     const session = activeSession(state);
     if (activeSession(before) !== session) {
-      opts.onSession(session);
+      opts.onSession?.(session);
       watchExpiry(session);
     }
   }
@@ -93,7 +114,7 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
     const notice =
       session.source === "dev"
         ? "The dev token from .env.local comes back on reload."
-        : `Forgot ${session.serverName}. The server keeps the session until it expires. To end it now, revoke "T3ven glasses" with t3 auth session revoke.`;
+        : `Forgot ${session.serverName}. The server keeps the session until it expires. To end it now, run t3 auth session revoke ${session.sessionId ?? "<id>"} there.`;
     set({ kind: "unpaired", address: session.origin, notice, keep: null });
   }
 
@@ -123,12 +144,6 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
     void recheck();
   }
 
-  if (typeof document !== "undefined") {
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") void recheck();
-    });
-  }
-
   return {
     setLive(live) {
       if (state.kind !== "paired") return;
@@ -137,5 +152,6 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
     },
     recheck,
     state: () => state,
+    ear: () => earFor(ear, activeSession(state)?.origin ?? null),
   };
 }

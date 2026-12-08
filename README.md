@@ -6,28 +6,28 @@ latest reply, and a pending tool approval can be allowed or denied from the ring
 
 Direction and rules: `docs/VISION.md` and `AGENTS.md`.
 
-Layout: `src/t3/client.ts` is the only network code, `src/hud/model.ts` is pure
-(state, render, input), `src/main.ts` wires them to the Even Hub SDK.
+Layout: `src/t3/client.ts` is the only network code. `src/hud/` is the pure loop. `src/phone/`
+and `src/config/` are the phone page and pairing. `src/app/` wires them to the Even Hub SDK. See
+`docs/ARCHITECTURE.md`.
 
 ## Setup
 
     bun install
-    scripts/dev-env.sh        # writes .env.local: server origin + a fresh 30d token
+    scripts/dev-env.sh        # writes .env.local: server origin, a 30-day dev token, demo project
     bun scripts/sim.ts up     # vite + Even Hub simulator on free ports (see AGENTS.md)
 
-Checks: `bun run typecheck`, `bun test`, `bun run build`, and
+Checks: `bun run typecheck`, `bun test`, `bun run build`, `bun scripts/check-build.ts` (fails
+when a production build carries the dev token, origin or title filter), and
 `bun scripts/smoke.ts` (prints the live thread list, no simulator needed).
 `bun scripts/demo.ts launch question` starts a demo thread that asks a question; `cleanup` archives them all.
 
-## Sideload to the phone
+## Install on the phone
 
-1. The T3 server must be reachable from the phone (`t3 up`, tailscale, or LAN), and its
-   origin must be in the `network.whitelist` in `app.json`.
-2. Set `VITE_T3_ORIGIN` in `.env.local` to that origin (the token stays the same).
-3. `bun run dev`, then `bunx evenhub qr --url http://<lan-ip>:5173` and scan it in the Even app.
+The app pairs with T3 from its phone page and stores the session. No build carries a token.
+`docs/CONNECTING.md` has the steps.
 
-`.env.local` holds a bearer token and is gitignored. `bun run build` inlines it into
-`dist/`, so never publish a build made with a real token.
+`.env.local` is for development only. Under `bun run dev`, the app connects with its token until
+you pair. Open the page with `?dev=0` to start unpaired.
 
 ## Controls
 

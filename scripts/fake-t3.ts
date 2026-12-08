@@ -511,6 +511,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
         const parsed: unknown = JSON.parse(String(msg));
         for (const f of (Array.isArray(parsed) ? parsed : [parsed]) as Json[]) {
           if (f._tag === "Request") onRequest(ws, f);
+          else if (f._tag === "Ping") ws.send(JSON.stringify({ _tag: "Pong" }));
           else if (f._tag === "Interrupt") {
             const s = streams.get(String(f.requestId));
             if (s) s.set.delete(s.sub);

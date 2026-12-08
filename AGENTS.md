@@ -7,7 +7,8 @@ first. Its interaction grammar and taste rules bind every feature.
 
     bun install --ignore-scripts
     scripts/dev-env.sh            # .env.local: T3 origin, token, demo project (a worktree copies the main checkout's)
-    bun run typecheck && bun test && bun run build     # CI runs the same three
+    bun run typecheck && bun test && bun run build     # CI runs these three
+    bun scripts/check-build.ts    # and this: no dev token, origin or title filter in a build
 
 ## Verify on the real surface
 
@@ -18,6 +19,7 @@ open on an invisible monitor.
 
     bun scripts/sim.ts up                  # prints ports; safe to rerun
     bun scripts/sim.ts up --fake question  # against scripts/fake-t3.ts, no real threads at all
+    bun scripts/sim.ts up --path "/?dev=0" # unpaired: the .env.local token stays out
     bun scripts/sim.ts input click sleep=1500 double_click      # up down click double_click long_press long_press_release
     bun scripts/sim.ts shot docs/shots/<feature>/01-<name>.png  # the 576x288 glasses view
     bun scripts/sim.ts shot /tmp/phone.png --webview            # the phone page

@@ -1,7 +1,9 @@
 # T3 data layer
 
 What a screen author uses to read T3 Code and act on it, in `src/t3/`. Only `client.ts` touches
-the network. `connectT3({ origin, token, onStatus, onShellItems? })` returns a `T3Client`. Shell
+the network. `connectT3({ origin, token, onStatus, onShellItems?, onRefused? })` returns a
+`T3Client`. `onRefused` fires when T3 turns the token away. `client.wake()` reconnects at once, or
+replaces an open socket that does not answer a ping in 2 seconds. Shell
 rows carry `unseen`: `"finished"` or `"failed"` by T3 Code's own sidebar rule, or `null`.
 
 ## Read a thread

@@ -4,7 +4,7 @@ import type { Page } from "./page.ts";
 import { screens } from "./screens/index.ts";
 import { trackRunStarts } from "./screens/thread.ts";
 import { applyShellItems } from "./shell.ts";
-import { effectKey, pop, top, type Effect, type Msg, type Screen, type ScreenModule, type State, type Step } from "./state.ts";
+import { effectKey, pop, push, top, type Effect, type Msg, type Screen, type ScreenModule, type State, type Step } from "./state.ts";
 
 const moduleOf = <S extends Screen>(s: S) => screens[s.kind] as unknown as ScreenModule<S>;
 
@@ -29,6 +29,8 @@ function slices(state: State, msg: Msg): State {
   switch (msg.type) {
     case "clock":
       return { ...state, now: msg.now };
+    case "nav.restore":
+      return restore(state, msg.screens);
     case "notice.clear":
       return clearNotice(state, msg.id);
     case "t3.connection":
@@ -44,6 +46,17 @@ function slices(state: State, msg: Msg): State {
     default:
       return state;
   }
+}
+
+/** Pushes saved screens back over the root, up to the first one whose data is gone. */
+function restore(state: State, screens: readonly Screen[]): State {
+  let next = state;
+  for (const s of screens) {
+    const pushed = push(next, s);
+    if (moduleOf(s).alive?.(pushed, s) === false) break;
+    next = pushed;
+  }
+  return next;
 }
 
 function fallback(state: State, msg: Msg): Step {
