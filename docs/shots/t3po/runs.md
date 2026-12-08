@@ -24,3 +24,4 @@ Every run of `scripts/t3po-check.ts` on this machine, 2026-12-07/08. Prompt v1: 
 | cmp-24 | v3 | gpt-6.1-terra | PASS | PASS | PASS | FAIL | PASS | 2.5 33.0 12.0 28.7 |
 | cmp-25 | v3 | claude-sonnet-5-5 | PASS | PASS | PASS | FAIL | PASS | 5.9 28.5 7.9 27.1 |
 | cmp-26 | v3 | claude-sonnet-5-5 | PASS | PASS | PASS | PASS | PASS | 5.6 23.9 11.6 3.6 |
+| final | v3 | claude-sonnet-5-5 | PASS | PASS | PASS | PASS | PASS | 4.9 27.1 13.0 2.8 |

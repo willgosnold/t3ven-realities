@@ -24,11 +24,11 @@ Recognition is the exact title `T-3PO` on a live top-level thread, newest wins. 
 - Relays use `t3_thread_send` with `mode: auto`, which steers a running turn or starts an idle one, and T-3PO does not wait on them.
 
 ## Recommended model: Sonnet 5.5, effort low
-`scripts/t3po-check.ts`, 20 runs over three prompt versions. Full history: [`docs/shots/t3po/runs.md`](shots/t3po/runs.md); a passing transcript: [`check-sonnet-pass.txt`](shots/t3po/check-sonnet-pass.txt).
+`scripts/t3po-check.ts`, 21 runs over three prompt versions. Full history: [`docs/shots/t3po/runs.md`](shots/t3po/runs.md); a passing transcript: [`check-sonnet-pass.txt`](shots/t3po/check-sonnet-pass.txt).
 
 | Model | Full passes | Ambiguous asked | Steer relayed | Question, s | hello.txt, s |
 |---|---|---|---|---|---|
-| Claude Sonnet 5.5, effort low | 8/10 (3/4 on the shipped prompt) | 9/10 | 10/10 | 2.4 to 5.9 | 15.5 to 29.5 |
+| Claude Sonnet 5.5, effort low | 9/11 (4/5 on the shipped prompt) | 10/11 | 11/11 | 2.4 to 5.9 | 15.5 to 29.5 |
 | Claude Haiku 5.5 | 0/5 | 0/5 | 3/5 | 3.8 to 6.0 | 25.0 to 29.1 |
 | Codex GPT-6.1 Terra | 0/5 | 0/5 | 5/5 | 2.3 to 2.6 | 33.0 to 43.0 |
 
