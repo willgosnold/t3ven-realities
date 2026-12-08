@@ -81,6 +81,8 @@ export async function pickStore(bridge: BridgeStorage | null, timeoutMs = 1500):
 export interface DevEnv {
   readonly origin?: string | undefined;
   readonly token?: string | undefined;
+  /** `VITE_EAR_URL` and `VITE_EAR_SECRET`, used while the phone has no ear set up. */
+  readonly ear?: { readonly url: string; readonly secret: string } | undefined;
 }
 
 /** The stored session, else the dev session from .env.local, else null. */

@@ -380,3 +380,32 @@ h2 + .row {
 .row.ear .row-sub {
   margin: 4px 0 12px;
 }
+
+.test {
+  margin-top: 8px;
+}
+
+.ear-line {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.ear-line.good {
+  color: var(--green);
+}
+
+.ear-line.bad {
+  color: var(--red);
+}
+
+.toggle {
+  cursor: pointer;
+}
+
+.toggle input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  accent-color: var(--green);
+}
