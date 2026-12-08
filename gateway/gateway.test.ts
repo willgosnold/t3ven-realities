@@ -1,4 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { stubSummarize } from "../digest/model.ts";
+import { startDigest, type DigestService } from "../digest/service.ts";
 import { startFakeT3, type FakeT3 } from "../scripts/fake-t3.ts";
 import type { CardKind, Deck } from "./deck.ts";
 import { startGateway, type Gateway } from "./gateway.ts";
@@ -6,6 +11,7 @@ import { startGateway, type Gateway } from "./gateway.ts";
 const SECRET = "test-secret";
 let fake: FakeT3;
 let gw: Gateway;
+let digest: DigestService;
 
 const call = (path: string, init: RequestInit & { json?: unknown } = {}, secret = SECRET) =>
   fetch(gw.url + path, {
@@ -30,13 +36,16 @@ async function until(check: (deck: Deck) => boolean, ms = 5000): Promise<Deck> {
 const card = (deck: Deck, id: string) => deck.cards.find((c) => c.id === id);
 
 beforeAll(async () => {
-  fake = startFakeT3("all", { speed: 0.02 });
+  fake = startFakeT3("all", { speed: 0.02, epoch: Date.now() - 60_000 });
   await fake.ready;
-  gw = startGateway({ t3: { origin: fake.origin, token: "fake" }, secret: SECRET, only: "", t3poName: "T-3PO", log: () => {} });
-  await until((d) => d.cards.length >= 6 && d.cards.some((c) => c.suggestion));
+  const settingsFile = join(mkdtempSync(join(tmpdir(), "gw-digest-")), "digest.json");
+  digest = startDigest({ t3: { origin: fake.origin, token: "fake" }, only: "", summarize: stubSummarize, settingsFile, defaultModel: "haiku", log: () => {} });
+  gw = startGateway({ t3: { origin: fake.origin, token: "fake" }, secret: SECRET, only: "", t3poName: "T-3PO", digest: { url: digest.url, token: "fake" }, log: () => {} });
+  await until((d) => d.cards.length >= 6 && d.cards.some((c) => c.suggestion) && card(d, "fake-next-done")?.lines[0] === "Rate limit added to the public API");
 });
 afterAll(() => {
   gw?.stop();
+  digest?.stop();
   fake?.stop();
 });
 
@@ -72,9 +81,21 @@ describe("gateway", () => {
     ]);
     expect(card(deck, "fake-suggest")?.suggestion).toBe("commit this");
     expect(card(deck, "fake-finished")?.suggestion).toBeNull();
-    expect(card(deck, "fake-next-failed")?.options).toEqual(["Retry after bumping sharp and canvas", "Skip the node bump"]);
-    expect(card(deck, "fake-next-failed")?.lines).toEqual(["Failed: pnpm install failed: engine node>=24 not satisfied", "Install failed on node 24", "sharp and canvas pin node 22"]);
-    expect(card(deck, "fake-finished")?.options).toEqual([]);
+    expect(card(deck, "fake-next-done")?.lines).toEqual(["Rate limit added to the public API", "Each token gets 100 requests a minute", "Four new tests pass"]);
+    expect(card(deck, "fake-next-failed")?.lines.slice(0, 2)).toEqual(["Failed: pnpm install failed: engine node>=24 not satisfied", "Install failed on node 24"]);
+    expect(Object.keys(card(deck, "fake-next-done")!)).not.toContain("options");
+  });
+
+  test("with the digest service unreachable, a card keeps its reply's first lines", async () => {
+    const lone = startGateway({ t3: { origin: fake.origin, token: "fake" }, secret: SECRET, only: "", t3poName: "T-3PO", digest: { url: "http://127.0.0.1:9", token: "fake" }, log: () => {} });
+    try {
+      for (const end = Date.now() + 5000; !card(lone.deck(), "fake-next-done") && Date.now() < end; ) await Bun.sleep(25);
+      const lines = card(lone.deck(), "fake-next-done")?.lines ?? [];
+      expect(lines[0]).toStartWith("Rate limit added to the public API. Each token gets 100 requests a minute.");
+      expect(lines[1]).toStartWith("The bucket lives in src/limit.ts");
+    } finally {
+      lone.stop();
+    }
   });
 
   test("streams a deck event at once and another when a card is settled", async () => {
@@ -111,6 +132,9 @@ describe("gateway", () => {
     expect(status).toBe(200);
     expect(body.result).toBe("started");
     await until((d) => !card(d, "fake-finished"));
+    // The words reach the thread as said, with nothing added.
+    const items = ((await (await fetch(`${fake.origin}/api/orchestration/threads/fake-finished/transcript`)).json()) as { items: { item: { type: string; text?: string } }[] }).items;
+    expect(items.filter((i) => i.item.type === "user_message").at(-1)?.item.text).toBe("add a test for the retry");
   });
 
   test("answers a question with the option the words name", async () => {

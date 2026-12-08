@@ -133,7 +133,31 @@ to 977 ms, three interleaved pairs of 12 clips).
 
 ![Raw final](shots/ear2/01-raw-final.png) ![A second later, corrected](shots/ear2/02-revised.png)
 
-## How the numbers are made
+### Choosing the model
+
+The correction's model, its effort and Off are rows of the phone page's Models section. They live
+in the ear's `settings.json` beside its models (mode 0600), read and set at `.../settings` with
+the ear's secret, and a change applies from the next utterance. The engine that writes finals is
+a row too; it applies when the ear restarts, since loading another final model takes seconds and
+about 600 MB, and only engines already on disk are offered.
+
+Measured 2026-12-08 on the names corpus, 200 clips with the session vocabulary, Parakeet finals
+(146 of 170 names right raw), low effort, the three models run at once
+(`bun scripts/ear-correct.ts runs.json --vocabulary --model <m>`):
+
+| Model | Took, p50 / p90 / worst | Dropped at 1.5 s | Names shown | Names if none dropped | Clips better, worse |
+|---|---|---|---|---|---|
+| Haiku 5.5 (default) | 1000 / 1164 / 1688 ms | 4 | 164 of 170 | 164 | 65, 2 |
+| Sonnet 5.5 | 1386 / 2881 / 3930 ms | 96 | 154 of 170 | 166 | 52, 0 |
+| Opus 5.5 | 1067 / 1716 / 4171 ms | 33 | 166 of 170 | 170 | 63, 0 |
+
+The cutoff stays at 1.5 s for every model. A revision lands under the operator's eyes on the
+confirm page, and past 1.5 s they may already be reading or tapping; text that changes then is
+worse than a raw final. Sonnet misses it half the time, so its row says so; Opus mostly makes it
+and got every name right when kept, so it is a fair pick for a name-heavy day. Haiku stays the
+default: nearly every correction lands in time, at the least cost.
+
+
 
     uv run scripts/ear-public.py                      # the real-speech stand-in, 22 MB
     bun scripts/ear-corpus.ts --named                 # the names corpus, Piper voices

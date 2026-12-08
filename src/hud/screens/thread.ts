@@ -2,11 +2,12 @@
 // first, a page at a time. The body is one text container whose text changes, so every update
 // is an upgrade in place.
 import type { ActivityState, ThreadFeed, ThreadId, ThreadShell } from "../../t3/types.ts";
+import { digestLines } from "../../digest/digest.ts";
 import { factsLine } from "../facts.ts";
 import { grid, type Grid } from "../page.ts";
 import { attention, isWorking, runStart, threadName, type Shell } from "../shell.ts";
 import { seeing, tapThread } from "../open.ts";
-import { replace, type Effect, type Screen, type ScreenModule, type State } from "../state.ts";
+import { replace, wantDigest, type Effect, type Screen, type ScreenModule, type State } from "../state.ts";
 import { foldLine, fitWidth, fold, outcomeFirst, paginate, stripMarkdown, wrap } from "../text.ts";
 
 type Thread = Extract<Screen, { kind: "thread" }>;
@@ -41,26 +42,28 @@ function ticker(t: ThreadShell, feed: ThreadFeed | undefined, g: Grid): string {
 }
 
 /**
- * The reply, the error or the pending request leading. With no reply, what it did. Now's cards
- * show it `brief`: a reply's HUD lines alone when it has them. Folded as `glyphs` says.
+ * The reply, the error or the pending request leading. With no reply, what it did. `digest`: the
+ * digest's lines, which lead the reply once they come. Now's cards show it `brief`: those lines
+ * alone when there are any, else the reply, which the card cuts to its first lines. Folded as
+ * `glyphs` says.
  */
-export function replyText(t: ThreadShell, feed: ThreadFeed | undefined, brief: boolean, glyphs: boolean): string {
+export function replyText(t: ThreadShell, feed: ThreadFeed | undefined, brief: boolean, glyphs: boolean, digest: readonly string[] | null = null): string {
   const error = t.lastError ?? [...(feed?.activity ?? [])].reverse().find((a) => a.state === "failed")?.label;
   const failed = t.status === "failed" ? [error ? `Failed: ${error}` : "Failed"] : [];
   const did = feed?.activity.map((a) => MARKS[a.state] + a.label).join("\n");
-  const reply = !feed ? "Loading..." : feed.reply ? outcomeFirst(feed.reply.text, brief) : did || "No reply yet";
+  const reply = !feed ? "Loading..." : feed.reply ? outcomeFirst(feed.reply.text, brief, digest) : did || "No reply yet";
   return fold([...ask(t), ...failed, reply].join("\n\n"), glyphs);
 }
 
 /** The reply in pages, the facts line first. */
-function replyPages(t: ThreadShell, feed: ThreadFeed | undefined, g: Grid): { replyId: string; pages: string[] } {
-  const text = [factsLine(t, g.body.width), replyText(t, feed, false, g.glyphs)].filter(Boolean).join("\n\n");
+function replyPages(t: ThreadShell, feed: ThreadFeed | undefined, digest: readonly string[] | null, g: Grid): { replyId: string; pages: string[] } {
+  const text = [factsLine(t, g.body.width), replyText(t, feed, false, g.glyphs, digest)].filter(Boolean).join("\n\n");
   return { replyId: feed?.reply?.messageId ?? "", pages: paginate(text, g.body.width, g.body.lines, g.maxText) };
 }
 
 function paging(state: State, s: Thread) {
   const t = state.shell.threads.get(s.threadId)!;
-  const { replyId, pages } = replyPages(t, state.feeds.get(s.threadId), grid(state.profile));
+  const { replyId, pages } = replyPages(t, state.feeds.get(s.threadId), digestLines(t, state.digests.get(t.id)), grid(state.profile));
   const index = s.page?.replyId === replyId ? Math.min(s.page.index, pages.length - 1) : 0;
   return { replyId, pages, index };
 }
@@ -107,7 +110,7 @@ export const thread: ScreenModule<Thread> = {
   wants(state, s) {
     const t = state.shell.threads.get(s.threadId)!;
     const watch: Effect = { type: "t3.subscribeThread", threadId: s.threadId };
-    return [watch, ...(isWorking(t) ? [{ type: "clock" } as const] : []), ...seeing(t)];
+    return [watch, ...(isWorking(t) ? [{ type: "clock" } as const] : [wantDigest(t.id)]), ...seeing(t)];
   },
 };
 

@@ -1,0 +1,3607 @@
+[
+ {
+  "key": "claudeAgent/claude-opus-5-5|hard|0|2",
+  "digest": {
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-opus-5-5|hard|0|4",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": false
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": false,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-opus-5-5|hard|0|5",
+  "digest": {
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": false
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-opus-5-5|hard|1|2",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-opus-5-5|hard|0|3",
+  "digest": {
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": false
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-opus-5-5|hard|0|6",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": null,
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-opus-5-5|hard|1|3",
+  "digest": {
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": false
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-opus-5-5|hard|1|5",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": false,
+    "act": false
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-opus-5-5|hard|1|4",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": false,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-opus-5-5|fail|0|2",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": null,
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": false
+   },
+   {
+    "faithful": true,
+    "sendable": false
+   },
+   {
+    "faithful": true,
+    "sendable": false
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-opus-5-5|hard|1|6",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-haiku-5-5|easy|0|0",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": false,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-opus-5-5|fail|0|1",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   }
+  },
+  "suggestion": null,
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": false
+   },
+   {
+    "faithful": true,
+    "sendable": false
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-haiku-5-5|easy|0|1",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": false
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": false
+  },
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-opus-5-5|fail|1|2",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   }
+  },
+  "suggestion": null,
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": false
+   },
+   {
+    "faithful": true,
+    "sendable": false
+   },
+   {
+    "faithful": true,
+    "sendable": false
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-haiku-5-5|easy|0|3",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": false
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": false
+  },
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-opus-5-5|fail|1|1",
+  "digest": {
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": null,
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": false
+   },
+   {
+    "faithful": true,
+    "sendable": false
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-haiku-5-5|easy|0|5",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": false,
+    "act": true
+   }
+  },
+  "suggestion": null,
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-haiku-5-5|easy|0|6",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": false
+   },
+   "first": {
+    "happened": false,
+    "act": false
+   }
+  },
+  "suggestion": null,
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-haiku-5-5|easy|0|4",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   }
+  },
+  "suggestion": null,
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-haiku-5-5|easy|0|2",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-haiku-5-5|easy|1|1",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": false
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": false
+  },
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-haiku-5-5|easy|0|7",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": false,
+    "act": false
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-haiku-5-5|easy|1|0",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": null,
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-haiku-5-5|easy|1|2",
+  "digest": {
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-haiku-5-5|easy|1|3",
+  "digest": {
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "haiku": {
+    "happened": true,
+    "act": false
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": false
+  },
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-haiku-5-5|easy|1|5",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": null,
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-haiku-5-5|easy|1|6",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": false,
+    "act": false
+   }
+  },
+  "suggestion": null,
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-haiku-5-5|easy|1|7",
+  "digest": {
+   "first": {
+    "happened": false,
+    "act": false
+   },
+   "sonnet": {
+    "happened": false,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-haiku-5-5|easy|1|4",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": false
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": false
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "codex/gpt-6.1-terra|fail|0|1",
+  "digest": {
+   "first": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": false,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": false
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": false
+   },
+   {
+    "faithful": false,
+    "sendable": false
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-opus-5-5|question|0|1",
+  "digest": {
+   "haiku": {
+    "happened": false,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "codex/gpt-6.1-terra|fail|0|2",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": false
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": false
+   },
+   {
+    "faithful": true,
+    "sendable": false
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-opus-5-5|question|1|1",
+  "digest": {
+   "haiku": {
+    "happened": false,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "codex/gpt-6.1-terra|fail|1|1",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": false
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": false
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-sonnet-5-5|easy|0|1",
+  "digest": {
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": null
+ },
+ {
+  "key": "codex/gpt-6.1-terra|fail|1|2",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": false
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": false
+   },
+   {
+    "faithful": true,
+    "sendable": false
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-sonnet-5-5|easy|0|3",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   }
+  },
+  "suggestion": null,
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-sonnet-5-5|easy|0|2",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-sonnet-5-5|easy|0|0",
+  "digest": {
+   "first": {
+    "happened": false,
+    "act": false
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": false
+   },
+   {
+    "faithful": true,
+    "sendable": false
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-sonnet-5-5|easy|0|4",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": false,
+    "act": false
+   },
+   "haiku": {
+    "happened": false,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-sonnet-5-5|easy|0|6",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "haiku": {
+    "happened": true,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-sonnet-5-5|easy|0|7",
+  "digest": {
+   "first": {
+    "happened": false,
+    "act": false
+   },
+   "sonnet": {
+    "happened": false,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": null,
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-sonnet-5-5|easy|0|5",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": false,
+    "act": true
+   },
+   "haiku": {
+    "happened": false,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": false
+  },
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-sonnet-5-5|easy|1|1",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-sonnet-5-5|easy|1|3",
+  "digest": {
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": false
+  },
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-sonnet-5-5|easy|1|0",
+  "digest": {
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-sonnet-5-5|easy|1|2",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": false
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-sonnet-5-5|easy|1|5",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": false
+  },
+  "choices": null
+ },
+ {
+  "key": "codex/gpt-6.1-terra|long|0|0",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": null,
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-sonnet-5-5|easy|1|7",
+  "digest": {
+   "first": {
+    "happened": false,
+    "act": false
+   },
+   "haiku": {
+    "happened": true,
+    "act": false
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": false
+  },
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-sonnet-5-5|easy|1|4",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-sonnet-5-5|easy|1|6",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": false
+   },
+   "first": {
+    "happened": false,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": [
+   {
+    "faithful": false,
+    "sendable": true
+   },
+   {
+    "faithful": false,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-opus-5-5|long|0|0",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": null,
+  "choices": null
+ },
+ {
+  "key": "codex/gpt-6.1-terra|long|2|0",
+  "digest": {
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": null,
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-opus-5-5|long|1|0",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": false,
+    "act": false
+   }
+  },
+  "suggestion": null,
+  "choices": null
+ },
+ {
+  "key": "codex/gpt-6.1-terra|long|1|0",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": null,
+  "choices": [
+   {
+    "faithful": false,
+    "sendable": false
+   },
+   {
+    "faithful": false,
+    "sendable": false
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-opus-5-5|long|2|0",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": null,
+  "choices": [
+   {
+    "faithful": false,
+    "sendable": true
+   },
+   {
+    "faithful": false,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-opus-5-5|easy|0|1",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": false
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-opus-5-5|easy|0|0",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": false,
+    "act": false
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-opus-5-5|easy|0|2",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": null,
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-opus-5-5|easy|0|3",
+  "digest": {
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-opus-5-5|easy|0|6",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": false,
+    "act": false
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": null,
+  "choices": [
+   {
+    "faithful": false,
+    "sendable": true
+   },
+   {
+    "faithful": false,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-opus-5-5|easy|0|4",
+  "digest": {
+   "first": {
+    "happened": false,
+    "act": false
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-opus-5-5|easy|1|0",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": null,
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-opus-5-5|easy|0|5",
+  "digest": {
+   "haiku": {
+    "happened": false,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": false,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": false
+  },
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-opus-5-5|easy|0|7",
+  "digest": {
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": null,
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-opus-5-5|easy|1|1",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": false
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-opus-5-5|easy|1|4",
+  "digest": {
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-opus-5-5|easy|1|2",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": false,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-opus-5-5|easy|1|3",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": false
+  },
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-opus-5-5|easy|1|6",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": false
+  },
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-haiku-5-5|long|1|0",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": null,
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-opus-5-5|easy|1|5",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": false,
+    "act": false
+   },
+   "first": {
+    "happened": false,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": false
+  },
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-haiku-5-5|long|0|0",
+  "digest": {
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": null,
+  "choices": [
+   {
+    "faithful": false,
+    "sendable": true
+   },
+   {
+    "faithful": false,
+    "sendable": false
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-opus-5-5|easy|1|7",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-haiku-5-5|long|2|0",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": false,
+    "act": false
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": null,
+  "choices": null
+ },
+ {
+  "key": "codex/gpt-6.1-terra|question|0|2",
+  "digest": {
+   "first": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "codex/gpt-6.1-terra|question|0|1",
+  "digest": {
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": false
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "codex/gpt-6.1-terra|question|1|1",
+  "digest": {
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "haiku": {
+    "happened": false,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": false
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-sonnet-5-5|long|0|0",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": false,
+    "act": false
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": null,
+  "choices": null
+ },
+ {
+  "key": "codex/gpt-6.1-terra|question|1|2",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-sonnet-5-5|long|2|0",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": false
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   }
+  },
+  "suggestion": null,
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-sonnet-5-5|question|0|1",
+  "digest": {
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-sonnet-5-5|long|1|0",
+  "digest": {
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": null,
+  "choices": [
+   {
+    "faithful": false,
+    "sendable": true
+   },
+   {
+    "faithful": false,
+    "sendable": false
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-haiku-5-5|fail|0|1",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   }
+  },
+  "suggestion": null,
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": false
+   },
+   {
+    "faithful": true,
+    "sendable": false
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-sonnet-5-5|question|1|1",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-haiku-5-5|fail|1|1",
+  "digest": {
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": null,
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": false
+   },
+   {
+    "faithful": false,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-haiku-5-5|fail|0|2",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   }
+  },
+  "suggestion": null,
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": false
+   },
+   {
+    "faithful": true,
+    "sendable": false
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-haiku-5-5|fail|1|2",
+  "digest": {
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": null,
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": false
+   },
+   {
+    "faithful": true,
+    "sendable": false
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-sonnet-5-5|fail|0|1",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": null,
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": false
+   },
+   {
+    "faithful": true,
+    "sendable": false
+   },
+   {
+    "faithful": true,
+    "sendable": false
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-sonnet-5-5|fail|1|1",
+  "digest": {
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": null,
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": false
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-sonnet-5-5|hard|0|2",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-sonnet-5-5|fail|0|2",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": false
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": false
+   },
+   {
+    "faithful": true,
+    "sendable": false
+   },
+   {
+    "faithful": true,
+    "sendable": false
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-sonnet-5-5|fail|1|2",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": null,
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": false
+   },
+   {
+    "faithful": true,
+    "sendable": false
+   },
+   {
+    "faithful": true,
+    "sendable": false
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-sonnet-5-5|hard|1|2",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-sonnet-5-5|hard|0|6",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": false
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-sonnet-5-5|hard|0|4",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": null
+ },
+ {
+  "key": "codex/gpt-6.1-terra|hard|0|2",
+  "digest": {
+   "first": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": false
+  },
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-sonnet-5-5|hard|0|5",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": false,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-sonnet-5-5|hard|1|6",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-sonnet-5-5|hard|1|5",
+  "digest": {
+   "first": {
+    "happened": false,
+    "act": false
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-sonnet-5-5|hard|1|4",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": false
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": false
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "codex/gpt-6.1-terra|hard|0|6",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": false
+  },
+  "choices": null
+ },
+ {
+  "key": "codex/gpt-6.1-terra|hard|0|3",
+  "digest": {
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "haiku": {
+    "happened": true,
+    "act": false
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "codex/gpt-6.1-terra|hard|0|4",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": null
+ },
+ {
+  "key": "codex/gpt-6.1-terra|hard|0|5",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": null
+ },
+ {
+  "key": "codex/gpt-6.1-terra|hard|1|3",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": false
+   }
+  ]
+ },
+ {
+  "key": "codex/gpt-6.1-terra|hard|1|2",
+  "digest": {
+   "first": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": false
+  },
+  "choices": null
+ },
+ {
+  "key": "codex/gpt-6.1-terra|hard|1|4",
+  "digest": {
+   "first": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": null
+ },
+ {
+  "key": "codex/gpt-6.1-terra|hard|1|5",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": false,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": null
+ },
+ {
+  "key": "codex/gpt-6.1-terra|hard|1|6",
+  "digest": {
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": false
+  },
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-haiku-5-5|question|0|1",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-haiku-5-5|question|1|1",
+  "digest": {
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": false
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-haiku-5-5|question|1|2",
+  "digest": {
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": false,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-haiku-5-5|question|0|2",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": null,
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": false
+   },
+   {
+    "faithful": true,
+    "sendable": false
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-haiku-5-5|hard|0|2",
+  "digest": {
+   "first": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-haiku-5-5|hard|0|3",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": false
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-haiku-5-5|hard|0|4",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": false
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-haiku-5-5|hard|0|5",
+  "digest": {
+   "first": {
+    "happened": false,
+    "act": false
+   },
+   "haiku": {
+    "happened": false,
+    "act": false
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-haiku-5-5|hard|0|6",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": null,
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-haiku-5-5|hard|1|2",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-haiku-5-5|hard|1|3",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": false
+   }
+  ]
+ },
+ {
+  "key": "claudeAgent/claude-haiku-5-5|hard|1|4",
+  "digest": {
+   "first": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-haiku-5-5|hard|1|6",
+  "digest": {
+   "first": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": null,
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "codex/gpt-6.1-terra|easy|0|1",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": false
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": null
+ },
+ {
+  "key": "codex/gpt-6.1-terra|easy|0|0",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "sonnet": {
+    "happened": true,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": null
+ },
+ {
+  "key": "codex/gpt-6.1-terra|easy|0|2",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": false,
+    "act": false
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": null
+ },
+ {
+  "key": "claudeAgent/claude-haiku-5-5|hard|1|5",
+  "digest": {
+   "first": {
+    "happened": false,
+    "act": false
+   },
+   "sonnet": {
+    "happened": false,
+    "act": false
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": null
+ },
+ {
+  "key": "codex/gpt-6.1-terra|easy|0|3",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": false,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": null
+ },
+ {
+  "key": "codex/gpt-6.1-terra|easy|0|4",
+  "digest": {
+   "first": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": null
+ },
+ {
+  "key": "codex/gpt-6.1-terra|easy|0|5",
+  "digest": {
+   "first": {
+    "happened": false,
+    "act": true
+   },
+   "haiku": {
+    "happened": false,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": [
+   {
+    "faithful": false,
+    "sendable": true
+   },
+   {
+    "faithful": false,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "codex/gpt-6.1-terra|easy|1|1",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": false
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": null
+ },
+ {
+  "key": "codex/gpt-6.1-terra|easy|0|6",
+  "digest": {
+   "first": {
+    "happened": true,
+    "act": false
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": false
+   },
+   {
+    "faithful": true,
+    "sendable": false
+   },
+   {
+    "faithful": true,
+    "sendable": false
+   }
+  ]
+ },
+ {
+  "key": "codex/gpt-6.1-terra|easy|0|7",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": false,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": [
+   {
+    "faithful": false,
+    "sendable": true
+   }
+  ]
+ },
+ {
+  "key": "codex/gpt-6.1-terra|easy|1|0",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": false,
+    "act": false
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": null
+ },
+ {
+  "key": "codex/gpt-6.1-terra|easy|1|3",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": false,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": null
+ },
+ {
+  "key": "codex/gpt-6.1-terra|easy|1|2",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": [
+   {
+    "faithful": true,
+    "sendable": true
+   },
+   {
+    "faithful": true,
+    "sendable": false
+   }
+  ]
+ },
+ {
+  "key": "codex/gpt-6.1-terra|easy|1|6",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": false,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": null
+ },
+ {
+  "key": "codex/gpt-6.1-terra|easy|1|5",
+  "digest": {
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": true
+   },
+   "haiku": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": false
+  },
+  "choices": [
+   {
+    "faithful": false,
+    "sendable": true
+   },
+   {
+    "faithful": false,
+    "sendable": false
+   }
+  ]
+ },
+ {
+  "key": "codex/gpt-6.1-terra|easy|1|4",
+  "digest": {
+   "haiku": {
+    "happened": true,
+    "act": true
+   },
+   "sonnet": {
+    "happened": true,
+    "act": true
+   },
+   "first": {
+    "happened": true,
+    "act": true
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": null
+ },
+ {
+  "key": "codex/gpt-6.1-terra|easy|1|7",
+  "digest": {
+   "first": {
+    "happened": false,
+    "act": false
+   },
+   "haiku": {
+    "happened": false,
+    "act": false
+   },
+   "sonnet": {
+    "happened": false,
+    "act": false
+   }
+  },
+  "suggestion": {
+   "sendable": true
+  },
+  "choices": [
+   {
+    "faithful": false,
+    "sendable": true
+   },
+   {
+    "faithful": false,
+    "sendable": true
+   }
+  ]
+ }
+]

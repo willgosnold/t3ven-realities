@@ -64,11 +64,13 @@ sends each suggestion back once, and records the next. Raw samples: `suggestions
   text}`. `suggestionFor(thread, suggestion)` applies the web composer's rule, using the shell's
   `latestRunId`, which the decoder now keeps.
 - The card's menu leads with `Send "commit this"`: tap the card, tap the row, and the message
-  goes with the HUD suffix. Now subscribes for the card on screen, so the row is there on open.
+  goes as said. Now subscribes for the card on screen, so the row is there on open.
 - Quick reply lists the suggestion first, quoted, above the five canned replies, and the canned
   replies alone when there is none. `scripts/fake-t3.ts suggestion` plays both cases.
-- Since built: the agent offers up to three replies under `NEXT:` in its HUD block, and they lead
-  both menus. Once it does, T3 Code's suggestion on Claude threads is a copy of one of them (41 of
-  41 measured), so the menus drop it as a repeat; on Codex threads it fills in where the agent
-  wrote none, half of the time with something sendable. `docs/T3PO.md` (NEXT options) has the
-  numbers and the recommendation to turn the setting off.
+- For a while the glasses asked the agent for up to three `NEXT:` replies, and on Claude threads
+  T3 Code's suggestion then copied one of them (41 of 41). That suffix is gone, and T3 Code's
+  suggestion is again the only suggested reply: first on the card's menu and in Quick reply,
+  then the facts' rows, then phrases and defaults. The setting must be on; the phone page says
+  when it is off, which any read-scope client can tell from `server.getSettings`.
+  `docs/DIGEST.md` measures it per model and set with no suffix: present on 59 to 92% of turns,
+  sendable 68 to 83%, silent on every long turn and after most failures.

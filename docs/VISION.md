@@ -56,7 +56,7 @@ has not seen, `x` failed, `>` working, `!` waiting for an approval (rare), two s
 ## Screens
 
 - **Now** (home). The threads waiting for the operator, one card at a time, and a count. A tap
-  opens the card's menu: send a reply the agent offered, answer or open, talk, snooze, settle. After
+  opens the card's menu: send T3 Code's suggested reply, answer or open, talk, snooze, settle. After
   the last card, the base card says how many agents work and lists them under **Working**.
 - **Thread**. Live ticker of what the agent is doing, then its latest reply, outcome first, paged
   when it is long.
@@ -79,8 +79,9 @@ has not seen, `x` failed, `>` working, `!` waiting for an approval (rare), two s
    v0.1.15-nightly.20261206), not yet measured against ours. It belongs behind the same port.
 4. **Pairing at runtime.** No token baked into builds. The phone page pairs with a T3 server and
    stores the session.
-5. **Agents write for the HUD.** Messages sent from the glasses ask for a short `HUD:` summary,
-   and the thread screen shows it first.
+5. **The operator's words go as said.** No working agent is asked to write for the HUD. A
+   separate digest service writes each finished card's four lines, and the thread screen shows
+   them first; suggested replies are T3 Code's own (`docs/DIGEST.md`).
 6. **Labs.** Risky ideas live in `src/labs/`, off by default, and merge only with evidence.
    Current labs: a full-bitmap canvas renderer, and head gestures from the IMU.
 7. **Proof on the real surface.** Every feature ships with simulator screenshots and tests of

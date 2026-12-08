@@ -22,6 +22,8 @@ const gateway = startGateway({
   port: Number(process.env.GATEWAY_PORT ?? 8793),
   only,
   t3poName: all ? T3PO_NAME : `${only}: ${T3PO_NAME}`,
+  // The digest service checks the caller's T3 token; the gateway's own reads threads.
+  digest: { url: process.env.DIGEST_URL ?? "http://127.0.0.1:8794", token },
 });
 console.error(
   `gateway on ${gateway.url}: ${only ? `threads titled "${only}..."` : "all threads"}; ` +

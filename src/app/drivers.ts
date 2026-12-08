@@ -1,5 +1,6 @@
 // Effects out. One driver per Effect type; results come back as Msgs.
 import type { Ear } from "../config/ear.ts";
+import type { DigestWatcher } from "../digest/client.ts";
 import { SITUATION, type Sent } from "../hud/phrases.ts";
 import { effectKey, type Effect, type Msg } from "../hud/state.ts";
 import type { T3Client } from "../t3/client.ts";
@@ -16,6 +17,8 @@ export interface DriverContext {
   /** The phone's setting: send the final text after a countdown, without a tap. */
   readonly autoSend: boolean;
   client: T3Client;
+  /** The digest service's digests. Watching one never gates anything. */
+  digests: DigestWatcher;
   dispatch(msg: Msg): void;
   /** Where the voice code sends audio, or null until the operator sets the ear up on the phone. */
   readonly ear: Ear | null;
@@ -104,6 +107,7 @@ export function createDrivers(ctx: DriverContext): Drivers {
       queueMicrotask(tick);
       keep(e, () => clearInterval(timer));
     },
+    "digest.watch": (e) => keep(e, ctx.digests.watch(e.threadId, (digest) => ctx.dispatch({ type: "digest", digest }))),
     "check.timer": (e) => {
       const timer = setTimeout(() => ctx.dispatch({ type: "check.due", step: e.step }), e.ms);
       keep(e, () => clearTimeout(timer));
@@ -114,7 +118,7 @@ export function createDrivers(ctx: DriverContext): Drivers {
       const timer = setTimeout(() => ctx.dispatch({ type: "rest.due", id: e.id }), e.ms);
       keep(e, () => clearTimeout(timer));
     },
-    // An answer is the value the agent's question tool gets back, so it carries no HUD suffix.
+    // Every destination gets the operator's words as said, with nothing added.
     say: ({ to, text, offered }) => {
       if (to.kind === "answer") return void answer(to.threadId, to.requestId, { [to.questionId]: text });
       if (to.kind === "thread") return void reply(to.threadId, text, !!offered).catch(failed("Send failed"));

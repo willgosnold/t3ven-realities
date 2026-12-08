@@ -65,9 +65,12 @@ a time. Working threads are not here.
 
 - A card is one thread that has stopped and is not settled or snoozed: asking, waiting on an
   approval, failed, or finished. It shows the glyph, the project and title, how long ago it
-  stopped, and the outcome: the `HUD:` block, else the first lines of the reply. A question
-  card shows the question, still after the operator answered it, until the card leaves. A
-  failure shows the error. So most cards never need opening.
+  stopped, and the outcome: the reply's first lines the moment it stops, replaced in place by the
+  turn's digest when the digest service sends it (`docs/DIGEST.md`): at most four lines of 40
+  characters, outcome first. An old reply's `HUD:` block is its own digest. Nothing waits on the
+  digest; with the service down, slow or Off the card keeps its first lines. A question card
+  shows the question, still after the operator answered it, until the card leaves. A failure
+  shows the error. So most cards never need opening.
 - The card on screen and the next one are read, once per stop, so a swipe lands on a reply and
   not on `Loading...`. Only the next: a read per card in the deck would cost a request each.
 - Facts: under the title, one line of what T3 Code's sidebar knows about the thread's PR: its
@@ -85,17 +88,16 @@ a time. Working threads are not here.
 - The card under the operator's eyes does not move when another thread stops. The count
   changes, and the new card is where the order puts it.
 - Tap: the card's menu, its cursor on `Answer` or `Open`. Reply rows sit above it, one swipe up,
-  five at most, in this order: up to three replies
-  the agent offered under `NEXT:` in its reply to the glasses (`Send "Retry on node 24"`), T3
-  Code's suggested next message unless it says what an offered reply says, then what the facts
-  call for: `Merge it` when a finished thread's PR is open and green, `Fix the checks` when its
-  checks fail. Each sends its words to the agent, which does the work. A reply too long for its
-  row shows whole on the voice confirm page first, so nothing goes out unread. A failed card and
-  one that asks in prose get the agent's replies too, where T3 Code suggests nothing. Then
+  five at most, in this order: T3 Code's suggested
+  next message (`Send "commit this"`), then what the facts call for: `Merge it` when a finished
+  thread's PR is open and green, `Fix the checks` when its checks fail. Each sends its words to
+  the agent as they stand, which does the work. A row too long for its line shows whole on the
+  voice confirm page first, so nothing goes out unread. T3 Code suggests nothing after a failure
+  or an ask in prose, so those menus start at `Answer` or `Open`; `Talk` says anything. Then
   `Answer` for a question and `Open` otherwise, then `Talk`, `Snooze` and `Settle`. T-3PO's card
   keeps `Undo` above all of them. As a firmware list, `Answer` or `Open` is the first row and the
-  rows that send come under it, since a list's highlight starts on its first row. Snooze offers `1 hour`, `3 hours` and `Tomorrow`. Settle and
-  Snooze take the card away and show the next one. The menu lives only while its card is in the
+  rows that send come under it, since a list's highlight starts on its first row. Snooze offers
+  `1 hour`, `3 hours` and `Tomorrow`. Settle and Snooze take the card away and show the next one. The menu lives only while its card is in the
   deck, so once words sent from it start the thread, the operator is back on Now.
 - After the last card is the base card, centred: `All clear` when nothing waits, else
   `End of the deck`, and under it how many agents are working (`2 agents working`). Its strip is
@@ -114,9 +116,9 @@ a time. Working threads are not here.
     Edit src/billing/tax.ts
 
 - Working: a ticker of the last activity lines, newest last, updated in place with no flicker.
-- Not working: the facts line, then the reply, outcome first. If the reply has a `HUD:` block,
-  show that block first. The `NEXT:` lines never show here: they are rows of the menus.
-  Scroll past the end to page through the full reply.
+- Not working: the facts line, then the reply, outcome first: the turn's digest once it came
+  (else an old reply's `HUD:` block), a blank line, then the whole reply. An old reply's `NEXT:`
+  lines never show. Scroll past the end to page through the full reply.
 - Strip: project and title, glyph, elapsed time. A long project is cut to its first word here as
   on Now, and T-3PO reads `T-3PO`, without the "No project" it lives in.
 - A run that ends while the thread is on screen counts as seen, here and in T3 Code, as T3
@@ -153,8 +155,8 @@ a time. Working threads are not here.
       Settle
 
 - Only rows that apply: `Interrupt` only while working. The strip's aside is the thread's glyph.
-- Quick reply opens at most five rows: the agent's `NEXT:` replies and T3 Code's suggested next
-  message, in quotes, as on the card's menu, then the operator's own phrases, then Continue, Run
+- Quick reply opens at most five rows: T3 Code's suggested next message, in quotes, then what the
+  facts call for, as on the card's menu, then the operator's own phrases, then Continue, Run
   the tests, Commit it, Explain briefly, Stop and summarize to fill. A tap sends it, and a reply
   too long for its row shows whole
   first. A phrase is a short message the operator said or typed on the glasses to two or more
@@ -208,11 +210,9 @@ a time. Working threads are not here.
   then shows the operator's own line (`You: also add a test`), so they can see it landed.
 - T-3PO relays too. "Tell the billing thread to skip the migration" from the home screen
   steers that thread without opening it.
-- Every message sent from the glasses carries a short hidden suffix asking for a `HUD:` block
-  of at most four plain lines, then up to three `NEXT:` lines: replies the operator would likely
-  send now, ready to send as written. The parser is strict: four options, text after them, or an
-  option over 120 characters gives none, and an option with a `<placeholder>` is dropped alone.
-  A turn that did not come from the glasses has no block, and the other rows fill in.
+- Words go as said. Nothing is added to them on the glasses, pocket, the gateway or T-3PO, and no
+  working agent is asked how to reply. The card's lines come from the digest service, for every
+  turn, typed at the desk or spoken here.
 - No ear configured: the page says `No ear. Set it up on your phone.` and nothing records.
 
 ## Rest
@@ -241,7 +241,8 @@ a time. Working threads are not here.
 
 The concierge. One pinned T3 thread with standing instructions: answer in at most five short
 plain lines, start coding work as a worktree thread in the project the evidence favours, say
-the title and project in a `HUD:` block, and end its turn at once. It never waits on the work:
+the title and project in two lines, and end its turn at once. Its whole reply is what the
+screen shows; it asks the threads it launches for nothing about their reply. It never waits on the work:
 Now shows the thread when it stops. It asks only when nothing points to a project. It relays
 steers, queues "when it's done" follow-ups behind a running turn, and answers "what's running?"
 in five lines. The app finds it or creates it on first use. Speaking on Now goes to T-3PO, so

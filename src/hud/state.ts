@@ -12,6 +12,7 @@ import type {
 } from "../t3/types.ts";
 import { G2, type Hardware, type Profile } from "../surface/profile.ts";
 import type { Painted, SurfaceKind } from "../surface/surface.ts";
+import type { Digest } from "../digest/digest.ts";
 import type { CheckStep, Findings } from "./check.ts";
 import type { Unpaired } from "../phone/state.ts";
 import type { VoiceProblem } from "../voice/problems.ts";
@@ -112,6 +113,8 @@ export type Msg =
   /** The phone asked for the first-day check. */
   | { type: "check.start" }
   | { type: "clock"; now: number }
+  /** A digest of a thread's latest turn, from the digest service. See `digestLines`. */
+  | { type: "digest"; digest: Digest }
   | { type: "double"; source?: Source }
   /** The phone's hardware answers, at launch and on every change. */
   | { type: "hardware"; hardware: Hardware }
@@ -168,13 +171,14 @@ export type Effect =
   | { type: "check.timer"; step: CheckStep; ms: number }
   /** A `clock` msg now and then while wanted. */
   | { type: "clock" }
+  /** A `digest` msg with the thread's digest now, if the service has one, and with each new one while wanted. */
+  | { type: "digest.watch"; threadId: ThreadId }
   /** The first-day check finished: the phone sets the switches and keeps the table. */
   | { type: "hardware.save"; found: Findings }
   | { type: "notice.expire"; id: number; ms: number }
   /** A `rest.due` msg after `ms`, unless cancelled first. */
   | { type: "rest.timer"; id: number; ms: number }
-  /** Words to a destination. The driver asks a thread or T-3PO for a HUD block and reports the delivery in the strip. */
-  /** `offered`: a row offered the words, so they are not the operator's own and teach no phrase. */
+  /** Words to a destination, sent as said. The driver reports the delivery in the strip. `offered`: a row offered the words, so they are not the operator's own and teach no phrase. */
   | { type: "say"; to: Destination; text: string; offered?: true }
   | { type: "t3.answer"; threadId: ThreadId; requestId: RuntimeRequestId; answers: Record<string, string | string[]> }
   | { type: "t3.fetchQuestion"; threadId: ThreadId; requestId: RuntimeRequestId }
@@ -201,6 +205,9 @@ export type Effect =
 
 /** Two effects with the same key are the same want. */
 export const effectKey = (e: Effect): string => JSON.stringify(e);
+
+/** What a screen that shows a thread's outcome wants while on top. */
+export const wantDigest = (threadId: ThreadId): Effect => ({ type: "digest.watch", threadId });
 
 export type Nav = readonly [Screen, ...Screen[]];
 
@@ -230,6 +237,8 @@ export interface State {
    * row. Scroll moves it, and it stays on its row when rows come and go. See `menu` in ./loop.ts.
    */
   cursor: number;
+  /** The latest digest of each thread a screen wanted one for. */
+  digests: ReadonlyMap<ThreadId, Digest>;
   /** The latest feed of each thread a screen subscribed to. */
   feeds: ReadonlyMap<ThreadId, ThreadFeed>;
   /** The effects the top screen wanted after the last update, by `effectKey`. See `ScreenModule.wants`. */
@@ -273,6 +282,7 @@ export const initialState = (profile: Profile = G2, surface: SurfaceKind = "glas
   away: new Set(),
   connection: "connecting",
   cursor: 0,
+  digests: new Map(),
   feeds: new Map(),
   issued: new Map(),
   nav: [{ kind: "home" }],

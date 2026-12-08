@@ -18,6 +18,8 @@ export interface Journey {
   speed?: number;
   /** Extra query for the app page, such as `dev=0` to start unpaired. */
   query?: string;
+  /** The digest service: its stub model on the fake, or an address where nothing answers. Absent: the default beside the fake, which has none. */
+  digest?: "stub" | "down";
   /** Starts the ear and the simulator's mic. Only these journeys may hold in the simulator. */
   ear?: boolean;
   /**

@@ -41,6 +41,7 @@ async function say(to: Destination, text: string, opts: { threads?: ThreadShell[
     },
   } as unknown as T3Client;
   const drivers = createDrivers({
+    digests: { watch: () => () => {}, reset() {} },
     autoSend: false,
     exit: () => {},
     client,
@@ -119,6 +120,7 @@ test("an approval goes out as T3 Code's respond command, and one T3 refuses says
     },
   } as unknown as T3Client;
   const drivers = createDrivers({
+    digests: { watch: () => () => {}, reset() {} },
     autoSend: false, exit: () => {}, client, dispatch: (msg) => msgs.push(msg), ear: null, log: () => {},
     mic: async () => true, streams: {} as Streams, threads: () => [], t3poName: "T-3PO",
     transcriber: () => ({ open: () => { throw new Error("no ear in this test"); } }),
@@ -138,11 +140,27 @@ test("undo tells the loop the titles it undid, so T-3PO's card can say so", asyn
     run: async () => ({}),
   } as unknown as T3Client;
   const drivers = createDrivers({
-    autoSend: false, exit: () => {}, client, dispatch: (msg) => msgs.push(msg), ear: null, log: () => {}, mic: async () => true,
+    digests: { watch: () => () => {}, reset() {} }, autoSend: false, exit: () => {}, client, dispatch: (msg) => msgs.push(msg), ear: null, log: () => {}, mic: async () => true,
     streams: {} as Streams, threads: () => [t3, child], t3poName: "T-3PO",
     transcriber: () => ({ open: () => { throw new Error("no ear in this test"); } }),
   });
   run(drivers, { type: "t3po.undo", threadId: "t3po" });
   await new Promise((r) => setTimeout(r, 10));
   expect(msgs).toEqual([{ type: "t3po.undone", threadId: "t3po", titles: ["fix the oauth redirect"] }]);
+});
+
+test("a watched digest comes back as a msg, and the watch stops when the kernel cancels it", async () => {
+  const msgs: Msg[] = [];
+  let stopped = 0;
+  const digest = { threadId: "a", runId: "r1", lines: ["Rate limit added"], source: "model" as const };
+  const drivers = createDrivers({
+    digests: { watch: (_id, fn) => (fn(digest), () => void stopped++), reset() {} },
+    autoSend: false, exit: () => {}, client: {} as T3Client, dispatch: (msg) => msgs.push(msg), ear: null, log: () => {},
+    mic: async () => true, streams: {} as Streams, threads: () => [], t3poName: "T-3PO",
+    transcriber: () => ({ open: () => { throw new Error("no ear in this test"); } }),
+  });
+  run(drivers, { type: "digest.watch", threadId: "a" });
+  run(drivers, { type: "cancel", effect: { type: "digest.watch", threadId: "a" } });
+  expect(msgs).toEqual([{ type: "digest", digest }]);
+  expect(stopped).toBe(1);
 });
