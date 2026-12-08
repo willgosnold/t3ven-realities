@@ -1,11 +1,11 @@
 // The loop: update(state, msg) -> { state, effects } and view(state) -> Page. Pure.
 import { clearNotice, notify, withNotice } from "./notice.ts";
 import { confirm, talk } from "./open.ts";
-import type { Item, Page } from "./page.ts";
+import { listOrder, sends, startRow, type Item, type Page } from "./page.ts";
 import { rest, restView, restWants } from "./rest.ts";
 import { screens } from "./screens/index.ts";
 import { trackRunStarts } from "./screens/thread.ts";
-import { PROBE_HARDWARE, withHardware, type Profile } from "../surface/profile.ts";
+import { menusOf, PROBE_HARDWARE, withHardware, type Profile } from "../surface/profile.ts";
 import { startCheck } from "./screens/check.ts";
 import { applyShellItems, waits } from "./shell.ts";
 import { effectKey, pop, push, top, type Destination, type Effect, type Msg, type Screen, type ScreenModule, type State, type Step } from "./state.ts";
@@ -23,7 +23,10 @@ export function view(state: State): Page {
   if (state.rest.kind !== "awake") return restView(state);
   const s = top(state);
   const page = moduleOf(s).view(state, s);
-  return withNotice(state, page.body.kind === "menu" ? { ...page, body: { ...page.body, cursor: state.cursor } } : page);
+  const b = page.body;
+  if (b.kind !== "menu") return withNotice(state, page);
+  const body = menusOf(activeProfile(state)) === "list" ? { ...b, items: listOrder(b.items) } : { ...b, cursor: state.cursor };
+  return withNotice(state, { ...page, body });
 }
 
 /**
@@ -56,15 +59,23 @@ function menu(state: State): Item[] | null {
 const rowKey = (item: Item) => JSON.stringify(item.target ?? item.label);
 
 /**
- * Keeps the cursor on the row it was on when the rows change under it, or on its place when that
- * row left. A new top screen starts on its first row, as a list does when it is rebuilt.
+ * Where the cursor goes when the rows change under it, so it never lands on a row that sends
+ * unless the operator moved it there. It stays on the row it was on. When that row left, it takes
+ * the row's place, unless the row there sends. A new top screen, or one come back to, starts on
+ * its start row (`startRow`), which a firmware list shows first.
  */
 function follow(prev: State, next: State): State {
   const rows = menu(next);
-  const was = rows && top(prev) === top(next) ? menu(prev)?.[next.cursor] : undefined;
-  const found = was ? rows!.findIndex((r) => rowKey(r) === rowKey(was)) : -1;
-  const cursor = !rows || top(prev) !== top(next) ? 0 : found >= 0 ? found : Math.min(next.cursor, Math.max(0, rows.length - 1));
+  const cursor = rows ? landing(rows, top(prev) === top(next) ? menu(prev)?.[next.cursor] : undefined, next.cursor) : 0;
   return cursor === next.cursor ? next : { ...next, cursor };
+}
+
+function landing(rows: Item[], was: Item | undefined, place: number): number {
+  if (!was) return startRow(rows);
+  const found = rows.findIndex((r) => rowKey(r) === rowKey(was));
+  if (found >= 0) return found;
+  const there = Math.min(place, rows.length - 1);
+  return there >= 0 && !sends(rows[there]!) ? there : startRow(rows);
 }
 
 function slices(state: State, msg: Msg): State {

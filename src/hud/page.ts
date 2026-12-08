@@ -33,6 +33,23 @@ export interface Page {
 }
 
 /**
+ * Whether a tap on the row sends words to an agent or takes back its work: a reply, a suggestion,
+ * a facts row, a phrase, or T-3PO's Undo. The app never puts the cursor on such a row by itself;
+ * a tap sends only what the operator moved the cursor onto.
+ */
+export const sends = (item: Item): boolean =>
+  item.target?.kind === "quick" || (item.target?.kind === "card" && item.target.action === "undo");
+
+/** The row a menu starts on, and lands on when the row under the cursor leaves: its first that does not send, else its first, as on Quick reply, which the operator opened to send. */
+export const startRow = (items: readonly Item[]): number => Math.max(0, items.findIndex((i) => !sends(i)));
+
+/** A menu's rows as a firmware list shows them: its start row first, since every rebuild puts the highlight on the first row. */
+export function listOrder(items: Item[]): Item[] {
+  const i = startRow(items);
+  return i ? [items[i]!, ...items.slice(0, i), ...items.slice(i + 1)] : items;
+}
+
+/**
  * The target of the row a tap chose on a page that was on the glasses, painted as `menus`: the
  * list's highlighted row `listIndex`, or the row under a text menu's cursor. Null off a menu, and
  * for a list when the tap did not come from the list.
