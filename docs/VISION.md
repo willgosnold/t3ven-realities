@@ -77,7 +77,8 @@ has not seen, `x` failed, `>` working, `!` waiting for an approval (rare), two s
 3. **Voice needs an ear.** The ear is a pluggable transcriber. The first one is a small local
    service next to the T3 server, private and free to run. It was built when the T3 Code source
    we read had no speech-to-text. T3 Code now has its own (`/ws/voice`, seen in
-   v0.1.15-nightly.20261206), not yet measured against ours. It belongs behind the same port.
+   v0.1.15-nightly.20261206). It sits behind the same port as a setting, and measured against
+   ours it lost on the operator's voice and on names (`docs/EAR.md`), so the ear stays the default.
 4. **Pairing at runtime.** No token baked into builds. The phone page pairs with a T3 server and
    stores the session.
 5. **The operator's words go as said.** No working agent is asked to write for the HUD. A

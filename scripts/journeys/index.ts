@@ -24,6 +24,7 @@ import { t3poUndo } from "./t3po-undo.ts";
 import { reply, thread } from "./thread.ts";
 import { voice } from "./voice.ts";
 import { voiceRevise } from "./voice-revise.ts";
+import { voiceT3 } from "./voice-t3.ts";
 import { words } from "./words.ts";
 import { wordsRound } from "./words-round.ts";
 
@@ -58,6 +59,7 @@ export const JOURNEYS: Record<string, Journey> = {
   thread,
   voice,
   "voice-revise": voiceRevise,
+  "voice-t3": voiceT3,
   words,
   "words-round": wordsRound,
 };

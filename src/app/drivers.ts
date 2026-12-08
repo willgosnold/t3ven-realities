@@ -1,5 +1,4 @@
 // Effects out. One driver per Effect type; results come back as Msgs.
-import type { Ear } from "../config/ear.ts";
 import type { DigestWatcher } from "../digest/client.ts";
 import { SITUATION, type Sent } from "../hud/phrases.ts";
 import { effectKey, type Effect, type Msg } from "../hud/state.ts";
@@ -20,8 +19,6 @@ export interface DriverContext {
   /** The digest service's digests. Watching one never gates anything. */
   digests: DigestWatcher;
   dispatch(msg: Msg): void;
-  /** Where the voice code sends audio, or null until the operator sets the ear up on the phone. */
-  readonly ear: Ear | null;
   /** Leaves the app. */
   exit(): void;
   /** The first-day check finished: the phone sets the switches from what it found. */
@@ -36,7 +33,8 @@ export interface DriverContext {
   threads(): Iterable<ThreadShell>;
   /** T-3PO's title and tag. A dev checkout's starts with its demo tag, so the dev fence lets it through. */
   readonly t3poName: string;
-  transcriber(ear: Ear): Transcriber;
+  /** Where the voice code sends audio: the ear or T3, as the phone chose; null until one is set up. */
+  transcriber(): Transcriber | null;
 }
 
 /** The type makes an Effect without a driver a compile error. */

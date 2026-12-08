@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "What is unproven: 29 guesses, 4 more for Android",
+    "title": "What is unproven: 30 guesses, 4 more for Android",
     "output": "docs/map/unproven.html",
     "quality_profile": "showcase",
     "locale": "en",
@@ -75,7 +75,7 @@
         {
           "path": "docs/ASSUMPTIONS.md",
           "line": 22,
-          "end_line": 45
+          "end_line": 46
         }
       ]
     },
@@ -144,8 +144,8 @@
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 46,
-          "end_line": 47
+          "line": 47,
+          "end_line": 48
         }
       ]
     },
@@ -169,8 +169,8 @@
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 43,
-          "end_line": 44
+          "line": 44,
+          "end_line": 45
         }
       ]
     },
@@ -237,7 +237,7 @@
     {
       "id": "ear",
       "type": "security",
-      "label": "ear (1)",
+      "label": "ear (2)",
       "sublabel": "tested: mostly wrong",
       "row": 3,
       "col": 1,
@@ -245,13 +245,13 @@
         210,
         62
       ],
-      "explanation": "Synthetic voices mishear a word as the operator's voice does: else Correction pass; real corrections outrank; Words page. Measured 2026-12-08: mostly wrong.",
+      "explanation": "T3 Code's speech interface stays as read: else The ear, the default speech. Synthetic voices mishear a word as the operator's voice does: else Correction pass; real corrections outrank; Words page. Measured 2026-12-08: mostly wrong.",
       "emphasis": true,
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
           "line": 42,
-          "end_line": 42
+          "end_line": 43
         }
       ]
     },
@@ -424,8 +424,9 @@
     },
     {
       "dot": "rose",
-      "title": "ear: 1",
+      "title": "ear: 2",
       "items": [
+        "T3 Code's speech interface stays as read. Else: The ear, the default speech",
         "Synthetic voices mishear a word as the operator's voice does. Else: Correction pass; real corrections outrank; Words page. Measured 2026-12-08: mostly wrong"
       ]
     },

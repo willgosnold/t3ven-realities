@@ -38,16 +38,13 @@ const notice = new Promise<string>((resolve) => {
     autoSend: false,
     client: live.client,
     dispatch: (msg) => msg.type === "notice" && resolve(msg.text),
-    ear: null,
     exit: () => {},
     log: (msg) => console.error(msg),
     mic: async () => false,
     streams: {} as Streams,
     threads: tagged,
     t3poName,
-    transcriber: () => {
-      throw new Error("say.ts sends text, it does not listen");
-    },
+    transcriber: () => null,
   });
   run(drivers, { type: "say", to, text });
 });

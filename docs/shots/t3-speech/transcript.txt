@@ -1,0 +1,64 @@
+journey voice-t3: simulator, feature voice, fake scenario working, ?speech=t3&correctedBy=t3, ready in 31 s
+= /1 agent working/
+    Now
+    
+    
+    
+                                                    All clear
+    
+                                             1 agent working
+    ____________________________________________________________
+> click
+> down
+> choose /^Working$/ (row 2 of the 2 shown, as text)
+> click
+> choose /rotate staging certs/ (row 1 of the 1 shown, as text)
+> click
+= /infra: rotate staging certs/
+    infra: rotate staging certs                                                  > 20m
+    Starting...
+    ____________________________________________________________
+> long_press
+= /steer -> infra: rotate staging certs +REC/
+    steer -> infra: rotate staging certs                                      REC
+    Listening...
+    ____________________________________________________________
+    Let go when done. Double tap cancels.
+= server: [fake-t3] voice start with 6 custom words
+> mic: ear/fixtures/run-tests-commit.wav
+= /REC\n(?!Listening)run the \S+/
+    steer -> infra: rotate staging certs                                      REC
+    run the tests again
+    ____________________________________________________________
+    Let go when done. Double tap cancels.
+# shot docs/shots/t3-speech/01-t3-listening-words.png
+    steer -> infra: rotate staging certs                                      REC
+    run the tests again
+    ____________________________________________________________
+    Let go when done. Double tap cancels.
+= /run the tests again and commit if they pass[\s\S]*Tap sends\. Double tap cancels\./
+    steer -> infra: rotate staging certs
+    run the tests again and commit if they pass
+    ____________________________________________________________
+    Tap sends. Double tap cancels.
+# shot docs/shots/t3-speech/02-t3-raw-final.png
+    steer -> infra: rotate staging certs
+    run the tests again and commit if they pass
+    ____________________________________________________________
+    Tap sends. Double tap cancels.
+= server: [fake-t3] voice finished: "run the tests again and commit if they pass"
+= server: [fake-t3] voice cleanup: "run the tests again and commit if they pass"
+= /Run the tests again and commit if they pass\.[\s\S]*Tap sends\./
+    steer -> infra: rotate staging certs
+    Run the tests again and commit if they pass.
+    ____________________________________________________________
+    Tap sends. Double tap cancels.
+# shot docs/shots/t3-speech/03-t3-cleaned.png
+    steer -> infra: rotate staging certs
+    Run the tests again and commit if they pass.
+    ____________________________________________________________
+    Tap sends. Double tap cancels.
+> click
+= server: [fake-t3] command message.dispatch on rotate staging certs: "Run the tests again and commit if they pass."
+= since the last gesture: /Steered/
+PASS

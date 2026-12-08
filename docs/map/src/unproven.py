@@ -53,6 +53,7 @@ ROWS = {
         ("Pocket text is as wide as on the glasses", "None needed: layout never overflows"),
     ],
     "ear": [
+        ("T3 Code's speech interface stays as read", "The ear, the default speech"),
         ("Synthetic voices mishear a word as the operator's voice does", "Correction pass; real corrections outrank; Words page. Measured 2026-12-08: mostly wrong"),
     ],
 }
