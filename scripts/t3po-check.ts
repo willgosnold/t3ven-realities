@@ -194,6 +194,8 @@ const READS = new Set(["ToolSearch", "t3_project_list", "t3_project_read", "t3_t
 
 const passed = results.filter((r) => r.pass).length;
 console.log(`\n${passed}/${results.length} passed  model=${model.instanceId}/${model.model}  run=${runId}  seconds=${times.join(",")}  failed=${results.filter((r) => !r.pass).map((r) => r.name).join(",") || "none"}`);
+// Also archive what T-3PO launched where a scenario did not expect it, such as on the ambiguous request.
+for (const t of await tagged()) if (Date.parse(t.createdAt) >= t0 && !created.includes(t.threadId)) created.push(t.threadId);
 console.log(`created: ${created.join(" ")}`);
 if (!keep) for (const id of created) await client.dispatch({ type: "thread.archive", commandId: crypto.randomUUID(), threadId: id }).catch((e) => console.log(`archive ${id}: ${e}`));
 client.close();
