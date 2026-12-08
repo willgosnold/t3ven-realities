@@ -36,7 +36,7 @@ dictated into the field (Wispr Flow works there) wait on the confirm page like s
    polls, show alert text to anyone on the tailnet. `tailscale serve status` lists every path.
 
 4. **Pack.** `bun scripts/pack.ts` says `not in the package` for the T3 token and the ear secret,
-   lists 29 files from `widget/manifest.json` to `pocket/manifest.webmanifest`, and ends with
+   lists 34 files from `widget/manifest.json` to `pocket/manifest.webmanifest`, and ends with
    `t3ven-0.2.0.ehpk (... bytes, dev.willgosnold.t3venrealities 0.2.0, min app 2.5.0)`.
 
 ## Your Even account, once
