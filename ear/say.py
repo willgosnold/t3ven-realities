@@ -30,5 +30,14 @@ from piper import PiperVoice  # noqa: E402
 voice = PiperVoice.load(sys.argv[1])
 for line in sys.stdin:
     job = json.loads(line)
-    with wave.open(job["out"], "wb") as w:
-        voice.synthesize_wav(job["text"], w)
+    try:
+        with wave.open(job["out"], "wb") as w:
+            voice.synthesize_wav(job["text"], w)
+    except Exception:
+        # A line the voice cannot say (no phonemes) becomes a tenth of a second of silence, so one
+        # odd word never stops a build; the recogniser hears nothing, and the probe counts a miss.
+        with wave.open(job["out"], "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(voice.config.sample_rate)
+            w.writeframes(b"\0\0" * (voice.config.sample_rate // 10))

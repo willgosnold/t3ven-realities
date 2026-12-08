@@ -207,16 +207,18 @@ const GLUE = 100;
 /**
  * Whether a spelling the recogniser wrote can be an alias, given how many times it came back.
  * Each one is a phrase the hints will snap exactly, so everyday speech must not hold it. One plain
- * English word cannot: "when" for Qwen would turn every "when" into Qwen. A phrase that starts or
- * ends on a common little word cannot ("to bounce" for debounce, "tail it" for tailnet). A phrase
- * of only common words ("tail scale") must have come back twice. Nor can the term itself.
+ * English word cannot: "when" for Qwen would turn every "when" into Qwen. A phrase with a word
+ * no one says every day can ("your client.ts", "CEO Omara"). A phrase of only everyday words
+ * cannot start or end on a little one ("to bounce" for debounce, "tail it" for tailnet) and must
+ * have come back twice ("tail scale"). Nor can the term itself.
  */
 export function goodAlias(alias: string, term: string, english: English, seen = 1): boolean {
   if (squash(alias).length < 3 || alias.length > 50 || heardRight(alias, term)) return false;
-  const ws = words(alias).map((w) => w.toLowerCase());
+  const ws = words(alias);
   if (ws.length === 1) return isCandidate(alias, english);
-  if ([ws[0]!, ws.at(-1)!].some((w) => (english.get(w) ?? Infinity) <= GLUE)) return false;
-  return seen >= 2 || ws.some((w) => isCandidate(w, english));
+  if (ws.some((w) => isCandidate(w.replace(/[^\p{L}\p{N}._-]+/gu, ""), english))) return true;
+  if ([ws[0]!, ws.at(-1)!].some((w) => (english.get(w.toLowerCase()) ?? Infinity) <= GLUE)) return false;
+  return seen >= 2;
 }
 
 const DAY = 86_400_000;

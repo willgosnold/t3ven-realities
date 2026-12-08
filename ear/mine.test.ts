@@ -32,6 +32,7 @@ test("one plain word is never an alias, or every 'when' would become Qwen", () =
   expect(goodAlias("tail scale", "Tailscale", ENGLISH, 1)).toBe(false); // everyday words need to come back twice
   expect(goodAlias("to bounce", "debounce", ENGLISH, 3)).toBe(false); // starts on a little word: everyday speech
   expect(goodAlias("graph ana", "Grafana", ENGLISH, 1)).toBe(true);
+  expect(goodAlias("my client.ts", "earClient.ts", ENGLISH, 1)).toBe(true); // a little word beside one no one says every day
   expect(goodAlias("Shivon", "Siobhan", ENGLISH)).toBe(true);
   expect(goodAlias("Tailscale", "Tailscale", ENGLISH)).toBe(false);
   expect(goodAlias("tailscale.", "Tailscale", ENGLISH)).toBe(false);
