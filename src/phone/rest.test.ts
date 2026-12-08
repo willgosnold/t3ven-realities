@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { Store } from "../config/session.ts";
-import { loadRest, restLabel, saveRest } from "./rest.ts";
+import { loadRest, restLabel, restSub, saveRest } from "./rest.ts";
 
 const memory = (seed: Record<string, string> = {}): Store => {
   const data = new Map(Object.entries(seed));
@@ -21,4 +21,10 @@ test("a stored value that is not one of the choices, or not JSON, reads as the d
 
 test("the choices read as the phone shows them", () => {
   expect([10_000, 30_000, 60_000, 300_000, null].map(restLabel)).toEqual(["10 s", "30 s", "1 min", "5 min", "Never"]);
+});
+
+test("the Rest after row promises a hold only while holds reach the app, else it points at the Talk rows", () => {
+  expect(restSub(true)).toContain("A hold talks at once.");
+  expect(restSub(false)).not.toMatch(/hold/i);
+  expect(restSub(false)).toContain("Talk");
 });
