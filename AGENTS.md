@@ -51,8 +51,8 @@ for good.
   run `bun scripts/demo.ts cleanup` when you finish.
 - `~/Projects/t3code` is the T3 Code source. Read it for contracts. Never edit it. On bob it is
   checked out at the tag of the server that runs there.
-- Work runs on bob, a headless server with 20 cores, 62 GB of RAM and about 6 GB of free disk,
-  shared with the operator's own work. Run `df -h /` before any download and never let free
+- Work runs on bob, a headless server with 20 cores and 62 GB of RAM, shared with the operator's
+  own work. Free disk changes (6 GB once, 255 GB on 2026-12-08). Run `df -h /` before any download and never let free
   space drop under 2 GB. Keep downloads small and delete what you do not keep.
 - Tokens live in `.env.local` only. Never in git, logs, PR text or screenshots.
 - Install npm packages with `--ignore-scripts`. Add a dependency only when it earns its place.

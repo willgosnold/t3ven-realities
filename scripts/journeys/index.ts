@@ -10,6 +10,7 @@ import { next } from "./next.ts";
 import { now } from "./now.ts";
 import { pairing } from "./pairing.ts";
 import { pocket } from "./pocket.ts";
+import { recorder } from "./recorder.ts";
 import { rest } from "./rest.ts";
 import { t3po } from "./t3po.ts";
 import { t3poModel } from "./t3po-model.ts";
@@ -30,6 +31,7 @@ export const JOURNEYS: Record<string, Journey> = {
   now,
   pairing,
   pocket,
+  recorder,
   reply,
   rest,
   t3po,

@@ -35,4 +35,4 @@ Preconditions:
   finished thread as seen. A visited one peeks `+ web: ...`.
 - After the 5 s peek the glasses rest on `1 waiting`, the count.
 - Rest is not a screen: the stack under it stays, so a wake lands where the operator was.
-- A Thread with a working ticker rests 4 times later, and voice and pairing never rest.
+- A Thread with a working ticker rests 4 times later, and voice, pairing and the first-day check never rest.

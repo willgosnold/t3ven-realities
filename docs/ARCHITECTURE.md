@@ -33,6 +33,10 @@ Drivers at the edge run the effects and report results back as more msgs.
   client on the phone's session, reports live status to the phone, and saves the screen stack.
   `start.ts` wires them to a surface. `src/main.ts` starts it on the Even surface, and
   `src/pocket.ts` (`pocket.html`) on pocket.
+- Beside the HUD, each its own program on bob: `ear/` (speech to text, and the correction pass),
+  `notify/` with `scripts/notify-watch.ts` (Even Hub notifications), and `gateway/`, which holds
+  the T3 protocol for `android/`, T-3PO for Android. The notifier and the gateway reuse
+  `src/hud/shell.ts`'s `deck` and `waits`, so all three count the same cards.
 
 ## Rules the loop keeps
 

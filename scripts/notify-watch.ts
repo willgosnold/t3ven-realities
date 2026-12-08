@@ -5,7 +5,7 @@
 // By default it only alerts on this checkout's demo threads; T3VEN_NOTIFY_ALL=1 lifts that fence.
 // On bob it runs as a user service: scripts/services.sh install.
 import { appendFileSync } from "node:fs";
-import { compose, emptyOutbox, enqueue, initialWatch, poll, said, step, type Alert, type Push } from "../notify/core.ts";
+import { compose, emptyOutbox, enqueue, initialWatch, poll, said, step, still, widget, type Alert, type Push } from "../notify/core.ts";
 import { connectT3 } from "../src/t3/client.ts";
 import { demoTag } from "./lib/tag.ts";
 
@@ -38,7 +38,7 @@ let outbox = emptyOutbox();
 async function deliver(alert: Alert) {
   const feed = await client.readThread(alert.threadId).catch(() => null);
   const push = compose(alert, feed ? said(feed) : { reply: null, question: null });
-  outbox = enqueue(outbox, alert.key, push);
+  outbox = enqueue(outbox, alert, push);
   log({ route: "even-outbox", alert, push });
   if (topic) await sendNtfy(push);
 }
@@ -52,12 +52,13 @@ Bun.serve({
     const url = new URL(req.url);
     // Tailscale Serve mounts this at /even and may or may not strip the prefix, so match the end.
     if (req.method === "GET" && url.pathname.endsWith("/widget")) {
-      return Response.json({ status: outbox.pending.length ? `${outbox.pending.length} to look at` : "All clear" }, { headers: noStore });
+      outbox = still(outbox, watch, Date.now());
+      return Response.json({ status: widget(outbox) }, { headers: noStore });
     }
     if (req.method !== "POST" || !url.pathname.endsWith("/notify")) return new Response("not found", { status: 404 });
     const body = (await req.json().catch(() => ({}))) as { receivedIds?: unknown };
     const receivedIds = Array.isArray(body.receivedIds) ? body.receivedIds.filter((x): x is string => typeof x === "string") : [];
-    const r = poll(outbox, receivedIds);
+    const r = poll(still(outbox, watch, Date.now()), receivedIds);
     outbox = r.outbox;
     log({ route: "even-poll", recipient: req.headers.get("x-evenhub-recipient-id"), receivedIds, reply: r.reply });
     return Response.json(r.reply, { headers: noStore });

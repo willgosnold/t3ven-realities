@@ -8,7 +8,7 @@ import { initialState, top, type Msg, type State } from "../state.ts";
 import type { Question, ThreadShell } from "../../t3/types.ts";
 import { G2 } from "../../surface/profile.ts";
 import {
-  MIN, T0, approving, asking, changed, clock, failed, finished, iso, labels, live, readOf, run, tapLabel, textOf, thread, working,
+  MIN, T0, approving, asking, changed, clock, failed, finished, iso, labels, live, readOf, run, snapshot, tapLabel, textOf, thread, working,
 } from "./fixtures.ts";
 
 const next: Msg = { type: "scroll", edge: "bottom" };
@@ -73,6 +73,12 @@ describe("Now: the deck", () => {
 });
 
 describe("Now: a card", () => {
+  test("every card reads its thread once, an approval and a question too, though their runs count as busy", () => {
+    for (const t of [approving("allow"), asking("ask"), failed("x")]) {
+      expect(run(initialState(), { type: "t3.connection", status: "live" }, { type: "t3.shell", items: [snapshot(10, [t])] }).effects).toContainEqual({ type: "t3.read", threadId: t.id, stop: t.pendingRuntimeRequest?.createdAt ?? t.updatedAt });
+    }
+  });
+
   test("the glyph, project and title, how long ago it stopped, then the reply's HUD lines alone", () => {
     const t = finished("fix oauth redirect", { projectId: "api", updatedAt: iso(T0 - 12 * MIN) });
     const reply = "I traced it to the callback.\n\n**HUD:**\n- Redirect loop fixed\n- 12 auth tests pass\n- a\n- b\n- fifth line";

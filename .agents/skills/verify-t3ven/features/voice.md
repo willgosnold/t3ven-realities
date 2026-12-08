@@ -41,16 +41,20 @@ Run `bun scripts/verify.ts run voice-revise` for the correction. Same path, with
 - **Corrected.** About 1 s later the same page reads `So I'll rotate...`: shot `02-revised`.
   `paints.txt` shows both as text upgrades, not rebuilds.
 - **Send.** `click`. The server logs `message.dispatch on rotate staging certs: "So I'll rotate`.
+  The strip says `Sent` at once, then `Steered` when T3 answers.
 
 ## Gotchas
 
 - The correction runs Claude Haiku through the Claude Code CLI on the ear's machine. With no
   CLI (or `--no-revise`) the ear sends no revision and `voice-revise` fails at `02-revised`.
+  It lands about 1 s after the final; the ear drops one later than 1.5 s.
+- With `Send without confirming` on (`?autosend=1` in dev), a correction that changes the words
+  starts `Sends in 2` again, timer included. No journey drives it; unit tests in
+  `src/hud/screens/voice.test.ts` do, and `docs/GAUNTLET-2.md` has the simulator's paint times.
 
 - Without the mic feeder the first hold hangs the simulator for good. Only `ear: true`
   journeys may hold; the driver refuses otherwise.
 - Partials are rough (`Run the 10`, `Wrong the tests`); assert the final text.
-- The ticker writes `You:`, where `docs/SPECS.md` shows `you:`.
 - The fake's working thread answers a steer at once with `changed course`, so the `You:` line
   shows for under a second. Use `j.saw`.
 - `No ear. Set it up on your phone.` shows when no ear is configured: any non-ear journey that

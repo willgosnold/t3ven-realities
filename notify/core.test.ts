@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { emptyFeed } from "../src/t3/feed.ts";
 import type { ShellItem, ThreadShell } from "../src/t3/types.ts";
-import { compose, emptyOutbox, enqueue, glance, initialWatch, poll, said, step, type Alert } from "./core.ts";
+import { compose, emptyOutbox, enqueue, glance, initialWatch, poll, said, step, still, widget, type Alert } from "./core.ts";
 
 const thread = (over: Partial<ThreadShell> = {}): ThreadShell => ({
   id: "t1",
@@ -139,13 +139,14 @@ describe("said", () => {
 
 describe("poll", () => {
   const push = (title: string) => ({ title, message: `${title} done\nmore`, tags: [], priority: 3 as const });
+  const alert = (threadId: string, moment: Alert["moment"] = "finished"): Alert => ({ threadId, moment, name: threadId, key: `${threadId}:${moment}` });
 
   test("an empty outbox has nothing available", () => {
     expect(poll(emptyOutbox(), []).reply).toEqual({ notification: { available: false } });
   });
 
   test("offers the same card until it is acknowledged, then clears it", () => {
-    const outbox = enqueue(emptyOutbox(), "a", push("+ web: fix login"));
+    const outbox = enqueue(emptyOutbox(), alert("a"), push("+ web: fix login"));
     const first = poll(outbox, []);
     const again = poll(first.outbox, []);
     expect(again.reply).toEqual(first.reply);
@@ -155,14 +156,41 @@ describe("poll", () => {
   });
 
   test("several pending alerts become one card; a late arrival waits for the next poll", () => {
-    let outbox = enqueue(enqueue(emptyOutbox(), "a", push("+ web: a")), "b", push("x api: b"));
+    let outbox = enqueue(enqueue(emptyOutbox(), alert("a"), push("+ web: a")), alert("b", "failed"), push("x api: b"));
     const first = poll(outbox, []);
     if (!first.reply.notification.available) throw new Error("expected a card");
     expect(first.reply.notification.title).toBe("2 threads need a look");
     expect(first.reply.notification.description).toBe("+ web: a\n+ web: a done\nx api: b\nx api: b done");
-    outbox = enqueue(first.outbox, "c", push("? docs: c"));
+    outbox = enqueue(first.outbox, alert("c", "asking"), push("? docs: c"));
     const next = poll(outbox, [first.reply.notification.id]).reply;
     if (!next.notification.available) throw new Error("expected a card");
     expect([next.notification.title, next.notification.id === first.reply.notification.id]).toEqual(["? docs: c", false]);
+  });
+
+  test("a thread's newer alert replaces its older one", () => {
+    const outbox = enqueue(enqueue(emptyOutbox(), alert("a", "asking"), push("? web: a")), alert("a"), push("+ web: a"));
+    expect(widget(outbox)).toBe("1 to look at");
+    const r = poll(outbox, []).reply;
+    expect(r.notification.available && r.notification.title).toBe("+ web: a");
+  });
+
+  test("an alert leaves once its thread no longer waits: settled, archived or working again", () => {
+    let watch = initialWatch();
+    watch = step(watch, [snapshot(thread(), thread({ id: "t2" }), thread({ id: "t3" }), thread({ id: "t4" }))]).watch;
+    const finish = (id: string) => thread({ id, status: "completed", unseen: "finished", latestRunCompletedAt: "2026-12-08T00:01:00Z" });
+    const r = step(watch, ["t1", "t2", "t3", "t4"].map((id) => updated(finish(id))));
+    let outbox = emptyOutbox();
+    for (const a of r.alerts) outbox = enqueue(outbox, a, push(a.name));
+    expect(widget(outbox)).toBe("4 to look at");
+    const later = step(r.watch, [
+      updated({ ...finish("t1"), settledAt: "2026-12-08T00:02:00Z" }),
+      updated({ ...finish("t2"), archivedAt: "2026-12-08T00:02:00Z" }),
+      updated(thread({ id: "t3", status: "running" })),
+    ]).watch;
+    outbox = still(outbox, later, Date.parse("2026-12-08T00:03:00Z"));
+    expect(widget(outbox)).toBe("1 to look at");
+    const card = poll(outbox, []).reply;
+    expect(card.notification.available && card.notification.title).toBe("web: demo: fix login");
+    expect(widget(still(outbox, step(later, [updated({ ...finish("t4"), settledAt: "2026-12-08T00:04:00Z" })]).watch, Date.parse("2026-12-08T00:05:00Z")))).toBe("All clear");
   });
 });

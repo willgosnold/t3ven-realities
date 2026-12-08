@@ -187,3 +187,29 @@ test("T-3PO: made once in the scratch project and found by its tag after that", 
   expect(row).toMatchObject({ projectId: "proj-scratch", title: "T-3PO", tags: ["T-3PO"] });
   expect(await ensureT3po(client, { threads: shell.values() })).toEqual({ threadId: first.threadId, created: false });
 });
+
+test("T-3PO's first turn, its standing instructions, launches nothing", async () => {
+  await boot("finished");
+  const before = shell.size;
+  const { threadId } = await ensureT3po(client, { threads: shell.values() });
+  await feedOf(threadId)((f) => f.status === "completed");
+  await Bun.sleep(50);
+  expect(shell.size).toBe(before + 1);
+});
+
+test("a new thread's first message marks it read, as T3 does, so its finish shows unseen", async () => {
+  await boot("failure");
+  const { threadId } = (await client.run(launchThread({ projectId: "proj-web", title: "new work", text: "add dark mode", model: { instanceId: "claudeAgent", model: "claude-haiku-5-5" }, runtimeMode: "full-access" }))) as { threadId: string };
+  const row = await until(() => shell.get(threadId)?.status === "completed" && shell.get(threadId));
+  expect(row.lastVisitedAt).not.toBeNull();
+  expect(row.unseen).toBe("finished");
+});
+
+test("T-3PO's first words, queued behind its instructions turn, start the work they ask for", async () => {
+  await boot("finished");
+  const { threadId } = await ensureT3po(client, { threads: shell.values() });
+  const before = shell.size;
+  await client.sendMessage({ threadId, text: "Start a new thread in web and fix the oauth redirect.", mode: "queue" });
+  await until(() => shell.size === before + 1, 5000);
+  expect([...shell.values()].some((t) => t.title === "fix the oauth redirect")).toBe(true);
+});

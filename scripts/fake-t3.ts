@@ -11,6 +11,7 @@
 // visit, mark unread, launch. Each logs one `[fake-t3]` line, which scripts/verify.ts reads.
 // T-3PO, asked to start something, launches a long thread in web, which its Undo can take back.
 import { withoutHudSuffix } from "../src/t3po/hud.ts";
+import { T3PO_INSTRUCTIONS } from "../src/t3po/prompt.ts";
 
 type Json = Record<string, unknown>;
 type Ws = import("bun").ServerWebSocket<unknown>;
@@ -322,7 +323,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
     if (next) {
       const m = t.messages.find((x) => x.id === next.userMessageId)!;
       userMessage(t, next.id as string, m.id as string, m.text as string, "queued_turn");
-      await runTurn(t, next, reply, m.text as string);
+      await runTurn(t, next, scriptFor(t), m.text as string);
     }
   }
 
@@ -381,7 +382,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
 
   /** T-3PO: asked to start work, it launches a long thread in web, as its t3_thread_launch does. */
   const concierge = (t3po: Thread): Script => async (turn, text) => {
-    if (!/new thread|start/i.test(text)) return reply(turn, text);
+    if (text === T3PO_INSTRUCTIONS || !/new thread|start/i.test(text)) return reply(turn, text);
     const child = newThread(`fake-launched-${threads.size + 1}`, "proj-web", "fix the oauth redirect");
     child.launchedBy = t3po.id;
     console.log(`[fake-t3] launch ${child.title} in proj-web by T-3PO`);
@@ -552,6 +553,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
       case "message.dispatch": {
         // As T3 Code does: a message someone sent ends a settle and a snooze.
         t.settledAt = t.snoozedUntil = t.snoozedAt = null;
+        firstMessage(t);
         const text = String(c.text);
         console.log(`[fake-t3] message to ${t.title}: ${JSON.stringify(text)}`);
         const messageId = String(c.messageId);
@@ -626,8 +628,17 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
     return { sequence: seq };
   }
 
+  /**
+   * As T3 does (Orchestrator: the first fresh dispatch establishes a read watermark), a thread
+   * never visited counts as read from its first message on, so the run it starts ends unseen.
+   */
+  const firstMessage = (t: Thread) => {
+    if (t.lastVisitedAt === null) t.lastVisitedAt = new Date(tick).toISOString();
+  };
+
   function launch(p: Json): Json {
     const t = newThread(`fake-launched-${threads.size + 1}`, String(p.projectId), String(p.title));
+    firstMessage(t);
     if (p.modelSelection) t.modelSelection = p.modelSelection as Json;
     console.log(`[fake-t3] launch ${t.title} in ${String(p.projectId)} on ${JSON.stringify(t.modelSelection)}`);
     shellChanged(t);

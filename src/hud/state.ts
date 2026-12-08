@@ -185,8 +185,8 @@ export type Effect =
   | { type: "t3.visit"; threadId: ThreadId; at: string }
   /** Stop and archive what T-3PO's latest run launched, each proven by T3's data. */
   | { type: "t3po.undo"; threadId: ThreadId }
-  /** A `voice.tick` msg each second while wanted. */
-  | { type: "voice.countdown"; take: number }
+  /** A `voice.tick` msg each second while wanted. `text`: the words it counts down to, so new words start a new countdown. */
+  | { type: "voice.countdown"; take: number; text: string }
   /** Stop the take's mic and ask the ear for its final text. */
   | { type: "voice.end"; take: number }
   /** While wanted, the mic is open and its frames go to the ear. Cancelled, the mic closes and the take is dropped. */
