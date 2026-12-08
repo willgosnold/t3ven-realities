@@ -5,6 +5,7 @@ import { BODY, MAX_TEXT_BYTES, type Page } from "../page.ts";
 import { attention, deck, stoppedAt, threadName, workingThreads } from "../shell.ts";
 import { push, replace, type Effect, type Screen, type ScreenModule, type State, type Step } from "../state.ts";
 import { asciiLine, fitWidth, paginate, SPACE_WIDTH, spread, textWidth, wrap } from "../text.ts";
+import { factsLine } from "../facts.ts";
 import { talkTo } from "../open.ts";
 import { wantSuggestion } from "./quick.ts";
 import { replyText } from "./thread.ts";
@@ -46,7 +47,7 @@ const SLACK = 6;
 /**
  * The glyph, project and title, how long ago it stopped, then as much of the outcome as fits. A
  * title too long for its line wraps onto a second, cut there if need be, and the outcome gives up
- * that line.
+ * that line. The facts line, when there is one, sits under the title.
  */
 function face(state: State, t: ThreadShell): string {
   const glyph = attention(t).glyph.trim();
@@ -55,8 +56,10 @@ function face(state: State, t: ThreadShell): string {
   const width = BODY.width - SLACK;
   const first = wrap(name, width - textWidth(when) - 2 * SPACE_WIDTH)[0]!;
   const more = name.slice(first.length).trim();
-  const head = [spread(first, when, width), ...(more ? [fitWidth(more, width)] : [])].join("\n");
-  const body = paginate(outcome(state, t), BODY.width, BODY.lines - 2 - (more ? 1 : 0), MAX_TEXT_BYTES - head.length - 2)[0]!;
+  const facts = factsLine(t, width);
+  const lines = [spread(first, when, width), ...(more ? [fitWidth(more, width)] : []), ...(facts ? [facts] : [])];
+  const head = lines.join("\n");
+  const body = paginate(outcome(state, t), BODY.width, BODY.lines - 1 - lines.length, MAX_TEXT_BYTES - head.length - 2)[0]!;
   return `${head}\n\n${body}`;
 }
 
