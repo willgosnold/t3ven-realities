@@ -1,9 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import type { T3Client } from "../t3/client.ts";
 import type { ThreadShell } from "../t3/types.ts";
 import { HUD_SUFFIX } from "./hud.ts";
 import { T3PO_INSTRUCTIONS } from "./prompt.ts";
-import { T3PO_TITLE, ensureT3po, findT3po, resetT3po, t3poHome, t3poMessage } from "./t3po.ts";
+import { T3PO_TITLE, type T3poClient, ensureT3po, findT3po, resetT3po, t3poHome, t3poMessage } from "./t3po.ts";
 
 const thread = (id: string, over: Partial<ThreadShell> = {}): ThreadShell => ({
   id,
@@ -23,7 +22,7 @@ const thread = (id: string, over: Partial<ThreadShell> = {}): ThreadShell => ({
 function fakeClient() {
   const sent: { tag: string; payload: Record<string, unknown> }[] = [];
   let n = 0;
-  const client: T3Client = {
+  const client: T3poClient = {
     async dispatch(payload) {
       sent.push({ tag: "dispatch", payload });
       return {};
@@ -32,10 +31,6 @@ function fakeClient() {
       sent.push({ tag: "launch", payload });
       return { threadId: `new${++n}` };
     },
-    async latestReply() {
-      return null;
-    },
-    close() {},
   };
   return { client, sent };
 }

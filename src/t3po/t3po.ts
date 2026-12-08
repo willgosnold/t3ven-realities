@@ -7,6 +7,9 @@ import { T3PO_INSTRUCTIONS } from "./prompt.ts";
 /** The exact title T-3PO is recognised by. A dev checkout passes its demo-tagged title instead. */
 export const T3PO_TITLE = "T-3PO";
 
+/** The two client calls T-3PO needs, so it does not depend on the rest of the client. */
+export type T3poClient = Pick<T3Client, "launchThread" | "dispatch">;
+
 export interface T3poModel {
   instanceId: string;
   model: string;
@@ -41,7 +44,7 @@ export const findT3po = (threads: readonly ThreadShell[], title = T3PO_TITLE): T
 /** What the glasses send to T-3PO when the operator speaks on the home screen. */
 export const t3poMessage = (spoken: string): string => withHudSuffix(spoken);
 
-async function launch(client: T3Client, place: T3poPlace): Promise<ThreadId> {
+async function launch(client: T3poClient, place: T3poPlace): Promise<ThreadId> {
   const res = (await client.launchThread({
     commandId: crypto.randomUUID(),
     projectId: place.projectId,
@@ -58,12 +61,12 @@ async function launch(client: T3Client, place: T3poPlace): Promise<ThreadId> {
 }
 
 /** The T-3PO thread, created with its standing instructions if none is live. */
-export async function ensureT3po(client: T3Client, place: T3poPlace): Promise<ThreadId> {
+export async function ensureT3po(client: T3poClient, place: T3poPlace): Promise<ThreadId> {
   return findT3po(place.threads, place.title)?.id ?? launch(client, place);
 }
 
 /** A fresh T-3PO. Every older one is archived, so a half-finished earlier reset converges too. */
-export async function resetT3po(client: T3Client, place: T3poPlace): Promise<ThreadId> {
+export async function resetT3po(client: T3poClient, place: T3poPlace): Promise<ThreadId> {
   const old = candidates(place.threads, place.title ?? T3PO_TITLE);
   const id = await launch(client, place);
   for (const t of old) await client.dispatch({ type: "thread.archive", commandId: crypto.randomUUID(), threadId: t.id });
