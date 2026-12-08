@@ -2,7 +2,7 @@
 // text says how much audio it decoded. Its speech detector hears any non-zero frame as speech and
 // ends the utterance after three silent frames.
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { earCorrector, earTranscriber } from "../src/voice/earClient.ts";
@@ -332,6 +332,21 @@ test("a correction notes the words it changed, never the sentence", async () => 
   const file = lexiconFiles(dir).corrections;
   expect(readFileSync(file, "utf8").trim().split("\n").map((l) => { const { heard, wrote } = JSON.parse(l); return [heard, wrote]; })).toEqual([["tail scale", "Tailscale"], ["shivon", "Siobhan"]]);
   expect(statSync(file).mode & 0o777).toBe(0o600);
+  rmSync(dir, { recursive: true });
+});
+
+test("a practice take is corrected like any other and teaches the lexicon nothing", async () => {
+  const dir = lexiconDir();
+  const fix: Reviser = { revise: async () => "Move the ear behind Tailscale.", close() {} };
+  const { url } = start({ final: async () => "move the ear behind tail scale" }, { reviser: fix, lexicon: lexiconStore(dir) });
+  const revised: string[] = [];
+  const session = earTranscriber({ url, secret: SECRET, practice: true }).open({ revise: true, onRevised: (t) => revised.push(t) });
+  session.push(frame());
+  await session.end();
+  await new Promise((r) => setTimeout(r, 100));
+  expect(revised).toEqual(["Move the ear behind Tailscale."]);
+  expect(await earCorrector({ url, secret: SECRET, practice: true })("move the ear behind tail scale", { words: [], context: [] })).toBe("Move the ear behind Tailscale.");
+  expect(existsSync(lexiconFiles(dir).corrections)).toBe(false);
   rmSync(dir, { recursive: true });
 });
 

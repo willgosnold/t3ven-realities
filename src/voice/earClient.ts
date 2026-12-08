@@ -6,6 +6,8 @@ import { termOf, TranscriberError, type Corrector, type OpenOptions, type Pcm16,
 export interface EarConfig {
   /** For example ws://127.0.0.1:8765 */
   url: string;
+  /** A benchmark or a replay, not the operator speaking: the ear must learn nothing from it. */
+  practice?: boolean;
   secret: string;
 }
 
@@ -13,7 +15,7 @@ export function earTranscriber(config: EarConfig): Transcriber {
   return { open: (options = {}) => openSession(config, options) };
 }
 
-function openSession({ url, secret }: EarConfig, { hints = [], context = [], revise = false, wake, onPartial, onFinal, onRevised, onError }: OpenOptions): TranscriptionSession {
+function openSession({ url, secret, practice }: EarConfig, { hints = [], context = [], revise = false, wake, onPartial, onFinal, onRevised, onError }: OpenOptions): TranscriptionSession {
   let resolve!: (r: { text: string }) => void;
   let reject!: (e: TranscriberError) => void;
   const result = new Promise<{ text: string }>((res, rej) => ((resolve = res), (reject = rej)));
@@ -45,7 +47,7 @@ function openSession({ url, secret }: EarConfig, { hints = [], context = [], rev
 
   ws.onopen = () => {
     opened = true;
-    send({ type: "start", secret, hints: hints.map(termOf), context: [...context], revise, ...(wake && { wake: { phrases: [...wake.phrases] } }) });
+    send({ type: "start", secret, hints: hints.map(termOf), context: [...context], revise, ...(wake && { wake: { phrases: [...wake.phrases] } }), ...(practice && { practice }) });
     for (const pcm of pending.splice(0)) sendPcm(pcm);
     if (ended) send({ type: "end" });
   };
@@ -105,14 +107,14 @@ function openSession({ url, secret }: EarConfig, { hints = [], context = [], rev
  * The ear's correction for a final another engine wrote: the same pass, with the thread's last
  * lines, that the ear runs on its own finals. Null when the ear has no better text or fails.
  */
-export function earCorrector({ url, secret }: EarConfig): Corrector {
+export function earCorrector({ url, secret, practice }: EarConfig): Corrector {
   return (text, { words, context }) =>
     new Promise((resolve) => {
       const ws = new WebSocket(url);
       let revised: string | null = null;
       // An ear older than text-only starts waits for audio that never comes.
       const late = setTimeout(() => ws.close(1000), REVISE_WITHIN_MS + 500);
-      ws.onopen = () => ws.send(JSON.stringify({ type: "start", secret, hints: words.map(termOf), context: [...context], revise: true, text } satisfies ClientMessage));
+      ws.onopen = () => ws.send(JSON.stringify({ type: "start", secret, hints: words.map(termOf), context: [...context], revise: true, text, ...(practice && { practice }) } satisfies ClientMessage));
       ws.onmessage = (event) => {
         const m = typeof event.data === "string" ? decodeServerMessage(event.data) : null;
         if (m?.type === "revised") revised = m.text;
