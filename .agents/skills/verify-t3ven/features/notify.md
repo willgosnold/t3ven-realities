@@ -6,9 +6,12 @@ app polls about every 60 s and shows the card on the glasses under this app's na
 
 ## Sub-features
 
-- `notify-card`: `POST /even/notify` offers `+ <project>: <title>` once a thread stops.
+- `notify-card`: `POST /even/notify` offers `+ <project>: <title>` once a thread stops; with
+  several waiting, one card `N threads need a look`.
 - `notify-ack`: a poll that sends back the card's id clears it.
-- `notify-widget`: `GET /even/widget` says `1 to look at`, or `All clear`.
+- `notify-widget`: `GET /even/widget` says `1 to look at`, or `All clear`. It counts one alert per
+  thread, the latest, and only threads that still wait: one settled, archived, snoozed or working
+  again since its alert drops out before the next poll or widget read.
 - `notify-ntfy`: with `NTFY_TOPIC` set, the same alert goes to ntfy (not driven here).
 
 ## How to get to it (user POV)
@@ -27,7 +30,7 @@ Preconditions:
 
 - **Quiet.** A poll before anything stops answers `{"notification":{"available":false}}`.
 - **Stop a thread.** On the glasses: the approval card, `Open`, `click`, choose `Allow`. The server logs `runtime-request.respond on migrate staging`.
-- **Card.** The notifier logs `even-outbox`; a poll answers `available: true`, title `+ api: migrate staging`.
+- **Card.** The notifier logs `even-outbox`; a poll answers `available: true`, title `+ api: migrate staging`. It is the `finished` alert: the approval was pending before the notifier started.
 - **Widget.** `GET /even/widget` answers `1 to look at`.
 - **Acknowledged.** A poll with that card's id answers `available: false`.
 - **Proof.** `transcript.txt` holds each poll and its answer; `01-glasses-after-allow`; `.sim/notify.log`.
@@ -36,5 +39,6 @@ Preconditions:
 
 - The notifier seeds itself from the first shell, so threads already waiting never alert.
   Something must stop after it starts.
+- Dropping alerts that stopped waiting is unit-tested in `notify/core.test.ts`, not journeyed.
 - The journey stands in for the Even app's poll. Whether alerts arrive while the phone is
   locked is unverified (`docs/ASSUMPTIONS.md`).

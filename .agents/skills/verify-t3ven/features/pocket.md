@@ -32,7 +32,7 @@ so the journey asserts on the painted text as it does in the simulator.
 The older harness, `scripts/pocket.ts` on headless Chromium at 412x915, still drives the ear and
 the parity shots: run `scripts/pocket-proof.sh`. By hand:
 
-    bun scripts/pocket.ts up --fake question [--ear --wav ear/fixtures/run-tests-commit.wav]
+    bun scripts/pocket.ts up --fake question [--ear --wav ear/fixtures/run-tests-commit.wav] [--path @ear/record]
     bun scripts/pocket.ts input tap next double hold=1500 type="words" key=Enter
     bun scripts/pocket.ts shot docs/shots/<feature>/01-<name>.png [--hud]
     bun scripts/pocket.ts down
@@ -61,4 +61,8 @@ Preconditions:
   highlight, while the G2 starts on text menus. A first-day check in pocket that finds rebuilds
   slow (Simulate's delay) switches pocket to text menus; flip `Page rebuilds are quick` back on.
 - Pocket state lives in `.pocket/`, apart from the simulator's `.sim/`; `pocket.ts down` stops it.
+  Its `--ear` writes recordings to `.pocket/ear-data`, and `--path @ear/<page>` opens a page the
+  ear serves itself ([recorder](recorder.md)).
+- A journey with `surface: "pocket"` and a `path` opens that page instead of the journey page; it
+  has no hand, so it uses `j.evaluate`.
 - `--live` adds a demo question on the real server, fenced to the demo tag, and cleans it up.

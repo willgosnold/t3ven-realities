@@ -43,4 +43,5 @@ Preconditions:
   the glyph and strip, not a title, past the first two cards.
 - A double tap on Working returns to the base menu, not the base card.
 - The count grows while the journey runs (`2/15` becomes `2/16`) as scripted threads stop.
-- Under `all` nothing is working except `rotate staging certs`; `streaming` finishes in about 31 s.
+- Under `all`, `streaming` also works for its first 31 s, so the base card can read
+  `2 agents working` before it settles on `rotate staging certs` alone.

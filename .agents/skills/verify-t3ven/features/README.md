@@ -48,10 +48,9 @@ server show), and `Gotchas`.
 - [Notifications](notify.md): the notifier's card for the Even app's poll, and its widget.
 - [Pocket](pocket.md): the same HUD in a phone browser, with typed words.
 - [First-day check](day-one.md): the Hardware switches, the check that sets them, pocket's Simulate.
+- [T-3PO for Android](android.md): the phone app's cards and talk sheet, and the gateway; on an emulator, not `verify.ts`.
+- [The ear's recorder](recorder.md): the operator reads sentences into the ear's corpus at `/record`.
 
 ## Owed
 
-Features on branches that had not merged when this map was written. Map each when it lands.
-
-- Android companion and phone gateway (`android/`, `gateway/`): branch `feat/android`.
-- The second ear: branch `feat/ear2` (not on origin yet).
+Nothing. The second ear's correction pass is in [Voice](voice.md) (`voice-revise`).

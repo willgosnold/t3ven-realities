@@ -29,7 +29,7 @@ Preconditions:
 - **Cursor.** `click` on the question card. Rows `Answer`, `Talk`, `Snooze`, `Settle`, the cursor on `Answer` (shot `01`). `down` moves it to `Talk`; three more hold it on `Settle` (shot `02`); `up` puts it on `Snooze`.
 - **Rest.** No input for 10 s: the strip says `N waiting`, nothing else is lit (shot `03`). `click` wakes the menu with the cursor still on `Snooze` (shot `04`).
 - **Tap.** `click` opens `1 hour`, `3 hours`, `Tomorrow`, the cursor on `1 hour`.
-- **Working.** From the base card's menu choose `Working`, then `click`: the thread under the cursor opens (shots `05`, `06`).
+- **Working.** `double_click` twice back to Now, `down` to `End of the deck`, `click`, choose `Working`, then choose `rotate staging certs` by name: it opens (shots `05`, `06`).
 - **No rebuild.** The journey fails if the page was rebuilt after the first paint.
 - **Both paths.** `bun scripts/verify.ts run all --menus list` and `run all` without it.
 

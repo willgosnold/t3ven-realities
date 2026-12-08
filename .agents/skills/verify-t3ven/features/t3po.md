@@ -30,8 +30,8 @@ Preconditions:
 - **Talk.** Base card `click`, choose `Talk to T-3PO`. The strip reads `-> T-3PO`.
 - **Speak.** The journey plays `ear/fixtures/new-thread-oauth.wav`. The page reads `Tap sends. Double tap cancels.`.
 - **Send.** `click`. The server logs `launch T-3PO in proj-scratch`, `thread.pin on T-3PO`, and `message.dispatch on T-3PO: "Start a new thread ...`.
-- **It launches.** The fake's T-3PO logs `launch fix the oauth redirect in proj-web by T-3PO`, as its `t3_thread_launch` would.
-- **Its card.** `double_click`. Now shows `1/1  done` and `T-3PO` with `Started: fix the oauth redirect` / `in web`.
+- **It launches.** The fake's T-3PO logs `launch fix the oauth redirect in proj-web by T-3PO` once, for the words, as its `t3_thread_launch` would.
+- **Its card.** `double_click`. Now shows `1/1  done` and `+ T-3PO` with `Started: fix the oauth redirect` / `in web`.
 - **Undo row.** (`t3po-undo`) Tap T-3PO's card. The menu is `Undo`, `Open`, `Talk`, `Snooze`, `Settle`.
 - **Undo.** Choose `Undo`. A page says `Undoing`, the server logs `thread.stop` and `thread.archive on fix the oauth redirect`, then `Undone`.
 - **Model row.** (`t3po-model`, no ear) The phone page reads `No T-3PO yet. It starts on Claude Opus 5.5, Medium.`
@@ -41,9 +41,14 @@ Preconditions:
 
 ## Gotchas
 
-- The fake's T-3PO launches only when the words contain "new thread" or "start". Its child's
-  `/transcript` stamps `senderThreadId` with T-3PO's id, which the undo driver checks before
-  touching a thread.
+- The fake's T-3PO launches only when the words contain "new thread" or "start", and never on its
+  first turn, its standing instructions. Its child's `/transcript` stamps `senderThreadId` with
+  T-3PO's id, which the undo driver checks before touching a thread.
+- As T3 does, the fake marks a thread read at its first message, so T-3PO's replies and the
+  threads it launches finish as `+` cards. Before that fix they finished without a glyph and
+  sorted after every unseen card.
+- After `Undo` the operator lands on T-3PO's card, which still reads `Started: ...`.
+- `Reset T-3PO` on the phone page has no journey.
 - What the real T-3PO does with the words (pick a project, launch, relay, undo by voice) is the
   model's work, checked live by `scripts/t3po-check.ts` (`docs/T3PO.md`), not here.
 - Words to T-3PO always wait for a tap, even with `Send without confirming` on.
