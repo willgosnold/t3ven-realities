@@ -120,9 +120,9 @@ export async function startApp(surface: Surface): Promise<App> {
     if (msg.type === "voice.final") phone?.earProblem(null);
     showLive();
     if (state.shell.sequence >= 0) {
-      const t3po = findT3po(state.shell.threads.values(), t3poName);
+      const t3po = findT3po(homeThreads(), t3poName);
       phone?.t3poModel(t3po?.model ?? null);
-      phone?.t3poLaunched(t3po ? launchCandidates(t3po, state.shell.threads.values()).map((t) => t.title) : []);
+      phone?.t3poLaunched(t3po ? launchCandidates(t3po, homeThreads()).map((t) => t.title) : []);
     }
     keepNav();
   }
@@ -151,6 +151,8 @@ export async function startApp(surface: Surface): Promise<App> {
   /** The other machines' connections, for the home session while it lasts. */
   let machines: Machines | null = null;
   const machineOf = (threadId: ThreadId) => state.shell.threads.get(threadId)?.machine?.id ?? HOME_MACHINE;
+  /** The home machine's threads: T-3PO lives there, with what it launched. */
+  const homeThreads = () => [...state.shell.threads.values()].filter((t) => (t.machine?.id ?? HOME_MACHINE) === HOME_MACHINE);
 
   const link = createLink<T3Client>({
     connect(session) {
@@ -173,7 +175,7 @@ export async function startApp(surface: Surface): Promise<App> {
             allowed: (origin) => import.meta.env.DEV || surface.kind !== "glasses" || ALLOWED_ORIGINS.includes(origin),
             clientLabel: `T3ven ${surface.kind}`,
             connect: (s, on) => connectT3({ origin: s.origin, token: s.token, onStatus: on.status, onShellItems: on.items, onRefused: on.refused }),
-            dispatch: (msg) => (msg.type === "t3.shell" ? shell(msg.machine!, msg.items) : dispatch(msg)),
+            dispatch: (msg) => (msg.type === "t3.shell" && msg.machine ? shell(msg.machine, msg.items) : dispatch(msg)),
             changed: showLive,
             log,
           });
@@ -304,17 +306,17 @@ export async function startApp(surface: Surface): Promise<App> {
     onWake: (phrases) => dispatch({ type: "wake", phrases }),
     onListen: (on) => dispatch({ type: "listen.name", on }),
     undoT3po() {
-      const t3po = findT3po(state.shell.threads.values(), t3poName);
+      const t3po = findT3po(homeThreads(), t3poName);
       if (t3po) run(drivers, { type: "t3po.undo", threadId: t3po.id });
     },
     async resetT3po() {
       if (!link.client) throw new Error("not paired");
-      await resetT3po(link.client, { threads: state.shell.threads.values(), name: t3poName });
+      await resetT3po(link.client, { threads: homeThreads(), name: t3poName });
     },
     listModels: () => link.client?.listModels() ?? Promise.reject(new Error("not paired")),
     async setT3poModel(model) {
       if (!link.client) throw new Error("not paired");
-      await setT3poModel(link.client, { threads: state.shell.threads.values(), name: t3poName }, model);
+      await setT3poModel(link.client, { threads: homeThreads(), name: t3poName }, model);
     },
     t3poDefault: T3PO_DEFAULT_MODEL,
     tailnet: { origin: tailnetOrigin, app: surface.kind },

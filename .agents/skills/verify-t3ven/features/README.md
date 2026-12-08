@@ -51,6 +51,7 @@ server show), and `Gotchas`.
 - [Wake phrases](wake.md): "Hey T-3PO" first sends the rest to T-3PO from any screen, typed or said; the phone page's list; the gateway's door and the desk hook; Undo.
 - [The open ear](open-ear.md): where the mic can stay open, the awake display hears "Hey T-3PO" with no hold; `ear` on the strip; rest closes it.
 - [Rest and peek](rest.md): the glasses go dark, a stop peeks, a tap opens its card.
+- [Machines](machines.md): one deck from every T3 server bob links to; a send lands on the card's machine; a machine asleep and back.
 - [Pairing and the phone page](pairing.md): over the tailnet, nothing to pair; else a code; the phone page's settings.
 - [Notifications](notify.md): the notifier's card for the Even app's poll, and its widget.
 - [Pocket](pocket.md): the same HUD in a phone browser, with typed words.

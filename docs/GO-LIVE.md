@@ -146,6 +146,28 @@ in `t3 auth session list`, with `orchestration:read` and `orchestration:operate`
     refused the Even app's poll, with one tap to allow it. `bun scripts/demo.ts cleanup` archives
     the demos.
 
+## Your other machines, once each
+
+16. **Link bob to each machine.** Do this in T3 Code, once per machine whose threads the glasses
+    should show (elitebook, the MacBook). Nothing of ours runs on the machine.
+    - On the machine, in T3 Code: Settings > Labs > **Linked environments** on.
+    - On bob, in T3 Code connected to bob: Settings > Labs > **Linked environments** on.
+    - Still on bob: Settings > Connections > **Link bob to another machine**, pick the machine (or
+      enter its address, such as `https://elitebook.tail3b824a.ts.net`), at full access, the
+      highest level. When the machine already links to bob at full access, T3 fetches the code itself;
+      otherwise run `t3 pair` on the machine and paste its code into T3 Code, not here.
+
+    Then open pocket's Settings, or the phone page in the Even app: the **Machines** card lists the
+    machine as `Connected` within a minute, and its cards join Now, each naming its machine. bob's
+    pocket service asks bob's T3 for a one-time credential from the machine; `t3 auth session
+    list` on bob shows its own session as `t3ven-machines`, and the machine's Connections list
+    shows the glasses as `T3ven glasses` (or `T3ven pocket`). A machine shut for the night reads
+    `Asleep since <time>`, and its cards come back when it wakes. `Refused` says what to fix.
+    The packaged glasses app reaches only addresses in `app.json`: bob's and elitebook's are
+    there. For another, such as the MacBook, add its `https://<name>.tail3b824a.ts.net` to
+    `app.json` and to `ALLOWED_ORIGINS` in `src/config/pairing.ts`, then ship the glasses app
+    (below). Pocket reaches any address as it is. More: [MACHINES.md](MACHINES.md).
+
 To ship a change to bob, after each merge: `scripts/deploy.sh` in `~/Projects/t3ven-realities`.
 It pulls, installs, restarts only the services whose code or unit changed, and waits until each is
 active and answers; then it rebuilds the APK at `https://bob.tail3b824a.ts.net/apk/t3po.apk` when

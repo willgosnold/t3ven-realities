@@ -41,6 +41,9 @@ ROWS = {
         ("Digest service is reachable from the app", "Cards keep the reply's first lines"),
         ("Tailnet HTTPS origin is allowed in a packaged build", "Pocket in the phone browser"),
         ("Tailscale Serve vouches for the operator", "The ear secret, the pairing form, the t3po://pair link"),
+        ("A linked machine's address is in the build's network list", "Pocket reaches any machine; add the origin and repack"),
+        ("A machine asleep leaves the deck within a minute", "Its last cards stay; acting on one fails in the strip"),
+        ("Linked machines mint a session for the glasses", "T3 Code on that machine; the phone says Refused and why"),
     ],
     "alerts": [
         ("Even app's notify poll carries the operator's login", "Allow its origin on pocket's Settings; ntfy, or T-3PO for Android"),

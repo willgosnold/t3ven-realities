@@ -16,6 +16,8 @@ Rules for a row:
 
 | Assumption | Default we build on | If wrong | Fallback that already works | Day one check |
 |---|---|---|---|---|
+| A linked machine's address is in the build's network list | `app.json` lists bob and elitebook's tailnet origins, and the app redeems a machine's credential only at a listed address | The Even app blocks the machine's socket, so its cards never join the deck on the glasses; a machine at an unlisted address shows `Refused: not in this build's network list` | Pocket reaches any address; add the origin to `app.json` and `ALLOWED_ORIGINS`, repack | With bob linked to elitebook, open the phone page's Machines card in the Even app: `elitebook Connected` |
+| A machine asleep leaves the deck within a minute | A machine whose socket drops is asleep 20 s later; a dead socket is found by the 20 s ping, so its cards leave within about 45 s and come back on its next shell | A sleeping laptop's tailnet address hangs a connect for minutes, so its cards stay, then come back late | The cards are the machine's last state; acting on one fails in the strip (`Send failed`) and changes nothing | Shut elitebook's lid with one of its cards on Now; watch the card leave and the phone read `Asleep since`; open the lid |
 | Audio keeps coming while the display is awake | No on the G2 (switch `openMic` off): the mic opens only for a take | Frames stop or thin out after some seconds with the mic left open, so a wake phrase is missed | Hold or tap `Talk`, as today; pocket's own mic listens | The first-day check's Mic step holds the mic open a minute and counts the frames: 540 of 600 or more is yes |
 | Bridge storage keeps 20 KB under one key | Quick reply's phrases, at most 100 sends and 20 KB, live under `t3ven.phrases.v1` | Phrases are lost at every cold start | Quick reply's default rows; phrases learned since the last start stay in memory | Send one Quick reply row to two threads, force-quit the Even app, reopen, read the phone page's Quick reply card |
 | Countdown and corrected words land as one | With `Send without confirming` on, a correction repaints the body and the hint as two text updates, close enough to read as one | `Sends in 1` shows over the corrected words for one paint before `Sends in 2`. Then we move the countdown into the body's last line, so one text update carries both | The count restarts on every correction, so no words go out that showed less than two seconds | Turn on `Send without confirming`, say a thread name the ear corrects to a demo thread, watch the hint as the correction lands |
@@ -29,6 +31,7 @@ Rules for a row:
 | Font has only ASCII | HUD text folds to ASCII, glyphs are `? + x > !` | Nothing breaks. Accents and curly quotes stay unused | ASCII | The first-day check shows a line with accents next to its ASCII twin |
 | Font widths match pretext | Asides sit at the right edge, the rule under the strip is a row of `_`, and the base card is centred with spaces, all by `@evenrealities/pretext` widths | Asides and `All clear` sit a few px off; the rule falls short or wraps | Left-aligned text and no rule read the same | Check the strip's aside against the rule's end on Now |
 | Image tiles are slow | Text containers only. Canvas stays a lab, and the card's kind stays an ASCII glyph, not an image mark | We leave a nicer look unused | Text | Canvas bench, 10 s |
+| Linked machines mint a session for the glasses | Each machine's T3 mints a one-time client credential over bob's full-access link (`peerLinks.pairClient`, `linkClientPairing`), as v0.1.15-nightly.20261206 does | An older T3 there, Linked environments off, or a link below full access: the phone reads `Refused` with what to do, and that machine's cards stay off the deck | T3 Code on that machine, as today | After step 16 of GO-LIVE, the phone page's Machines card reads `Connected` for each machine |
 | List highlight survives a text update | A rebuild puts it on the first row; a text update leaves it. Pocket does the same | Pocket highlights a different row than the glasses after a notice | The simulator | On a card menu, scroll down two rows and wait for the strip to change, then look at the highlight |
 | Listening while awake costs little battery | Unmeasured on glasses; the mic opens only while the display is awake, and rest closes it | The glasses or phone drain noticeably faster with `Listen for T-3PO` on | Turn the setting off on the phone page; hold to talk | Note the glasses' and phone's battery over an hour of ordinary use with the setting on, then off |
 | Lit count at rest is cheap | `3 waiting` stays lit while resting | It costs battery or bothers the eye all day | `Count while resting` off on the phone | Wear it resting with cards for an hour |
@@ -82,8 +85,11 @@ The other rows need no switch:
 - **Empty page is dark, Lit count at rest, Even's system dims**: already phone settings
   (`Rest after`, `Count while resting`).
 - **Even app mirrors notifications, Notifications while locked, Tailnet HTTPS origin, Digest
-  service is reachable, Tailscale Serve vouches, Even app's page counts as the operator's**:
-  outside the app; the fallbacks are other services, first lines, or a secret or code.
+  service is reachable, Tailscale Serve vouches, Even app's page counts as the operator's, A
+  linked machine's address, Linked machines mint a session**: outside the app; the fallbacks are
+  other services, first lines, or a secret or code, and the phone's Machines card says which.
+- **A machine asleep leaves the deck within a minute**: a timing to read on the tailnet, not a
+  device answer; the grace is a constant in `src/app/machines.ts`.
 - **Font widths, Pocket width, List highlight, Long lists scroll, Ring and temples**: they decide
   where pocket and the glasses differ by a few pixels or a row, and nothing in the app branches on them.
 - **Image tiles are slow**: the canvas lab measures it; the app uses no images.

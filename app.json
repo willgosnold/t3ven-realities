@@ -10,7 +10,7 @@
     {
       "name": "network",
       "desc": "Talks to your T3 Code server and its speech-to-text service",
-      "whitelist": ["https://bob.tail3b824a.ts.net", "wss://bob.tail3b824a.ts.net", "http://100.81.1.81:3773"]
+      "whitelist": ["https://bob.tail3b824a.ts.net", "wss://bob.tail3b824a.ts.net", "http://100.81.1.81:3773", "https://elitebook.tail3b824a.ts.net", "wss://elitebook.tail3b824a.ts.net"]
     },
     {
       "name": "g2-microphone",
