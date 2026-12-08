@@ -1,43 +1,57 @@
-// The shell: boots the bridge, owns the one State, runs effects, paints pages.
-import { waitForEvenAppBridge, type EvenAppBridge } from "@evenrealities/even_hub_sdk";
+// The shell: boots the bridge and the phone page, keeps one T3 client on the phone's session,
+// owns the one State, runs effects, paints pages.
+import { OsEventTypeList, waitForEvenAppBridge, type EvenAppBridge } from "@evenrealities/even_hub_sdk";
+import type { Ear } from "../config/ear.ts";
+import { pickStore, type DevEnv } from "../config/session.ts";
 import { update, view } from "../hud/loop.ts";
-import { INPUT_MSGS, initialState, type Msg } from "../hud/state.ts";
-import { connectT3 } from "../t3/client.ts";
+import { INPUT_MSGS, initialState, type Msg, type Screen, type State } from "../hud/state.ts";
+import { startPhone, type PhoneApp } from "../phone/app.ts";
+import { connectT3, type T3Client } from "../t3/client.ts";
 import { onlyTitled } from "../t3/filter.ts";
+import type { ShellItem } from "../t3/types.ts";
+import { createLink, liveStatus, NAV_KEY, readNav, saveNav } from "./boot.ts";
+import { createBridgeQueue, queuedStorage } from "./bridge.ts";
 import { createDrivers, run } from "./drivers.ts";
 import { createStreams, route, type Streams } from "./events.ts";
 import { createRenderer } from "./render.ts";
 
 const DATA_PAINT_MS = 300;
 
-const origin = import.meta.env.VITE_T3_ORIGIN as string | undefined;
-const token = import.meta.env.VITE_T3_TOKEN as string | undefined;
-const titleFilter = (import.meta.env.VITE_T3_TITLE_FILTER as string | undefined) ?? "";
+/**
+ * Development only, so a production build carries no token, origin or filter. The .env.local
+ * session stands in until the phone pairs; `?dev=0` starts unpaired. The title filter is the dev
+ * fence: simulated taps reach only demo threads.
+ */
+const dev: DevEnv =
+  import.meta.env.DEV && new URLSearchParams(location.search).get("dev") !== "0"
+    ? { origin: import.meta.env.VITE_T3_ORIGIN as string | undefined, token: import.meta.env.VITE_T3_TOKEN as string | undefined }
+    : {};
+const titleFilter = import.meta.env.DEV ? ((import.meta.env.VITE_T3_TITLE_FILTER as string | undefined) ?? "") : "";
 
 export function log(msg: string): void {
   console.log(`[t3ven-realities] ${msg}`);
-  const el = document.getElementById("status");
-  if (el) el.textContent = `T3ven Realities: ${msg}`;
 }
 
 export interface App {
   bridge: EvenAppBridge;
   dispatch(msg: Msg): void;
   streams: Streams;
+  /** The ear for the paired server, or null until the operator sets it up on the phone. */
+  ear(): Ear | null;
 }
 
-/** Starts the HUD. Resolves to null when the T3 origin or token is missing. */
-export async function startApp(): Promise<App | null> {
+export async function startApp(): Promise<App> {
   const bridge = await waitForEvenAppBridge();
-  const renderer = createRenderer(bridge, log);
-  if (!origin || !token) {
-    log("missing VITE_T3_ORIGIN / VITE_T3_TOKEN (run scripts/dev-env.sh)");
-    renderer.paint({ body: { kind: "text", text: "T3ven Realities\n\nMissing VITE_T3_ORIGIN / VITE_T3_TOKEN.\nRun scripts/dev-env.sh and restart." } });
-    return null;
-  }
-
+  const serial = createBridgeQueue();
+  const renderer = createRenderer(bridge, log, serial);
+  const store = await pickStore(queuedStorage(bridge, serial));
   const streams = createStreams();
-  let state = initialState();
+  const stored = await store.get(NAV_KEY).catch(() => null);
+  /** Screens to put back once the first shell arrives. Nothing is saved until then. */
+  let restoring: Screen[] | null = readNav(stored);
+  let saved = stored;
+  let phone: PhoneApp | null = null;
+  let state: State = initialState();
   let timer: ReturnType<typeof setTimeout> | undefined;
   let paintedAt = 0;
 
@@ -54,35 +68,99 @@ export async function startApp(): Promise<App | null> {
   function dispatch(msg: Msg) {
     const step = update(state, msg);
     state = step.state;
-    step.effects.forEach((e) => run(drivers, e));
+    for (const effect of step.effects) {
+      try {
+        run(drivers, effect);
+      } catch (e) {
+        log(`${effect.type} failed: ${String(e)}`);
+      }
+    }
     if (INPUT_MSGS.has(msg.type)) paint();
     else paintSoon();
+    phone?.setLive(liveStatus(state));
+    keepNav();
   }
+
+  function keepNav() {
+    const nav = saveNav(state);
+    if (restoring || nav === null || nav === saved) return;
+    saved = nav;
+    store.set(NAV_KEY, nav).catch((e) => log(`could not keep the screen: ${String(e)}`));
+  }
+
+  function shell(items: ShellItem[]) {
+    dispatch({ type: "t3.shell", items: onlyTitled(items, titleFilter) });
+    if (!restoring || !items.some((i) => i.kind === "snapshot" && !i.enrichment)) return;
+    const screens = restoring;
+    restoring = null;
+    dispatch({ type: "nav.restore", screens });
+  }
+
+  const link = createLink<T3Client>({
+    connect(session) {
+      const client: T3Client = connectT3({
+        origin: session.origin,
+        token: session.token,
+        onStatus(status) {
+          if (link.client !== client) return;
+          log(status);
+          dispatch({ type: "t3.connection", status });
+        },
+        onShellItems(items) {
+          if (link.client === client) shell(items);
+        },
+        onRefused() {
+          if (link.client !== client) return;
+          log("T3 refused the session");
+          void phone?.recheck();
+        },
+      });
+      return client;
+    },
+    reset(pairText) {
+      // End what the old screens kept running, such as thread subscriptions and the clock.
+      for (const effect of state.issued.values()) run(drivers, { type: "cancel", effect });
+      state = pairText === null ? initialState() : { ...initialState(), nav: [{ kind: "pair", text: pairText }] };
+      paint();
+    },
+  });
 
   const drivers = createDrivers({
     bridge,
     get client() {
-      return client;
+      if (!link.client) throw new Error("not paired");
+      return link.client;
     },
     dispatch,
+    get ear() {
+      return phone?.ear() ?? null;
+    },
     log,
     streams,
   });
-  const client = connectT3({
-    origin,
-    token,
-    onStatus(status) {
-      log(status);
-      dispatch({ type: "t3.connection", status });
-    },
-    onShellItems(items) {
-      dispatch({ type: "t3.shell", items: onlyTitled(items, titleFilter) });
-    },
-  });
+
+  /** The page or the glasses app came back. Check the socket and the session now, not on the next retry. */
+  const wake = (why: string) => {
+    log(`wake: ${why}`);
+    link.client?.wake();
+    void phone?.recheck();
+  };
   bridge.onEvenHubEvent((e) => {
+    // Also sent when the system menu opens. Exit (5) is sent when it closes, so 5 tears nothing down.
+    if ((e.listEvent ?? e.textEvent ?? e.sysEvent)?.eventType === OsEventTypeList.FOREGROUND_ENTER_EVENT) return wake("foreground");
     const msg = route(e, renderer.shown, streams);
     if (msg) dispatch(msg);
   });
-  paint();
-  return { bridge, dispatch, streams };
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") wake("visible");
+  });
+  window.addEventListener("pageshow", (e) => {
+    if (e.persisted) wake("pageshow");
+  });
+  window.addEventListener("online", () => wake("online"));
+
+  phone = await startPhone({ root: document.getElementById("phone") ?? document.body.appendChild(document.createElement("div")), store, dev, onState: (s) => link.follow(s) });
+  phone.setLive(liveStatus(state));
+  const app = phone;
+  return { bridge, dispatch, streams, ear: () => app.ear() };
 }

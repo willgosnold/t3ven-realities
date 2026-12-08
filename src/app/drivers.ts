@@ -1,5 +1,6 @@
 // Effects out. One driver per Effect type; results come back as Msgs.
 import type { EvenAppBridge } from "@evenrealities/even_hub_sdk";
+import type { Ear } from "../config/ear.ts";
 import { effectKey, type Effect, type Msg } from "../hud/state.ts";
 import type { T3Client } from "../t3/client.ts";
 import { answerQuestion, interrupt, markVisited, settleThread } from "../t3/commands.ts";
@@ -10,6 +11,8 @@ export interface DriverContext {
   bridge: EvenAppBridge;
   client: T3Client;
   dispatch(msg: Msg): void;
+  /** Where the voice code sends audio, or null until the operator sets the ear up on the phone. */
+  readonly ear: Ear | null;
   log(msg: string): void;
   streams: Streams;
 }
