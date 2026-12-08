@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { cut, OPTICS, place } from "./demo.ts";
+import { cut, OPTICS, place, posterAt, shot } from "./demo.ts";
 import type { Film } from "./journey.ts";
 
 const film = (over: Partial<Film> = {}): Film => ({
@@ -55,5 +55,51 @@ describe("place", () => {
     const level = place({ w: 1000, h: 1000 }, { ...OPTICS, elevationDeg: 0 });
     expect(Math.abs(level.y + level.h / 2 - 500)).toBeLessThanOrEqual(1);
     expect(place({ w: 1000, h: 1000 }, { ...OPTICS, cameraDiagDeg: 100 }).w).toBeLessThan(level.w);
+  });
+});
+
+describe("shot", () => {
+  const view = { w: 1008, h: 1344 };
+
+  test("zoom 1 is the true-size frame: the whole scene, the canvas where place() puts it", () => {
+    const s = shot(view, 1);
+    expect(s.scaled).toEqual(view);
+    expect(s.crop).toEqual({ x: 0, y: 0, w: 1008, h: 1344 });
+    expect(s.canvas).toEqual({ x: 318, y: 460, w: 373, h: 187 });
+  });
+
+  test("fit draws the canvas at the glasses' own 576x288, still where it sat at zoom 1", () => {
+    const s = shot(view, "fit");
+    expect(s.zoom).toBeCloseTo(1.543, 2);
+    expect([s.canvas.w, s.canvas.h]).toEqual([576, 288]);
+    const one = shot(view, 1).canvas;
+    expect(Math.abs(s.canvas.x + s.canvas.w / 2 - (one.x + one.w / 2))).toBeLessThanOrEqual(1);
+    expect(Math.abs(s.canvas.y + s.canvas.h / 2 - (one.y + one.h / 2))).toBeLessThanOrEqual(1);
+  });
+
+  test("the crop never leaves the scene, so no bars show; a canvas centred off the frame pins it to the edge", () => {
+    for (const elevationDeg of [-20, 0, 7, 30, 40]) {
+      for (const z of [1, 1.5, 2, 4]) {
+        const s = shot(view, z, { ...OPTICS, elevationDeg });
+        expect(s.crop.x).toBeGreaterThanOrEqual(0);
+        expect(s.crop.y).toBeGreaterThanOrEqual(0);
+        expect(s.crop.x + s.crop.w).toBeLessThanOrEqual(s.scaled.w);
+        expect(s.crop.y + s.crop.h).toBeLessThanOrEqual(s.scaled.h);
+      }
+    }
+    // At 40 deg the canvas's centre is above the frame: the crop stops at the top.
+    expect(shot(view, 2, { ...OPTICS, elevationDeg: 40 }).crop.y).toBe(0);
+  });
+
+  test("refuses a zoom under 1", () => {
+    expect(() => shot(view, 0.8)).toThrow(/under 1/);
+  });
+});
+
+describe("posterAt", () => {
+  test("the cursor settled on the suggestion, before the tap that sends it", () => {
+    const c = cut(film(), { anchor: "card", lead: 1, seconds: 5, fps: 30 });
+    expect(posterAt(c, 5)).toBeCloseTo(3.79);
+    expect(posterAt({ ...c, captions: [] }, 5)).toBe(2.5);
   });
 });

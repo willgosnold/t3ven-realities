@@ -1,5 +1,6 @@
 // The pure half of scripts/demo-overlay.ts: which filmed frame shows at each frame of the clip,
 // when each input's caption shows, and where on the camera's view the glasses' canvas lands.
+import { G2 } from "../../src/surface/profile.ts";
 import type { Film, Input } from "./journey.ts";
 
 /** One frame of the clip and what goes on it. */
@@ -56,20 +57,56 @@ export const OPTICS = {
   cameraDiagDeg: 82,
   displayDiagDeg: 27.5,
   panel: { w: 640, h: 350 },
-  canvas: { w: 576, h: 288 },
+  canvas: G2.screen,
   elevationDeg: 7,
 };
 
 export type Optics = typeof OPTICS;
 
-/** Where the canvas lands on a `frame`-sized view, in px, with both treated as pinhole projections. */
-export function place(frame: { w: number; h: number }, optics: Optics = OPTICS): { x: number; y: number; w: number; h: number; scale: number } {
+interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** The canvas's px per display px on a `view`, and its centre, with both treated as pinhole projections. */
+function project(view: { w: number; h: number }, optics: Optics) {
   const focal = (diagPx: number, diagDeg: number) => diagPx / 2 / Math.tan((diagDeg * Math.PI) / 360);
-  const camera = focal(Math.hypot(frame.w, frame.h), optics.cameraDiagDeg);
+  const camera = focal(Math.hypot(view.w, view.h), optics.cameraDiagDeg);
   const display = focal(Math.hypot(optics.panel.w, optics.panel.h), optics.displayDiagDeg);
-  const scale = camera / display;
-  const w = Math.round(optics.canvas.w * scale);
-  const h = Math.round(optics.canvas.h * scale);
-  const cy = frame.h / 2 - camera * Math.tan((optics.elevationDeg * Math.PI) / 180);
-  return { x: Math.round(frame.w / 2 - w / 2), y: Math.round(cy - h / 2), w, h, scale };
+  return { scale: camera / display, cx: view.w / 2, cy: view.h / 2 - camera * Math.tan((optics.elevationDeg * Math.PI) / 180) };
+}
+
+/** Where the canvas lands on a `view`-sized frame at true size, in px. */
+export function place(view: { w: number; h: number }, optics: Optics = OPTICS): Rect & { scale: number } {
+  const { canvas } = shot(view, 1, optics);
+  return { ...canvas, scale: project(view, optics).scale };
+}
+
+/** `fit`: the zoom that draws the canvas one camera px per display px, as sharp as it gets. */
+export type Zoom = number | "fit";
+
+/**
+ * The view `zoom` times closer: the scene scaled up by `zoom` to `scaled`, then cropped back to
+ * the view's size at `crop`, and the canvas drawn on that at the same angle to the room. The crop
+ * keeps the canvas where it sits at zoom 1, as far as the scene's edges allow, so no bars show.
+ */
+export function shot(view: { w: number; h: number }, zoom: Zoom, optics: Optics = OPTICS): { zoom: number; scaled: { w: number; h: number }; crop: Rect; canvas: Rect } {
+  const { scale, cx, cy } = project(view, optics);
+  const want = zoom === "fit" ? 1 / scale : zoom;
+  if (!(want >= 1)) throw new Error(`zoom ${zoom} is under 1: the scene would not fill the frame`);
+  const scaled = { w: Math.round(view.w * want), h: Math.round(view.h * want) };
+  const [zx, zy] = [scaled.w / view.w, scaled.h / view.h];
+  const clamp = (v: number, max: number) => Math.round(Math.min(Math.max(v, 0), max));
+  const crop = { x: clamp(cx * zx - cx, scaled.w - view.w), y: clamp(cy * zy - cy, scaled.h - view.h), w: view.w, h: view.h };
+  const w = Math.round(optics.canvas.w * scale * zx);
+  const h = Math.round(optics.canvas.h * scale * zy);
+  return { zoom: zx, scaled, crop, canvas: { x: Math.round(cx * zx - crop.x - w / 2), y: Math.round(cy * zy - crop.y - h / 2), w, h } };
+}
+
+/** The moment the poster shows: the cursor settled on the suggestion, after the swipe's scroll; else the middle. */
+export function posterAt(c: Cut, seconds: number): number {
+  const swipe = c.captions.find((x) => x.text === "swipe");
+  return swipe ? Math.min(swipe.from + 0.5, swipe.to - 0.05) : seconds / 2;
 }

@@ -3,20 +3,22 @@
 // laid over a first-person video as the lens would show it. The display adds green light to
 // the view: black is clear, lit pixels add, with a slight glow, held still while the view drifts.
 //
-//   bun scripts/demo-overlay.ts <clip> [--out <file>] [--no-captions] [--publish]   # capture, then composite
-//   bun scripts/demo-overlay.ts capture                                             # film the glasses only
-//   bun scripts/demo-overlay.ts composite <clip> [--out <file>] [--no-captions]     # rerun on the last film
+//   bun scripts/demo-overlay.ts <clip> [--zoom fit|<n>] [--out <file>] [--no-captions] [--publish]   # capture, then composite
+//   bun scripts/demo-overlay.ts capture                                                             # film the glasses only
+//   bun scripts/demo-overlay.ts composite <clip> [same options]                                     # rerun on the last film
 //
 // Work and output go to ~/.local/share/t3ven/demo/ (mode 600: a clip of a home stays private).
-// --publish copies the clip and its poster to ~/.local/share/t3ven/apk/demo/, which bob serves on
-// the tailnet only. ffmpeg comes from $FFMPEG or PATH (docs/DEMO.md says how to get one).
+// --zoom moves the camera closer, the display with it (docs/DEMO.md); fit, the default, draws it at
+// its own 576x288. --publish makes the close-up, the true-width view (zoom 1) and an uncaptioned
+// close-up, and copies them and the poster to ~/.local/share/t3ven/apk/demo/, served on the
+// tailnet only. ffmpeg comes from $FFMPEG or PATH (docs/DEMO.md says how to get one).
 import { spawnSync } from "node:child_process";
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { drawText, GLYPH_H, textWidth, type Face } from "../src/labs/canvas/font.ts";
 import { newFrame } from "../src/labs/canvas/frame.ts";
-import { cut, place } from "./lib/demo.ts";
+import { cut, posterAt, shot, type Zoom } from "./lib/demo.ts";
 import type { Film } from "./lib/journey.ts";
 import { repoRoot } from "./lib/tag.ts";
 
@@ -31,14 +33,15 @@ const GREEN = { r: 0, g: 1, b: 0 };
 /** How much brighter a lit pixel is than the scene's white, before clipping: a 1200-nit panel against a room at night. */
 const GAIN = 1.6;
 const GLOW = { sigma: 3, amount: 0.5 };
-const CAPTION_FACE: Face = { scale: 3, cellW: 18, lineH: 27 };
+/** The caption font at zoom 1; it grows with the zoom. */
+const CAPTION_SCALE = 3;
 
 const args = process.argv.slice(2);
 const option = (name: string) => {
   const i = args.indexOf(`--${name}`);
   return i >= 0 ? args[i + 1] : undefined;
 };
-const positional = args.filter((a, i) => !a.startsWith("--") && args[i - 1] !== "--out");
+const positional = args.filter((a, i) => !a.startsWith("--") && !["--out", "--zoom"].includes(args[i - 1] ?? ""));
 const [first, second] = positional;
 process.umask(0o077);
 mkdirSync(WORK, { recursive: true, mode: 0o700 });
@@ -80,8 +83,10 @@ function probe(ff: string, clip: string) {
 }
 
 /** A caption as raw RGBA: white letters on a translucent dark box, readable on curtains and on shadow. */
-function captionImage(text: string): { w: number; h: number; rgba: Uint8Array } {
-  const pad = 12;
+function captionImage(text: string, zoom: number): { w: number; h: number; rgba: Uint8Array } {
+  const scale = Math.round(CAPTION_SCALE * zoom);
+  const CAPTION_FACE: Face = { scale, cellW: 6 * scale, lineH: 9 * scale };
+  const pad = 4 * scale;
   const w = textWidth(text, CAPTION_FACE) + pad * 2;
   const h = GLYPH_H * CAPTION_FACE.scale + pad * 2;
   const ink = newFrame(w, h);
@@ -91,34 +96,39 @@ function captionImage(text: string): { w: number; h: number; rgba: Uint8Array } 
   return { w, h, rgba };
 }
 
-function composite(ff: string, clip: string, out: string, captions: boolean) {
+function composite(ff: string, clip: string, out: string, opts: { captions: boolean; zoom: Zoom }) {
   const filmFile = join(FILM, "film.json");
   if (!existsSync(filmFile)) throw new Error(`no film at ${filmFile}; run: bun scripts/demo-overlay.ts capture`);
   const film = JSON.parse(readFileSync(filmFile, "utf8")) as Film;
   const view = probe(ff, clip);
   const seconds = Math.round(view.seconds * FPS) / FPS;
   const clipCut = cut(film, { anchor: "card", lead: LEAD_S, seconds, fps: FPS });
-  const at = place(view);
+  const at = shot(view, opts.zoom);
+  const { canvas } = at;
 
   const dir = join(WORK, "composite");
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(join(dir, "hud"), { recursive: true });
   clipCut.frames.forEach((f, i) => copyFileSync(join(FILM, "film", f), join(dir, "hud", `${String(i).padStart(4, "0")}.png`)));
 
+  // The scene moves closer by scaling up and cropping back; the canvas is drawn after, from the
+  // filmed frames, at the size that keeps its angle to the room, so its text stays sharp.
+  const closer = at.zoom === 1 ? "" : `,scale=${at.scaled.w}:${at.scaled.h}:flags=lanczos,crop=${at.crop.w}:${at.crop.h}:${at.crop.x}:${at.crop.y}`;
   const inputs = ["-i", clip, "-framerate", String(FPS), "-i", join(dir, "hud/%04d.png")];
   const graph = [
-    // Each display pixel is a square emitter: averaging over the camera's coarser pixel is its shape at this scale.
-    `[1:v]format=rgba,alphaextract,scale=${at.w}:${at.h}:flags=area,format=gray,split[px][halo]`,
-    `[halo]gblur=sigma=${GLOW.sigma}[blur]`,
-    `[px][blur]blend=all_expr='A+B*${GLOW.amount}',format=gbrp,colorchannelmixer=rr=${GREEN.r * GAIN}:gg=${GREEN.g * GAIN}:bb=${GREEN.b * GAIN},` +
-      `pad=${view.w}:${view.h}:${at.x}:${at.y}:black[light]`,
-    `[0:v]scale=in_color_matrix=bt709:in_range=auto,format=gbrp[scene]`,
+    // Each display pixel is a square emitter: averaging over the camera's pixel is its shape at this scale.
+    `[1:v]format=rgba,alphaextract,scale=${canvas.w}:${canvas.h}:flags=area,format=gray,split[px][halo]`,
+    `[halo]gblur=sigma=${(GLOW.sigma * at.zoom).toFixed(2)}[blur]`,
+    `[px][blur]blend=all_expr='min(A+B*${GLOW.amount},255)',format=gbrp,colorchannelmixer=rr=${GREEN.r * GAIN}:gg=${GREEN.g * GAIN}:bb=${GREEN.b * GAIN}[hud]`,
+    `color=c=black:s=${view.w}x${view.h}:r=${FPS},format=gbrp[dark]`,
+    `[dark][hud]overlay=x=${canvas.x}:y=${canvas.y}:shortest=1:format=gbrp[light]`,
+    `[0:v]scale=in_color_matrix=bt709:in_range=auto${closer},format=gbrp[scene]`,
     `[scene][light]blend=all_mode=addition:shortest=1[lit]`,
   ];
   let last = "lit";
-  if (captions) {
+  if (opts.captions) {
     clipCut.captions.forEach((c, i) => {
-      const img = captionImage(c.text);
+      const img = captionImage(c.text, at.zoom);
       const file = join(dir, `caption-${i}.rgba`);
       writeFileSync(file, img.rgba);
       inputs.push("-stream_loop", "-1", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", `${img.w}x${img.h}`, "-framerate", String(FPS), "-i", file);
@@ -139,25 +149,32 @@ function composite(ff: string, clip: string, out: string, captions: boolean) {
     "-movflags", "+faststart", out,
   ]);
   const poster = out.replace(/\.mp4$/, "") + "-poster.jpg";
-  run(ff, ["-v", "error", "-y", "-ss", (seconds / 2).toFixed(2), "-i", out, "-frames:v", "1", "-q:v", "3", poster]);
+  run(ff, ["-v", "error", "-y", "-ss", posterAt(clipCut, seconds).toFixed(3), "-i", out, "-frames:v", "1", "-q:v", "3", poster]);
   for (const f of [out, poster]) chmodSync(f, 0o600);
-  console.log(`${out}: ${seconds.toFixed(2)} s, ${view.w}x${view.h}, canvas ${at.w}x${at.h} at ${at.x},${at.y}; card at ${LEAD_S} s; gestures ${clipCut.captions.map((c) => `${c.text} ${c.from.toFixed(1)} s`).join(", ")}${captions ? "" : " (no captions)"}`);
-  console.log(poster);
+  console.log(`${out}: ${seconds.toFixed(2)} s, ${view.w}x${view.h}, zoom ${at.zoom.toFixed(3)}, canvas ${canvas.w}x${canvas.h} at ${canvas.x},${canvas.y}; card at ${LEAD_S} s; gestures ${clipCut.captions.map((c) => `${c.text} ${c.from.toFixed(1)} s`).join(", ")}${opts.captions ? "" : " (no captions)"}`);
   return { out, poster };
 }
 
-const outFile = resolve(option("out") ?? join(WORK, "t3ven-demo.mp4"));
+const zoomArg = option("zoom") ?? "fit";
+const zoom: Zoom = zoomArg === "fit" ? "fit" : Number(zoomArg);
+if (zoom !== "fit" && !(zoom >= 1)) throw new Error(`--zoom takes fit or a number of 1 or more, not ${zoomArg}`);
 const captions = !args.includes("--no-captions");
 if (first === "capture") capture();
 else {
   const clip = first === "composite" ? second : first;
-  if (!clip || !existsSync(clip)) throw new Error("usage: bun scripts/demo-overlay.ts <clip> | capture | composite <clip>  [--out <file>] [--no-captions] [--publish]");
+  if (!clip || !existsSync(clip)) throw new Error("usage: bun scripts/demo-overlay.ts <clip> | capture | composite <clip>  [--zoom fit|<n>] [--out <file>] [--no-captions] [--publish]");
   const ff = ffmpeg();
   if (first !== "composite") capture();
-  const made = composite(ff, resolve(clip), outFile, captions);
-  if (args.includes("--publish")) {
+  const source = resolve(clip);
+  if (!args.includes("--publish")) composite(ff, source, resolve(option("out") ?? join(WORK, "t3ven-demo.mp4")), { captions, zoom });
+  else {
+    // The close-up is the clip; the true-width view and an uncaptioned close-up go beside it.
+    const made = composite(ff, source, join(WORK, "t3ven-demo.mp4"), { captions: true, zoom });
+    composite(ff, source, join(WORK, "t3ven-demo-wide.mp4"), { captions: true, zoom: 1 });
+    composite(ff, source, join(WORK, "t3ven-demo-clean.mp4"), { captions: false, zoom });
     mkdirSync(PUBLISH, { recursive: true });
-    for (const [from, name] of [[made.out, "t3ven-demo.mp4"], [made.poster, "t3ven-demo-poster.jpg"]] as const) {
+    const files = [[made.out, "t3ven-demo.mp4"], [made.poster, "t3ven-demo-poster.jpg"], [join(WORK, "t3ven-demo-wide.mp4"), "t3ven-demo-wide.mp4"], [join(WORK, "t3ven-demo-clean.mp4"), "t3ven-demo-clean.mp4"]] as const;
+    for (const [from, name] of files) {
       copyFileSync(from, join(PUBLISH, name));
       chmodSync(join(PUBLISH, name), 0o600);
       console.log(join(PUBLISH, name));
