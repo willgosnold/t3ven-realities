@@ -14,6 +14,8 @@ import { onlyTitled } from "../t3/filter.ts";
 import type { ShellItem } from "../t3/types.ts";
 import { findT3po, resetT3po, setT3poModel, T3PO_DEFAULT_MODEL, T3PO_NAME } from "../t3po/t3po.ts";
 import { earTranscriber } from "../voice/earClient.ts";
+import { digestWatcher } from "../digest/client.ts";
+import { suggestionsOn } from "../t3/suggestion.ts";
 import { createLink, liveStatus, NAV_KEY, readNav, saveNav } from "./boot.ts";
 import type { Streams, Surface } from "../surface/surface.ts";
 import { createDrivers, run } from "./drivers.ts";
@@ -131,6 +133,7 @@ export async function startApp(surface: Surface): Promise<App> {
           if (link.client !== client) return;
           log(status);
           dispatch({ type: "t3.connection", status });
+          if (status === "live") void suggestionsOn(client).then((on) => phone?.suggestions(on));
         },
         onShellItems(items) {
           if (link.client === client) shell(items);
@@ -146,6 +149,7 @@ export async function startApp(surface: Surface): Promise<App> {
     reset(why) {
       // End what the old screens kept running, such as thread subscriptions and the clock.
       for (const effect of state.issued.values()) run(drivers, { type: "cancel", effect });
+      digests.reset();
       // The phone's settings outlive a session.
       const fresh = { ...initialState(state.profile, surface.kind), phrases: state.phrases, restSettings: state.restSettings };
       state = why === null ? fresh : { ...fresh, nav: [{ kind: "pair", why }] };
@@ -153,7 +157,10 @@ export async function startApp(surface: Surface): Promise<App> {
     },
   });
 
+  /** Digests from the service beside T3, which checks the session's own token. Nothing waits on them. */
+  const digests = digestWatcher(() => phone?.digestEndpoint() ?? null, { log });
   const drivers = createDrivers({
+    digests,
     get autoSend() {
       return phone?.autoSend() ?? false;
     },
@@ -212,6 +219,7 @@ export async function startApp(surface: Surface): Promise<App> {
     device: { kind: surface.kind, hardware: surface.profile.hardware },
     onHardware: (hardware) => dispatch({ type: "hardware", hardware }),
     runCheck: () => dispatch({ type: "check.start" }),
+    onDigest: () => digests.reset(),
     async resetT3po() {
       if (!link.client) throw new Error("not paired");
       await resetT3po(link.client, { threads: state.shell.threads.values(), name: t3poName });
