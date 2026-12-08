@@ -9,7 +9,7 @@ import { launchCandidates } from "../../t3po/undo.ts";
 import { notify } from "../notice.ts";
 import { attention, deck, isT3po, pendingApproval, threadName } from "../shell.ts";
 import { pop, push, type Screen, type ScreenModule, type State } from "../state.ts";
-import { replyRows, sendRow, suggestionLabel, wantSuggestion } from "./quick.ts";
+import { replyRows, sendRow, suggestionLabel, wantReply, wantSuggestion } from "./quick.ts";
 
 type Card = Extract<Screen, { kind: "card" }>;
 
@@ -60,5 +60,5 @@ export const card: ScreenModule<Card> = {
 
   talksTo: (state, s) => talkTo(state, s.threadId),
 
-  wants: (_state, s) => [wantSuggestion(s.threadId)],
+  wants: (state, s) => [wantSuggestion(s.threadId), ...wantReply(state, s.threadId)],
 };

@@ -7,7 +7,7 @@ import { suggestionFor } from "../../t3/suggestion.ts";
 import { notify } from "../notice.ts";
 import { backToThread, confirm } from "../open.ts";
 import { phraseKey, QUICK_ROWS, replies, SITUATION } from "../phrases.ts";
-import { agentOptions, attention, threadName } from "../shell.ts";
+import { agentOptions, attention, isWorking, stoppedAt, threadName } from "../shell.ts";
 import { fitRow } from "../page.ts";
 import type { Effect, Screen, ScreenModule, State, Step } from "../state.ts";
 import { asciiLine } from "../text.ts";
@@ -60,6 +60,17 @@ export function replyRows(state: State, threadId: ThreadId, rest: readonly strin
 /** What a screen that shows the suggestion wants while on top. */
 export const wantSuggestion = (threadId: ThreadId): Effect => ({ type: "t3.subscribeSuggestion", threadId });
 
+/**
+ * One read of a stopped thread's reply per stop, for its outcome and the replies the agent offered.
+ * Now's card asks for it, and so do the menus that offer those replies, since a cold start can land
+ * on a menu whose card Now never read.
+ */
+export function wantReply(state: State, threadId: ThreadId): Effect[] {
+  const t = state.shell.threads.get(threadId);
+  if (!t || isWorking(t) || state.connection !== "live" || state.reads.get(t.id) === stoppedAt(t)) return [];
+  return [{ type: "t3.read", threadId: t.id, stop: stoppedAt(t) }];
+}
+
 /** The suggestion as one menu row: quoted, and cut to fit with `...` after `prefix`. */
 export const suggestionLabel = (text: string, prefix = ""): string => `${prefix}"${fitRow(asciiLine(text), `${prefix}""`)}"`;
 
@@ -98,5 +109,5 @@ export const quick: ScreenModule<Quick> = {
 
   talksTo: (_state, s) => ({ kind: "thread", threadId: s.threadId }),
 
-  wants: (_state, s) => [wantSuggestion(s.threadId)],
+  wants: (state, s) => [wantSuggestion(s.threadId), ...wantReply(state, s.threadId)],
 };
