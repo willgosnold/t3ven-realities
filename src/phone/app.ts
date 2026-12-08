@@ -28,6 +28,10 @@ import { mountPhonePage, type EarNote, type T3poView } from "./page.ts";
 import type { ModelChoice } from "../t3/models.ts";
 import type { ModelSelection } from "../t3/types.ts";
 import { activeSession, type Live, type PhoneState } from "./state.ts";
+import { digestUrl, loadDigestAddress, parseDigestAddress, saveDigestAddress } from "../config/digest.ts";
+import { readDigestSettings, writeDigestSettings, type DigestEndpoint, type DigestSettings } from "../digest/client.ts";
+import { readEarSettings, writeEarSettings, type Correction, type EarSettings } from "../voice/earSettings.ts";
+import { NO_MODELS, type ModelsView, type Remote } from "./models.ts";
 
 export interface PhoneOptions {
   readonly root: HTMLElement;
@@ -58,6 +62,8 @@ export interface PhoneOptions {
   onHardware?(hardware: Hardware): void;
   /** Starts the first-day check on the glasses. */
   runCheck?(): void;
+  /** The digest service's address changed, so the app connects again. */
+  onDigest?(): void;
 }
 
 export interface PhoneApp {
@@ -78,6 +84,10 @@ export interface PhoneApp {
   t3poModel(model: ModelSelection | null): void;
   /** The first-day check finished on this surface: its answers become the switches, and its table shows. */
   checkDone(found: Findings): void;
+  /** Where the digest service is, with the session's T3 token, or null while unpaired. */
+  readonly digestEndpoint: () => DigestEndpoint | null;
+  /** Whether T3 Code's Suggest next prompt is on, read from the server. Null: not known. */
+  suggestions(on: boolean | null): void;
 }
 
 const CONNECTING: Live = { connection: "connecting", needsYou: null };
@@ -105,6 +115,9 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
   let phrases: Phrases = NO_PHRASES;
   let t3po: T3poView = { current: undefined, fallback: opts.t3poDefault ?? { instanceId: "", model: "" }, catalog: null, catalogFailed: false };
   let modelsAsked = 0;
+  let digestAddress: string | null = await loadDigestAddress(opts.store);
+  let models: ModelsView = NO_MODELS;
+  let modelsRead = 0;
   const currentEar = () => earFor(ear, activeSession(state)?.origin ?? null) ?? opts.dev?.ear ?? null;
 
   const page = mountPhonePage(opts.root, {
@@ -148,9 +161,73 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
     runCheck: () => opts.runCheck?.(),
     removePhrase: (key) => book.remove(key),
     setLearning: (on) => book.setLearning(on),
+    refreshModels: () => void readModels(),
+    setDigestModel: (model) => void changeDigest(model),
+    saveDigestAddress(typed) {
+      const session = activeSession(state);
+      if (!session) return false;
+      const parsed = parseDigestAddress(typed, session.origin);
+      if (!parsed.ok) {
+        page.fieldError("digest-address", parsed.reason);
+        return false;
+      }
+      digestAddress = parsed.address;
+      saveDigestAddress(opts.store, digestAddress).catch((e) => console.warn(`[t3ven] could not store the digest address: ${e}`));
+      opts.onDigest?.();
+      void readModels();
+      return true;
+    },
+    setCorrection: (correction: Correction) => void changeEar({ correction }),
+    setEngine: (engine) => void changeEar({ engine }),
   });
 
-  const draw = () => page.render(state, now(), ear, { ...voice, note }, rest, phrases, t3po, hardware);
+  const draw = () => page.render(state, now(), ear, { ...voice, note }, rest, phrases, t3po, hardware, models);
+
+  function digestEndpoint(): DigestEndpoint | null {
+    const session = activeSession(state);
+    return session ? { url: digestUrl(digestAddress, session.origin), token: session.token } : null;
+  }
+
+  const why = (e: unknown) => (e instanceof Error && e.name === "TimeoutError" ? "no answer" : e instanceof Error ? e.message.replace(/^.*fetch.*$/i, "can't reach it") : String(e));
+
+  /** Reads both services' settings. Only the latest read lands. */
+  async function readModels() {
+    const endpoint = digestEndpoint();
+    const earNow = currentEar();
+    if (!endpoint) return;
+    const asked = ++modelsRead;
+    models = { ...models, digest: { url: endpoint.url, custom: digestAddress !== null, state: { kind: "loading" } }, ear: earNow ? { kind: "loading" } : null };
+    draw();
+    const settle = <T,>(p: Promise<T>): Promise<Remote<T>> => p.then((value) => ({ kind: "ok", value, saving: false, failed: false }), (e) => ({ kind: "unavailable", why: why(e) }));
+    const [d, e] = await Promise.all([settle(readDigestSettings(endpoint, fetchFn)), earNow ? settle(readEarSettings(earNow, fetchFn)) : Promise.resolve(null)]);
+    if (asked !== modelsRead) return;
+    models = { ...models, digest: { ...models.digest, state: d }, ear: e };
+    draw();
+  }
+
+  /**
+   * Sends one change; the row then shows what the service answered, or the old value and that it
+   * failed. `put` writes the row's new state into `models`.
+   */
+  async function sendChange<T>(cur: Remote<T> | null, put: (r: Remote<T>) => void, send: () => Promise<T> | null) {
+    if (cur?.kind !== "ok") return;
+    const show = (r: Remote<T>) => (put(r), draw());
+    show({ ...cur, saving: true, failed: false });
+    const value = await (send() ?? Promise.reject(new Error("not set up"))).catch(() => null);
+    show(value ? { kind: "ok", value, saving: false, failed: false } : { ...cur, saving: false, failed: true });
+  }
+
+  const changeDigest = (model: DigestSettings["model"]) =>
+    sendChange(models.digest.state, (r) => (models = { ...models, digest: { ...models.digest, state: r } }), () => {
+      const e = digestEndpoint();
+      return e && writeDigestSettings(e, { model }, fetchFn);
+    });
+
+  const changeEar = (c: { correction?: Correction; engine?: string }) =>
+    sendChange(models.ear, (r) => (models = { ...models, ear: r }), () => {
+      const e = currentEar();
+      return e && writeEarSettings(e, c, fetchFn);
+    });
   const book = await openPhraseBook(opts.store, (next) => {
     phrases = next;
     opts.onPhrases?.(next);
@@ -187,6 +264,7 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
     note = null;
     saveEar(opts.store, next).catch((e) => console.warn(`[t3ven] could not store the ear: ${e}`));
     draw();
+    void readModels();
   }
 
   function set(next: PhoneState) {
@@ -198,6 +276,7 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
     if (activeSession(before) !== session) {
       opts.onSession?.(session);
       watchExpiry(session);
+      void readModels();
     }
   }
 
@@ -283,6 +362,12 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
       draw();
       // The first time T-3PO's model is known, read the names to show it by.
       if (was === undefined && !t3po.catalog) void loadModels();
+    },
+    digestEndpoint,
+    suggestions(on) {
+      if (models.suggestions === on) return;
+      models = { ...models, suggestions: on };
+      draw();
     },
   };
 }
