@@ -222,7 +222,7 @@ take skips the correction pass, as every take for T-3PO does.
 ### Measured
 
 `scripts/open-ear-measure.ts`, 2026-12-08. The output is in
-[`shots/open-ear/measure.md`](shots/open-ear/measure.md). The spotter ran as the ear runs it,
+[`shots/open-ear-measure/measure.md`](shots/open-ear-measure/measure.md). The spotter ran as the ear runs it,
 with the ear's own engine, on a virtual clock: 100 ms frames, each decode timed for real. Each
 clip was played as it is, then with a wake phrase in front, said by a Piper voice. Counts only
 for the operator.

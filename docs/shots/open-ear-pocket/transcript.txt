@@ -1,4 +1,4 @@
-journey open-ear-pocket: pocket, feature open-ear, fake scenario working, ready in 6 s
+journey open-ear-pocket: pocket, feature open-ear, fake scenario working, ready in 5 s
 = /^.*\bear\n/
     Now                                                                                               ear
     

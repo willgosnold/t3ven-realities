@@ -16,6 +16,9 @@ export const openEar: Journey = {
     await j.togglePhone("Mic can stay open");
     await j.see(/^.*\bear\n/, 10_000);
     await j.shot("deck-listening");
+    await j.revealPhone("Listen for T-3PO");
+    await j.seePhone(/Listen for T-3PO while the display is awake[\s\S]*other people's speech near you streams to bob and is discarded there/i);
+    await j.phoneShot("listen-setting");
 
     j.say("ear/fixtures/hey-t3po-new-thread.wav");
     await j.see(/^-> T-3PO/, 20_000);
