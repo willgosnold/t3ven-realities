@@ -1,0 +1,11 @@
+# Rebuilds of Now over one recorded live shell stream (bob, 25.0 min, 1251 frames, 50.1/min, read-only).
+# bun scripts/measure-home.ts replay <recording>, before at b5cc62e and after on this branch.
+# The replay has no input, so no menu opens. The one rebuild after is the first paint, the startup page on glasses.
+
+## before: the list home
+paints: 195 rebuild, 52 text upgrade, 1052 no change
+rebuilds per minute: 7.81
+
+## after: the deck
+paints: 1 rebuild, 224 text upgrade, 1074 no change
+rebuilds per minute: 0.04
