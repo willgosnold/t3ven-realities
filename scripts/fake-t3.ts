@@ -5,7 +5,7 @@
 //
 //   bun scripts/fake-t3.ts [scenario] [--port 4999] [--speed 1]
 //
-// Scenarios: question, finished, failure, streaming, approval, working, suggestion, all (default).
+// Scenarios: question, finished, failure, streaming, approval, working, suggestion, facts, phrases, all (default).
 // The token is not checked. Commands from the client drive the threads: answer the question,
 // steer or queue a message, stop, approve, settle, snooze, archive, visit, mark unread, launch.
 import { withoutHudSuffix } from "../src/t3po/hud.ts";
@@ -43,6 +43,8 @@ interface Thread {
   generation: number;
   steer: string | null;
   replies: Map<string, (response: Json) => void>;
+  /** PR links as the shell sends them. `Merge it` merges an open one. */
+  pullRequests: Json[];
 }
 
 /** What a scripted turn does, one step at a time. */
@@ -122,6 +124,8 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
       snoozedAt: t.snoozedAt,
       archivedAt: t.archivedAt,
       tags: t.tags,
+      pullRequests: t.pullRequests,
+      branchPullRequest: null,
       lineage: { parentThreadId: null },
       latestVisibleMessage: null,
     };
@@ -305,10 +309,21 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
   function newThread(id: string, projectId: string, title: string): Thread {
     const t: Thread = {
       id, projectId, title, runs: [], messages: [], requests: [], items: [], lastVisitedAt: null, settledAt: null,
-      snoozedUntil: null, snoozedAt: null, archivedAt: null, lastError: null, updatedAt: now(), tags: [], pinned: false, subs: new Set(), suggestion: null, suggestionSubs: new Set(), generation: 0, steer: null, replies: new Map(),
+      snoozedUntil: null, snoozedAt: null, archivedAt: null, lastError: null, updatedAt: now(), tags: [], pinned: false, subs: new Set(), suggestion: null, suggestionSubs: new Set(), generation: 0, steer: null, replies: new Map(), pullRequests: [],
     };
     threads.set(id, t);
     return t;
+  }
+
+  /** A thread whose one run already ended `ended`, written straight into its records. */
+  function past(id: string, projectId: string, title: string, task: string, ended: "completed" | "failed") {
+    const t = newThread(id, projectId, title);
+    const runId = `run-${id}-1`;
+    const messageId = `msg-${id}-${++ordinal}`;
+    t.runs.push({ id: runId, threadId: id, ordinal: 1, status: ended, userMessageId: messageId, requestedAt: now(), startedAt: now(), completedAt: now() });
+    t.messages.push({ id: messageId, threadId: id, runId, role: "user", text: task, streaming: false, createdAt: now(), updatedAt: now() });
+    t.messages.push({ id: `msg-${id}-${++ordinal}`, threadId: id, runId, role: "assistant", text: `HUD: ${ended}.`, streaming: false, createdAt: now(), updatedAt: now() });
+    if (ended === "failed") t.lastError = "the run failed";
   }
 
   // ---- Scripts ----
@@ -316,6 +331,20 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
   const read = (path: string) => ["dynamic_tool", { toolName: "Read", title: `Read ${path}`, input: { file_path: path } }] as const;
   const run = (command: string) => ["command_execution", { input: `/bin/bash -lc '${command}'` }] as const;
   const edit = (path: string) => ["file_change", { fileName: path }] as const;
+
+  /** A PR link with T3 Code's snapshot of it. */
+  const prLink = (number: number, snapshot: Json): Json => ({
+    host: "github.com", repository: "fake/api", number, url: `https://github.com/fake/api/pull/${number}`, source: "agent",
+    linkedAt: now(), stack: null,
+    snapshot: { state: "open", isDraft: false, title: "fake", headBranch: `fake-${number}`, baseBranch: "main", updatedAt: now(), syncedAt: now(), mergeability: "mergeable", ...snapshot },
+  });
+
+  /** What the agent does with `Merge it`: merges its open PR, as T3 Code's PR sync would then show. */
+  const merge = (t: Thread): Script => async (turn) => {
+    await turn.tool(...run("gh pr merge --squash"), 0);
+    t.pullRequests = t.pullRequests.map((l) => ({ ...l, snapshot: { ...(l.snapshot as Json), state: "merged", mergedAt: now(), updatedAt: now() } }));
+    await turn.say("HUD: PR merged.\nBranch deleted.");
+  };
 
   const reply: Script = async (turn, text) => {
     await turn.tool(...read("/fake/README.md"));
@@ -402,6 +431,33 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
       });
       await sleep(1600);
     },
+    async facts() {
+      const green = newThread("fake-green", "proj-api", "add retry to the webhook sender");
+      green.pullRequests = [prLink(12, { checksState: "passing", additions: 120, deletions: 30, changedFiles: 4 })];
+      green.lastVisitedAt = now();
+      await startRun(green, "Add retries to the webhook sender and open a PR.", async (turn) => {
+        await turn.tool(...edit("/fake/api/src/webhooks/send.ts"), 0);
+        await turn.tool(...run("gh pr create --fill"), 0);
+        await turn.say("HUD: retries added, PR #12 open.\nThree tries with backoff.\n6 new tests pass.");
+      });
+      const red = newThread("fake-red", "proj-web", "drop the legacy invoice page");
+      red.pullRequests = [prLink(31, { checksState: "failing", additions: 8, deletions: 412, changedFiles: 9 })];
+      red.lastVisitedAt = now();
+      await startRun(red, "Remove the legacy invoice page and open a PR.", async (turn) => {
+        await turn.tool(...edit("/fake/web/src/pages/invoice-legacy.tsx"), 0);
+        await turn.tool(...run("gh pr create --fill"), 0);
+        await turn.say("HUD: legacy invoice page removed.\nPR #31 open.\nLinks to it now go to /invoices.");
+      });
+    },
+    /** Three failed threads and three finished ones, to teach Quick reply from the glasses and see it differ. */
+    async phrases() {
+      past("fake-fail-1", "proj-api", "bump node in ci", "Bump node in CI.", "failed");
+      past("fake-fail-2", "proj-web", "fix flaky upload test", "Fix the flaky upload test.", "failed");
+      past("fake-fail-3", "proj-infra", "rotate the deploy key", "Rotate the deploy key.", "failed");
+      past("fake-done-1", "proj-docs", "rewrite the intro", "Rewrite the intro.", "completed");
+      past("fake-done-2", "proj-api", "tidy request logging", "Tidy the request logging.", "completed");
+      past("fake-done-3", "proj-web", "trim the bundle", "Trim the bundle.", "completed");
+    },
     async working() {
       const t = newThread("fake-working", "proj-infra", "rotate staging certs");
       tick -= 20 * 60_000; // The run began twenty minutes before the fake booted.
@@ -438,7 +494,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
         } else if (active) {
           userMessage(t, active.id as string, messageId, text, "steer");
           t.steer = withoutHudSuffix(text);
-        } else void startRun(t, text, reply, messageId);
+        } else void startRun(t, text, withoutHudSuffix(text) === "Merge it" && t.pullRequests.length ? merge(t) : reply, messageId);
         break;
       }
       case "runtime-request.respond": {

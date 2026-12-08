@@ -145,6 +145,15 @@ test("suggestion: a completed run offers its next message, and the run it starts
   expect(suggestionFor(shell.get("fake-suggest")!, got)).toBeNull();
 });
 
+test("facts: a thread carries its PR, and Merge it from the glasses merges it", async () => {
+  await boot("facts");
+  await until(() => shell.get("fake-red"));
+  expect(shell.get("fake-green")!.pullRequest).toEqual({ number: 12, state: "open", checks: "passing", diff: { additions: 120, deletions: 30, files: 4 } });
+  expect(shell.get("fake-red")!.pullRequest).toMatchObject({ number: 31, checks: "failing" });
+  await client.sendMessage({ threadId: "fake-green", text: withHudSuffix("Merge it") });
+  await until(() => shell.get("fake-green")!.pullRequest?.state === "merged" && shell.get("fake-green")!.status === "completed");
+});
+
 test("the phone's session check finds a live session", async () => {
   await boot("failure");
   const res = await fetch(`${fake.origin}/api/auth/session`, { headers: { authorization: "Bearer fake" } });

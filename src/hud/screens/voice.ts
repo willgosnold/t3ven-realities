@@ -26,28 +26,28 @@ function arrow(state: State, to: Destination): string {
   return t && attention(t).glyph === ">" ? "steer ->" : "->";
 }
 
-const LEAD: Record<TakePhase["kind"], string> = { empty: "", ending: "...  ", failed: "x  ", heard: "", listening: "REC  " };
+/** The strip's aside: whether the mic is open. */
+const MIC: Record<TakePhase["kind"], string> = { empty: "", ending: "...", failed: "", heard: "", listening: "REC" };
 
 /** The last lines of what the operator is saying, so the newest words are always in view. */
 const tail = (words: string, lines: number) => wrap(asciiOnly(words), BODY.width).slice(-lines).join("\n");
 
-/** The final text, cut to leave room for the line under it. */
-const head = (text: string, lines: number) => paginate(asciiOnly(text), BODY.width, lines, MAX_TEXT_BYTES - 80)[0]!;
+/** The final text, as much as fits above the hint. */
+const head = (text: string) => paginate(asciiOnly(text), BODY.width, BODY.hinted, MAX_TEXT_BYTES)[0]!;
 
-function body(phase: TakePhase): string {
+/** The words on the page, and the gestures under them. */
+function face(phase: TakePhase): { text: string; hint: string } {
   switch (phase.kind) {
     case "listening":
-      return phase.words ? tail(phase.words, BODY.lines) : "Listening...\n\nTap when done. Double tap cancels.";
+      return { text: phase.words ? tail(phase.words, BODY.hinted) : "Listening...", hint: "Tap when done. Double tap cancels." };
     case "ending":
-      return tail(phase.words, BODY.lines) || "...";
-    case "heard": {
-      const ask = phase.sendsIn === null ? "Tap sends. Double tap cancels." : `Sends in ${phase.sendsIn}. Double tap cancels.`;
-      return `${head(phase.text, BODY.lines - 2)}\n\n${ask}`;
-    }
+      return { text: tail(phase.words, BODY.hinted) || "...", hint: "Double tap cancels." };
+    case "heard":
+      return { text: head(phase.text), hint: phase.sendsIn === null ? "Tap sends. Double tap cancels." : `Sends in ${phase.sendsIn}. Double tap cancels.` };
     case "empty":
-      return "Heard nothing, so nothing was sent.\n\nTap to try again. Double tap goes back.";
+      return { text: "Heard nothing. Nothing was sent.", hint: "Tap to try again. Double tap goes back." };
     case "failed":
-      return `${PROBLEM_TEXT[phase.problem]}\nNothing was recorded.`;
+      return { text: `${PROBLEM_TEXT[phase.problem]}\nNothing was recorded.`, hint: "Double tap goes back." };
   }
 }
 
@@ -138,8 +138,8 @@ function gesture(state: State, take: Take, msg: Msg): Step {
 export const voice: ScreenModule<Voice> = {
   view(state) {
     const take = state.voice!;
-    const where = `${LEAD[take.phase.kind]}${arrow(state, take.to)} ${destinationLabel(state, take.to)}`;
-    return { strip: { text: where }, body: { kind: "text", text: body(take.phase) } };
+    const { text, hint } = face(take.phase);
+    return { strip: { text: `${arrow(state, take.to)} ${destinationLabel(state, take.to)}`, aside: MIC[take.phase.kind] }, body: { kind: "text", text }, hint };
   },
 
   update(state, _s, msg) {

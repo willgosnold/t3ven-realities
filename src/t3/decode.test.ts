@@ -59,3 +59,58 @@ test("a thread keeps its snooze and when its question was asked, so the HUD can 
   expect(t.pendingRuntimeRequest?.createdAt).toBe("2026-12-07T10:04:00.000Z");
   expect(decodeThread(row({}))!.snoozedUntil).toBeNull();
 });
+
+describe("the thread's pull request, as T3 Code's sidebar picks it", () => {
+  // A link as a 0.1.15 server sends it, cut to the fields the HUD reads.
+  const link = (number: number, snapshot: Record<string, unknown> | null, over: Record<string, unknown> = {}) => ({
+    host: "github.com", repository: "o/r", number, url: `https://github.com/o/r/pull/${number}`, source: "agent",
+    linkedAt: "2026-12-07T10:00:00.000Z", stack: null,
+    snapshot: snapshot && {
+      state: "open", isDraft: false, title: "t", headBranch: "h", baseBranch: "main", updatedAt: "2026-12-07T10:00:00.000Z",
+      syncedAt: "2026-12-07T10:00:00.000Z", additions: 120, deletions: 30, changedFiles: 4, checksState: "passing",
+      mergeability: "mergeable", ...snapshot,
+    },
+    ...over,
+  });
+  const prOf = (over: Record<string, unknown>) => decodeThread(row(over))!.pullRequest;
+
+  test("an open PR keeps its number, state, checks and diff", () => {
+    expect(prOf({ pullRequests: [link(12, {})] })).toEqual({ number: 12, state: "open", checks: "passing", diff: { additions: 120, deletions: 30, files: 4 } });
+  });
+
+  test("a draft is its own state, and an unknown checks value is none", () => {
+    expect(prOf({ pullRequests: [link(3, { isDraft: true, checksState: "weird" })] })).toMatchObject({ state: "draft", checks: null });
+    expect(prOf({ pullRequests: [link(3, { checksState: null, changedFiles: undefined })] })).toMatchObject({ checks: null, diff: { files: null } });
+  });
+
+  test("the open PR wins over merged ones, and the open one linked last over other open ones", () => {
+    const merged = link(1, { state: "merged", updatedAt: "2026-12-07T12:00:00.000Z" });
+    expect(prOf({ pullRequests: [merged, link(2, {})] })!.number).toBe(2);
+    expect(prOf({ pullRequests: [link(2, {}), link(5, {}, { linkedAt: "2026-12-07T11:00:00.000Z" }), merged] })!.number).toBe(5);
+  });
+
+  test("with nothing open, the PR updated last", () => {
+    const old = link(1, { state: "merged", updatedAt: "2026-12-07T09:00:00.000Z" });
+    const recent = link(2, { state: "closed", updatedAt: "2026-12-07T11:00:00.000Z" });
+    expect(prOf({ pullRequests: [recent, old] })).toMatchObject({ number: 2, state: "closed" });
+  });
+
+  test("a dismissed link does not count, and the branch's PR stands in, number only", () => {
+    const branchPullRequest = { projectId: "p", repository: "o/r", number: 9, url: "https://github.com/o/r/pull/9" };
+    expect(prOf({ pullRequests: [link(4, {}, { source: "stack-dismissed" })], branchPullRequest })).toEqual({ number: 9, state: null, checks: null, diff: null });
+  });
+
+  test("a link T3 Code has not read yet is open, with nothing else known", () => {
+    expect(prOf({ pullRequests: [link(6, null)] })).toEqual({ number: 6, state: null, checks: null, diff: null });
+  });
+
+  test("an older server without pullRequests falls back to linkedPullRequest", () => {
+    expect(prOf({ linkedPullRequest: { projectId: "p", repository: "o/r", number: 8, url: "u" } })!.number).toBe(8);
+  });
+
+  test("no PR at all is null, and so is a malformed one", () => {
+    expect(prOf({})).toBeNull();
+    expect(prOf({ pullRequests: [], branchPullRequest: null })).toBeNull();
+    expect(prOf({ pullRequests: [{ number: "12" }, link(0, {})] })).toBeNull();
+  });
+});
