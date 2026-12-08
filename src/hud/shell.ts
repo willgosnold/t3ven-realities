@@ -146,9 +146,9 @@ const isT3po = (t: ThreadShell): boolean => t.tags?.some((tag) => tag === T3PO_N
 /** The project a thread shows under. None for T-3PO, which lives in T3's "No project". */
 const projectTitle = (shell: Shell, t: ThreadShell): string | undefined => (isT3po(t) ? undefined : shell.projects.get(t.projectId)?.title);
 
-/** `project: title`, or the title alone when the project is unknown, and for T-3PO. */
+/** `project: title` with the project as `shortProject` cuts it, or the title alone when there is none. */
 export function threadName(shell: Shell, t: ThreadShell): string {
-  const project = projectTitle(shell, t);
+  const project = shortProject(shell, t);
   return project ? `${project}: ${t.title}` : t.title;
 }
 

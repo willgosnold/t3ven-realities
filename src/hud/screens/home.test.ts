@@ -83,6 +83,12 @@ describe("Now: a card", () => {
     expect(strip(run(state, tap).state)).toBe("T-3PO");
   });
 
+  test("its menu names the thread as the card does, with the project cut short", () => {
+    const state = live([finished("a", { projectId: "remnant", title: "fix the oauth redirect loop in the callback" })]);
+    expect(firstLine(state)).toMatch(/^\+ remnant: fix the oauth/);
+    expect(strip(run(state, tap).state)).toBe("remnant: fix the oauth redirect loop in the callback");
+  });
+
   test("a reply with no HUD block shows from its top, as before", () => {
     const t = finished("a");
     const state = run(live([t]), read(t, "## Done\nAll **green**.")).state;

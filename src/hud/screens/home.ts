@@ -2,7 +2,7 @@
 // for the next card. The body is one text container, so a swipe is a text update in place.
 import type { ConnectionStatus, ThreadShell } from "../../t3/types.ts";
 import { BODY, MAX_TEXT_BYTES, type Page } from "../page.ts";
-import { attention, deck, shortProject, stoppedAt, workingThreads } from "../shell.ts";
+import { attention, deck, stoppedAt, threadName, workingThreads } from "../shell.ts";
 import { push, replace, type Effect, type Screen, type ScreenModule, type State, type Step } from "../state.ts";
 import { asciiLine, paginate, spread } from "../text.ts";
 import { talkTo } from "../open.ts";
@@ -45,8 +45,7 @@ const SLACK = 6;
 
 /** The glyph, project and title, how long ago it stopped, then as much of the outcome as fits. */
 function face(state: State, t: ThreadShell): string {
-  const project = shortProject(state.shell, t);
-  const name = `${attention(t).glyph} ${project ? `${project}: ` : ""}${asciiLine(t.title)}`;
+  const name = `${attention(t).glyph} ${asciiLine(threadName(state.shell, t))}`;
   const head = spread(name, ago(stoppedAt(t), state.now), BODY.width - SLACK);
   const body = paginate(outcome(state, t), BODY.width, BODY.lines - 2, MAX_TEXT_BYTES - head.length - 2)[0]!;
   return `${head}\n\n${body}`;
