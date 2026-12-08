@@ -12,7 +12,7 @@
       "url": "https://github.com/willgosnold/t3ven-realities.git",
       "provider": "github",
       "link_mode": "web",
-      "revision": "a8d3961817cddd37613a428732adcd0bead145f7"
+      "revision": "11a3e87af0f0eaa08fce80d64dd87b6fe4382ce8"
     }
   },
   "participants": [
@@ -36,8 +36,8 @@
         },
         {
           "path": "src/hud/screens/voice.ts",
-          "line": 160,
-          "end_line": 170
+          "line": 179,
+          "end_line": 189
         },
         {
           "path": "src/app/drivers.ts",
@@ -153,7 +153,7 @@
       "y": 175,
       "label": "hold, or tap Talk",
       "variant": "emphasis",
-      "note": "talk() pushes the voice screen. The strip shows where the words go. Words that start with a wake phrase go to T-3PO from any screen, the phrase taken off (src/voice/address.ts)."
+      "note": "talk() pushes the voice screen. The strip shows where the words go."
     },
     {
       "id": "start",
@@ -180,7 +180,7 @@
       "y": 418,
       "label": "partial, every 300 ms",
       "variant": "return",
-      "note": "Painted once a second while the update answer is off. An address in the words turns the strip to -> T-3PO."
+      "note": "Painted once a second while the update answer is off."
     },
     {
       "id": "stop",
@@ -347,6 +347,15 @@
         "Audio: never",
         "The final, nearby words and thread lines: to Anthropic for the correction",
         "The request and reply: to Anthropic for the digest"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "An address goes to T-3PO",
+      "items": [
+        "Words that start with a wake phrase go to T-3PO from any screen, the phrase taken off (src/voice/address.ts)",
+        "The strip turns to -> T-3PO with the first partial or final that carries the name, before a tap can send",
+        "The phrases live with the gateway; the phone page edits them"
       ]
     }
   ]
