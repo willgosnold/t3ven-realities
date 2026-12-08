@@ -10,7 +10,7 @@
 // --tailnet stands in for Tailscale Serve: every request carries that login, as from the operator
 // on the tailnet, so a fresh page gets a session with nothing typed. Without it the route says 401.
 //
-// Scenarios: question, finished, failure, streaming, approval, working, suggestion, late, facts, phrases, next, all (default).
+// Scenarios: question, finished, failure, streaming, approval, working, suggestion, late, facts, phrases, next, demo, all (default).
 // The token is not checked; pairing takes the code FAKE-PAIR. Commands from the client drive the
 // threads: answer the question, steer or queue a message, stop, approve, settle, snooze, archive,
 // visit, mark unread, launch. Each logs one `[fake-t3]` line, which scripts/verify.ts reads.
@@ -442,7 +442,9 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
     });
     await turn.say("Started: fix the oauth redirect\nin web");
   };
-  const scriptFor = (t: Thread): Script => (/T-3PO$/.test(t.title) ? concierge(t) : reply);
+  /** What a thread does with the operator's next message, when its scenario says more than `reply`. */
+  const followUps = new Map<string, Script>();
+  const scriptFor = (t: Thread): Script => followUps.get(t.id) ?? (/T-3PO$/.test(t.title) ? concierge(t) : reply);
 
   const BOOT: Record<string, () => Promise<void>> = {
     async question() {
@@ -523,6 +525,26 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
         turn.suggest("apply the same rate limit to the stripe and github webhook handlers and add a test for each");
       });
       await sleep(1600);
+    },
+    /**
+     * The demo clip's story (scripts/demo-overlay.ts): one thread works for 50 s, long enough for
+     * the simulator to boot, then finishes with short lines and T3's suggestion. Sent, it works again.
+     */
+    async demo() {
+      const t = newThread("fake-demo", "proj-web", "add dark mode to settings");
+      t.lastVisitedAt = now();
+      followUps.set(t.id, async (turn) => {
+        for (const step of [run("git commit -am 'Add dark mode'"), run("git push -u origin dark-mode"), run("gh pr create --fill")]) await turn.tool(...step, 4_000);
+        await turn.say("PR #48 open.");
+      });
+      void startRun(t, "Add a dark mode to the settings page.", async (turn) => {
+        const files = ["theme", "settings", "toggle", "settings.test"];
+        for (let i = 0; i < 12; i++) await turn.tool(...edit(`/fake/web/src/${files[i % files.length]}.tsx`), 4_000);
+        await turn.tool(...run("pnpm test settings"), 2_000);
+        await turn.say("Dark mode is in. Settings follow the system theme. 12 tests pass, nothing is committed yet.\n\nThe theme lives in `src/theme.tsx`.");
+        turn.suggest("commit and open a PR");
+      });
+      await settle();
     },
     /** A finished card whose suggestion arrives 45 s after its run, after the simulator boots, so a menu opened at once gets the row late. */
     async late() {
@@ -892,8 +914,8 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
     },
   });
 
-  // `late` runs only by name: its suggestion lands well after boot, which would move the other scenarios' cards.
-  const names = scenario === "all" ? Object.keys(BOOT).filter((n) => n !== "late") : [scenario];
+  // `late` and `demo` run only by name: their cards land well after boot, which would move the other scenarios' cards.
+  const names = scenario === "all" ? Object.keys(BOOT).filter((n) => n !== "late" && n !== "demo") : [scenario];
   for (const n of names) if (!BOOT[n]) throw new Error(`unknown scenario "${n}"; one of ${Object.keys(BOOT).join(", ")}, all`);
   const ready = names.reduce((p, n) => p.then(() => BOOT[n]!()), Promise.resolve());
 
