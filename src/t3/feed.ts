@@ -5,7 +5,6 @@ import type {
   MessageRecord,
   PendingRequest,
   PromptRecord,
-  Reply,
   RequestRecord,
   RunRecord,
   ThreadFeed,
@@ -192,15 +191,4 @@ export function deliveryOf(feed: ThreadFeed, messageId: string): Delivery | null
   // A queued message shows only as its run until the run starts.
   const run = feed.records.runs.find((r) => r.userMessageId === messageId);
   return run?.status === "queued" ? "queued" : null;
-}
-
-/** The newest user or assistant message with text, as `latestReply` returns it. */
-export function latestMessage(snapshot: ThreadItem): Reply | null {
-  if (snapshot.kind !== "snapshot") return null;
-  let best: MessageRecord | null = null;
-  for (const m of snapshot.messages) {
-    if (m.role === "system" || !m.text.trim()) continue;
-    if (!best || m.createdAt >= best.createdAt) best = m;
-  }
-  return best && { role: best.role as Reply["role"], text: best.text };
 }

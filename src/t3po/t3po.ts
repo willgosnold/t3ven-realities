@@ -1,14 +1,13 @@
 // Finding, creating and resetting the T-3PO thread. Uses the T3 client; holds no state.
 import type { T3Client } from "../t3/client.ts";
-import type { ProjectId, ProjectShell, ThreadId, ThreadShell } from "../t3/types.ts";
-import { withHudSuffix } from "./hud.ts";
+import type { ProjectId, ThreadId, ThreadShell } from "../t3/types.ts";
 import { T3PO_INSTRUCTIONS } from "./prompt.ts";
 
-/** The exact title T-3PO is recognised by. A dev checkout passes its demo-tagged title instead. */
-export const T3PO_TITLE = "T-3PO";
+/** T-3PO's title and its thread tag. A dev checkout passes its demo-tagged name instead. */
+export const T3PO_NAME = "T-3PO";
 
-/** The two client calls T-3PO needs, so it does not depend on the rest of the client. */
-export type T3poClient = Pick<T3Client, "launchThread" | "dispatch">;
+/** The client calls T-3PO needs, so it does not depend on the rest of the client. */
+export type T3poClient = Pick<T3Client, "dispatch" | "ensureScratch" | "launchThread">;
 
 export interface T3poModel {
   instanceId: string;
@@ -19,36 +18,36 @@ export interface T3poModel {
 export const T3PO_DEFAULT_MODEL: T3poModel = { instanceId: "claudeAgent", model: "claude-sonnet-5-5", options: [{ id: "effort", value: "low" }] };
 
 export interface T3poPlace {
-  /** Active and archived threads from the shell stream. */
-  threads: readonly ThreadShell[];
-  /** The project T-3PO lives in. `t3poHome` picks it. */
-  projectId: ProjectId;
-  title?: string;
+  /** Live threads from the shell stream. */
+  threads: Iterable<ThreadShell>;
+  /** Where to launch it. Absent: T3's "No project" scratch project. */
+  projectId?: ProjectId;
+  name?: string;
   model?: T3poModel;
 }
 
-/** T-3PO's home: T3's built-in "No project" scratch project, so it never sits in a repo. */
-export const t3poHome = (projects: readonly ProjectShell[]): ProjectId | null =>
-  projects.find((p) => p.title === "No project")?.id ?? null;
-
-/** Every live thread titled exactly like T-3PO, newest first. */
-function candidates(threads: readonly ThreadShell[], title: string): ThreadShell[] {
-  return threads
-    .filter((t) => t.title === title && t.archivedAt === null && t.parentThreadId === null)
+/** Every live top-level thread tagged with T-3PO's name, newest first. The tag survives a rename. */
+function candidates(threads: Iterable<ThreadShell>, name: string): ThreadShell[] {
+  return [...threads]
+    .filter((t) => t.tags?.includes(name) && t.archivedAt === null && t.parentThreadId === null)
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
-export const findT3po = (threads: readonly ThreadShell[], title = T3PO_TITLE): ThreadShell | null =>
-  candidates(threads, title)[0] ?? null;
+export const findT3po = (threads: Iterable<ThreadShell>, name = T3PO_NAME): ThreadShell | null =>
+  candidates(threads, name)[0] ?? null;
 
-/** What the glasses send to T-3PO when the operator speaks on the home screen. */
-export const t3poMessage = (spoken: string): string => withHudSuffix(spoken);
-
+/**
+ * A new T-3PO, by default in T3's "No project" scratch project, which gives it a private folder
+ * outside any repo and which the server creates if it has none. Tagged, then pinned.
+ */
 async function launch(client: T3poClient, place: T3poPlace): Promise<ThreadId> {
+  const name = place.name ?? T3PO_NAME;
+  const projectId = place.projectId ?? (await client.ensureScratch());
   const res = (await client.launchThread({
     commandId: crypto.randomUUID(),
-    projectId: place.projectId,
-    title: place.title ?? T3PO_TITLE,
+    creationSource: "mobile",
+    projectId,
+    title: name,
     modelSelection: place.model ?? T3PO_DEFAULT_MODEL,
     runtimeMode: "full-access",
     interactionMode: "default",
@@ -56,18 +55,21 @@ async function launch(client: T3poClient, place: T3poPlace): Promise<ThreadId> {
     initialMessage: { text: T3PO_INSTRUCTIONS, attachments: [] },
   })) as { threadId?: unknown };
   if (typeof res.threadId !== "string") throw new Error("T3 launched T-3PO without a thread id");
-  await client.dispatch({ type: "thread.pin", commandId: crypto.randomUUID(), threadId: res.threadId });
-  return res.threadId;
+  const threadId = res.threadId;
+  await client.dispatch({ type: "thread.tag.set", commandId: crypto.randomUUID(), threadId, tag: name, tagged: true });
+  await client.dispatch({ type: "thread.pin", commandId: crypto.randomUUID(), threadId });
+  return threadId;
 }
 
 /** The T-3PO thread, created with its standing instructions if none is live. */
-export async function ensureT3po(client: T3poClient, place: T3poPlace): Promise<ThreadId> {
-  return findT3po(place.threads, place.title)?.id ?? launch(client, place);
+export async function ensureT3po(client: T3poClient, place: T3poPlace): Promise<{ threadId: ThreadId; created: boolean }> {
+  const found = findT3po(place.threads, place.name);
+  return found ? { threadId: found.id, created: false } : { threadId: await launch(client, place), created: true };
 }
 
 /** A fresh T-3PO. Every older one is archived, so a half-finished earlier reset converges too. */
 export async function resetT3po(client: T3poClient, place: T3poPlace): Promise<ThreadId> {
-  const old = candidates(place.threads, place.title ?? T3PO_TITLE);
+  const old = candidates(place.threads, place.name ?? T3PO_NAME);
   const id = await launch(client, place);
   for (const t of old) await client.dispatch({ type: "thread.archive", commandId: crypto.randomUUID(), threadId: t.id });
   return id;

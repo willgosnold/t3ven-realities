@@ -2,6 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import { connectT3, type T3Client } from "../src/t3/client.ts";
 import { answerQuestion, interrupt, launchThread, markUnread, markVisited, respondToApproval, settleThread, snoozeThread } from "../src/t3/commands.ts";
 import type { ThreadFeed, ThreadShell } from "../src/t3/types.ts";
+import { ensureT3po } from "../src/t3po/t3po.ts";
 import { startFakeT3, type FakeT3 } from "./fake-t3.ts";
 
 let fake: FakeT3;
@@ -104,7 +105,7 @@ test("finished: a visit clears unseen and mark-unread brings it back", async () 
   await boot("finished");
   const row = await until(() => shell.get("fake-finished"));
   expect(row.unseen).toBe("finished");
-  expect((await client.latestReply("fake-finished"))?.text).toStartWith("HUD: redirect loop fixed.");
+  expect((await client.readThread("fake-finished")).reply?.text).toStartWith("HUD: redirect loop fixed.");
   await client.run(markVisited("fake-finished", row.updatedAt));
   await until(() => shell.get("fake-finished")!.unseen === null);
   await client.run(markUnread("fake-finished"));
@@ -145,4 +146,13 @@ test("launch and projects", async () => {
   const { threadId } = (await client.run(launchThread({ projectId: "proj-web", title: "new work", text: "add dark mode", model: { instanceId: "claudeAgent", model: "claude-haiku-5-5" }, runtimeMode: "full-access" }))) as { threadId: string };
   const done = await feedOf(threadId)((f) => f.status === "completed");
   expect(done.reply?.text).toContain("You asked: add dark mode");
+});
+
+test("T-3PO: made once in the scratch project and found by its tag after that", async () => {
+  await boot("finished");
+  const first = await ensureT3po(client, { threads: shell.values() });
+  expect(first.created).toBe(true);
+  const row = await until(() => shell.get(first.threadId)?.tags?.length && shell.get(first.threadId));
+  expect(row).toMatchObject({ projectId: "proj-scratch", title: "T-3PO", tags: ["T-3PO"] });
+  expect(await ensureT3po(client, { threads: shell.values() })).toEqual({ threadId: first.threadId, created: false });
 });

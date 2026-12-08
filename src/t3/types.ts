@@ -33,12 +33,6 @@ export interface PendingRuntimeRequest {
   createdAt?: string | null;
 }
 
-/** The newest message in a thread's transcript. The shell never carries message text. */
-export interface Reply {
-  role: "assistant" | "user";
-  text: string;
-}
-
 export interface ThreadShell {
   id: ThreadId;
   projectId: ProjectId;
@@ -63,6 +57,8 @@ export interface ThreadShell {
   /** When T3 Code wakes the thread from a snooze, and when the operator snoozed it. */
   snoozedUntil?: string | null;
   snoozedAt?: string | null;
+  /** The thread's tags, as T3 Code's sidebar shows them. T-3PO is found by its tag. */
+  tags?: readonly string[];
 }
 
 /** `finished`: the latest run completed after the last visit. `failed`: it failed after it. */

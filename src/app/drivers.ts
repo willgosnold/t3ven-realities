@@ -3,8 +3,10 @@ import type { EvenAppBridge } from "@evenrealities/even_hub_sdk";
 import type { Ear } from "../config/ear.ts";
 import { effectKey, type Effect, type Msg } from "../hud/state.ts";
 import type { T3Client } from "../t3/client.ts";
-import { answerQuestion, interrupt, markVisited, settleThread, snoozeThread } from "../t3/commands.ts";
-import type { Delivery, Question, RuntimeRequestId, ThreadFeed, ThreadId } from "../t3/types.ts";
+import { answerQuestion, interrupt, markVisited, settleThread, snoozeThread, type SendMode } from "../t3/commands.ts";
+import type { Delivery, Question, RuntimeRequestId, ThreadFeed, ThreadId, ThreadShell } from "../t3/types.ts";
+import { withHudSuffix } from "../t3po/hud.ts";
+import { ensureT3po } from "../t3po/t3po.ts";
 import type { Streams } from "./events.ts";
 
 export interface DriverContext {
@@ -15,6 +17,10 @@ export interface DriverContext {
   readonly ear: Ear | null;
   log(msg: string): void;
   streams: Streams;
+  /** The live threads in the shell, where T-3PO is found. */
+  threads(): Iterable<ThreadShell>;
+  /** T-3PO's title and tag. A dev checkout's starts with its demo tag, so the dev fence lets it through. */
+  readonly t3poName: string;
 }
 
 /** The type makes an Effect without a driver a compile error. */
@@ -54,6 +60,17 @@ export function createDrivers(ctx: DriverContext): Drivers {
       .readThread(threadId)
       .then((feed) => ctx.dispatch({ type: "t3.question", requestId, questions: questionsIn(feed, requestId) }))
       .catch(failed("Load failed"));
+  const answer = (threadId: ThreadId, requestId: RuntimeRequestId, answers: Record<string, string | string[]>) =>
+    // A failed answer leaves the question pending, so read it again to make its card answerable.
+    ctx.client.run(answerQuestion(threadId, requestId, answers)).catch((err) => {
+      failed("Answer failed")(err);
+      void fetchQuestion(threadId, requestId);
+    });
+  /** A message asks for a HUD block, and the strip says how the server took it. */
+  const deliver = async (threadId: ThreadId, text: string, mode: SendMode) => {
+    const { delivery } = await ctx.client.sendMessage({ threadId, text: withHudSuffix(text), mode });
+    if (delivery !== "unknown") ctx.dispatch({ type: "notice", text: DELIVERED[delivery] });
+  };
 
   return {
     "app.exit": () => void ctx.bridge.shutDownPageContainer(1),
@@ -68,13 +85,16 @@ export function createDrivers(ctx: DriverContext): Drivers {
       keep(e, () => clearInterval(timer));
     },
     "notice.expire": (e) => void setTimeout(() => ctx.dispatch({ type: "notice.clear", id: e.id }), e.ms),
-    "t3.answer": (e) => {
-      // A failed answer leaves the question pending, so read it again to make its card answerable.
-      ctx.client.run(answerQuestion(e.threadId, e.requestId, e.answers)).catch((err) => {
-        failed("Answer failed")(err);
-        void fetchQuestion(e.threadId, e.requestId);
-      });
+    // An answer is the value the agent's question tool gets back, so it carries no HUD suffix.
+    say: ({ to, text }) => {
+      if (to.kind === "answer") return void answer(to.threadId, to.requestId, { [to.questionId]: text });
+      if (to.kind === "thread") return void deliver(to.threadId, text, "auto").catch(failed("Send failed"));
+      // A T-3PO made just now is still reading its instructions, so the words wait for that turn.
+      void ensureT3po(ctx.client, { threads: ctx.threads(), name: ctx.t3poName })
+        .then(({ threadId, created }) => deliver(threadId, text, created ? "queue" : "auto"))
+        .catch(failed("Send failed"));
     },
+    "t3.answer": (e) => void answer(e.threadId, e.requestId, e.answers),
     "t3.fetchQuestion": (e) => void fetchQuestion(e.threadId, e.requestId),
     "t3.interrupt": (e) => void ctx.client.run(interrupt(e.threadId)).catch(failed("Stop failed")),
     "t3.read": (e) =>
@@ -86,12 +106,6 @@ export function createDrivers(ctx: DriverContext): Drivers {
       ctx.client
         .dispatch({ type: "runtime-request.respond", commandId: crypto.randomUUID(), threadId: e.threadId, requestId: e.requestId, decision: e.decision })
         .catch((err) => ctx.log(`approval failed: ${String(err)}`));
-    },
-    "t3.send": (e) => {
-      ctx.client
-        .sendMessage({ threadId: e.threadId, text: e.text })
-        .then(({ delivery }) => delivery !== "unknown" && ctx.dispatch({ type: "notice", text: DELIVERED[delivery] }))
-        .catch(failed("Send failed"));
     },
     "t3.settle": (e) => void ctx.client.run(settleThread(e.threadId)).catch(putBack(e.threadId, "Settle failed")),
     "t3.snooze": (e) => void ctx.client.run(snoozeThread(e.threadId, e.until)).catch(putBack(e.threadId, "Snooze failed")),

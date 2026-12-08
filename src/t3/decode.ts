@@ -2,7 +2,6 @@ import type {
   Unseen,
   PendingRuntimeRequest,
   ProjectShell,
-  Reply,
   ShellItem,
   ThreadShell,
   ThreadStatus,
@@ -80,6 +79,7 @@ export function decodeThread(v: unknown): ThreadShell | null {
     latestRunCompletedAt: strOrNull(v.latestRunCompletedAt),
     snoozedUntil: strOrNull(v.snoozedUntil),
     snoozedAt: strOrNull(v.snoozedAt),
+    tags: Array.isArray(v.tags) ? v.tags.filter((tag): tag is string => typeof tag === "string") : [],
   };
 }
 
@@ -130,18 +130,4 @@ export function decodeShellItem(v: unknown): ShellItem | null {
     default:
       return null;
   }
-}
-
-const REPLY_TYPES = { assistant_message: "assistant", user_message: "user" } as const;
-
-/** The last assistant or user message in a `GET /api/orchestration/threads/:id/transcript` body. */
-export function decodeLatestReply(v: unknown): Reply | null {
-  const entries = isObj(v) && Array.isArray(v.items) ? v.items : [];
-  for (let i = entries.length - 1; i >= 0; i--) {
-    const entry = entries[i];
-    const item = isObj(entry) && isObj(entry.item) ? entry.item : null;
-    const role = item && REPLY_TYPES[str(item.type) as keyof typeof REPLY_TYPES];
-    if (role && str(item.text).trim()) return { role, text: str(item.text) };
-  }
-  return null;
 }

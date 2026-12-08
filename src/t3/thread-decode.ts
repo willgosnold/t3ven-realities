@@ -11,6 +11,7 @@ import type {
   ThreadStatus,
   TurnRecord,
 } from "./types.ts";
+import { withoutHudSuffix } from "../t3po/hud.ts";
 
 type Obj = Record<string, unknown>;
 
@@ -98,7 +99,7 @@ const LABELS: Record<string, (item: Obj) => string | null> = {
   subagent: (i) => `Agent: ${oneLine(strOrNull(i.title) ?? str(i.prompt))}`,
   error: (i) => `Error: ${oneLine(isObj(i.failure) ? str(i.failure.message) : "")}`,
   compaction: () => "Compacting context",
-  user_message: (i) => (i.createdBy === "user" ? `You: ${oneLine(str(i.text))}` : null),
+  user_message: (i) => (i.createdBy === "user" ? `You: ${oneLine(withoutHudSuffix(str(i.text)))}` : null),
 };
 
 const DELIVERIES: Record<string, Delivery> = {

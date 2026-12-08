@@ -9,6 +9,7 @@ import { startPhone, type PhoneApp } from "../phone/app.ts";
 import { connectT3, type T3Client } from "../t3/client.ts";
 import { onlyTitled } from "../t3/filter.ts";
 import type { ShellItem } from "../t3/types.ts";
+import { T3PO_NAME } from "../t3po/t3po.ts";
 import { createLink, liveStatus, NAV_KEY, readNav, saveNav } from "./boot.ts";
 import { createBridgeQueue, queuedStorage } from "./bridge.ts";
 import { createDrivers, run } from "./drivers.ts";
@@ -137,6 +138,8 @@ export async function startApp(): Promise<App> {
     },
     log,
     streams,
+    threads: () => state.shell.threads.values(),
+    t3poName: titleFilter ? `${titleFilter}: ${T3PO_NAME}` : T3PO_NAME,
   });
 
   /** The page or the glasses app came back. Check the socket and the session now, not on the next retry. */
