@@ -6,7 +6,6 @@
 //   bun scripts/suggest-collect.ts [--chain] [--out /tmp/suggestions.json] [scenario...]
 //
 // Prints one row per suggestion: scenario, turn, bytes, delay after the run ended, text.
-import { withHudSuffix } from "../src/t3po/hud.ts";
 import { suggestionFor } from "../src/t3/suggestion.ts";
 import type { Suggestion, ThreadId, ThreadShell } from "../src/t3/types.ts";
 import { connectLive, withTimeout, type Live } from "./lib/live.ts";
@@ -100,7 +99,7 @@ async function collect(name: string): Promise<Sample[]> {
     if (!suggestion) break;
     after = r.t.latestRunId ?? null;
     sent = suggestion;
-    if (n < (chain ? 2 : 1)) await live.client.sendMessage({ threadId: id, text: withHudSuffix(suggestion) });
+    if (n < (chain ? 2 : 1)) await live.client.sendMessage({ threadId: id, text: suggestion });
   }
   return samples;
 }
