@@ -179,6 +179,7 @@ if ! within 5 top_is ShareActivity; then
   pick_t3po
 fi
 check "the share sheet lists T-3PO and the waiting threads" within 15 seen text 'Send to:'
+check "T-3PO is listed once" sh -c "[ \$(grep -o 'text=\"T-3PO\"' '$OUT/ui.xml' | wc -l) -eq 1 ]"
 shot 12-share-targets
 check "share to T-3PO" tap text 'T-3PO'
 check "the talk sheet holds the shared text" within 10 seen text '.*ci.example/run/42.*'
@@ -192,7 +193,10 @@ adb reboot
 adb wait-for-device
 within 180 sh -c '[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]'
 check "after a reboot the stream comes back and posts the cards" within 90 at_least_cards 3
+adb shell cmd statusbar expand-notifications
+sleep 2
 shot 14-after-reboot
+adb shell cmd statusbar collapse
 
 # ---- The main screen's pocket page.
 adb shell am start -W -n $PKG/.MainActivity >/dev/null

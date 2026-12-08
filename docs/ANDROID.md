@@ -10,11 +10,11 @@ which holds all of the T3 protocol.
 
 | Slice | How you reach it | State |
 |---|---|---|
-| Card notifications | One per waiting card: `+ project: title`, the outcome lines expanded, buttons `Send "<suggestion>"`, `Reply` (or `Answer`), `Settle`. A tap opens the talk sheet for that thread. | Built, unit-tested, never run on a phone |
-| Talk to T-3PO | Long-press power (as the digital assistant), the Quick Settings tile, the launcher shortcut, or `Talk` on the main screen | Built, never run on a phone |
-| Share target | Share text or a link from any app, pick T-3PO or a waiting thread, then confirm on the talk sheet | Built, never run on a phone |
-| Speak outcomes | Settings switch, off by default. Reads a new finish's outcome lines aloud when headphones are connected. | Built, never run on a phone |
-| Main screen | Settings (gateway, secret by pair link, the switches) and a WebView on the pocket page | Built, never run on a phone |
+| Card notifications | One per waiting card: `+ project: title`, the outcome lines expanded, buttons `Send "<suggestion>"`, `Reply` (or `Answer`), `Settle`. A tap opens the talk sheet for that thread. | Emulator: post, expand, Settle, inline Reply, back after a reboot |
+| Talk to T-3PO | Long-press power (as the digital assistant), the Quick Settings tile, the launcher shortcut, or `Talk` on the main screen | Emulator: every entry opens the sheet and a typed send lands. Speech never heard a voice |
+| Share target | Share text or a link from any app, pick T-3PO or a waiting thread, then confirm on the talk sheet | Emulator: shared, confirmed, sent |
+| Speak outcomes | Settings switch, off by default. Reads a new finish's outcome lines aloud when headphones are connected. | Never run: needs headphones and a voice |
+| Main screen | Settings (gateway, secret by pair link, the switches) and a WebView on the pocket page | Emulator: paired by link, WebView loads its URL |
 
 The talk sheet follows the glasses' confirm rule. It listens with the phone's own recogniser
 (on-device when the phone has one), shows the words as they come, and stops at silence. Nothing
@@ -35,6 +35,10 @@ On bob, with the SDK this PR installed under `~/Android/Sdk` (JDK 17 from apt):
 
 The APK is `android/app/build/outputs/apk/debug/app-debug.apk`. CI's `android` job builds the same
 APK and uploads it as the `t3po-debug-apk` artifact on every PR.
+
+The app speaks HTTPS only, so the bearer secret never crosses plain http. A debug build also allows
+http to `10.0.2.2`, the emulator's view of its host, where the emulator test runs the gateway
+(`android/app/src/debug/res/xml/network_security_config.xml`). Nothing else gets cleartext.
 
 A debug APK is signed with the key of the machine that built it. A CI APK and a bob APK do not
 update each other. Pick one source and stay on it, or uninstall first and pair again.
@@ -92,35 +96,47 @@ notification therefore already carries the outcome, and that text is what the Ev
 
 ## Proof so far
 
-- Gateway: `bun test gateway` runs against `scripts/fake-t3.ts`.
-  [`docs/shots/android/gateway-live.txt`](shots/android/gateway-live.txt) is a run against bob's
-  T3 with one demo thread (`bun scripts/gateway-live.ts`). The say landed in the running turn as
-  `steered`, and the deck event with the finished card came 86 ms after T3's completion time (one sample).
-- App: 22 JVM unit tests cover the deck decoding, the event-stream parser, which notifications
-  to post, update, ring or cancel, what is spoken, the notification's words and buttons, pair
-  links and shared text. `aapt2` and `apksigner` confirm the APK's manifest and signature.
+- Gateway: `bun test gateway` against `scripts/fake-t3.ts`, and
+  [`docs/shots/android/gateway-live.txt`](shots/android/gateway-live.txt) against bob's T3 with one
+  demo thread (`bun scripts/gateway-live.ts`). The say landed in the running turn as `steered`, and
+  the deck event with the finished card came 86 ms after T3's completion time (one sample).
+- App on an emulator: `.github/workflows/android-emulator.yml` runs `android/e2e/run.sh` on an
+  API 34 AOSP image for every change under `android/` or `gateway/`. It starts the fake T3 and the
+  gateway on the runner, installs the debug APK, pairs through the same `t3po://pair` link the
+  operator scans (gateway at `10.0.2.2`), and drives the phone with `adb`. It allows notifications
+  at the prompt, waits for a card that arrives while connected, expands the question card, presses
+  `Settle` and checks the gateway settled it, and sends an inline `Reply`. It opens the talk sheet
+  from the shortcut, the `ASSIST` intent, long-press power as the assistant, and the tile, and
+  shares a link in. It reboots the device and sees the cards come back, and checks that nothing
+  crashed. Screenshots are in the `android-e2e` artifact and under `docs/shots/android/`.
+  `bash android/e2e/run.sh` runs the same thing against any emulator.
+- App logic: 22 JVM unit tests (deck decoding, event-stream parser, which notifications post,
+  update, ring or cancel, speech, button words, pair links, shared text).
 
-## Never run on a device
+## Still unproven
 
-There is no emulator on bob. The emulator and the smallest ATD image that meets minSdk 33 are a
-935 MB download before unpacking, and the toolchain already used about 1.9 GB of the 3 GB budget.
-So none of these has run on a device: installing the APK, the foreground service and its stream,
-notification layout, inline reply and buttons, the talk sheet and the recogniser, long-press power,
-the tile, the shortcut, the share sheet, text-to-speech, the WebView, and pairing from the camera.
-Check them in this order on the Pixel:
-
-1. Install, open, pair by pasting the link. Save says `Connected`.
-2. Launch a demo thread at the desk. A notification arrives when it finishes, with its outcome.
-3. Tap `Reply`, type, send. The thread starts, and the notification says `Started`.
-4. Hold power. The sheet opens and listens. Speak, then tap `Send`.
-5. Lock the phone for 10 minutes, finish a thread, and see that the alert still arrives.
-
-Each guess, with its fallback:
+- Speech recognition. An AOSP image has no recogniser, and the sheet says so. A Google APIs image
+  has one but no on-device model and no microphone audio. The sheet falls back from the on-device
+  recogniser to the regular one, listens, and says `Nothing heard`. A real voice never reached it.
+- Spoken outcomes, which need headphones.
+- Everything on the Pixel itself: Doze over hours with the screen off, the camera opening a
+  `t3po://` QR, and Tailscale Serve streaming the events unbuffered.
 
 | Guess | If wrong | Fallback |
 |---|---|---|
-| An app with an `ASSIST` activity is offered as the digital assistant and opens on long-press power | Hold power does nothing for T-3PO | The tile, the shortcut and `Talk` on the main screen |
-| The Pixel has an on-device recogniser for `createOnDeviceSpeechRecognizer` | The sheet uses the default recogniser, or says there is none | Type on the sheet |
-| A `specialUse` foreground service keeps its socket through Doze | Alerts come late after the phone sleeps | Even Hub notifications from the notifier; reopening the app reconnects at once |
+| The Pixel's recogniser hears the operator in the sheet | No words appear | Type on the sheet |
+| A `specialUse` foreground service keeps its socket through Doze | Alerts come late after the phone sleeps | Even Hub notifications from the notifier; opening the app reconnects at once |
 | The camera opens a `t3po://` link from a QR | It shows text only | Copy it and `Paste pair link` |
 | Tailscale Serve streams server-sent events without buffering | Deck events arrive late or in bursts | Mount it on its own port, or poll `/v1/deck` |
+
+## Bugs the emulator found
+
+1. The service crashed on every start: its network callback needs `ACCESS_NETWORK_STATE`.
+2. Cards posted before the notification prompt was answered were dropped by Android and never
+   posted again. The service now holds them until notifications are allowed.
+3. An on-device recogniser without a language model failed with `error 13`. The sheet now falls
+   back to the regular recogniser, asks for the model, and puts every error in words.
+4. A server clock ahead of the phone made cards read "in 2m". A stop's time is now never later
+   than the phone's clock.
+5. A shell-sent `BOOT_COMPLETED` cannot start a foreground service, and that would have crashed the
+   app. The start is now caught; a real reboot starts the stream (proven by rebooting the emulator).

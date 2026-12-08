@@ -35,10 +35,12 @@ class ShareActivity : Activity() {
             val deck = runCatching { gateway.deck() }
             runOnUiThread {
                 deck.onSuccess { d ->
-                    targets = listOf(Target.T3po) + d.cards.map { Target.Thread(it.id, it.heading, it.kind == Kind.ASKING) }
+                    // T-3PO's own thread is the first row already.
+                    val cards = d.cards.filterNot { it.project == null && it.title.endsWith("T-3PO") }
+                    targets = listOf(Target.T3po) + cards.map { Target.Thread(it.id, it.heading, it.kind == Kind.ASKING) }
                     adapter.clear()
-                    adapter.addAll(listOf("T-3PO") + d.cards.map { it.heading })
-                    status.text = if (d.cards.isEmpty()) "No thread is waiting." else "Send to:"
+                    adapter.addAll(listOf("T-3PO") + cards.map { it.heading })
+                    status.text = if (cards.isEmpty()) "No thread is waiting." else "Send to:"
                 }.onFailure { status.text = "Gateway unreachable: ${it.message}" }
             }
         }.start()
