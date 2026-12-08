@@ -1,0 +1,25 @@
+[  0.1s] gateway/main.ts on http://127.0.0.1:19684, fenced to "t3ven demo feat-android-4f22f3d997f114e1..."
+[  0.1s] GET /v1/deck without the secret -> 401
+[  0.1s] event: deck  t3=live working=0 cards=[]
+[  0.2s] event: deck  t3=live working=1 cards=[]
+[  0.2s] launched demo thread thread:project:9a8e9658-6dac-4dcd-91e9-b4c506239f81:24dfcef8-48aa-464b-92f9-47e4886bdf3d
+[  8.3s] POST /v1/threads/thread:project:9a8e9658-6dac-4dcd-91e9-b4c506239f81:24dfcef8-48aa-464b-92f9-47e4886bdf3d/say -> 200 {"threadId":"thread:project:9a8e9658-6dac-4dcd-91e9-b4c506239f81:24dfcef8-48aa-464b-92f9-47e4886bdf3d","result":"steered"}
+[ 42.1s] T3 shell: thread completed at 2026-12-08T08:04:16.342Z
+[ 42.1s] event: deck  t3=live working=0 cards=[]
+[ 42.2s] event: deck  t3=live working=0 cards=[+ t3ven demo feat-android-4f22f3d997f114e1: gateway]
+[ 42.2s] deck event carries the card, 86 ms after T3's completion time
+[ 42.2s] card: {"id":"thread:project:9a8e9658-6dac-4dcd-91e9-b4c506239f81:24dfcef8-48aa-464b-92f9-47e4886bdf3d","project":"t3ven demo","title":"t3ven demo feat-android-4f22f3d997f114e1: gateway","kind":"finished","glyph":"+","lines":["6/6 steps done","All sleeps ran in order","Reply: DONE"],"suggestion":null,"stoppedAt":"2026-12-08T08:04:16.342Z"}
+[ 42.2s] GET /v1/deck -> {"version":1,"cards":[{"id":"thread:project:9a8e9658-6dac-4dcd-91e9-b4c506239f81:24dfcef8-48aa-464b-92f9-47e4886bdf3d","project":"t3ven demo","title":"t3ven demo feat-android-4f22f3d997f114e1: gateway","kind":"finished","glyph":"+","lines":["6/6 steps done","All sleeps ran in order","Reply: DONE"],"suggestion":null,"stoppedAt":"2026-12-08T08:04:16.342Z"}],"working":0,"t3":"live"}
+[ 42.2s] gateway log: gateway on http://127.0.0.1:19684: threads titled "t3ven demo feat-android-4f22f3d997f114e1..."; secret in GATEWAY_SECRET
+
+$ bun scripts/demo.ts show <the thread above>   # the steer joined the running turn
+status completed, seq 296102
+    Workspace ready
+    Run: sleep 5; echo step 1
+    Run: sleep 5; echo step 2
+    You: Also: make the first line of your HUD bl...
+    Run: sleep 5; echo step 3
+    Run: sleep 5; echo step 4
+    Run: sleep 5; echo step 5
+    Run: sleep 5; echo step 6
+  reply: "STEERED FROM THE PHONE\n\nDONE\n\nAll six sleep-and-echo commands ran one at a time, and each printed its step (1 through 6).\n\nHUD:\n6/6 steps done\nAll sleeps ran in"
