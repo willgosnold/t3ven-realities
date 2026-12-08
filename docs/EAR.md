@@ -190,6 +190,113 @@ T3 is the better default only if all of these hold against A:
 A tie goes to the ear: it is what runs today, and T3 serves one take at a time, shared with the
 operator's own dictation at the desk.
 
+### What the runs found
+
+**Keep the ear as the default.** On the operator's own voice it writes 3.4% WER and 34 of 34
+names. T3 with our words writes 10.5% and 28 (+7.1 points, interval 3.1 to 11.2). The best T3
+setup, T3's speech with the ear's correction, writes 5.2% and 32 (+1.8, interval -0.8 to 4.8,
+inside the noise of 40 clips). T3's first words reach the screen 2.2 s after speech starts
+against the ear's 0.5 s, and its cleanup takes 2.2 s, so every cleanup misses the 1.5 s cutoff.
+On the names corpus T3 with the ear's correction ties on names (162 of 170 against 161) and still
+needs the ear running, so it wins nothing the rules count, and it shares one take at a time with
+the operator's desk dictation. What T3 does better is noisy read speech (6.0% against 12.8%) and a
+calmer screen (4 changes a take against 15): worth a setting, not the default.
+
+The operator's 40 recordings, 34 names, read in place on bob and never copied (no transcript of
+them is kept anywhere but owner-only files there). Paired difference from A in WER points, with a
+95% bootstrap interval over clips:
+
+| Arm | WER shown | Names of 34 | Against A |
+|---|---|---|---|
+| **A** the ear | **3.4%** (8.9% raw) | **34** (31 raw) | |
+| **B** T3, no words | 15.0% | 20 | +11.5 (6.8 to 16.6) |
+| **C** T3, our words without file names | 10.5% | 28 | +7.1 (3.1 to 11.2) |
+| **D** C, then T3's cleanup | 10.5%: all 40 late (8.7% if waited for) | 28 (29) | +7.1 (3.1 to 11.2) |
+| **E** C, then the ear's correction | 5.2% | 32 | +1.8 (-0.8 to 4.8) |
+
+The public clips (WER shown) and the names corpus (WER and names shown):
+
+| Arm | Real speech | Read | Read, noisy | Talk | Talk, noisy | Names of 170 | Names corpus |
+|---|---|---|---|---|---|---|---|
+| **A** the ear | 22.0% | 0.6% | 12.8% | 18.2% | 48.2% | **161** | **7.0%** |
+| **B** T3, no words | 21.0% | 0.3% | 6.0% | 15.4% | 52.8% | 108 | 16.4% |
+| **C** T3, all our words | 21.6% | 0.3% | 6.3% | 16.7% | 53.2% | 129 | 19.0% |
+| C without file names (ships) | 21.1% | 0.3% | 6.0% | 15.4% | 53.0% | 129 | 14.0% |
+| **D** C, then T3's cleanup | as C: 150 of 158 and 200 of 200 late | | | | | 129 (144 if waited) | 19.0% (15.8%) |
+| **E** C, then the ear's correction | 22.0% | 0.3% | 6.6% | 17.7% | 53.4% | 158 | 15.2% |
+| E on C without file names | | | | | | 162 | 9.8% |
+
+On real speech no arm differs measurably from A: C without file names is -0.9 points, interval
+-4.7 to 3.9. T3 wins noisy read speech (B -6.8, -14.2 to -0.3) and loses noisy talk by 4.6 in a
+wide interval. On the names corpus every T3 arm is worse than A in WER (E without file names
++2.8, 1.2 to 4.5).
+
+Timing, with T3 and the ear interleaved clip by clip on the 34 public clips of 5 to 7.5 s, three
+rounds, medians (p90). The spread between rounds is in brackets.
+
+| | First words after speech starts | Final after release | Final after speech ends | Screen changes a take | Correction lands after the final |
+|---|---|---|---|---|---|
+| Ear | 543 ms (1078) [542 to 543] | 372 ms (476) [348 to 384] | 871 ms | 15 | its own: 1022 ms (1168) |
+| T3 | 2155 ms (3114) [2154 to 2164] | 484 ms (608) [478 to 490] | 988 ms | 4 | T3's cleanup: 2.0 to 2.4 s (2.5 to 3.3 s); the ear's: 1.0 s (1.1 s) |
+
+T3 writes its first words about once a second, as whole committed chunks, so they come late and
+change little. The ear shows Moonshine's guess every 300 ms.
+
+Against the rules: 1 is not met (no interval excludes zero, and the upper bounds pass +1); 2 is
+met by E (162 against 161) and failed by B, C and D; 3 is met for the final (484 ms) and failed
+for first words (2155 ms); 4 is failed by D (0% in time) and met by E (99%); 5 is not met.
+
+**What T3 does with a custom word.** On bob's Parakeet unified it only rewrites the text, in
+partials and the final: the model takes no vocabulary, so nothing biases recognition. A term
+snaps any near-miss by edit distance and soundex (`customWords.ts`, threshold 0.18), and an
+alias is replaced by its term. Hints are recognition only, so on this model they do nothing.
+Probed with one clip: the term `commitz` turned "commit" into "commitz" and `agains` turned
+"again" into "agains"; the alias `commit` for `KOMMIT` wrote "KOMMIT"; the hint `Tesst` changed
+nothing. A term has no rule that the extension be heard, so file names snap plain words: "start"
+became `start.ts`, "folder" `filter.ts`, "friends" `frame.ts`. Leaving file names out cost no
+name and took real speech from 21.6% to 21.1% (-0.5, -0.9 to -0.1) and the names corpus from
+19.0% to 14.0%, so `src/t3/speech.ts` sends none. Two spellings equal ignoring case make T3
+refuse the whole take, so it drops repeats.
+
+**Aliases.** Twelve names T3 missed with no words, with what it wrote for them in two voices as
+aliases, tested on the other three voices: the 42 mentions of those names went from 20 right
+with no words to 28 with the terms and 29 with terms and aliases. One fixed, none broken. A
+recognizer's misspellings change from voice to voice, so aliases learned elsewhere rarely recur;
+whether one speaker's own repeat is a guess, since the operator's corpus holds one take of each
+sentence.
+
+**Spoken corrections and lists.** None of the corpora has one, so `ear-corpus.ts --cleanup`
+makes ten (five self-corrections such as "make it forty two, sorry, twenty four", five dictated
+lists) in two Piper voices. T3's cleanup resolved 6 of 10 corrections and wrote 8 of 10 lists;
+it missed both "first, second, third" lists and once added a word nobody said ("fourth"). The
+ear's correction keeps every word by design and did neither. T3's took 2.4 s at the median, so
+on glasses all 20 would land after the cutoff. Not worth having there: the agent reads "42,
+sorry, 24" as well as "24", a list costs lines on a 288 px screen, and waiting 2.4 s for it is
+worse than either.
+
+**T3's cleanup model.** The operator's settings name no cleanup model and no text generation
+model, so T3 uses its default, Codex `gpt-6-luna` at low effort (T3's trace shows
+`CodexTextGeneration`; the model is inferred from the default in `packages/contracts`). One
+cleanup takes 2.0 to 2.4 s at the median and 2.5 to 3.3 s at p90, 6.2 s at worst, nearly all of
+it the `codex` process (2527 of 2540 ms in one trace).
+
+**On bob.** T3's `__speech-worker` holds 1.43 to 1.47 GB and uses 1.2 to 1.8 cores at the median
+while a take streams, with bursts to 6 to 8. The ear holds 1.74 GB and uses 2.2 cores with
+corrections on, at most 3.3. T3 loads its model on first use and drops it after 15 idle minutes
+(the operator's setting). Two takes started at once: the second is refused at its start with the
+same "Live transcription failed" T3 sends for any failure, and the glasses would say `The ear
+failed`. A glasses take and the operator's desk dictation block each other the same way.
+
+**What breaks first if T3 changes it.** The start frame, whose options are a strict schema with
+four required fields and unique spellings, so any change refuses every take with the generic
+error (`speechOptions`). The audio, float32 in -1 to 1 at 16 kHz and at most 64,000 bytes a
+frame (`float32Of`). The `media` socket ticket and the update's `committed` and `tentative`
+(`mediaTicket`, `decodeEvent`). The ear owns its protocol and stays the fallback.
+
+The runs: B, C and A one at a time on 2026-12-08 at load 7 to 12 from other work; A on the names
+corpus again after the deployed ear restarted mid-run (139 and 161 names, against 140 and 160).
+T3's finals are deterministic: two runs over the operator's clips gave the same 40 finals.
+
 ## How the numbers are made
 
     uv run scripts/ear-public.py                      # the real-speech stand-in, 22 MB
@@ -197,6 +304,10 @@ operator's own dictation at the desk.
     RUNS=/tmp/runs.json bun scripts/ear-bench.ts --engine parakeet --corpus public
     bun scripts/ear-bench.ts --corpus named --hints titles      # none, titles or vocabulary
     bun scripts/ear-correct.ts /tmp/runs.json --vocabulary
+    RUNS=/tmp/t3.json bun scripts/ear-bench.ts --engine t3 --corpus public --hints no-files   # live, real time
+    bun scripts/ear-bench.ts --engine t3,ear --corpus public --min-seconds 5 --max-seconds 7.5 --rounds 3
+    bun scripts/ear-correct.ts /tmp/t3.json --vocabulary --t3       # T3's cleanup instead of the ear's
+    bun scripts/ear-pair.ts /tmp/a.json /tmp/b.json --a shown --b shown   # paired, with an interval
 
 `scripts/ear-bench.ts` replays 100 ms frames on a virtual clock with the engine the service
 runs. Greedy decodes are deterministic, so accuracy comes from one run; latency from rounds with
