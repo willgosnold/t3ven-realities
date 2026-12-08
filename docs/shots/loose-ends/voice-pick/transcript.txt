@@ -1,0 +1,70 @@
+journey voice-pick: simulator, feature voice, fake scenario working, ready in 32 s
+= /1 agent working/
+    Now
+    
+    
+    
+                                                    All clear
+    
+                                             1 agent working
+    ____________________________________________________________
+> phone: scroll to "Speech to text"
+= phone /Speech to text\s*The ear: 3\.4% word errors[^\n]*\n?T3 Code: 5\.2%[\s\S]*one take at a time/
+# shot docs/shots/loose-ends/voice-pick/01-speech-ear.png (phone)
+> click
+> down
+> choose /^Working$/ (row 2 of the 2 shown, as text)
+> click
+> choose /rotate staging certs/ (row 1 of the 1 shown, as text)
+> click
+= /infra: rotate staging certs/
+    infra: rotate staging certs                                                  > 20m
+    Starting...
+    ____________________________________________________________
+> long_press
+= /steer -> infra: rotate staging certs +REC/
+    steer -> infra: rotate staging certs                                      REC
+    Listening...
+    ____________________________________________________________
+    Let go when done. Double tap cancels.
+> mic: ear/fixtures/run-tests-commit.wav
+= /[Rr]un the tests again and commit if they pass[\s\S]*Tap sends\./
+    steer -> infra: rotate staging certs
+    Run the tests again and commit if they pass.
+    ____________________________________________________________
+    Tap sends. Double tap cancels.
+= server never logged /voice start/
+> double_click
+= /infra: rotate staging certs/
+    infra: rotate staging certs                                            Cancelled
+    You: Rotate the staging TLS certificates.
+    Run: kubectl rollout status deploy/edge-0
+    Run: kubectl rollout status deploy/edge-1
+    > Run: kubectl rollout status deploy/edge-2
+    ____________________________________________________________
+> phone: "Speech to text" = "t3"
+= phone /Corrected by/
+# shot docs/shots/loose-ends/voice-pick/02-speech-t3.png (phone)
+> phone: "Corrected by" = "t3"
+= phone /T3's own cleanup takes 2\.0 to 2\.4 s, so it misses the 1\.5 s cutoff today/
+# shot docs/shots/loose-ends/voice-pick/03-speech-t3-cleanup.png (phone)
+> long_press
+= /steer -> infra: rotate staging certs +REC/
+    steer -> infra: rotate staging certs                                      REC
+    Listening...
+    ____________________________________________________________
+    Let go when done. Double tap cancels.
+= server: [fake-t3] voice start with 6 custom words
+> mic: ear/fixtures/run-tests-commit.wav
+= /run the tests again and commit if they pass[\s\S]*Tap sends\./
+    steer -> infra: rotate staging certs
+    run the tests again and commit if they pass
+    ____________________________________________________________
+    Tap sends. Double tap cancels.
+= server: [fake-t3] voice cleanup: "run the tests again and commit if they pass"
+# shot docs/shots/loose-ends/voice-pick/04-t3-take.png
+    steer -> infra: rotate staging certs
+    run the tests again and commit if they pass
+    ____________________________________________________________
+    Tap sends. Double tap cancels.
+PASS

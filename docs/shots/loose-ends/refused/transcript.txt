@@ -1,0 +1,34 @@
+journey refused: pocket, feature pairing, fake scenario finished, ?dev=0, ready in 4 s
+= /^1\/2 +done/
+    1/2 done just now
+    + api: fix the oauth redirect loop in the callback handler and
+    add a regression test
+    
+    redirect loop fixed.
+    The callback kept the old state param.
+    12 auth tests pass.
+    Ready for review.
+    ____________________________________________________________
+> a page from https://even.example asks for a session
+= server: [fake-t3] session: refused a page from https://even.example; if it is yours, allow it on the phone page or add it to "origins" in tailnet.json
+> reload the page: cold start
+= /^1\/2 +done/
+    1/2 done just now
+    + api: fix the oauth redirect loop in the callback handler and
+    add a regression test
+    
+    redirect loop fixed.
+    The callback kept the old state param.
+    12 auth tests pass.
+    Ready for review.
+    ____________________________________________________________
+> phone: tap "Settings"
+= phone /fake T3 refused a page from https:\/\/even\.example\. Allow it\?\s*1 time, last at [^,]+, asking to pair\./
+# shot docs/shots/loose-ends/refused/01-pocket-refused.png (phone)
+> phone: tap "Allow it"
+= server: [fake-t3] tailnet: allowed https://even.example in /tmp/fake-tailnet-O5Lp2P/tailnet.json
+= phone /^(?![\s\S]*refused a page)[\s\S]*Connected over your tailnet/
+# shot docs/shots/loose-ends/refused/02-pocket-allowed.png (phone)
+> the same page asks again
+= server: [fake-t3] session: issued t3ven-glasses-fake-phone (fake-tailnet-2) to you@example.com
+PASS
