@@ -12,7 +12,7 @@ import type { ThreadShell } from "../src/t3/types.ts";
 import { extractHud, withHudSuffix } from "../src/t3po/hud.ts";
 import { T3PO_DEFAULT_MODEL, resetT3po, type T3poModel } from "../src/t3po/t3po.ts";
 import { undoLaunches } from "../src/t3po/undo.ts";
-import { env, listThreads, parseModel, projects, sendThread, settle, show, sleep, startThread, t3Bin, transcript, type ThreadInfo } from "./t3po-lib.ts";
+import { env, listThreads, parseModel, projects, sendThread, settle, show, sleep, startThread, t3Bin, transcript, turnUsage, type ThreadInfo } from "./t3po-lib.ts";
 
 const args = process.argv.slice(2);
 const keep = args.includes("--keep");
@@ -20,7 +20,8 @@ const spec = args.find((a) => !a.startsWith("--"));
 const model: T3poModel = spec
   ? (({ provider, model, options }) => ({ instanceId: provider, model, options: options.map((o) => ({ id: o.split("=")[0]!, value: o.split("=")[1]! })) }))(parseModel(spec))
   : T3PO_DEFAULT_MODEL;
-const runId = Date.now().toString(36);
+// Random as well as timed: runs started in the same millisecond must not share a tag.
+const runId = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 const title = `${env.tag}: T-3PO ${runId}`;
 /** This run's threads start with it, so overlapping runs never see each other's. */
 const runTag = `${env.tag} ${runId}`;
@@ -338,6 +339,12 @@ const WRITES = new Set(["t3_thread_send", "t3_thread_interrupt", "t3_thread_orga
 
 const passed = results.filter((r) => r.pass).length;
 const secs = Object.entries(times).map(([k, v]) => `${k}=${v}`).join(",");
+// T3's record of each T-3PO turn: the first reads the instructions, then one per scenario in order.
+const turns = (await turnUsage(t3po).catch(() => [])).slice(1);
+const k = (n: number | null) => (n === null ? "?" : `${Math.round(n / 1000)}k`);
+const usage = Object.keys(times).map((name, i) => `${name}=${k(turns[i]?.input ?? null)}/${turns[i]?.output ?? "?"}`).join(",");
+const reported = [...new Set(turns.map((t) => t.model ?? "?"))].join(",");
+console.log(`\ntokens in/out ${usage}  reported model ${reported}  (${turns.length} turns for ${Object.keys(times).length} scenarios)`);
 console.log(`\n${passed}/${results.length} passed  model=${model.instanceId}/${model.model}  run=${runId}  seconds ${secs}  failed=${results.filter((r) => !r.pass).map((r) => r.name).join(",") || "none"}`);
 // Also archive whatever T-3PO launched that a scenario did not expect.
 await madeSince(new Set());

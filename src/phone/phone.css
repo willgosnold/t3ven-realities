@@ -144,7 +144,8 @@ code {
   margin-bottom: 8px;
 }
 
-.field input {
+.field input,
+.field select {
   width: 100%;
   min-height: 56px;
   padding: 0 16px;
@@ -420,4 +421,9 @@ h2 + .row {
   background: transparent;
   border: 1px solid rgba(74, 222, 128, 0.4);
   border-radius: 999px;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
 }

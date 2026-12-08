@@ -2,6 +2,7 @@
 import { sendMessage, type SendMessageInput, type T3Request } from "./commands.ts";
 import { decodeProject, decodeShellItem } from "./decode.ts";
 import { applyThreadItems, BOUNDED_QUERY, deliveryOf, emptyFeed, THREAD_FEED_OPTIONS } from "./feed.ts";
+import { decodeModelCatalog, MODEL_CATALOG_REQUEST, type ModelChoice } from "./models.ts";
 import { decodeSuggestion } from "./suggestion.ts";
 import { decodeBoundedSnapshot, decodeThreadItem } from "./thread-decode.ts";
 import type { ConnectionStatus, Delivery, ProjectId, ProjectShell, ShellItem, Suggestion, ThreadFeed, ThreadId } from "./types.ts";
@@ -42,6 +43,8 @@ export interface T3Client {
    */
   sendMessage(input: SendMessageInput): Promise<{ messageId: string; delivery: Delivery | "unknown" }>;
   listProjects(): Promise<ProjectShell[]>;
+  /** The models the server can run now, as T3 Code's model picker lists them. Rejects while offline. */
+  listModels(): Promise<ModelChoice[]>;
   dispatch(payload: Record<string, unknown>): Promise<unknown>;
   /** T3's "No project" scratch project, created if the server has none. */
   ensureScratch(): Promise<ProjectId>;
@@ -60,6 +63,7 @@ const PROBE_MS = 2000;
 const BACKOFF_MS = [500, 1000, 2000, 4000, 8000, 15_000];
 const DELIVERY_READS = 6;
 const DELIVERY_GAP_MS = 400;
+const MODELS_MS = 8000;
 const SHELL_PAYLOAD = { omitOlderSettled: true, omitIdleSubagents: true, requestCompletionMarker: true };
 
 type Pending = { resolve(v: unknown): void; reject(e: Error): void };
@@ -286,6 +290,22 @@ export function connectT3(opts: T3Options): T3Client {
     async listProjects() {
       const body = (await get("/api/projects")) as { projects?: unknown };
       return Array.isArray(body.projects) ? body.projects.flatMap((p) => decodeProject(p) ?? []) : [];
+    },
+    listModels() {
+      if (!isOpen()) return Promise.reject(new Error("T3 is offline"));
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          stop();
+          reject(new Error("T3 sent no model list"));
+        }, MODELS_MS);
+        const stop = subscribe(MODEL_CATALOG_REQUEST.tag, MODEL_CATALOG_REQUEST.payload, (values) => {
+          const catalog = values.map(decodeModelCatalog).find((c) => c !== null);
+          if (!catalog) return;
+          clearTimeout(timer);
+          stop();
+          resolve(catalog);
+        });
+      });
     },
     dispatch: (payload) => request("orchestration.dispatchCommand", payload),
     async ensureScratch() {

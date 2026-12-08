@@ -33,6 +33,15 @@ export interface PendingRuntimeRequest {
   createdAt?: string | null;
 }
 
+/** A model and its options, as T3 stores one on a thread and takes one in a launch. */
+export interface ModelSelection {
+  /** The provider instance, such as `claudeAgent` or `codex`. */
+  instanceId: string;
+  /** The model's slug, such as `claude-opus-5-5`. */
+  model: string;
+  options?: { id: string; value: string | boolean }[];
+}
+
 export interface ThreadShell {
   id: ThreadId;
   projectId: ProjectId;
@@ -65,6 +74,8 @@ export interface ThreadShell {
   tags?: readonly string[];
   /** The pull request T3 Code's sidebar shows for the thread, if any. */
   pullRequest?: PullRequest | null;
+  /** The model the thread's next turn runs on. */
+  model?: ModelSelection | null;
 }
 
 /** A draft is an open PR that is not ready for review. */
