@@ -84,7 +84,7 @@ Every request carries `Authorization: Bearer <secret>`. Thread actions take `{"t
 
 | Call | Does |
 |---|---|
-| `GET /v1/deck` | `{version: 1, cards, working, t3}`. Cards in the glasses' deck order. Each has `id, project, title, kind, glyph, lines, suggestion, stoppedAt`. `kind` is `asking`, `approval`, `failed`, `finished` or `seen`. |
+| `GET /v1/deck` | `{version: 1, cards, working, t3}`. Cards in the glasses' deck order. Each has `id, project, title, kind, glyph, lines, suggestion, options, stoppedAt`. `options` are up to three replies the agent offered under `NEXT:`, which the glasses' menu leads with; the app does not show them yet. `kind` is `asking`, `approval`, `failed`, `finished` or `seen`. |
 | `GET /v1/events` | Server-sent events: a `deck` event at once and on every change, and a keep-alive comment every 15 s |
 | `POST /v1/threads/:id/say` | Sends words, with the HUD suffix. `result`: `steered`, `started`, `queued`, or `sent` when T3 did not say in time |
 | `POST /v1/threads/:id/answer` | Answers the thread's question. `409` when none waits or the words fit no option |

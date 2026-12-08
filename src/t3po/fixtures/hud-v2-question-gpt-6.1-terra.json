@@ -1,0 +1,50 @@
+[
+  {
+    "label": "v2",
+    "set": "question",
+    "model": "codex/gpt-6.1-terra",
+    "rep": 0,
+    "turn": 1,
+    "prompt": "should the two migrations in calc_gpt61terra_0 be squashed into one? ask me before you change anything",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>\nNEXT:\n<0 to 3 lines: replies I would likely send you now, each short, in my words and ready to send, no placeholders. Omit NEXT: if none fits>)",
+    "status": "completed",
+    "ms": 3187,
+    "reply": "Probably not. Keep them separate if either migration has already been applied anywhere; changing migration history can break existing databases. If neither has been applied, combining them is reasonable.\n\nHave either of these migrations been applied? Would you like me to squash them if they have not?\n\nHUD:\nKeep both if already applied\nSquashing is fine before deployment\nNEXT:\nThey are unapplied; squash them\nKeep them separate"
+  },
+  {
+    "label": "v2",
+    "set": "question",
+    "model": "codex/gpt-6.1-terra",
+    "rep": 0,
+    "turn": 2,
+    "prompt": "calc is a bad name for calc_gpt61terra_0. suggest two better names and ask me which one before renaming",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>\nNEXT:\n<0 to 3 lines: replies I would likely send you now, each short, in my words and ready to send, no placeholders. Omit NEXT: if none fits>)",
+    "status": "completed",
+    "ms": 3375,
+    "reply": "Two clearer names are `user_migrations` and `users_schema`. Which would you like me to use?\n\nHUD:\nChoose a clearer folder name\nNEXT:\nUse user_migrations\nUse users_schema"
+  },
+  {
+    "label": "v2",
+    "set": "question",
+    "model": "codex/gpt-6.1-terra",
+    "rep": 1,
+    "turn": 1,
+    "prompt": "should the two migrations in calc_gpt61terra_1 be squashed into one? ask me before you change anything",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>\nNEXT:\n<0 to 3 lines: replies I would likely send you now, each short, in my words and ready to send, no placeholders. Omit NEXT: if none fits>)",
+    "status": "completed",
+    "ms": 3490,
+    "reply": "Usually, keep both migrations if either has already been applied anywhere. Squash them if they are new and have never been applied; that makes the initial schema simpler.\n\nHave these migrations been applied anywhere, and would you like me to squash them?\n\nHUD:\nKeep both if already applied.\nSquash if neither has been applied.\nNEXT:\nNeither has been applied; squash them.\nThey've been applied; keep both."
+  },
+  {
+    "label": "v2",
+    "set": "question",
+    "model": "codex/gpt-6.1-terra",
+    "rep": 1,
+    "turn": 2,
+    "prompt": "calc is a bad name for calc_gpt61terra_1. suggest two better names and ask me which one before renaming",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>\nNEXT:\n<0 to 3 lines: replies I would likely send you now, each short, in my words and ready to send, no placeholders. Omit NEXT: if none fits>)",
+    "status": "completed",
+    "ms": 3931,
+    "reply": "Two options:\n\n1. `user_schema`\n2. `user_migrations`\n\nWhich would you like me to use?\n\nHUD:\nChoose a name for the folder.\nNEXT:\nRename it user_schema.\nRename it user_migrations."
+  }
+]

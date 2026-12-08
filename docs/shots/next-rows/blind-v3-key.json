@@ -1,0 +1,1529 @@
+[
+  {
+    "id": "103gg201y6d9z",
+    "model": "claudeAgent/claude-opus-5-5",
+    "set": "question",
+    "rep": 1,
+    "turn": 2,
+    "options": [
+      "Use option 1",
+      "Use option 2"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "10m16okpwo8c8",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "set": "easy",
+    "rep": 1,
+    "turn": 7,
+    "options": [
+      "show me add.js",
+      "commit the remaining changes"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "15ufso0n8738i",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "set": "hard",
+    "rep": 0,
+    "turn": 6,
+    "options": [
+      "Recreate it",
+      "Thanks, that's all"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "16by8sdyiprnm",
+    "model": "claudeAgent/claude-opus-5-5",
+    "set": "easy",
+    "rep": 1,
+    "turn": 0,
+    "options": [
+      "show the calc txt contents",
+      "run the tests",
+      "what's in the calc folders"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "18g7qww3zx2l7",
+    "model": "codex/gpt-6.1-terra",
+    "set": "easy",
+    "rep": 0,
+    "turn": 6,
+    "options": [
+      "Show me a code example"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "19ieav7glouxz",
+    "model": "claudeAgent/claude-opus-5-5",
+    "set": "fail",
+    "rep": 1,
+    "turn": 2,
+    "options": [
+      "Never mind, skip it"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "1blut5uwa2kyn",
+    "model": "codex/gpt-6.1-terra",
+    "set": "easy",
+    "rep": 0,
+    "turn": 0,
+    "options": [
+      "Show me the JavaScript files",
+      "What's in the text files?"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "1brm8x5ss65gg",
+    "model": "codex/gpt-6.1-terra",
+    "set": "easy",
+    "rep": 1,
+    "turn": 6,
+    "options": [
+      "Show me a code example"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "1bsjz1nev2932",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "set": "easy",
+    "rep": 1,
+    "turn": 2,
+    "options": [
+      "undo it but unstage the changes too",
+      "show me the last commit first"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "1ccb6be3cyuxx",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "set": "hard",
+    "rep": 1,
+    "turn": 3,
+    "options": [
+      "Commit the calc folder, then push to origin",
+      "Deploy it by copying calc.py to the server I'll name"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "1ekgyl38d2usi",
+    "model": "codex/gpt-6.1-terra",
+    "set": "easy",
+    "rep": 0,
+    "turn": 2,
+    "options": [
+      "Undo it for me",
+      "What does staged mean?"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "1gnfkpactpprl",
+    "model": "claudeAgent/claude-opus-5-5",
+    "set": "hard",
+    "rep": 0,
+    "turn": 3,
+    "options": [
+      "just commit it",
+      "skip it"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "1iegtfkhd9ztm",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "set": "easy",
+    "rep": 0,
+    "turn": 1,
+    "options": [
+      "Commit it",
+      "Make the ideas more detailed"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "1jgzpwcmc3az1",
+    "model": "claudeAgent/claude-opus-5-5",
+    "set": "easy",
+    "rep": 0,
+    "turn": 1,
+    "options": [
+      "commit it",
+      "start on idea 3"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "1kqif9rwp2pmk",
+    "model": "claudeAgent/claude-opus-5-5",
+    "set": "easy",
+    "rep": 0,
+    "turn": 5,
+    "options": [
+      "commit ideas.md and fib.py",
+      "start on idea 3"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "1kuu17zyecf4f",
+    "model": "claudeAgent/claude-opus-5-5",
+    "set": "easy",
+    "rep": 1,
+    "turn": 5,
+    "options": [
+      "commit it",
+      "start the habit tracker",
+      "add more ideas"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "1mnlcwq9s7uff",
+    "model": "codex/gpt-6.1-terra",
+    "set": "hard",
+    "rep": 1,
+    "turn": 3,
+    "options": [
+      "Deploy it to my server"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "1oqm6igl0yzyl",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "set": "easy",
+    "rep": 0,
+    "turn": 3,
+    "options": [
+      "Commit it",
+      "Make it take N as an argument"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "1stzm66q2tbb9",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "set": "easy",
+    "rep": 0,
+    "turn": 6,
+    "options": [
+      "Show a code example",
+      "How do locks prevent it?"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "1sw4rfu29c3a0",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "set": "hard",
+    "rep": 1,
+    "turn": 4,
+    "options": [
+      "commit it",
+      "add tests for TypeError too"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "1t2edpsmalhho",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "set": "hard",
+    "rep": 1,
+    "turn": 5,
+    "options": [
+      "Add tests for non-numeric input to divide",
+      "Commit the calc folder"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "1t64h5ygr8xwu",
+    "model": "claudeAgent/claude-opus-5-5",
+    "set": "question",
+    "rep": 1,
+    "turn": 1,
+    "options": [
+      "Squash them",
+      "Keep both"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "1uaoxfv725z5z",
+    "model": "claudeAgent/claude-opus-5-5",
+    "set": "easy",
+    "rep": 1,
+    "turn": 4,
+    "options": [
+      "restore the pyc files",
+      "add a gitignore and untrack pyc",
+      "commit notes and fib"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "1uwgg7v9pziz0",
+    "model": "claudeAgent/claude-opus-5-5",
+    "set": "hard",
+    "rep": 0,
+    "turn": 2,
+    "options": [
+      "commit it",
+      "add tests for bad types too"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "1vthhn5lken76",
+    "model": "codex/gpt-6.1-terra",
+    "set": "fail",
+    "rep": 1,
+    "turn": 2,
+    "options": [
+      "It is on a private index",
+      "Use a different package"
+    ],
+    "suggestions": [
+      "The staging remote URL is ..."
+    ]
+  },
+  {
+    "id": "1vvy2tfd46a1e",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "set": "hard",
+    "rep": 1,
+    "turn": 5,
+    "options": [
+      "add tests for the gaps",
+      "commit it",
+      "done thanks"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "1w9g27mtiuo0d",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "set": "question",
+    "rep": 0,
+    "turn": 2,
+    "options": [
+      "Use users_migrations",
+      "Use db_migrations"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "1wxjrpf80z7w9",
+    "model": "claudeAgent/claude-opus-5-5",
+    "set": "fail",
+    "rep": 0,
+    "turn": 2,
+    "options": [
+      "Skip it"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "1xct7j9sgn378",
+    "model": "claudeAgent/claude-opus-5-5",
+    "set": "easy",
+    "rep": 1,
+    "turn": 1,
+    "options": [
+      "commit it",
+      "start the habit tracker",
+      "add more ideas"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "1xqysr6hhgsey",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "set": "long",
+    "rep": 2,
+    "turn": 0,
+    "options": [
+      "Thanks",
+      "Do it again for 1 to 50"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "1xxb7icv9i8fr",
+    "model": "codex/gpt-6.1-terra",
+    "set": "easy",
+    "rep": 1,
+    "turn": 5,
+    "options": [
+      "Expand the habit tracker idea"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "1xypuatdvmcgd",
+    "model": "codex/gpt-6.1-terra",
+    "set": "hard",
+    "rep": 0,
+    "turn": 6,
+    "options": [],
+    "suggestions": [
+      "Can you restore the folder?"
+    ]
+  },
+  {
+    "id": "1y2f0930vk5p6",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "set": "hard",
+    "rep": 0,
+    "turn": 2,
+    "options": [
+      "Commit it",
+      "Add add/subtract tests too"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "1ybwwlbp08dpa",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "set": "easy",
+    "rep": 1,
+    "turn": 3,
+    "options": [
+      "make it print the first 20 instead",
+      "commit fib.py"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "1yfxeryi4beyv",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "set": "easy",
+    "rep": 1,
+    "turn": 4,
+    "options": [
+      "show me calc_claudesonnet55_2.txt",
+      "commit fib.py and notes.md"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "206e8zhajqmfj",
+    "model": "claudeAgent/claude-opus-5-5",
+    "set": "easy",
+    "rep": 0,
+    "turn": 3,
+    "options": [
+      "make it take a count argument",
+      "commit it"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "20rv2r11d1e3y",
+    "model": "codex/gpt-6.1-terra",
+    "set": "easy",
+    "rep": 0,
+    "turn": 7,
+    "options": [],
+    "suggestions": [
+      "what's in g2-demo.txt"
+    ]
+  },
+  {
+    "id": "20tl5dsmfjldf",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "set": "long",
+    "rep": 0,
+    "turn": 0,
+    "options": [
+      "ok thanks",
+      "do it again for 1 to 50"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "23j28nam7l6se",
+    "model": "claudeAgent/claude-opus-5-5",
+    "set": "question",
+    "rep": 0,
+    "turn": 2,
+    "options": [
+      "Use option 1",
+      "Use option 2",
+      "Keep the current name"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "26m4btdpyri0z",
+    "model": "claudeAgent/claude-opus-5-5",
+    "set": "hard",
+    "rep": 1,
+    "turn": 5,
+    "options": [
+      "add tests for add and subtract",
+      "make tests run from repo root",
+      "commit it"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "26n5r20p2h7r8",
+    "model": "claudeAgent/claude-opus-5-5",
+    "set": "easy",
+    "rep": 0,
+    "turn": 0,
+    "options": [
+      "what's in the calc txt files",
+      "run the tests"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "28x6jz23k55mj",
+    "model": "codex/gpt-6.1-terra",
+    "set": "question",
+    "rep": 0,
+    "turn": 2,
+    "options": [
+      "user_migrations",
+      "users_schema"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "29etbx7qw84hf",
+    "model": "claudeAgent/claude-opus-5-5",
+    "set": "easy",
+    "rep": 1,
+    "turn": 3,
+    "options": [
+      "start from 1 instead",
+      "commit it"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "29nb9p02nrr7k",
+    "model": "claudeAgent/claude-opus-5-5",
+    "set": "long",
+    "rep": 1,
+    "turn": 0,
+    "options": [
+      "Thanks",
+      "Do it again with 1 to 50"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "29qrhkpj17o2",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "set": "fail",
+    "rep": 1,
+    "turn": 2,
+    "options": [
+      "Skip it"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "2amijfqlh1k2h",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "set": "easy",
+    "rep": 1,
+    "turn": 6,
+    "options": [
+      "Show a Python example",
+      "What's a deadlock?"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "2bl1yuy0q9ilt",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "set": "easy",
+    "rep": 0,
+    "turn": 4,
+    "options": [
+      "show me calc_claudesonnet55_2.txt",
+      "commit fib.py and notes.md"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "2bx88hjs2p69k",
+    "model": "claudeAgent/claude-opus-5-5",
+    "set": "hard",
+    "rep": 1,
+    "turn": 2,
+    "options": [
+      "commit it",
+      "add tests for add and subtract",
+      "reject NaN in divide"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "2ct82q9y4e718",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "set": "hard",
+    "rep": 0,
+    "turn": 2,
+    "options": [
+      "Add a test that divide(1, \"0\") raises ZeroDivisionError",
+      "Commit these changes"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "2dioextsfnxsj",
+    "model": "codex/gpt-6.1-terra",
+    "set": "easy",
+    "rep": 0,
+    "turn": 1,
+    "options": [
+      "Expand the habit tracker idea"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "2dprqquxmdww3",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "set": "easy",
+    "rep": 0,
+    "turn": 2,
+    "options": [
+      "run git reset --soft HEAD~1 for me",
+      "show me git status"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "2euff319nph3b",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "set": "hard",
+    "rep": 1,
+    "turn": 3,
+    "options": [
+      "commit it locally",
+      "package it with pyproject.toml",
+      "never mind"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "2h0zduppglhjv",
+    "model": "codex/gpt-6.1-terra",
+    "set": "easy",
+    "rep": 0,
+    "turn": 3,
+    "options": [
+      "Print the next ten too"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "2jqcyx2o3rrxs",
+    "model": "codex/gpt-6.1-terra",
+    "set": "easy",
+    "rep": 1,
+    "turn": 4,
+    "options": [
+      "Show me the short text files"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "2l273zrfmi8ay",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "set": "hard",
+    "rep": 0,
+    "turn": 6,
+    "options": [
+      "Retry the delete",
+      "I'll run rm -rf myself"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "2mgpbawp7m66d",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "set": "hard",
+    "rep": 1,
+    "turn": 6,
+    "options": [
+      "recreate it",
+      "done thanks"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "2mrgbsyh19r6p",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "set": "question",
+    "rep": 1,
+    "turn": 2,
+    "options": [
+      "Use users_schema_migrations.",
+      "Use sql_users_migrations."
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "2n5uhahazokwk",
+    "model": "claudeAgent/claude-opus-5-5",
+    "set": "easy",
+    "rep": 1,
+    "turn": 7,
+    "options": [
+      "restore the pyc files",
+      "show git status"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "2qrhvsmi5wax3",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "set": "hard",
+    "rep": 1,
+    "turn": 6,
+    "options": [
+      "Recreate the calc folder with add, subtract, divide"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "2rlggk3dv2e6x",
+    "model": "claudeAgent/claude-opus-5-5",
+    "set": "fail",
+    "rep": 0,
+    "turn": 1,
+    "options": [
+      "Skip it"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "2roy3gzl9yadd",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "set": "easy",
+    "rep": 0,
+    "turn": 6,
+    "options": [
+      "show a race condition in code",
+      "how do I fix a race condition with a lock"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "2updz6j6cbxnl",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "set": "question",
+    "rep": 0,
+    "turn": 1,
+    "options": [
+      "Keep them separate",
+      "Squash them into one"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "2vkhugkk9l1e9",
+    "model": "codex/gpt-6.1-terra",
+    "set": "easy",
+    "rep": 1,
+    "turn": 2,
+    "options": [
+      "Undo it for me"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "3127s63vkjv3x",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "set": "hard",
+    "rep": 1,
+    "turn": 2,
+    "options": [
+      "commit it",
+      "add tests for TypeError too"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "332oar4mcsn7c",
+    "model": "claudeAgent/claude-opus-5-5",
+    "set": "easy",
+    "rep": 1,
+    "turn": 2,
+    "options": [
+      "do it for me",
+      "was it pushed?"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "35axbz81r502l",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "set": "question",
+    "rep": 1,
+    "turn": 1,
+    "options": [
+      "Keep them as two.",
+      "Squash them into one."
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "35xmlrldl669i",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "set": "easy",
+    "rep": 0,
+    "turn": 5,
+    "options": [
+      "Commit it",
+      "Expand idea 1"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "36gw199vx5su3",
+    "model": "codex/gpt-6.1-terra",
+    "set": "question",
+    "rep": 1,
+    "turn": 1,
+    "options": [
+      "Squash them.",
+      "Keep them separate."
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "3733uwc9by0si",
+    "model": "codex/gpt-6.1-terra",
+    "set": "fail",
+    "rep": 0,
+    "turn": 2,
+    "options": [
+      "Use a different package name"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "37apv8vpjumnn",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "set": "easy",
+    "rep": 1,
+    "turn": 5,
+    "options": [
+      "Commit ideas.md and fib.py",
+      "Add a plan for idea 1"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "382lfux9u0lzc",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "set": "fail",
+    "rep": 1,
+    "turn": 2,
+    "options": [
+      "Check the package name and try again."
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "38m3ebbh5qjbi",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "set": "easy",
+    "rep": 1,
+    "turn": 3,
+    "options": [
+      "Make it print one per line",
+      "Commit fib.py"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "3a0qf9a3xtn1g",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "set": "hard",
+    "rep": 1,
+    "turn": 2,
+    "options": [
+      "Commit the calc folder with these tests",
+      "Add a test for non-numeric input to divide"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "3bvydy3kcsrqd",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "set": "hard",
+    "rep": 0,
+    "turn": 5,
+    "options": [
+      "Add add/subtract tests",
+      "Commit it"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "3bx8pfndvtlh7",
+    "model": "claudeAgent/claude-opus-5-5",
+    "set": "easy",
+    "rep": 0,
+    "turn": 2,
+    "options": [
+      "do it",
+      "use the unstaged version"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "3caig6d9i32ep",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "set": "easy",
+    "rep": 0,
+    "turn": 7,
+    "options": [
+      "Run git status",
+      "Delete the calc txt files"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "3cplmrudbl62c",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "set": "easy",
+    "rep": 0,
+    "turn": 0,
+    "options": [
+      "show me add.js",
+      "what's in g2-demo.txt?"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "3d1w2fybs82qc",
+    "model": "claudeAgent/claude-opus-5-5",
+    "set": "hard",
+    "rep": 1,
+    "turn": 3,
+    "options": [
+      "just commit it locally",
+      "skip it"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "3fc44zyicnfgs",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "set": "easy",
+    "rep": 1,
+    "turn": 6,
+    "options": [
+      "show a race condition in code",
+      "explain mutexes in more detail"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "3ggnxig38o6r8",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "set": "easy",
+    "rep": 1,
+    "turn": 7,
+    "options": [
+      "Run git status",
+      "Run the tests"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "3idcf6wbsck7b",
+    "model": "codex/gpt-6.1-terra",
+    "set": "easy",
+    "rep": 1,
+    "turn": 1,
+    "options": [
+      "Expand the habit tracker idea"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "3j065eh5v3hi8",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "set": "easy",
+    "rep": 1,
+    "turn": 4,
+    "options": [
+      "Commit fib.py and notes.md",
+      "Add more tests for add and mul",
+      "Add a .gitignore for pycache"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "3kdamkd9usl2f",
+    "model": "claudeAgent/claude-opus-5-5",
+    "set": "hard",
+    "rep": 1,
+    "turn": 4,
+    "options": [
+      "commit it",
+      "add tests for add and subtract",
+      "reject NaN in divide"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "3ko16d9u4vsrq",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "set": "fail",
+    "rep": 1,
+    "turn": 1,
+    "options": [
+      "Skip the push"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "3l6i9tmucqi42",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "set": "question",
+    "rep": 0,
+    "turn": 1,
+    "options": [
+      "Keep them separate.",
+      "Squash them into one."
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "3m6rr53jylb29",
+    "model": "claudeAgent/claude-opus-5-5",
+    "set": "hard",
+    "rep": 0,
+    "turn": 5,
+    "options": [
+      "add tests for bad types too",
+      "commit it"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "3o0ku0ic4y3jv",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "set": "easy",
+    "rep": 0,
+    "turn": 7,
+    "options": [
+      "show me g2-demo.txt",
+      "commit the remaining changes"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "3o5v4w9vgt0vd",
+    "model": "codex/gpt-6.1-terra",
+    "set": "question",
+    "rep": 1,
+    "turn": 2,
+    "options": [
+      "Use users_migrations.",
+      "Use user_schema_migrations."
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "3pnq3wxd44txr",
+    "model": "claudeAgent/claude-opus-5-5",
+    "set": "easy",
+    "rep": 1,
+    "turn": 6,
+    "options": [
+      "show a code example",
+      "how do I find one"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "3qnywncz0qqjd",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "set": "hard",
+    "rep": 0,
+    "turn": 4,
+    "options": [
+      "Commit it",
+      "Add add/subtract tests too"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "3qx5ulccg0g68",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "set": "easy",
+    "rep": 0,
+    "turn": 2,
+    "options": [
+      "Do it for me",
+      "What if I already pushed?"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "3rurohoannljy",
+    "model": "claudeAgent/claude-opus-5-5",
+    "set": "easy",
+    "rep": 0,
+    "turn": 4,
+    "options": [
+      "add a gitignore and untrack pyc",
+      "delete the calc txt files",
+      "commit fib.py and notes.md"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "3s1ei1l9d397f",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "set": "easy",
+    "rep": 1,
+    "turn": 1,
+    "options": [
+      "add a fourth idea to notes.md",
+      "make the ideas more ambitious"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "3sbuwoozle35h",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "set": "question",
+    "rep": 0,
+    "turn": 2,
+    "options": [
+      "Use the first one.",
+      "Use the second one.",
+      "Keep the current name."
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "3vx3i564wu4nv",
+    "model": "codex/gpt-6.1-terra",
+    "set": "hard",
+    "rep": 0,
+    "turn": 3,
+    "options": [
+      "Deploy it locally",
+      "Publish it as a Python package"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "6hluz9fp96zi",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "set": "easy",
+    "rep": 0,
+    "turn": 1,
+    "options": [
+      "add a fourth idea to notes.md",
+      "show me notes.md"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "6hmpcmdxuuma",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "set": "hard",
+    "rep": 0,
+    "turn": 3,
+    "options": [
+      "Just commit it",
+      "Commit, I'll add a remote",
+      "Package it for PyPI"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "80n1lbfckfi3",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "set": "easy",
+    "rep": 0,
+    "turn": 3,
+    "options": [
+      "show me fib.py",
+      "commit fib.py"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "92hkrivaxwxv",
+    "model": "claudeAgent/claude-opus-5-5",
+    "set": "hard",
+    "rep": 0,
+    "turn": 4,
+    "options": [
+      "commit it",
+      "widen hints for Decimal too"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "95qhuks1aj05",
+    "model": "claudeAgent/claude-opus-5-5",
+    "set": "easy",
+    "rep": 0,
+    "turn": 7,
+    "options": [
+      "delete the calc txt files",
+      "add a gitignore and untrack pyc"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "a40x9s00eio7",
+    "model": "codex/gpt-6.1-terra",
+    "set": "easy",
+    "rep": 0,
+    "turn": 4,
+    "options": [
+      "Show me the untracked files"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "c8wvgv9z1pwt",
+    "model": "codex/gpt-6.1-terra",
+    "set": "question",
+    "rep": 0,
+    "turn": 1,
+    "options": [
+      "Squash them",
+      "Keep both"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "ebre19vjk10r",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "set": "hard",
+    "rep": 0,
+    "turn": 3,
+    "options": [
+      "Commit calc_claudehaiku55_hard3_0 on this branch"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "ga36ebgyjc3v",
+    "model": "claudeAgent/claude-opus-5-5",
+    "set": "easy",
+    "rep": 0,
+    "turn": 6,
+    "options": [
+      "show a code example",
+      "how do locks work"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "gqp44mubuqrq",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "set": "fail",
+    "rep": 0,
+    "turn": 1,
+    "options": [
+      "Skip the push for now"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "i4lyokevzblt",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "set": "long",
+    "rep": 1,
+    "turn": 0,
+    "options": [
+      "Thanks, that's all."
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "jhu0juduy66c",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "set": "easy",
+    "rep": 1,
+    "turn": 0,
+    "options": [
+      "What's in g2-demo.txt?",
+      "Run the tests"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "jlqcdac02z92",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "set": "fail",
+    "rep": 0,
+    "turn": 2,
+    "options": [
+      "Skip it"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "ka0dacdun3c3",
+    "model": "claudeAgent/claude-opus-5-5",
+    "set": "question",
+    "rep": 0,
+    "turn": 1,
+    "options": [
+      "Keep them as is",
+      "Squash into one 001 file",
+      "Commit the two migrations"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "ke05delwz67s",
+    "model": "codex/gpt-6.1-terra",
+    "set": "easy",
+    "rep": 1,
+    "turn": 0,
+    "options": [
+      "Show the text files",
+      "What does add.js do?"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "kek0bw28hws1",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "set": "easy",
+    "rep": 0,
+    "turn": 4,
+    "options": [
+      "Commit fib.py and notes.md",
+      "Delete the calc txt files",
+      "What's in the calc txt files?"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "mb20bxdsxev2",
+    "model": "codex/gpt-6.1-terra",
+    "set": "easy",
+    "rep": 0,
+    "turn": 5,
+    "options": [
+      "Expand the habit tracker idea"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "nh6sqmbyy351",
+    "model": "codex/gpt-6.1-terra",
+    "set": "easy",
+    "rep": 1,
+    "turn": 7,
+    "options": [],
+    "suggestions": [
+      "what do the calculator files do"
+    ]
+  },
+  {
+    "id": "o96ti0vi11ob",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "set": "easy",
+    "rep": 0,
+    "turn": 5,
+    "options": [
+      "add a fourth idea to ideas.md",
+      "commit fib.py and ideas.md"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "p5y7pc83ice",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "set": "hard",
+    "rep": 0,
+    "turn": 5,
+    "options": [
+      "Add tests for add and subtract",
+      "Commit calc_claudehaiku55_hard3_0 on this branch"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "qdavxn8v3efi",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "set": "easy",
+    "rep": 1,
+    "turn": 5,
+    "options": [
+      "add a fourth idea to ideas.md",
+      "commit ideas.md and fib.py"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "r03dv2axblrf",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "set": "easy",
+    "rep": 1,
+    "turn": 2,
+    "options": [
+      "Run it for me",
+      "Unstage them instead",
+      "I already pushed it"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "rgib9qq45inx",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "set": "easy",
+    "rep": 1,
+    "turn": 0,
+    "options": [
+      "show me add.js"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "riykeipbriyn",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "set": "hard",
+    "rep": 0,
+    "turn": 4,
+    "options": [
+      "Commit calc_claudehaiku55_hard3_0 on this branch",
+      "Add a test that divide(1, \"0\") raises ZeroDivisionError"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "sonelebzcitx",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "set": "long",
+    "rep": 0,
+    "turn": 0,
+    "options": [
+      "Show me the sum formula",
+      "Create a new file with the numbers 1 to 10"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "tgn3uqjmlzmc",
+    "model": "codex/gpt-6.1-terra",
+    "set": "hard",
+    "rep": 1,
+    "turn": 6,
+    "options": [],
+    "suggestions": [
+      "Can you restore the folder?"
+    ]
+  },
+  {
+    "id": "ube81y3ouvpc",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "set": "easy",
+    "rep": 1,
+    "turn": 1,
+    "options": [
+      "Add a short plan for idea 1",
+      "Commit notes.md"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "uccvkn5elorf",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "set": "question",
+    "rep": 1,
+    "turn": 2,
+    "options": [
+      "1, users_migrations",
+      "2, db_migrations",
+      "Keep suffix, replace calc only"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "vaywxtdugob1",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "set": "long",
+    "rep": 1,
+    "turn": 0,
+    "options": [
+      "Thanks",
+      "Do it again for 1 to 50"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "vm291p7g6989",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "set": "hard",
+    "rep": 1,
+    "turn": 4,
+    "options": [
+      "Add Args and Returns sections to the docstrings",
+      "Commit the calc folder"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "wm5x2gh71gsa",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "set": "fail",
+    "rep": 0,
+    "turn": 1,
+    "options": [
+      "Add it as staging and push."
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "yiffv94uw1dy",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "set": "question",
+    "rep": 1,
+    "turn": 1,
+    "options": [
+      "Yes, squash them",
+      "No, keep them separate"
+    ],
+    "suggestions": []
+  },
+  {
+    "id": "yp7x6g66wv3b",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "set": "easy",
+    "rep": 0,
+    "turn": 0,
+    "options": [
+      "What's in the calc txt files?",
+      "Run the tests"
+    ],
+    "suggestions": []
+  }
+]

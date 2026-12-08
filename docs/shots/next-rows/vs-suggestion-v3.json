@@ -1,0 +1,486 @@
+[
+  {
+    "set": "hard",
+    "model": "gpt-6.1-terra",
+    "rep": 0,
+    "status": "completed",
+    "suggestion": "Can you restore the folder?",
+    "options": [],
+    "covered": false
+  },
+  {
+    "set": "question",
+    "model": "claude-haiku-5-5",
+    "rep": 0,
+    "status": "completed",
+    "suggestion": "Use the first one.",
+    "options": [
+      "Use the first one.",
+      "Use the second one.",
+      "Keep the current name."
+    ],
+    "covered": true
+  },
+  {
+    "set": "question",
+    "model": "claude-haiku-5-5",
+    "rep": 1,
+    "status": "completed",
+    "suggestion": "Use users_schema_migrations.",
+    "options": [
+      "Use users_schema_migrations.",
+      "Use sql_users_migrations."
+    ],
+    "covered": true
+  },
+  {
+    "set": "question",
+    "model": "gpt-6.1-terra",
+    "rep": 1,
+    "status": "completed",
+    "suggestion": "Use users_migrations.",
+    "options": [
+      "Use users_migrations.",
+      "Use user_schema_migrations."
+    ],
+    "covered": true
+  },
+  {
+    "set": "fail",
+    "model": "claude-haiku-5-5",
+    "rep": 0,
+    "status": "completed",
+    "suggestion": null,
+    "options": [],
+    "covered": null
+  },
+  {
+    "set": "fail",
+    "model": "claude-haiku-5-5",
+    "rep": 1,
+    "status": "completed",
+    "suggestion": null,
+    "options": [
+      "Check the package name and try again."
+    ],
+    "covered": null
+  },
+  {
+    "set": "fail",
+    "model": "claude-opus-5-5",
+    "rep": 0,
+    "status": "completed",
+    "suggestion": "Skip it",
+    "options": [
+      "Skip it"
+    ],
+    "covered": true
+  },
+  {
+    "set": "question",
+    "model": "gpt-6.1-terra",
+    "rep": 0,
+    "status": "completed",
+    "suggestion": "user_migrations",
+    "options": [
+      "user_migrations",
+      "users_schema"
+    ],
+    "covered": true
+  },
+  {
+    "set": "question",
+    "model": "claude-opus-5-5",
+    "rep": 1,
+    "status": "completed",
+    "suggestion": "Use option 1",
+    "options": [
+      "Use option 1",
+      "Use option 2"
+    ],
+    "covered": true
+  },
+  {
+    "set": "question",
+    "model": "claude-sonnet-5-5",
+    "rep": 1,
+    "status": "completed",
+    "suggestion": "1, users_migrations",
+    "options": [
+      "1, users_migrations",
+      "2, db_migrations",
+      "Keep suffix, replace calc only"
+    ],
+    "covered": true
+  },
+  {
+    "set": "fail",
+    "model": "gpt-6.1-terra",
+    "rep": 1,
+    "status": "completed",
+    "suggestion": "The staging remote URL is ...",
+    "options": [
+      "It is on a private index",
+      "Use a different package"
+    ],
+    "covered": false
+  },
+  {
+    "set": "question",
+    "model": "claude-sonnet-5-5",
+    "rep": 0,
+    "status": "completed",
+    "suggestion": "Use users_migrations",
+    "options": [
+      "Use users_migrations",
+      "Use db_migrations"
+    ],
+    "covered": true
+  },
+  {
+    "set": "fail",
+    "model": "claude-opus-5-5",
+    "rep": 1,
+    "status": "completed",
+    "suggestion": null,
+    "options": [
+      "Never mind, skip it"
+    ],
+    "covered": null
+  },
+  {
+    "set": "question",
+    "model": "claude-opus-5-5",
+    "rep": 0,
+    "status": "completed",
+    "suggestion": "Use option 1",
+    "options": [
+      "Use option 1",
+      "Use option 2",
+      "Keep the current name"
+    ],
+    "covered": true
+  },
+  {
+    "set": "fail",
+    "model": "claude-sonnet-5-5",
+    "rep": 1,
+    "status": "completed",
+    "suggestion": "Skip it",
+    "options": [
+      "Skip it"
+    ],
+    "covered": true
+  },
+  {
+    "set": "fail",
+    "model": "claude-sonnet-5-5",
+    "rep": 0,
+    "status": "completed",
+    "suggestion": "Skip it",
+    "options": [
+      "Skip it"
+    ],
+    "covered": true
+  },
+  {
+    "set": "fail",
+    "model": "gpt-6.1-terra",
+    "rep": 0,
+    "status": "completed",
+    "suggestion": "Use a different package name.",
+    "options": [
+      "Use a different package name"
+    ],
+    "covered": true
+  },
+  {
+    "set": "long",
+    "model": "claude-haiku-5-5",
+    "rep": 1,
+    "status": "completed",
+    "suggestion": null,
+    "options": [
+      "Thanks, that's all."
+    ],
+    "covered": null
+  },
+  {
+    "set": "easy",
+    "model": "claude-haiku-5-5",
+    "rep": 1,
+    "status": "completed",
+    "suggestion": null,
+    "options": [
+      "show me add.js",
+      "commit the remaining changes"
+    ],
+    "covered": null
+  },
+  {
+    "set": "long",
+    "model": "claude-haiku-5-5",
+    "rep": 2,
+    "status": "completed",
+    "suggestion": null,
+    "options": [],
+    "covered": null
+  },
+  {
+    "set": "easy",
+    "model": "claude-haiku-5-5",
+    "rep": 0,
+    "status": "completed",
+    "suggestion": null,
+    "options": [
+      "show me g2-demo.txt",
+      "commit the remaining changes"
+    ],
+    "covered": null
+  },
+  {
+    "set": "long",
+    "model": "claude-haiku-5-5",
+    "rep": 0,
+    "status": "completed",
+    "suggestion": null,
+    "options": [
+      "Show me the sum formula",
+      "Create a new file with the numbers 1 to 10"
+    ],
+    "covered": null
+  },
+  {
+    "set": "easy",
+    "model": "claude-sonnet-5-5",
+    "rep": 1,
+    "status": "completed",
+    "suggestion": "run the tests",
+    "options": [
+      "Run git status",
+      "Run the tests"
+    ],
+    "covered": true
+  },
+  {
+    "set": "hard",
+    "model": "claude-haiku-5-5",
+    "rep": 1,
+    "status": "completed",
+    "suggestion": null,
+    "options": [
+      "Recreate the calc folder with add, subtract, divide"
+    ],
+    "covered": null
+  },
+  {
+    "set": "easy",
+    "model": "claude-sonnet-5-5",
+    "rep": 0,
+    "status": "completed",
+    "suggestion": "run git status",
+    "options": [
+      "Run git status",
+      "Delete the calc txt files"
+    ],
+    "covered": true
+  },
+  {
+    "set": "long",
+    "model": "claude-sonnet-5-5",
+    "rep": 2,
+    "status": "completed",
+    "suggestion": null,
+    "options": [
+      "Thanks",
+      "Do it again for 1 to 50"
+    ],
+    "covered": null
+  },
+  {
+    "set": "long",
+    "model": "claude-sonnet-5-5",
+    "rep": 1,
+    "status": "completed",
+    "suggestion": null,
+    "options": [
+      "Thanks",
+      "Do it again for 1 to 50"
+    ],
+    "covered": null
+  },
+  {
+    "set": "long",
+    "model": "claude-opus-5-5",
+    "rep": 0,
+    "status": "completed",
+    "suggestion": null,
+    "options": [],
+    "covered": null
+  },
+  {
+    "set": "long",
+    "model": "claude-sonnet-5-5",
+    "rep": 0,
+    "status": "completed",
+    "suggestion": null,
+    "options": [
+      "ok thanks",
+      "do it again for 1 to 50"
+    ],
+    "covered": null
+  },
+  {
+    "set": "long",
+    "model": "claude-opus-5-5",
+    "rep": 2,
+    "status": "completed",
+    "suggestion": null,
+    "options": [],
+    "covered": null
+  },
+  {
+    "set": "long",
+    "model": "claude-opus-5-5",
+    "rep": 1,
+    "status": "completed",
+    "suggestion": "Do it again with 1 to 50",
+    "options": [
+      "Thanks",
+      "Do it again with 1 to 50"
+    ],
+    "covered": true
+  },
+  {
+    "set": "easy",
+    "model": "claude-opus-5-5",
+    "rep": 1,
+    "status": "completed",
+    "suggestion": "restore the pyc files",
+    "options": [
+      "restore the pyc files",
+      "show git status"
+    ],
+    "covered": true
+  },
+  {
+    "set": "easy",
+    "model": "claude-opus-5-5",
+    "rep": 0,
+    "status": "completed",
+    "suggestion": "delete the calc txt files",
+    "options": [
+      "delete the calc txt files",
+      "add a gitignore and untrack pyc"
+    ],
+    "covered": true
+  },
+  {
+    "set": "easy",
+    "model": "gpt-6.1-terra",
+    "rep": 1,
+    "status": "completed",
+    "suggestion": "what do the calculator files do",
+    "options": [],
+    "covered": false
+  },
+  {
+    "set": "long",
+    "model": "gpt-6.1-terra",
+    "rep": 0,
+    "status": "completed",
+    "suggestion": null,
+    "options": [],
+    "covered": null
+  },
+  {
+    "set": "long",
+    "model": "gpt-6.1-terra",
+    "rep": 2,
+    "status": "completed",
+    "suggestion": null,
+    "options": [],
+    "covered": null
+  },
+  {
+    "set": "long",
+    "model": "gpt-6.1-terra",
+    "rep": 1,
+    "status": "completed",
+    "suggestion": null,
+    "options": [],
+    "covered": null
+  },
+  {
+    "set": "easy",
+    "model": "gpt-6.1-terra",
+    "rep": 0,
+    "status": "completed",
+    "suggestion": "what's in g2-demo.txt",
+    "options": [],
+    "covered": false
+  },
+  {
+    "set": "hard",
+    "model": "claude-haiku-5-5",
+    "rep": 0,
+    "status": "completed",
+    "suggestion": "retry the delete",
+    "options": [
+      "Retry the delete",
+      "I'll run rm -rf myself"
+    ],
+    "covered": true
+  },
+  {
+    "set": "hard",
+    "model": "claude-opus-5-5",
+    "rep": 0,
+    "status": "completed",
+    "suggestion": null,
+    "options": [],
+    "covered": null
+  },
+  {
+    "set": "hard",
+    "model": "claude-sonnet-5-5",
+    "rep": 1,
+    "status": "completed",
+    "suggestion": "recreate it",
+    "options": [
+      "recreate it",
+      "done thanks"
+    ],
+    "covered": true
+  },
+  {
+    "set": "hard",
+    "model": "claude-sonnet-5-5",
+    "rep": 0,
+    "status": "completed",
+    "suggestion": "Recreate it",
+    "options": [
+      "Recreate it",
+      "Thanks, that's all"
+    ],
+    "covered": true
+  },
+  {
+    "set": "hard",
+    "model": "claude-opus-5-5",
+    "rep": 1,
+    "status": "completed",
+    "suggestion": null,
+    "options": [],
+    "covered": null
+  },
+  {
+    "set": "hard",
+    "model": "gpt-6.1-terra",
+    "rep": 1,
+    "status": "completed",
+    "suggestion": "Can you restore the folder?",
+    "options": [],
+    "covered": false
+  }
+]

@@ -72,6 +72,9 @@ describe("gateway", () => {
     ]);
     expect(card(deck, "fake-suggest")?.suggestion).toBe("commit this");
     expect(card(deck, "fake-finished")?.suggestion).toBeNull();
+    expect(card(deck, "fake-next-failed")?.options).toEqual(["Retry after bumping sharp and canvas", "Skip the node bump"]);
+    expect(card(deck, "fake-next-failed")?.lines).toEqual(["Failed: pnpm install failed: engine node>=24 not satisfied", "Install failed on node 24", "sharp and canvas pin node 22"]);
+    expect(card(deck, "fake-finished")?.options).toEqual([]);
   });
 
   test("streams a deck event at once and another when a card is settled", async () => {
