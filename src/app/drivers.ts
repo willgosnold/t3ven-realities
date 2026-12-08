@@ -5,7 +5,6 @@ import { effectKey, type Effect, type Msg } from "../hud/state.ts";
 import type { T3Client } from "../t3/client.ts";
 import { answerQuestion, interrupt, markVisited, respondToApproval, settleThread, snoozeThread, type SendMode } from "../t3/commands.ts";
 import type { Delivery, Question, RuntimeRequestId, ThreadFeed, ThreadId, ThreadShell } from "../t3/types.ts";
-import { withHudSuffix } from "../t3po/hud.ts";
 import { ensureT3po } from "../t3po/t3po.ts";
 import { undoLaunches } from "../t3po/undo.ts";
 import type { Transcriber } from "../voice/transcriber.ts";
@@ -80,9 +79,9 @@ export function createDrivers(ctx: DriverContext): Drivers {
       failed("Answer failed")(err);
       void fetchQuestion(threadId, requestId);
     });
-  /** A message asks for a HUD block, and the strip says how the server took it. */
+  /** The operator's words go as said, with nothing added, and the strip says how the server took it. */
   const deliver = async (threadId: ThreadId, text: string, mode: SendMode) => {
-    const { messageId, delivery } = await ctx.client.sendMessage({ threadId, text: withHudSuffix(text), mode });
+    const { messageId, delivery } = await ctx.client.sendMessage({ threadId, text, mode });
     if (delivery !== "unknown") ctx.dispatch({ type: "notice", text: DELIVERED[delivery] });
     return messageId;
   };
