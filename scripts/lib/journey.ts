@@ -54,6 +54,19 @@ export interface Rig {
   type?(text: string): Promise<void>;
 }
 
+/**
+ * The glasses filmed: what showed when, and every gesture's time, in ms from the film's start.
+ * `frames[i]` holds from its `ms` until the next one; a frame that repeats the one before is
+ * not kept. `scripts/demo-overlay.ts` makes a clip of it.
+ */
+export interface Film {
+  fps: number;
+  frames: { ms: number; file: string }[];
+  gestures: { ms: number; action: Input }[];
+  marks: { ms: number; name: string }[];
+  ms: number;
+}
+
 type Shown = { id: number; name: string; capture: boolean } & ({ kind: "text"; text: string } | { kind: "list"; items: string[] });
 export interface Painted {
   seq: number;
@@ -96,6 +109,7 @@ export class Driver {
   /** The paint history's length at the last gesture. */
   private pressedAt = 0;
   private readonly children: ChildProcess[] = [];
+  private filming: { film: Film; t0: number } | null = null;
 
   constructor(
     private readonly rig: Rig,
@@ -176,6 +190,7 @@ export class Driver {
       this.trackCursor(action);
       this.pressedAt = this.glasses.history.length;
       this.note(`> ${action}`);
+      if (this.filming) this.filming.film.gestures.push({ ms: performance.now() - this.filming.t0, action });
       await this.rig.input(action);
       await sleep(600);
     }
@@ -207,6 +222,51 @@ export class Driver {
   /** The glasses screenshot, saved as NN-name.png in the evidence folder. */
   async shot(name: string): Promise<string> {
     return this.capture(name, "glasses");
+  }
+
+  /**
+   * Films the glasses into `film/` in the evidence folder: a screenshot every 1/`fps` s, each kept
+   * with the time it was taken, until the returned stop writes `film.json`.
+   */
+  film(fps = 30): () => Promise<Film> {
+    const dir = join(this.out, "film");
+    mkdirSync(dir, { recursive: true });
+    const film: Film = { fps, frames: [], gestures: [], marks: [], ms: 0 };
+    const t0 = performance.now();
+    this.filming = { film, t0 };
+    let last = 0n;
+    let on = true;
+    const loop = (async () => {
+      for (let i = 0; on; i++) {
+        const png = new Uint8Array(await this.rig.screenshot("glasses"));
+        const ms = performance.now() - t0;
+        const hash = BigInt(Bun.hash(png));
+        if (hash !== last) {
+          const file = `${String(film.frames.length).padStart(5, "0")}.png`;
+          await Bun.write(join(dir, file), png);
+          film.frames.push({ ms, file });
+          last = hash;
+        }
+        await sleep(Math.max(0, ((i + 1) * 1000) / fps - (performance.now() - t0)));
+      }
+    })();
+    this.note(`# filming the glasses at ${fps} fps into ${dir.slice(repoRoot.length + 1)}`);
+    return async () => {
+      on = false;
+      await loop;
+      film.ms = performance.now() - t0;
+      this.filming = null;
+      writeFileSync(join(this.out, "film.json"), JSON.stringify(film, null, 1));
+      this.note(`# film: ${(film.ms / 1000).toFixed(1)} s, ${film.frames.length} distinct frames, ${film.gestures.length} gestures`);
+      return film;
+    };
+  }
+
+  /** A named moment in the film, such as the card arriving. */
+  mark(name: string) {
+    if (!this.filming) throw new Error("mark needs a film running");
+    this.filming.film.marks.push({ ms: performance.now() - this.filming.t0, name });
+    this.note(`# mark ${name}`);
   }
 
   /** The phone page screenshot. */
