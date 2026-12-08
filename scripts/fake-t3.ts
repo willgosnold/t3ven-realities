@@ -487,6 +487,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
         // As T3 Code does: a message someone sent ends a settle and a snooze.
         t.settledAt = t.snoozedUntil = t.snoozedAt = null;
         const text = String(c.text);
+        console.log(`[fake-t3] message to ${t.title}: ${JSON.stringify(text)}`);
         const messageId = String(c.messageId);
         const active = activeRun(t);
         const mode = (c.dispatchMode as Json | undefined)?.type;
