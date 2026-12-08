@@ -86,9 +86,9 @@ a snooze, the Working list, and a spoken message. Log: `docs/shots/gauntlet/sess
 - The stale README and `app.json` (`min_app_version` 2.2.10, no `wss://` origin) I found at
   `7c7a8aa` were fixed by the go-live merge, `b042092`.
 - `docs/GO-LIVE.md` step 14 promised `+ No project: T-3PO`. I changed that one line to `+ T-3PO`.
-- `scripts/ear-sim-mic.ts`: `serve` exits when the simulator closes the FIFO, so the next
-  `sim.ts up` hangs on its first mic open and every simulator call after it never returns. Rerun
-  `serve` after each `sim.ts down`.
+- `scripts/ear-sim-mic.ts`: with no `serve` running, the first hold hangs the simulator for
+  good. `serve` itself survives the simulator closing the mic (retested in `fix/polish`); why
+  mine had stopped is unknown. `AGENTS.md` now says so.
 
 ## Only real glasses can settle
 

@@ -3,7 +3,7 @@
 // to the send, so every change is a text update in place.
 import { PROBLEM_TEXT } from "../../voice/problems.ts";
 import { notify } from "../notice.ts";
-import { destinationLabel, nextQuestion, talk } from "../open.ts";
+import { backToThread, destinationLabel, nextQuestion, talk } from "../open.ts";
 import { BODY, MAX_TEXT_BYTES } from "../page.ts";
 import { attention } from "../shell.ts";
 import { pop, top, type Destination, type Effect, type Msg, type Screen, type ScreenModule, type State, type Step, type Take, type TakePhase } from "../state.ts";
@@ -59,9 +59,18 @@ function close(state: State, word?: string): Step {
   return word ? notify(step, word) : step;
 }
 
-/** The words go out, and the operator is back where they were. An answer moves on to the next question. */
+/**
+ * Where the operator lands once the words leave: back where they were, or on the thread's own
+ * screen when it is under Actions or Quick reply, as a tapped quick reply does.
+ */
+function landing(state: State, to: Destination): State {
+  const onStack = to.kind === "thread" && state.nav.some((s) => s.kind === "thread" && s.threadId === to.threadId);
+  return onStack ? backToThread(state, to.threadId) : state;
+}
+
+/** The words go out. An answer moves on to the next question. */
 function send(state: State, take: Take, text: string): Step {
-  const closed: State = { ...pop(state), voice: null };
+  const closed: State = { ...landing(pop(state), take.to), voice: null };
   const say: Effect = { type: "say", to: take.to, text };
   const to = take.to;
   if (to.kind !== "answer") return notify({ state: closed, effects: [say] }, "Sent");

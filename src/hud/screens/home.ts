@@ -4,7 +4,7 @@ import type { ConnectionStatus, ThreadShell } from "../../t3/types.ts";
 import { BODY, MAX_TEXT_BYTES, type Page } from "../page.ts";
 import { attention, deck, stoppedAt, threadName, workingThreads } from "../shell.ts";
 import { push, replace, type Effect, type Screen, type ScreenModule, type State, type Step } from "../state.ts";
-import { asciiLine, paginate, spread } from "../text.ts";
+import { asciiLine, fitWidth, paginate, SPACE_WIDTH, spread, textWidth, wrap } from "../text.ts";
 import { talkTo } from "../open.ts";
 import { wantSuggestion } from "./quick.ts";
 import { replyText } from "./thread.ts";
@@ -43,11 +43,20 @@ function outcome(state: State, t: ThreadShell): string {
 
 const SLACK = 6;
 
-/** The glyph, project and title, how long ago it stopped, then as much of the outcome as fits. */
+/**
+ * The glyph, project and title, how long ago it stopped, then as much of the outcome as fits. A
+ * title too long for its line wraps onto a second, cut there if need be, and the outcome gives up
+ * that line.
+ */
 function face(state: State, t: ThreadShell): string {
-  const name = `${attention(t).glyph} ${asciiLine(threadName(state.shell, t))}`;
-  const head = spread(name, ago(stoppedAt(t), state.now), BODY.width - SLACK);
-  const body = paginate(outcome(state, t), BODY.width, BODY.lines - 2, MAX_TEXT_BYTES - head.length - 2)[0]!;
+  const glyph = attention(t).glyph.trim();
+  const name = `${glyph ? `${glyph} ` : ""}${asciiLine(threadName(state.shell, t))}`;
+  const when = ago(stoppedAt(t), state.now);
+  const width = BODY.width - SLACK;
+  const first = wrap(name, width - textWidth(when) - 2 * SPACE_WIDTH)[0]!;
+  const more = name.slice(first.length).trim();
+  const head = [spread(first, when, width), ...(more ? [fitWidth(more, width)] : [])].join("\n");
+  const body = paginate(outcome(state, t), BODY.width, BODY.lines - 2 - (more ? 1 : 0), MAX_TEXT_BYTES - head.length - 2)[0]!;
   return `${head}\n\n${body}`;
 }
 

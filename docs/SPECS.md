@@ -77,13 +77,13 @@ a time. Working threads are not here.
 
 ## Actions
 
-    web: refactor billing                 running
+    web: refactor billing                       >
     > Talk
       Interrupt
       Quick reply
       Settle
 
-- Only rows that apply: `Interrupt` only while working. The strip's aside is T3's status.
+- Only rows that apply: `Interrupt` only while working. The strip's aside is the thread's glyph.
 - Quick reply opens a short list: T3 Code's suggested next message in quotes, if there is one,
   then Continue, Run the tests, Commit it, Explain briefly, Stop and summarize. A tap sends it,
   and a suggestion too long for its row shows whole first.

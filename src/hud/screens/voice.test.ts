@@ -4,7 +4,7 @@ import { PROBLEM_TEXT, type VoiceProblem } from "../../voice/problems.ts";
 import { view } from "../loop.ts";
 import { layout, patch } from "../page.ts";
 import { top, type Destination, type Effect, type Msg, type State } from "../state.ts";
-import { asking, finished, items, live, run, textOf, thread, working } from "./fixtures.ts";
+import { asking, finished, items, live, openFromNow, run, textOf, thread, working } from "./fixtures.ts";
 
 const tap: Msg = { type: "tap", target: null };
 const double: Msg = { type: "double" };
@@ -161,6 +161,34 @@ describe("confirm, then send", () => {
     expect(says(effects)).toEqual([{ type: "say", to: { kind: "answer", threadId: "r", requestId: "q-r", questionId: "squash" }, text: "Keep them separate." }]);
     expect(top(state)).toEqual({ kind: "question", threadId: "q", requestId: "q-q", picked: [], full: false });
     expect(state.questions.get("q-r")).toBeNull();
+  });
+});
+
+describe("where a send lands", () => {
+  /** Thread `a` open from Working, then its Actions. */
+  const onActions = () => {
+    const now = live([working("a", 5)]);
+    return run(now, ...openFromNow(now, "a"), tap).state;
+  };
+
+  test("words sent from Actions land on the Thread, as a tapped quick reply does", () => {
+    const actions = onActions();
+    expect(top(actions).kind).toBe("actions");
+    const sent = run(actions, tapTarget(actions, "Talk"), final("also add a test"), tap).state;
+    expect(top(sent)).toEqual({ kind: "thread", threadId: "a" });
+  });
+
+  test("words sent from Quick reply land on the Thread too", () => {
+    const actions = onActions();
+    const quick = run(actions, tapTarget(actions, "Quick reply")).state;
+    expect(top(quick).kind).toBe("quick");
+    const sent = run(quick, hold, final("also add a test"), tap).state;
+    expect(top(sent)).toEqual({ kind: "thread", threadId: "a" });
+  });
+
+  test("words sent from a card's menu still go back to Now", () => {
+    const sent = run(listeningToA().state, final("commit it"), tap).state;
+    expect(top(sent).kind).toBe("card");
   });
 });
 

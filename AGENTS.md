@@ -27,6 +27,9 @@ open on an invisible monitor.
     bun scripts/sim.ts console             # new app console lines
     bun scripts/sim.ts down                # always run this when you finish
 
+For speech, start the sim under `ALSA_CONFIG_PATH=.sim/asound.conf` with `bun scripts/ear-sim-mic.ts serve`
+running (its header has the steps). Without the feeder the first hold hangs the simulator for good.
+
 Open every screenshot you take and read it. Commit the ones that prove the feature under
 `docs/shots/<feature>/` and reference them in the PR. The simulator ignores input until a
 container captures events, a few seconds after load.
