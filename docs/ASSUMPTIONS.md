@@ -35,6 +35,7 @@ Rules for a row:
 | One swipe sends one scroll event | A text menu moves its cursor one row per `textEvent` | The cursor skips rows on a long swipe, or lags | `rebuild` on: firmware lists move their own highlight | On a card menu, swipe once slowly and once long; count the rows the cursor moves |
 | Release event can go missing | No: letting go ends a held take; a tap or 2 s of silence also do | The hint says `Let go` and the take ends on silence instead | Silence and tap end it | The first-day check waits 3 s for the release after the hold |
 | Ring and temples send the same gestures | One grammar for both | Ring-only or temple-only gestures | Each `Msg` carries its source | Repeat tap, double, hold, scroll on each |
+| T3 Code's speech interface stays as read | The ear transcribes. With the voice setting at `t3`, takes go to T3's `/ws/voice` and cleanup as v0.1.15-nightly speaks them (`src/t3/speech.ts`), an internal interface T3 may change without notice | Takes on `t3` fail with `The ear failed`, or partials or corrections stop | The ear, the default, which owns its protocol | Set the engine to `t3` (the phone's Models row once it lands, `?speech=t3` in dev), hold on Now, say a sentence |
 | Tailnet HTTPS origin is allowed in a packaged build | `https://bob.tail3b824a.ts.net` is whitelisted | The app cannot reach T3 from the Even app | Pocket surface in the phone browser | Pair on the phone page |
 | Text brightness steps show | No: every line at `textColor` 4 | The strip and hints do not look dim | Position alone tells the bands apart | The first-day check asks whether its dim lines look dimmer |
 | Text update takes about 59 ms | No: tickers and live partials repaint once a second | Live text moves slower than it could | Once a second | The first-day check times eight text updates |
@@ -74,3 +75,5 @@ The other rows need no switch:
 - **Font widths, Pocket width, List highlight, Long lists scroll, Ring and temples**: they decide
   where pocket and the glasses differ by a few pixels or a row, and nothing in the app branches on them.
 - **Image tiles are slow**: the canvas lab measures it; the app uses no images.
+- **T3 Code's speech interface**: not hardware. The voice setting's `engine` is its switch, and
+  it belongs on the phone page's Models section, not the Hardware card.
