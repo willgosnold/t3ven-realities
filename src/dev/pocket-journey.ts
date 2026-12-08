@@ -6,7 +6,8 @@
 import "../surface/pocket/pocket.css";
 import { log, startApp } from "../app/start.ts";
 import type { Container } from "../hud/page.ts";
-import { G2 } from "../surface/profile.ts";
+import { devProfile } from "../surface/dev.ts";
+import { POCKET } from "../surface/profile.ts";
 import { pocketSurface } from "../surface/pocket/index.ts";
 import { mountSimulate } from "../surface/pocket/panel.ts";
 import { hand, report, type Shown } from "./hand.ts";
@@ -27,7 +28,7 @@ const shown = (c: Container): Shown =>
 const surface = pocketSurface(
   { screen: byId("screen"), pad: byId("pad"), talk: byId("talk"), form: byId("say"), words: byId("words") },
   log,
-  G2,
+  devProfile(POCKET),
   (boxes, call) => report(call === "rebuild" ? "rebuildPageContainer" : "textContainerUpgrade", boxes.map(shown)),
 );
 void hand(() => document.body);

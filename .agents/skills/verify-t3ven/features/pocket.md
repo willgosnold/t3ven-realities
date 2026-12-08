@@ -57,5 +57,8 @@ Preconditions:
   `pocket` journey asserts.
 - Pocket's Hardware switches start all true and are its own; a check run in pocket never touches
   the glasses' switches. Simulate is the way to make pocket worse.
+- Pocket's rebuild answer starts true, so its menus are firmware-style lists with a boxed
+  highlight, while the G2 starts on text menus. A first-day check in pocket that finds rebuilds
+  slow (Simulate's delay) switches pocket to text menus; flip `Page rebuilds are quick` back on.
 - Pocket state lives in `.pocket/`, apart from the simulator's `.sim/`; `pocket.ts down` stops it.
 - `--live` adds a demo question on the real server, fenced to the demo tag, and cleans it up.
