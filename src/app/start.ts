@@ -6,6 +6,7 @@ import { pickStore, type DevEnv } from "../config/session.ts";
 import { update, view } from "../hud/loop.ts";
 import { INPUT_MSGS, initialState, type Msg, type Screen, type State } from "../hud/state.ts";
 import { startPhone, type PhoneApp } from "../phone/app.ts";
+import { saveVoice } from "../phone/voice.ts";
 import { connectT3, type T3Client } from "../t3/client.ts";
 import { onlyTitled } from "../t3/filter.ts";
 import type { ShellItem } from "../t3/types.ts";
@@ -180,6 +181,8 @@ export async function startApp(): Promise<App> {
   });
   window.addEventListener("online", () => wake("online"));
 
+  // Development only: the simulator cannot tap the phone page, so `?autosend=1` turns the setting on.
+  if (import.meta.env.DEV && new URLSearchParams(location.search).get("autosend") === "1") await saveVoice(store, { autoSend: true });
   phone = await startPhone({
     root: document.getElementById("phone") ?? document.body.appendChild(document.createElement("div")),
     store,
