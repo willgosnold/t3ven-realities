@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "What is unproven: 33 guesses, 4 more for Android",
+    "title": "What is unproven: 34 guesses, 4 more for Android",
     "output": "docs/map/unproven.html",
     "quality_profile": "showcase",
     "locale": "en",
@@ -89,8 +89,8 @@
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 50,
-          "end_line": 50
+          "line": 51,
+          "end_line": 51
         }
       ]
     },
@@ -170,7 +170,7 @@
         {
           "path": "docs/ASSUMPTIONS.md",
           "line": 21,
-          "end_line": 51
+          "end_line": 52
         }
       ]
     },
@@ -262,7 +262,7 @@
     {
       "id": "ear",
       "type": "security",
-      "label": "ear (2)",
+      "label": "ear (3)",
       "sublabel": "tested: mostly wrong",
       "row": 3,
       "col": 1,
@@ -270,13 +270,18 @@
         210,
         62
       ],
-      "explanation": "T3 Code's speech interface stays as read: else The ear, the default speech. Synthetic voices mishear a word as the operator's voice does: else Correction pass; real corrections outrank; Words page. Measured 2026-12-08: mostly wrong.",
+      "explanation": "T3 Code's speech interface stays as read: else The ear, the default speech. Synthetic voices mishear a word as the operator's voice does: else Correction pass; real corrections outrank; Words page. Measured 2026-12-08: mostly wrong. The operator says the words they write: else Words page Add and Pin; a correction or a voice miss takes a slot. Benched words cost nothing on 70 recordings.",
       "emphasis": true,
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
           "line": 44,
           "end_line": 45
+        },
+        {
+          "path": "docs/ASSUMPTIONS.md",
+          "line": 50,
+          "end_line": 50
         }
       ]
     },
@@ -455,10 +460,11 @@
     },
     {
       "dot": "rose",
-      "title": "ear: 2",
+      "title": "ear: 3",
       "items": [
         "T3 Code's speech interface stays as read. Else: The ear, the default speech",
-        "Synthetic voices mishear a word as the operator's voice does. Else: Correction pass; real corrections outrank; Words page. Measured 2026-12-08: mostly wrong"
+        "Synthetic voices mishear a word as the operator's voice does. Else: Correction pass; real corrections outrank; Words page. Measured 2026-12-08: mostly wrong",
+        "The operator says the words they write. Else: Words page Add and Pin; a correction or a voice miss takes a slot. Benched words cost nothing on 70 recordings"
       ]
     },
     {

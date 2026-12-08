@@ -55,6 +55,7 @@ ROWS = {
     "ear": [
         ("T3 Code's speech interface stays as read", "The ear, the default speech"),
         ("Synthetic voices mishear a word as the operator's voice does", "Correction pass; real corrections outrank; Words page. Measured 2026-12-08: mostly wrong"),
+        ("The operator says the words they write", "Words page Add and Pin; a correction or a voice miss takes a slot. Benched words cost nothing on 70 recordings"),
     ],
     "mic": [
         ("The mic can stay open while the display is awake", "Hold or tap Talk (switch openMic)"),
