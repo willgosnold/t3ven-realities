@@ -1,9 +1,10 @@
 // The ear service and the app's client, end to end over a real socket, with a fake engine whose
-// text says how much audio it decoded.
+// text says how much audio it decoded. Its speech detector hears any non-zero frame as speech and
+// ends the utterance after three silent frames.
 import { afterEach, expect, test } from "bun:test";
 import { earTranscriber } from "../src/voice/earClient.ts";
 import { TranscriberError } from "../src/voice/transcriber.ts";
-import { serveEar, type Engine } from "./serve.ts";
+import { serveEar, type EarOptions, type Engine, type SpeechState } from "./serve.ts";
 
 const SECRET = "test-secret";
 const FRAME_BYTES = 3200; // 100 ms
@@ -14,25 +15,41 @@ afterEach(() => {
   servers = [];
 });
 
-function start(engine: Partial<Engine> = {}) {
+function speechEnd() {
+  let heard = false;
+  let quiet = 0;
+  return {
+    push(samples: Float32Array): SpeechState {
+      const silent = samples.every((v) => v === 0);
+      quiet = silent ? quiet + 1 : 0;
+      heard ||= !silent;
+      return !heard ? "waiting" : quiet >= 3 ? "ended" : "speaking";
+    },
+  };
+}
+
+function start(engine: Partial<Engine> = {}, options: Partial<EarOptions> = {}) {
   const calls = { final: 0 };
   const server = serveEar({
     hostname: "127.0.0.1",
     port: 0,
     secret: SECRET,
     partialEveryMs: 100,
+    ...options,
     engine: {
       partial: engine.partial ?? (async (s) => `heard ${s.length / 1600} frames`),
-      final: async (s) => {
+      final: async (s, hints) => {
         calls.final++;
-        return engine.final ? engine.final(s) : `final ${s.length / 1600} frames`;
+        return engine.final ? engine.final(s, hints) : `final ${s.length / 1600} frames`;
       },
+      speechEnd,
     },
   });
   servers.push(server);
   return { url: `ws://127.0.0.1:${server.port}`, calls };
 }
 
+const silence = () => new Uint8Array(FRAME_BYTES);
 const frame = (value = 1000) => {
   const bytes = new Uint8Array(FRAME_BYTES);
   new DataView(bytes.buffer).setInt16(0, value, true);
@@ -110,4 +127,46 @@ test("an engine failure reaches the caller as failed, with the reason", async ()
   const error = await rejection(session.end());
   expect(error?.kind).toBe("failed");
   expect(error?.message).toContain("model exploded");
+});
+
+test("the ear ends the utterance by itself after speech and then silence", async () => {
+  const { url } = start();
+  const finals: string[] = [];
+  const session = earTranscriber({ url, secret: SECRET }).open({ onFinal: (t) => finals.push(t) });
+  for (const f of [frame(), frame(), silence(), silence(), silence(), silence(), silence()]) {
+    session.push(f);
+    await tick();
+  }
+  expect(finals).toEqual(["final 5 frames"]);
+  expect(await session.end()).toEqual({ text: "final 5 frames" });
+});
+
+test("an utterance stops at the length cap, and nobody speaking ends it early", async () => {
+  const capped = start({}, { maxUtteranceMs: 400 });
+  const talker = earTranscriber({ url: capped.url, secret: SECRET }).open();
+  for (let i = 0; i < 8; i++) talker.push(frame());
+  expect(await talker.end()).toEqual({ text: "final 4 frames" });
+
+  const quiet = start({}, { noSpeechMs: 300 });
+  const finals: string[] = [];
+  const mute = earTranscriber({ url: quiet.url, secret: SECRET }).open({ onFinal: (t) => finals.push(t) });
+  for (let i = 0; i < 5; i++) {
+    mute.push(silence());
+    await tick();
+  }
+  expect(finals).toEqual(["final 3 frames"]);
+});
+
+test("hints reach the engine", async () => {
+  const { url } = start({ final: async (_, hints) => hints.join("|") });
+  const session = earTranscriber({ url, secret: SECRET }).open({ hints: ["T-3PO", "worktree"] });
+  session.push(frame());
+  expect(await session.end()).toEqual({ text: "T-3PO|worktree" });
+});
+
+test("the ear answers under a path prefix, as behind Tailscale Serve --set-path /ear", async () => {
+  const { url } = start();
+  const session = earTranscriber({ url: `${url}/ear`, secret: SECRET }).open();
+  session.push(frame());
+  expect(await session.end()).toEqual({ text: "final 1 frames" });
 });

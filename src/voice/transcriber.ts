@@ -5,15 +5,22 @@
 export type Pcm16 = Uint8Array;
 
 export interface OpenOptions {
+  /** Names the operator is likely to say: project names, thread titles, jargon. */
+  hints?: readonly string[];
   /** The best guess so far for everything said since open. Each call replaces the last. */
   onPartial?: (text: string) => void;
+  /**
+   * The utterance is over and this is its text. Fires when end() was called, and also when the
+   * transcriber ended it by itself: after speech and then silence, or at the length cap.
+   */
+  onFinal?: (text: string) => void;
   /** The session failed before end() was called. end() rejects with the same error. */
   onError?: (error: TranscriberError) => void;
 }
 
 export interface TranscriptionSession {
   push(pcm: Pcm16): void;
-  /** No more audio. Resolves with the final text for the whole utterance. */
+  /** No more audio. Resolves with the final text, also when the transcriber ended it first. */
   end(): Promise<{ text: string }>;
   /** Drop the utterance. A pending end() rejects with kind "cancelled". */
   cancel(): void;

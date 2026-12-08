@@ -13,7 +13,7 @@ export function earTranscriber(config: EarConfig): Transcriber {
   return { open: (options = {}) => openSession(config, options) };
 }
 
-function openSession({ url, secret }: EarConfig, { onPartial, onError }: OpenOptions): TranscriptionSession {
+function openSession({ url, secret }: EarConfig, { hints = [], onPartial, onFinal, onError }: OpenOptions): TranscriptionSession {
   let resolve!: (r: { text: string }) => void;
   let reject!: (e: TranscriberError) => void;
   const result = new Promise<{ text: string }>((res, rej) => ((resolve = res), (reject = rej)));
@@ -43,7 +43,7 @@ function openSession({ url, secret }: EarConfig, { onPartial, onError }: OpenOpt
 
   ws.onopen = () => {
     opened = true;
-    send({ type: "start", secret });
+    send({ type: "start", secret, hints: [...hints] });
     for (const pcm of pending.splice(0)) sendPcm(pcm);
     if (ended) send({ type: "end" });
   };
@@ -55,6 +55,7 @@ function openSession({ url, secret }: EarConfig, { onPartial, onError }: OpenOpt
     else if (m.type === "error") serverError = m.text;
     else {
       settled = true;
+      onFinal?.(m.text);
       resolve({ text: m.text });
       ws.close(1000);
     }
