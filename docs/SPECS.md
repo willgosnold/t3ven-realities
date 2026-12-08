@@ -42,7 +42,8 @@ The rules every screen follows. The numbers live in `LOOK` and the layout consta
   arrives never moves another under the cursor: the cursor stays on its own row. A firmware list
   puts its highlight on the first row at every rebuild, so as a list the start row is drawn
   first. A menu the operator opened to send, Quick reply, has no other row, so it starts on its
-  first. A question's choices are answers, not sends: its screen is opened to answer.
+  first. A question's choices and an approval's are answers, not sends: their screens are opened
+  to answer.
 - **Centred** text is for a state, not content: the base card alone.
 - **No images.** A kind mark as an image tile was considered. It would redraw on every swipe, and
   an image tile costs 150 ms at best on glasses, so text stays.
