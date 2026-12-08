@@ -1,13 +1,14 @@
 # Thread
 
 The thread screen shows a working agent's live ticker, and a stopped thread's reply, outcome
-(`HUD:` block) first, paged by swipes. A tap opens Actions, or Decision when something is pending.
+first (the turn's digest, or an old reply's `HUD:` block), paged by swipes. A tap opens Actions, or Decision when something is pending.
 
 ## Sub-features
 
 - `thread-ticker`: the last activity lines, newest last, updated in place.
 - `thread-interrupt`: Actions' `Interrupt` stops a working thread and says `Stopped`.
-- `thread-reply`: the `HUD:` block first, then the reply.
+- `thread-reply`: the digest's lines first when it came ([The digest](digest.md)), else an old
+  reply's `HUD:` block, then the reply.
 - `thread-pages`: a swipe past the end pages through a long reply.
 
 ## How to get to it (user POV)

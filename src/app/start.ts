@@ -33,6 +33,7 @@ const dev: DevEnv =
         ear: import.meta.env.VITE_EAR_URL && import.meta.env.VITE_EAR_SECRET
           ? { url: import.meta.env.VITE_EAR_URL as string, secret: import.meta.env.VITE_EAR_SECRET as string }
           : undefined,
+        digest: import.meta.env.VITE_DIGEST_URL as string | undefined,
       }
     : {};
 const titleFilter = import.meta.env.DEV ? ((import.meta.env.VITE_T3_TITLE_FILTER as string | undefined) ?? "") : "";

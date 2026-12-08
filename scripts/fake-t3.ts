@@ -521,6 +521,17 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
         await turn.fail("pnpm install failed: engine node>=24 not satisfied");
       });
     },
+    /** One thread that works a while, then stops with a long reply: its card shows first lines, then the digest. */
+    async digest() {
+      const t = newThread("fake-digest", "proj-api", "add rate limit to the public api");
+      void startRun(t, "Add a rate limit to the public API.", async (turn) => {
+        for (const f of ["limit", "routes", "limit.test", "routes.test"]) await turn.tool(...edit(`/fake/api/src/${f}.ts`), 2000);
+        await turn.tool(...run("pnpm test limit"), 2000);
+        await turn.say("Rate limit added to the public API. Each token gets 100 requests a minute. Four new tests pass, nothing is committed yet.\n\nThe bucket lives in `src/limit.ts` and sits in front of every public route. Past the limit the API answers 429 with a Retry-After header, and the bucket refills one request every 600 ms. The tests cover the limit, the refill, the header and a burst of 150 requests.");
+        turn.suggest("commit this");
+      });
+      await settle();
+    },
     /** Three failed threads and three finished ones, to teach Quick reply from the glasses and see it differ. */
     async phrases() {
       past("fake-fail-1", "proj-api", "bump node in ci", "Bump node in CI.", "failed");

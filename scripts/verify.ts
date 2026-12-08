@@ -94,6 +94,9 @@ async function startEar(): Promise<{ url: string; secret: string }> {
   const own = readOwn();
   if (!(alivePid(own.earPid) && own.earPort)) {
     const port = await freePort();
+    // Its own settings file, so a journey that changes the models never touches the deployed ear's.
+    process.env.EAR_SETTINGS = join(SIM_DIR, "ear-settings.json");
+    rmSync(process.env.EAR_SETTINGS, { force: true });
     own.earPid = detached("ear", [join(repoRoot, "ear/main.ts"), "--port", String(port), "--silence-ms", "1000"]);
     own.earPort = port;
   }
@@ -174,7 +177,7 @@ async function launch(journey: Journey, query: string): Promise<Rig> {
     const ear = await startEar();
     env = { ...env, VITE_EAR_URL: ear.url, VITE_EAR_SECRET: ear.secret, ALSA_CONFIG_PATH: join(SIM_DIR, "asound.conf") };
   }
-  const state = JSON.parse(simEnv(env, "up", "--fake", journey.scenario, "--speed", String(journey.speed ?? 1), "--path", `/dev/journey.html?${query}`)) as { simPort: number };
+  const state = JSON.parse(simEnv(env, "up", "--fake", journey.scenario, "--speed", String(journey.speed ?? 1), ...(journey.digest ? ["--digest", journey.digest] : []), "--path", `/dev/journey.html?${query}`)) as { simPort: number };
   return simRig(state.simPort, journey.ear === true);
 }
 

@@ -54,6 +54,8 @@ export function claudeSummarize(bin: string, cwd: string): Summarize {
  * first comma or colon, cut at a word to fit. It needs no login and costs nothing.
  */
 export const stubSummarize: Summarize = async ({ reply }) => {
+  // DIGEST_STUB_MS stands in for a model's delay, so a journey sees first lines before the digest.
+  await Bun.sleep(Number(process.env.DIGEST_STUB_MS ?? 0));
   const sentences = reply.replace(/\s+/g, " ").split(/(?<=[.!?])\s+/).filter(Boolean);
   const lines = sentences.slice(0, 3).map((s) => {
     let head = s.split(/[,:;]/)[0]!.replace(/[.!?]+$/, "").replace(/[^\x20-\x7e]/g, "").trim();
