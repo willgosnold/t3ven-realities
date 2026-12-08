@@ -1,0 +1,4 @@
+# The two demo threads in T3's own shell after the glasses snoozed one for 1 hour (at 00:37 UTC)
+# and settled the other. Read-only connectT3 snapshot, ids cut to their last 12 characters.
+54d1c818aa06 completed snoozedUntil=2026-12-08T01:37:33.030Z settledOverride=null
+4abac42ad1fb completed snoozedUntil=null settledOverride=settled
