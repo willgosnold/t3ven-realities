@@ -50,6 +50,8 @@ export interface ThreadShell {
   lastVisitedAt?: string | null;
   /** Finished or failed since the operator last opened it, by T3 Code's own rule. */
   unseen?: Unseen | null;
+  /** The latest run, which a suggestion must come from to still apply. */
+  latestRunId?: RunId | null;
   /** When the latest run started. For a working thread, how long it has been at it. */
   latestRunStartedAt?: string | null;
   /** When the latest run ended, null while it runs. */
@@ -63,6 +65,15 @@ export interface ThreadShell {
 
 /** `finished`: the latest run completed after the last visit. `failed`: it failed after it. */
 export type Unseen = "finished" | "failed";
+
+/**
+ * T3 Code's predicted next message for a thread (Labs: prompt suggestions), from the run that
+ * produced it. The server keeps only the latest per thread, in memory.
+ */
+export interface Suggestion {
+  runId: RunId;
+  text: string;
+}
 
 export interface ProjectShell {
   id: ProjectId;

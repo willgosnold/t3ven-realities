@@ -2,8 +2,9 @@
 import { sendMessage, type SendMessageInput, type T3Request } from "./commands.ts";
 import { decodeProject, decodeShellItem } from "./decode.ts";
 import { applyThreadItems, BOUNDED_QUERY, deliveryOf, emptyFeed, THREAD_FEED_OPTIONS } from "./feed.ts";
+import { decodeSuggestion } from "./suggestion.ts";
 import { decodeBoundedSnapshot, decodeThreadItem } from "./thread-decode.ts";
-import type { ConnectionStatus, Delivery, ProjectId, ProjectShell, ShellItem, ThreadFeed, ThreadId } from "./types.ts";
+import type { ConnectionStatus, Delivery, ProjectId, ProjectShell, ShellItem, Suggestion, ThreadFeed, ThreadId } from "./types.ts";
 
 export interface T3Options {
   origin: string;
@@ -26,6 +27,11 @@ export interface T3Client {
   get(path: string, headers?: Record<string, string>): Promise<unknown>;
   /** One thread's live feed. `onFeed` gets the whole feed after every change. */
   subscribeThread(threadId: ThreadId, onFeed: (feed: ThreadFeed) => void): () => void;
+  /**
+   * The thread's latest prompt suggestion, now and on every change, or null. Check it against the
+   * shell with `suggestionFor`. Always null while T3 Code's Labs setting is off.
+   */
+  subscribeSuggestion(threadId: ThreadId, onSuggestion: (suggestion: Suggestion | null) => void): () => void;
   /** The thread's feed from one bounded HTTP read, without a subscription. */
   readThread(threadId: ThreadId): Promise<ThreadFeed>;
   /** Sends a command built in commands.ts. */
@@ -253,6 +259,11 @@ export function connectT3(opts: T3Options): T3Client {
         if (items.length === 0) return;
         feed = applyThreadItems(feed, items);
         onFeed(feed);
+      });
+    },
+    subscribeSuggestion(threadId, onSuggestion) {
+      return subscribe("orchestration.subscribePromptSuggestion", { threadId }, (values) => {
+        if (values.length) onSuggestion(decodeSuggestion(values.at(-1)));
       });
     },
     async readThread(threadId) {
