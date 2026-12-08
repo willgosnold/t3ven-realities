@@ -6,12 +6,12 @@ The HUD is one pure kernel. It runs in the Even app for the glasses and in a bro
 - Five services on bob run as user units on 127.0.0.1, behind Tailscale Serve.[](source:units)
 - 28 guesses each have a fallback that works today.[](source:assumptions)
 
-@answer scope="main at commit 8c2b820, 2026-12-08. The diagrams with the same facts are on the other maps."
-@meta locale=en repo_url=https://github.com/willgosnold/t3ven-realities.git repo_revision=8c2b82019747fe42ca20304e10d815ed38f7c873
+@answer scope="main at commit b83e9f5, 2026-12-08. The diagrams with the same facts are on the other maps."
+@meta locale=en repo_url=https://github.com/willgosnold/t3ven-realities.git repo_revision=b83e9f50a5762c3ba2a44e8b7622774537ec950e
 @source trust title="tailnet/trust.ts: the login is the key" path=tailnet/trust.ts lines=1:6
 @source units title="scripts/services.sh install" path=scripts/services.sh lines=31:63
-@source assumptions title="docs/ASSUMPTIONS.md" path=docs/ASSUMPTIONS.md lines=17:46
-@source ear title="The ear's final and correction" path=ear/serve.ts lines=154:182
+@source assumptions title="docs/ASSUMPTIONS.md" path=docs/ASSUMPTIONS.md lines=17:47
+@source ear title="The ear's final and correction" path=ear/serve.ts lines=158:186
 @source say title="The say driver" path=src/app/drivers.ts lines=118:129
 
 ## What each arrow carries {#arrows}

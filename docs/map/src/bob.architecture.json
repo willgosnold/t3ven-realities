@@ -12,7 +12,7 @@
       "url": "https://github.com/willgosnold/t3ven-realities.git",
       "provider": "github",
       "link_mode": "web",
-      "revision": "8c2b82019747fe42ca20304e10d815ed38f7c873"
+      "revision": "b83e9f50a5762c3ba2a44e8b7622774537ec950e"
     },
     "views": [
       {
@@ -74,7 +74,7 @@
         {
           "path": "docs/GO-LIVE.md",
           "line": 50,
-          "end_line": 64
+          "end_line": 67
         },
         {
           "path": "tailnet/trust.ts",
@@ -129,8 +129,8 @@
         },
         {
           "path": "ear/serve.ts",
-          "line": 241,
-          "end_line": 271
+          "line": 270,
+          "end_line": 301
         }
       ],
       "row": 0,
@@ -153,9 +153,9 @@
           "end_line": 11
         },
         {
-          "path": "scripts/notify-watch.ts",
-          "line": 49,
-          "end_line": 69
+          "path": "notify/http.ts",
+          "line": 18,
+          "end_line": 55
         }
       ],
       "row": 1,
@@ -234,8 +234,8 @@
         },
         {
           "path": "digest/service.ts",
-          "line": 275,
-          "end_line": 303
+          "line": 288,
+          "end_line": 314
         }
       ],
       "row": 4,
@@ -284,8 +284,8 @@
       "sources": [
         {
           "path": "ear/lexicon.ts",
-          "line": 1,
-          "end_line": 18
+          "line": 6,
+          "end_line": 39
         },
         {
           "path": "ear/corpus.ts"

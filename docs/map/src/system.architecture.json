@@ -12,7 +12,7 @@
       "url": "https://github.com/willgosnold/t3ven-realities.git",
       "provider": "github",
       "link_mode": "web",
-      "revision": "8c2b82019747fe42ca20304e10d815ed38f7c873"
+      "revision": "b83e9f50a5762c3ba2a44e8b7622774537ec950e"
     },
     "views": [
       {
@@ -144,7 +144,7 @@
         {
           "path": "src/surface/pocket/index.ts",
           "line": 150,
-          "end_line": 187
+          "end_line": 193
         },
         {
           "path": "src/pocket.ts",
@@ -175,8 +175,8 @@
         },
         {
           "path": "src/surface/surface.ts",
-          "line": 57,
-          "end_line": 75
+          "line": 50,
+          "end_line": 68
         }
       ]
     },
@@ -221,8 +221,8 @@
         },
         {
           "path": "ear/serve.ts",
-          "line": 241,
-          "end_line": 271
+          "line": 270,
+          "end_line": 301
         }
       ]
     },
@@ -234,9 +234,9 @@
       "explanation": "Watches the shell and queues one alert per waiting card. GET /widget is a count, open to the tailnet. A POST /notify takes alerts off the queue, so only the operator's tailnet login may poll; the Even app sends no secret. A refused poll is logged with why and takes nothing. Funnel refused.",
       "sources": [
         {
-          "path": "scripts/notify-watch.ts",
-          "line": 49,
-          "end_line": 69
+          "path": "notify/http.ts",
+          "line": 18,
+          "end_line": 55
         },
         {
           "path": "deploy/systemd/t3ven-notify.service"
@@ -295,8 +295,8 @@
       "sources": [
         {
           "path": "digest/service.ts",
-          "line": 275,
-          "end_line": 303
+          "line": 288,
+          "end_line": 314
         },
         {
           "path": "deploy/systemd/t3ven-digest.service"

@@ -12,7 +12,7 @@
       "url": "https://github.com/willgosnold/t3ven-realities.git",
       "provider": "github",
       "link_mode": "web",
-      "revision": "8c2b82019747fe42ca20304e10d815ed38f7c873"
+      "revision": "b83e9f50a5762c3ba2a44e8b7622774537ec950e"
     }
   },
   "participants": [
@@ -55,13 +55,13 @@
       "sources": [
         {
           "path": "ear/serve.ts",
-          "line": 154,
-          "end_line": 182
+          "line": 158,
+          "end_line": 186
         },
         {
           "path": "ear/serve.ts",
-          "line": 266,
-          "end_line": 274
+          "line": 296,
+          "end_line": 304
         }
       ]
     },
@@ -112,8 +112,8 @@
       "sources": [
         {
           "path": "digest/service.ts",
-          "line": 135,
-          "end_line": 165
+          "line": 148,
+          "end_line": 178
         },
         {
           "path": "src/digest/client.ts",
