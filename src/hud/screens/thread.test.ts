@@ -179,8 +179,8 @@ describe("thread: outcome", () => {
   });
 
   test("before the feed arrives it says so", () => {
-    expect(textOf(view(opened(thread()).state))).toBe("(loading...)");
-    expect(textOf(view(opened(thread(), feed()).state))).toBe("(no reply yet)");
+    expect(textOf(view(opened(thread()).state))).toBe("Loading...");
+    expect(textOf(view(opened(thread(), feed()).state))).toBe("No reply yet");
   });
 });
 

@@ -17,7 +17,7 @@ function sdkPage(containers: readonly Container[]) {
     containerID: c.id, containerName: c.name, isEventCapture: c.capture ? 1 : 0,
   });
   const textObject = containers.flatMap((c) =>
-    c.kind === "text" ? [new TextContainerProperty({ ...box(c), paddingLength: c.pad, content: c.content })] : [],
+    c.kind === "text" ? [new TextContainerProperty({ ...box(c), paddingLength: c.pad, content: c.content, textColor: c.level })] : [],
   );
   const listObject = containers.flatMap((c) =>
     c.kind === "list"

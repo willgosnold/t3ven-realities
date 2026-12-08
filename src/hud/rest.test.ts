@@ -153,7 +153,8 @@ describe("when not to rest", () => {
     expect(textOf(g.page())).toContain("Listening");
     g.send({ type: "voice.final", take: 1, text: "ship it", autoSend: false });
     g.advance(600 * SEC);
-    expect(textOf(g.page())).toContain("ship it\n\nTap sends.");
+    expect(textOf(g.page())).toBe("ship it");
+    expect(g.page().hint).toStartWith("Tap sends.");
   });
 
   test("a working thread's ticker the operator opened rests later than the deck", () => {
@@ -213,7 +214,7 @@ describe("peek", () => {
     const g = glasses([finished("a"), working("w", 5)]);
     g.send(changed(finished("w", later)));
     expect(g.dark()).toBe(false);
-    expect(g.strip()).toBe("2/2 waiting");
+    expect(g.strip()).toStartWith("2/2 ");
   });
 
   test("a tap during a peek opens that thread's card, from wherever the operator was", () => {

@@ -2,14 +2,41 @@
 
 What each screen shows and does. `docs/VISION.md` holds the grammar these follow. Mock-ups are
 576x288 and ASCII. Copy in a mock-up is the copy to ship unless the simulator proves it wrong.
+`bun scripts/sheet.ts` shoots every screen into `docs/shots/sheet/sheet.png`; look there first.
+
+## Look
+
+The rules every screen follows. The numbers live in `LOOK` and the layout constants in
+`src/hud/page.ts`, and nowhere else.
+
+- **Three bands.** The strip on top says where the operator is. The body is what they read. A
+  hint at the bottom says what the gestures do, and only the voice page has one, because only
+  there do the gestures change with the state.
+- **Bright and dim.** What the operator reads and acts on is bright (`textColor` 4). The strip
+  and the hint are dim (2). On glasses that show no difference between levels the page still
+  reads: the bands are placed, not coloured (`docs/ASSUMPTIONS.md`).
+- **The rule** (`---` below) under the strip is a dim row of underscores, which the font draws
+  dashed. Text, not a container border: a border stays lit when the page empties, and rest needs
+  an empty page to be dark. It empties with the body.
+- **Grid.** One text column from x 12 to about x 556. The strip is 0 to 36, its rule at 36, the
+  hint 252 to 288. A body line is 27 px and wraps at 560 px, about 60 characters.
+- **The strip.** Text on the left, a short aside at the right edge: a glyph, a count, a time, or a
+  notice (`Sent`), which takes the aside's place for three seconds. A long strip cuts the title,
+  never the aside.
+- **Fixed shapes.** Containers never move or change style as their text changes, so every change
+  within a screen is a text update in place. A page rebuild only comes with a new kind of screen.
+- **Centred** text is for a state, not content: the base card alone.
+- **No images.** A kind mark as an image tile was considered. It would redraw on every swipe, and
+  an image tile costs 150 ms at best on glasses, so text stays.
 
 ## Now (home)
 
 One thread at a time: the ones waiting for the operator, like T3 Code's sidebar shown a card at
 a time. Working threads are not here.
 
-    1/4 waiting                              live
-    + api: fix oauth redirect                 12m
+    1/4  done 12m ago
+    ----------------------------------------------
+    + api: fix oauth redirect
     PR #12 checks pass  +120 -30  4 files
 
     Redirect loop fixed.
@@ -28,7 +55,9 @@ a time. Working threads are not here.
 - Order: questions, approvals, failed, finished unseen (`+`), then finished and already opened,
   each newest first. A card stays until the operator settles or snoozes it, or the thread
   starts working again.
-- Strip: the position and the count (`1/4 waiting`), then the connection state.
+- Strip: the position and the count, then what the card did and how long ago, in words that
+  explain its glyph: `asked`, `asked for OK`, `failed`, `done` (`1/4  done 12m ago`). The
+  connection shows at the right only when it is not live (`offline`, `connecting`).
 - Swipe: the next or previous card. The body is one text container, so moving between cards is
   a text update, never a page rebuild.
 - The card under the operator's eyes does not move when another thread stops. The count
@@ -41,14 +70,17 @@ a time. Working threads are not here.
   `Talk`, `Snooze` and `Settle`. Snooze offers `1 hour`, `3 hours` and `Tomorrow`. Settle and
   Snooze take the card away and show the next one. The menu lives only while its card is in the
   deck, so once words sent from it start the thread, the operator is back on Now.
-- After the last card is the base card. It says `All clear` when nothing waits, and how many
-  agents are working. Its menu is `Talk to T-3PO` and `Working`, a plain list of the working
+- After the last card is the base card, centred: `All clear` when nothing waits, else
+  `End of the deck`, and under it how many agents are working (`2 agents working`). Its strip is
+  `Now`, or `3 waiting` past the last card. Before T3 answers it says `Connecting to T3`, or
+  `Can't reach T3`, never `All clear`. Its menu is `Talk to T-3PO` and `Working`, a plain list of the working
   threads for when the operator wants to watch one or steer it.
 - Hold: talk to T-3PO. Double tap: exit.
 
 ## Thread
 
-    web: refactor billing               > 4m
+    web: refactor billing                     > 4m
+    ----------------------------------------------
     Edit src/billing/invoice.ts
     Run: pnpm test billing
     Read src/billing/tax.ts
@@ -67,7 +99,8 @@ a time. Working threads are not here.
 
 ## Decision
 
-    web: which migration first           ? 1/2
+    web: which migration first               ? 1/2
+    ----------------------------------------------
     Squash the two migrations, or keep
     them separate?
 
@@ -86,6 +119,7 @@ a time. Working threads are not here.
 ## Actions
 
     web: refactor billing                       >
+    ----------------------------------------------
     > Talk
       Interrupt
       Quick reply
@@ -98,16 +132,23 @@ a time. Working threads are not here.
 
 ## Voice
 
-    REC  -> web: refactor billing
-    also add a test for the zero tax
-    case
+    steer -> web: refactor billing              REC
+    ----------------------------------------------
+    also add a test for the zero tax case
 
-    ->  web: refactor billing
+
+    Tap when done. Double tap cancels.
+
+    steer -> web: refactor billing
+    ----------------------------------------------
     Also add a test for the zero tax case.
+
 
     Tap sends. Double tap cancels.
 
-- Hold starts it from any screen. The strip always shows where the words will go.
+- Hold starts it from any screen. The strip always shows where the words will go, and `REC` at
+  its right while the mic is open (`...` while the ear writes the final text). The dim hint at
+  the bottom says what a tap and a double tap do now.
 - There is always a tap path too, because a plain hold may not reach apps on real glasses:
   `Talk` is the first row of Actions and a row of a card's menu on Now, `Say it` a row of a
   question that takes words, and `Talk to T-3PO` the first row of the base card's menu.
@@ -133,7 +174,7 @@ a time. Working threads are not here.
   steers that thread without opening it.
 - Every message sent from the glasses carries a short hidden suffix asking for a `HUD:` block
   of at most four plain lines.
-- No ear configured: the strip says `No ear. Set it up on your phone.` and nothing records.
+- No ear configured: the page says `No ear. Set it up on your phone.` and nothing records.
 
 ## Rest
 

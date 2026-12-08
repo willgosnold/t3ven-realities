@@ -4,7 +4,7 @@ import type { ConnectionStatus, ThreadShell } from "../../t3/types.ts";
 import { BODY, MAX_TEXT_BYTES, type Page } from "../page.ts";
 import { attention, deck, stoppedAt, threadName, workingThreads } from "../shell.ts";
 import { push, replace, type Effect, type Screen, type ScreenModule, type State, type Step } from "../state.ts";
-import { asciiLine, fitWidth, paginate, SPACE_WIDTH, spread, textWidth, wrap } from "../text.ts";
+import { asciiLine, fitWidth, paginate, SPACE_WIDTH, textWidth, wrap } from "../text.ts";
 import { factsLine } from "../facts.ts";
 import { talkTo } from "../open.ts";
 import { wantSuggestion } from "./quick.ts";
@@ -12,7 +12,8 @@ import { replyText } from "./thread.ts";
 
 type Home = Extract<Screen, { kind: "home" }>;
 
-const CONNECTION: Record<ConnectionStatus, string> = { live: "live", connecting: "connecting", offline: "offline" };
+/** The strip says the connection only when it is not live. */
+const CONNECTION: Record<ConnectionStatus, string> = { live: "", connecting: "connecting", offline: "offline" };
 
 /** The deck and the position on screen. `index === cards.length` is the base card. */
 function shown(state: State, s: Home): { cards: ThreadShell[]; index: number } {
@@ -44,29 +45,45 @@ function outcome(state: State, t: ThreadShell): string {
 
 const SLACK = 6;
 
+/** What the card's glyph means, for the strip: `asked 2m ago`. */
+const KIND: Record<string, string> = { "?": "asked", "!": "asked for OK", x: "failed", "+": "done", "": "done" };
+
+/** `asked 2m ago`, `done just now`. */
+function stopped(t: ThreadShell, now: number): string {
+  const when = ago(stoppedAt(t), now);
+  return `${KIND[attention(t).glyph.trim()]} ${when === "now" ? "just now" : `${when} ago`}`;
+}
+
 /**
- * The glyph, project and title, how long ago it stopped, then as much of the outcome as fits. A
- * title too long for its line wraps onto a second, cut there if need be, and the outcome gives up
- * that line. The facts line, when there is one, sits under the title.
+ * The glyph, project and title, then as much of the outcome as fits. A title too long for its
+ * line wraps onto a second, cut there if need be, and the outcome gives up that line. The facts
+ * line, when there is one, sits under the title.
  */
 function face(state: State, t: ThreadShell): string {
   const glyph = attention(t).glyph.trim();
   const name = `${glyph ? `${glyph} ` : ""}${asciiLine(threadName(state.shell, t))}`;
-  const when = ago(stoppedAt(t), state.now);
   const width = BODY.width - SLACK;
-  const first = wrap(name, width - textWidth(when) - 2 * SPACE_WIDTH)[0]!;
+  const first = wrap(name, width)[0]!;
   const more = name.slice(first.length).trim();
   const facts = factsLine(t, width);
-  const lines = [spread(first, when, width), ...(more ? [fitWidth(more, width)] : []), ...(facts ? [facts] : [])];
+  const lines = [first, ...(more ? [fitWidth(more, width)] : []), ...(facts ? [facts] : [])];
   const head = lines.join("\n");
   const body = paginate(outcome(state, t), BODY.width, BODY.lines - 1 - lines.length, MAX_TEXT_BYTES - head.length - 2)[0]!;
   return `${head}\n\n${body}`;
 }
 
+/** Lines centred on the body, as near as spaces allow. */
+function centred(lines: string[]): string {
+  const pad = (l: string) => !l ? l : " ".repeat(Math.max(0, Math.floor((BODY.width - textWidth(l)) / 2 / SPACE_WIDTH))) + l;
+  return "\n".repeat(Math.floor((BODY.lines - lines.length) / 2)) + lines.map(pad).join("\n");
+}
+
+/** After the last card: all clear or the end of the deck, and who is working. Before T3 answers, only that it is on its way. */
 function baseFace(state: State, waiting: number): string {
+  if (state.shell.sequence < 0) return centred([state.connection === "offline" ? "Can't reach T3" : "Connecting to T3"]);
   const n = workingThreads(state.shell).length;
   const working = n === 0 ? "No agents working" : n === 1 ? "1 agent working" : `${n} agents working`;
-  return `${waiting ? "End of the deck" : "All clear"}\n${working}`;
+  return centred([waiting ? "End of the deck" : "All clear", "", working]);
 }
 
 /**
@@ -92,9 +109,9 @@ export const home: ScreenModule<Home> = {
   view(state, s): Page {
     const { cards, index } = shown(state, s);
     const t = cards[index];
-    const count = t ? `${index + 1}/${cards.length} waiting` : `${cards.length} waiting`;
+    const where = t ? `${index + 1}/${cards.length}  ${stopped(t, state.now)}` : cards.length ? `${cards.length} waiting` : "Now";
     return {
-      strip: { text: count, aside: CONNECTION[state.connection] },
+      strip: { text: where, aside: state.connection === "live" ? "" : CONNECTION[state.connection] },
       body: { kind: "text", text: t ? face(state, t) : baseFace(state, cards.length) },
     };
   },
