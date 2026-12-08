@@ -43,6 +43,14 @@ export function stripMarkdown(md: string): string {
     .trim();
 }
 
+/**
+ * What a reply leads with on the glasses. Gets the reply as the agent wrote it, Markdown and all.
+ * Today the text as written; an agent's `HUD:` summary block will lead once it is parsed here.
+ */
+export function outcomeFirst(replyText: string): string {
+  return replyText;
+}
+
 // Advance widths in px of ASCII 32..126 in the G2 font, from @evenrealities/pretext 0.1.4
 // (getAdvW / 16). Kerning only narrows text, so sums are an upper bound on the drawn width.
 const ADVANCE = [
@@ -60,22 +68,48 @@ export function textWidth(s: string): number {
   return px;
 }
 
-/** Lines the text takes when wrapped at spaces to `px`. An upper bound, like `textWidth`. */
-export function lineCount(text: string, px: number): number {
-  let lines = 0;
+/** The text wrapped at spaces to `px`, as the glasses would at most; a word wider than a line is cut. */
+export function wrap(text: string, px: number): string[] {
+  const out: string[] = [];
   for (const para of text.split("\n")) {
-    let width = -SPACE_WIDTH;
-    lines++;
-    for (const word of para.split(" ")) {
-      const w = textWidth(word);
-      if (width + SPACE_WIDTH + w <= px) width += SPACE_WIDTH + w;
-      else {
-        lines += width < 0 ? Math.floor(w / px) : 1 + Math.floor(w / px);
-        width = w % px;
+    let line: string | null = null;
+    for (let word of para.split(" ")) {
+      if (line !== null && textWidth(line + " " + word) <= px) {
+        line += " " + word;
+        continue;
       }
+      if (line !== null) out.push(line);
+      while (textWidth(word) > px) {
+        let cut = 1;
+        while (textWidth(word.slice(0, cut + 1)) <= px) cut++;
+        out.push(word.slice(0, cut));
+        word = word.slice(cut);
+      }
+      line = word;
     }
+    out.push(line ?? "");
   }
-  return lines;
+  return out;
+}
+
+/** Lines the text takes when wrapped at spaces to `px`. An upper bound, like `textWidth`. */
+export const lineCount = (text: string, px: number): number => wrap(text, px).length;
+
+/**
+ * The text cut into pages of whole wrapped lines: at most `lines` lines and `maxBytes` bytes each,
+ * with no page starting or ending on a blank line. Always at least one page.
+ */
+export function paginate(text: string, px: number, lines: number, maxBytes: number): string[] {
+  const pages: string[][] = [[]];
+  for (const line of wrap(text, px)) {
+    const page = pages.at(-1)!;
+    if (!page.length && !line.trim()) continue;
+    const bytes = page.reduce((n, l) => n + l.length + 1, line.length);
+    if (page.length < lines && bytes <= maxBytes) page.push(line);
+    else pages.push(line.trim() ? [line] : []);
+  }
+  const out = pages.map((p) => p.join("\n").trimEnd()).filter(Boolean);
+  return out.length ? out : [""];
 }
 
 /** The longest prefix that fits in `px`, ending in "..." when cut. */

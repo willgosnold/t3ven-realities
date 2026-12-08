@@ -46,6 +46,8 @@ const LINE_H = 27;
 const MAX_CHOICE_ROWS = 4;
 const STRIP_W = SCREEN_W - 2 * INSET;
 const STRIP_SLACK = 6;
+/** The text body under a strip: the width text wraps at, and the lines it shows without scrolling. */
+export const BODY = { width: SCREEN_W - INSET - 2 * PAD, lines: Math.floor((SCREEN_H - STRIP_H - 2 * PAD) / LINE_H) };
 
 interface Box {
   id: number;
