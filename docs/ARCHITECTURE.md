@@ -4,8 +4,8 @@ The HUD is one pure loop. Everything that happens is a `Msg`. `update(state, msg
 next `State` and a list of `Effect`s. `view(state)` returns the `Page` of the screen on top.
 Drivers at the edge run the effects and report results back as more msgs.
 
-    glasses event -> route -> Msg -> update -> State, Effects -> drivers -> T3, bridge -> Msg
-                                                 State -> view -> Page -> layout, patch -> glasses
+    surface input -> Msg -> update -> State, Effects -> drivers -> T3, surface -> Msg
+                                       State -> view -> Page -> surface.paint -> glasses or pocket
 
 - `src/hud/` is pure, with no SDK or network imports. `state.ts` holds `State`, `Screen`,
   `Target`, `Msg`, `Effect` and the stack helpers `push`, `pop` and `replace`. `loop.ts` holds
@@ -14,11 +14,17 @@ Drivers at the edge run the effects and report results back as more msgs.
   table: glyphs and the order of Now's deck in one place, and `deck`, the cards Now shows and
   the phone counts. A new glyph is a new row. `rest.ts` holds rest: whether the glasses are
   lit, the peek, the rest page, and every rest timing in `REST`.
-- `src/app/` is the edge. `events.ts` turns glasses events into msgs and sends mic and IMU
-  frames to the `Streams` ports. `render.ts` paints. `drivers.ts` runs effects. `bridge.ts`
-  queues every bridge call, storage included, with a deadline. `boot.ts` keeps one T3 client on
-  the phone's session, reports live status to the phone, and saves the screen stack. `start.ts`
-  wires them together, and `src/main.ts` calls `startApp()`.
+- `src/surface/` is the device. `surface.ts` is the port `startApp` takes: paint a `Page`, input
+  as msgs, mic frames on `Streams` (16 kHz s16le mono), a store, a profile and exit. `profile.ts`
+  holds a device's numbers as data, and layout reads `G2` from it. `even/` drives the glasses:
+  `events.ts` turns glasses events into msgs, `render.ts` paints with `patch`, and `bridge.ts`
+  queues every bridge call, storage included, with a deadline. `pocket/` draws the same
+  containers on a canvas in any browser, and turns a touch pad, keys, a mic button and a text
+  field into the same msgs.
+- `src/app/` is the edge that knows no device. `drivers.ts` runs effects. `boot.ts` keeps one T3
+  client on the phone's session, reports live status to the phone, and saves the screen stack.
+  `start.ts` wires them to a surface. `src/main.ts` starts it on the Even surface, and
+  `src/pocket.ts` (`pocket.html`) on pocket.
 
 ## Rules the loop keeps
 
@@ -50,7 +56,9 @@ Drivers at the edge run the effects and report results back as more msgs.
   `Destination`. Its driver adds the HUD suffix to messages and reports `Steered`, `Started` or
   `Queued`. `talk(state, to)` in `src/hud/open.ts` starts voice for a destination,
   `confirm(state, to, text)` puts words the operator did not say on the same confirm page, and
-  `destinationLabel(state, to)` names the destination.
+  `destinationLabel(state, to)` names the destination. A `typed` msg, words from pocket's
+  text field, goes where a hold on the same screen would send words and waits on the same
+  confirm page.
 - An action says it was taken with `notify(step, "Sent")` from `src/hud/notice.ts`: one word in
   the strip's aside for 3 s, wherever the operator lands. A driver reports a failure the same way
   by dispatching `{ type: "notice", text: "Send failed" }`.
@@ -69,7 +77,8 @@ Drivers at the edge run the effects and report results back as more msgs.
 
 1. Add a member to `Effect` in `src/hud/state.ts`: `| { type: "t3.settle"; threadId }`.
 2. Add a `"t3.settle"` entry to `createDrivers` in `src/app/drivers.ts`. Typecheck insists. The
-   driver uses `ctx.client` or `ctx.bridge` and reports back with `ctx.dispatch(msg)`.
+   driver uses `ctx.client`, or the device through `ctx.mic` and `ctx.exit`, and reports back
+   with `ctx.dispatch(msg)`.
 3. For a result, add a member to `Msg`. Store it in a new `State` field, set in `initialState`
    and in the `slices` switch in `src/hud/loop.ts`, or handle it in a screen's `update`.
 4. Return the effect from a screen's `update` or `wants`. Test that it is returned.
@@ -83,6 +92,15 @@ Drivers at the edge run the effects and report results back as more msgs.
 
 1. Copy `labs/pages.html` to `labs/<name>.html` and point its script at `/src/labs/<name>/main.ts`.
 2. In that file, paint pages with `createRenderer` as `src/labs/pages/main.ts` does, or run the
-   whole HUD with `const app = await startApp()` and use `app.dispatch`, `app.streams` and
-   `app.bridge`.
+   whole HUD with `const app = await startApp(await evenSurface(log))` and use `app.dispatch`,
+   `app.streams` and `app.surface`.
 3. Open it with `bun scripts/sim.ts up --path /labs/<name>.html`. Leave `vite.config.ts` alone.
+
+## Add a device
+
+1. Write its `Profile` in `src/surface/profile.ts`: screen, byte caps, line and row metrics,
+   glyph advances, gestures. Guesses get a row in `docs/ASSUMPTIONS.md`.
+2. Implement `Surface` in `src/surface/<device>/`. Resolve a list tap to the target of the row
+   that was on screen, as `targetAt` does, and send only the gestures the profile lists.
+3. Add an entry page that calls `startApp(surface)`. Prove it with screenshots beside the
+   simulator's, as `bun scripts/pocket.ts pair` makes for pocket.

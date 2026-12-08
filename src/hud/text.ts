@@ -1,4 +1,5 @@
 // Text helpers for the HUD. The hardware font is unverified beyond ASCII, so everything folds to it.
+import { G2 } from "../surface/profile.ts";
 import { extractHud, HUD_MAX_LINES } from "../t3po/hud.ts";
 
 const ASCII_MAP: Record<string, string> = {
@@ -57,14 +58,7 @@ export function outcomeFirst(replyText: string, brief = false): string {
   return brief || !rest ? lead : `${lead}\n\n${rest}`;
 }
 
-// Advance widths in px of ASCII 32..126 in the G2 font, from @evenrealities/pretext 0.1.4
-// (getAdvW / 16). Kerning only narrows text, so sums are an upper bound on the drawn width.
-const ADVANCE = [
-  5, 4, 6, 15, 13, 14, 16, 4, 7, 7, 8, 10, 5, 10, 5, 8, 12, 8, 12, 12, 13, 12, 12, 13, 12, 12, 4, 5, 10, 10, 10, 12,
-  17, 14, 12, 12, 12, 11, 11, 12, 12, 6, 9, 12, 10, 16, 12, 12, 12, 12, 12, 12, 12, 12, 14, 16, 14, 14, 13, 7, 8, 7,
-  10, 9, 0, 12, 11, 11, 11, 11, 10, 11, 11, 4, 7, 10, 4, 16, 11, 11, 11, 11, 8, 11, 8, 12, 12, 16, 12, 12, 10, 9, 4,
-  9, 16,
-];
+const ADVANCE = G2.advance;
 export const SPACE_WIDTH = ADVANCE[0]!;
 
 /** Upper bound of the single-line pixel width of ASCII text. */

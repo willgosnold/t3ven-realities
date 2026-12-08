@@ -12,6 +12,7 @@ import type {
 } from "../t3/types.ts";
 import type { VoiceProblem } from "../voice/problems.ts";
 import type { Page } from "./page.ts";
+import { NO_PHRASES, type Phrases } from "./phrases.ts";
 import { emptyShell, type Shell } from "./shell.ts";
 
 /** One member per screen. The registry in ./screens/index.ts maps each `kind` to its module. */
@@ -42,7 +43,7 @@ export type Screen =
 export type Target =
   | { kind: "action"; threadId: ThreadId; action: "interrupt" | "quick" | "settle" }
   | { kind: "answer"; threadId: ThreadId; requestId: RuntimeRequestId; step: number; value: string }
-  | { kind: "card"; threadId: ThreadId; action: "open" | "settle" | "snooze" }
+  | { kind: "card"; threadId: ThreadId; action: "open" | "settle" | "snooze" | "undo" }
   | { kind: "decide"; threadId: ThreadId; requestId: RuntimeRequestId; decision: ApprovalDecision }
   | { kind: "quick"; threadId: ThreadId; text: string }
   | { kind: "showAll"; requestId: RuntimeRequestId }
@@ -98,6 +99,8 @@ export type Msg =
   | { type: "nav.restore"; screens: Screen[] }
   | { type: "notice"; text: string }
   | { type: "notice.clear"; id: number }
+  /** What the phone keeps of the operator's own phrases, on load and on every change. */
+  | { type: "phrases"; phrases: Phrases }
   /** The rest timer `id` ran out. */
   | { type: "rest.due"; id: number }
   /** The phone's rest settings, at launch and on every change. */
@@ -113,6 +116,8 @@ export type Msg =
   | { type: "t3.suggestion"; threadId: ThreadId; suggestion: Suggestion | null }
   | { type: "t3.thread"; feed: ThreadFeed }
   | { type: "tap"; target: Target | null; source?: Source }
+  /** Words the operator typed. They land on the voice screen's confirm page, bound where a hold would send them. */
+  | { type: "typed"; text: string }
   /** The final text. `autoSend`: the operator asked on the phone to send without a tap. */
   | { type: "voice.final"; take: number; text: string; autoSend: boolean }
   | { type: "voice.failed"; take: number; problem: VoiceProblem }
@@ -124,7 +129,7 @@ export type Msg =
  * Msgs that paint at once. The final text answers the operator's release, and a notice says how
  * their send landed (`Steered`), so both paint at once too rather than on the data paint window.
  */
-export const INPUT_MSGS: ReadonlySet<Msg["type"]> = new Set(["double", "hold.end", "hold.start", "notice", "scroll", "tap", "voice.final"]);
+export const INPUT_MSGS: ReadonlySet<Msg["type"]> = new Set(["double", "hold.end", "hold.start", "notice", "scroll", "tap", "typed", "voice.final"]);
 
 /** Plain data. A driver in src/app/drivers.ts runs each type. */
 export type Effect =
@@ -151,6 +156,8 @@ export type Effect =
   /** A `t3.thread` msg with the thread's feed on every change while wanted. */
   | { type: "t3.subscribeThread"; threadId: ThreadId }
   | { type: "t3.visit"; threadId: ThreadId; at: string }
+  /** Stop and archive what T-3PO's latest run launched, each proven by T3's data. */
+  | { type: "t3po.undo"; threadId: ThreadId }
   /** A `voice.tick` msg each second while wanted. */
   | { type: "voice.countdown"; take: number }
   /** Stop the take's mic and ask the ear for its final text. */
@@ -196,6 +203,8 @@ export interface State {
   questions: ReadonlyMap<RuntimeRequestId, readonly Question[] | null>;
   /** Wall time in ms at the last `clock` msg, 0 before the first. */
   now: number;
+  /** The operator's own phrases, for Quick reply. */
+  phrases: Phrases;
   /** The stop each thread's feed was read for, so a card reads its reply once per stop. */
   reads: ReadonlyMap<ThreadId, string>;
   rest: Rest;
@@ -221,6 +230,7 @@ export const initialState = (): State => ({
   notice: { id: 0, text: "" },
   questions: new Map(),
   now: 0,
+  phrases: NO_PHRASES,
   reads: new Map(),
   rest: { kind: "awake", id: 0 },
   restSettings: { afterMs: null, count: true },

@@ -40,6 +40,13 @@ open on an invisible monitor.
     bun scripts/sim.ts console             # new app console lines
     bun scripts/sim.ts down                # always run this when you finish
 
+Pocket, the same HUD in a browser, has its own harness on headless Chromium at phone size:
+
+    bun scripts/pocket.ts up --fake question [--ear --wav ear/fixtures/run-tests-commit.wav]
+    bun scripts/pocket.ts input tap next double hold=1500 type="words" key=Enter
+    bun scripts/pocket.ts shot docs/shots/<feature>/01-<name>.png [--hud]
+    bun scripts/pocket.ts down             # always run this when you finish
+
 For speech, start the sim under `ALSA_CONFIG_PATH=.sim/asound.conf` with `bun scripts/ear-sim-mic.ts serve`
 running (its header has the steps). Without the feeder the first hold hangs the simulator for good.
 
@@ -72,7 +79,8 @@ container captures events, a few seconds after load.
 ## Code rules
 
 - Pure core, effects at the edge. `src/hud/` has no SDK or network imports. `src/t3/` is the
-  only code that talks to T3. `src/main.ts` wires things to the SDK.
+  only code that talks to T3. `src/surface/even/` is the only code that imports the SDK, behind
+  the `Surface` port that `startApp` takes. Device numbers live in `src/surface/profile.ts`.
 - Decode external data at the boundary into hand-written types. Trust the types inside.
 - Test behaviour through public functions with `bun test`. No tests of private helpers.
 - HUD text is ASCII. The hardware font is unverified for anything else.
@@ -85,6 +93,15 @@ Branch `feat/<slug>` (or `lab/<slug>`), small commits titled `type(scope): subje
 open a PR that is ready for review. PR body, 40 lines at most, with these headings in order,
 empty ones dropped: `Why`, `What changed`, `Scope`, `Tradeoffs`, `Blast Radius`, `Verification`.
 Do not merge. The orchestrator reviews and merges.
+
+Screenshots go **in the PR body as images**, not only as links, whenever the change can be seen:
+a screen, the phone page, the contact sheet, a chart. Commit them under `docs/shots/<feature>/`,
+push, then embed each with the commit pinned so it never goes stale:
+`![what it shows](https://raw.githubusercontent.com/willgosnold/t3ven-realities/<head-sha>/docs/shots/<feature>/<file>.png)`.
+Put the one or two that prove the feature right under `Why`, and the rest in `Verification`. A
+before and after pair beats a single shot. Images do not count toward the 40 lines. Open the PR
+on GitHub afterwards and check that they render. Never screenshot a token or the operator's real
+thread text.
 
 ## Even Hub facts (SDK 0.0.16, simulator 0.9.5)
 

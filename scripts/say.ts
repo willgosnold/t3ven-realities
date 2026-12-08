@@ -7,10 +7,9 @@
 //   bun scripts/say.ts thread <threadId> "also add a test"
 //
 // Prints the thread it reached and the word the strip would show (Steered, Started, Queued).
-import type { EvenAppBridge } from "@evenrealities/even_hub_sdk";
 import { createDrivers, run } from "../src/app/drivers.ts";
-import type { Streams } from "../src/app/events.ts";
 import type { Destination } from "../src/hud/state.ts";
+import type { Streams } from "../src/surface/surface.ts";
 import { findT3po, T3PO_NAME } from "../src/t3po/t3po.ts";
 import { connectLive } from "./lib/live.ts";
 import { demoTag } from "./lib/tag.ts";
@@ -36,10 +35,10 @@ if (!text.trim()) throw new Error("say what?");
 const notice = new Promise<string>((resolve) => {
   const drivers = createDrivers({
     autoSend: false,
-    bridge: {} as EvenAppBridge,
     client: live.client,
     dispatch: (msg) => msg.type === "notice" && resolve(msg.text),
     ear: null,
+    exit: () => {},
     log: (msg) => console.error(msg),
     mic: async () => false,
     streams: {} as Streams,

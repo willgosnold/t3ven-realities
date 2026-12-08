@@ -126,9 +126,15 @@ a time. Working threads are not here.
       Settle
 
 - Only rows that apply: `Interrupt` only while working. The strip's aside is the thread's glyph.
-- Quick reply opens a short list: T3 Code's suggested next message in quotes, if there is one,
-  then Continue, Run the tests, Commit it, Explain briefly, Stop and summarize. A tap sends it,
-  and a suggestion too long for its row shows whole first.
+- Quick reply opens at most five rows: T3 Code's suggested next message in quotes, if there is
+  one, then the operator's own phrases, then Continue, Run the tests, Commit it, Explain briefly,
+  Stop and summarize to fill. A tap sends it, and a suggestion too long for its row shows whole
+  first. A phrase is a short message the glasses sent to two or more threads, with no digit, path
+  or code in it. Phrases the operator sends in the thread's situation (failed, finished, stopped,
+  working) come first, then the rest by how often they are sent. Near duplicates show once:
+  "commit", "commit it" and "Commit this" are one row. The phone page lists the phrases, removes
+  one, and turns learning off, which forgets them. `docs/research/phrases.md` says why T3's
+  history is not read for them.
 
 ## Voice
 
@@ -199,10 +205,17 @@ a time. Working threads are not here.
 ## T-3PO
 
 The concierge. One pinned T3 thread with standing instructions: answer in at most five short
-plain lines, start coding work as worktree threads in the right project, wait for them, and
-report the outcome in a `HUD:` block. The app finds it or creates it on first use. Speaking on
-Now goes to T-3PO, so there is no project picker on the glasses. Resetting T-3PO is a button on
-the phone page.
+plain lines, start coding work as a worktree thread in the project the evidence favours, say
+the title and project in a `HUD:` block, and end its turn at once. It never waits on the work:
+Now shows the thread when it stops. It asks only when nothing points to a project. It relays
+steers, queues "when it's done" follow-ups behind a running turn, and answers "what's running?"
+in five lines. The app finds it or creates it on first use. Speaking on Now goes to T-3PO, so
+there is no project picker on the glasses. Resetting T-3PO is a button on the phone page.
+
+- Undo: when T-3PO's latest run launched a thread that is still working, `Undo` is the first row
+  of its card's menu. Once that thread stops, the row goes: finished work is a card of its own,
+  and Undo never archives it.
+  It stops and archives that thread and goes back to Now. Saying "undo that" does the same.
 
 ## Labs
 

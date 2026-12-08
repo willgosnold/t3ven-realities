@@ -3,12 +3,26 @@
 From this repo to talking to your agents through the G2 glasses. Run bob's steps in
 `~/Projects/t3ven-realities` on `main`. If a step shows something else, send us its number and what you saw.
 
+## Before the glasses arrive
+
+Pocket is the same HUD in a browser, on the Pixel or the laptop. It draws what the glasses will
+show. On bob, do steps 1 and 2 below, then mount it beside T3, tailnet only:
+
+    tailscale serve --bg --set-path /t3ven http://127.0.0.1:8792
+
+With Tailscale on, Chrome opens `https://bob.tail3b824a.ts.net/t3ven/pocket.html`. On the Pixel,
+Chrome's menu > Add to home screen makes it an app without the browser bar. Settings, on the pad,
+is the phone page: pair there (step 10) and set up the ear (step 11). The pad takes tap, double
+tap, swipe and hold; a laptop's arrows, Enter, Escape and a held Space do the same. Words typed or
+dictated into the field (Wispr Flow works there) wait on the confirm page like spoken ones.
+
 ## On bob, once
 
 1. **Update.** `git pull && bun install --ignore-scripts`.
 2. **Services.** `scripts/services.sh install`, then ten seconds later `scripts/services.sh status`
-   shows two `Active: active (running)` lines, `ear  t3ven ear: connect with a WebSocket` and
-   `notifier  {"status":"All clear"}`. Both restart after a crash and start at boot. The notifier
+   shows three `Active: active (running)` lines, `ear  t3ven ear: connect with a WebSocket`,
+   `notifier  {"status":"All clear"}` and `pocket    HTTP 200`. All three restart after a crash and
+   start at boot. Pocket rebuilds `dist/` each time it starts. The notifier
    gets its own read-only T3 session, `t3ven-notify`, for 365 days. Logs: `scripts/services.sh logs`.
 3. **One address.** Mount both under T3's HTTPS name, tailnet only, then check them:
 
@@ -19,10 +33,10 @@ From this repo to talking to your agents through the G2 glasses. Run bob's steps
 
    curl prints `{"status":"All clear"}`; ear-check ends `final  Run the tests again and commit if
    they pass.` `/ear` needs the ear's secret. `/even/notify` and `/even/widget`, which the Even app
-   polls, show alert text to anyone on the tailnet. `tailscale serve status` lists all three paths.
+   polls, show alert text to anyone on the tailnet. `tailscale serve status` lists every path.
 
 4. **Pack.** `bun scripts/pack.ts` says `not in the package` for the T3 token and the ear secret,
-   lists 19 files from `widget/manifest.json` to `labs/pages.html`, and ends with
+   lists 34 files from `widget/manifest.json` to `pocket/manifest.webmanifest`, and ends with
    `t3ven-0.2.0.ehpk (... bytes, dev.willgosnold.t3venrealities 0.2.0, min app 2.5.0)`.
 
 ## Your Even account, once

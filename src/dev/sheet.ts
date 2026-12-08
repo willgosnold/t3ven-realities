@@ -2,8 +2,8 @@
 // view, layout and renderer, with no T3 behind it. `scripts/sheet.ts` runs a control server on the
 // port in `?ctl=` and asks for each state in turn; the page says when the bridge has it.
 import { waitForEvenAppBridge } from "@evenrealities/even_hub_sdk";
-import { createBridgeQueue } from "../app/bridge.ts";
-import { createRenderer } from "../app/render.ts";
+import { createBridgeQueue } from "../surface/even/bridge.ts";
+import { createRenderer } from "../surface/even/render.ts";
 import { view } from "../hud/loop.ts";
 import { SHEET } from "./sheet-states.ts";
 
