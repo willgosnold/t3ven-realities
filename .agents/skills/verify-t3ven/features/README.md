@@ -32,7 +32,7 @@ server show), and `Gotchas`.
 ## Features
 
 - [Now deck](now.md): the cards that wait, in order, swiping, the base card and Working.
-- [A card and its menu](card.md): the PR facts line, Merge it, Fix the checks, Snooze, Settle.
+- [A card and its menu](card.md): the PR facts line, the agent's NEXT replies, Merge it, Fix the checks, Snooze, Settle.
 - [Thread](thread.md): the live ticker, Interrupt, the reply outcome first and paged.
 - [Questions and approvals](decide.md): answer a question from its choices; allow a command.
 - [Actions and Quick reply](actions.md): the Actions list, Quick reply, learned phrases.

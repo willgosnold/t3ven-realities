@@ -7,6 +7,8 @@ message sent to two threads leads Quick reply in the same situation, and the pho
 ## Sub-features
 
 - `actions-rows`: only rows that apply; `Interrupt` only while working.
+- `quick-next`: the agent's `NEXT:` replies and T3 Code's suggestion lead, quoted, before the
+  phrases and defaults; journey `next` (card.md) drives it.
 - `quick-defaults`: `Continue`, `Run the tests`, `Commit it`, `Explain briefly`, `Stop and summarize`.
 - `quick-send`: a tap sends the row and says `Sent`.
 - `quick-learn`: a row sent to two failed threads leads Quick reply on the third.
