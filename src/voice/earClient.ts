@@ -13,7 +13,7 @@ export function earTranscriber(config: EarConfig): Transcriber {
   return { open: (options = {}) => openSession(config, options) };
 }
 
-function openSession({ url, secret }: EarConfig, { hints = [], context = [], revise = false, onPartial, onFinal, onRevised, onError }: OpenOptions): TranscriptionSession {
+function openSession({ url, secret }: EarConfig, { hints = [], context = [], revise = false, wake, onPartial, onFinal, onRevised, onError }: OpenOptions): TranscriptionSession {
   let resolve!: (r: { text: string }) => void;
   let reject!: (e: TranscriberError) => void;
   const result = new Promise<{ text: string }>((res, rej) => ((resolve = res), (reject = rej)));
@@ -45,7 +45,7 @@ function openSession({ url, secret }: EarConfig, { hints = [], context = [], rev
 
   ws.onopen = () => {
     opened = true;
-    send({ type: "start", secret, hints: hints.map(termOf), context: [...context], revise });
+    send({ type: "start", secret, hints: hints.map(termOf), context: [...context], revise, ...(wake && { wake: { phrases: [...wake.phrases] } }) });
     for (const pcm of pending.splice(0)) sendPcm(pcm);
     if (ended) send({ type: "end" });
   };
@@ -60,7 +60,8 @@ function openSession({ url, secret }: EarConfig, { hints = [], context = [], rev
       return;
     }
     if (settled) return;
-    if (m.type === "partial") onPartial?.(m.text);
+    if (m.type === "woke") wake?.onWoke();
+    else if (m.type === "partial") onPartial?.(m.text);
     else if (m.type === "error") serverError = m.text;
     else if (m.type === "final") {
       finalSeen = true;

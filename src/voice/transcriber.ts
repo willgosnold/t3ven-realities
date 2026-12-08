@@ -35,6 +35,11 @@ export interface OpenOptions {
    * on screen. At most once, and within REVISE_WITHIN_MS of onFinal, or never.
    */
   onRevised?: (text: string) => void;
+  /**
+   * Spot instead of transcribe: the session hears nothing until speech starts with one of
+   * `phrases`, then calls `onWoke` and goes on as a take of that speech. Only the ear spots.
+   */
+  wake?: { phrases: readonly string[]; onWoke(): void };
   /** The session failed. end() rejects with the same error. Not called for cancel(). */
   onError?: (error: TranscriberError) => void;
 }

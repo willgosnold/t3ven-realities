@@ -11,6 +11,11 @@
 //                         the final, when revise was asked for; then the ear closes
 //   ear -> client  text   {"type":"error","text":"..."}     then the ear closes
 //
+// Wake mode: a start with "wake":{"phrases":[...]} spots instead (ear/wake.ts). The ear sends
+// nothing at all for speech that does not start with a phrase, and keeps none of it. When a stretch
+// does, it sends {"type":"woke","text":""} and the socket goes on as an ordinary take of that
+// stretch, without a revision: partials, then the final.
+//
 // The ear sends the final by itself after speech and then silence, and at the length cap, so an
 // utterance never depends on the end message arriving. Closing the socket early cancels.
 
@@ -24,10 +29,10 @@ export const MAX_CONTEXT_LENGTH = 200;
 /** A revision later than this after the final is never sent: the screen has moved on. */
 export const REVISE_WITHIN_MS = 1500;
 
-export type ClientMessage = { type: "start"; secret: string; hints: string[]; context: string[]; revise: boolean; text?: string } | { type: "end" };
-export type ServerMessage = { type: "partial" | "final" | "revised" | "error"; text: string };
+export type ClientMessage = { type: "start"; secret: string; hints: string[]; context: string[]; revise: boolean; text?: string; wake?: { phrases: string[] } } | { type: "end" };
+export type ServerMessage = { type: "partial" | "final" | "revised" | "error" | "woke"; text: string };
 
-const SERVER_TYPES = new Set(["partial", "final", "revised", "error"]);
+const SERVER_TYPES = new Set(["partial", "final", "revised", "error", "woke"]);
 
 function parse(raw: string): Record<string, unknown> | null {
   try {
@@ -50,6 +55,9 @@ export function decodeClientMessage(raw: string): ClientMessage | null {
     const hints = Array.isArray(m.hints) ? m.hints.filter((h): h is string => typeof h === "string" && h.length <= MAX_HINT_LENGTH) : [];
     const context = Array.isArray(m.context) ? m.context.filter((l): l is string => typeof l === "string").map((l) => l.slice(0, MAX_CONTEXT_LENGTH)) : [];
     const start: ClientMessage = { type: "start", secret: m.secret, hints: hints.slice(0, MAX_HINTS), context: context.slice(-MAX_CONTEXT_LINES), revise: m.revise === true };
+    const wake = m.wake as { phrases?: unknown } | undefined;
+    const phrases = Array.isArray(wake?.phrases) ? wake.phrases.filter((p): p is string => typeof p === "string" && p.length <= 40).slice(0, 8) : null;
+    if (phrases?.length) return { ...start, revise: false, wake: { phrases } };
     return typeof m.text === "string" ? { ...start, text: m.text } : start;
   }
   if (m?.type === "end") return { type: "end" };

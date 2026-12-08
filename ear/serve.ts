@@ -18,6 +18,7 @@ import { asWords, near } from "./hints.ts";
 import type { LexiconStore } from "./lexicon.ts";
 import type { Reviser } from "./revise.ts";
 import type { EarSettingsControl } from "./settings.ts";
+import { spotter, type Spotter, type Woke } from "./wake.ts";
 import { caller, funnelRefused, type Trust } from "../tailnet/trust.ts";
 
 /** "waiting" before any speech, "speaking" during it and short pauses, "ended" after a long enough silence. */
@@ -58,7 +59,7 @@ export interface EarOptions {
   trust?: Trust | null;
 }
 
-type Phase = "awaiting-start" | "listening" | "finishing" | "closed";
+type Phase = "awaiting-start" | "spotting" | "listening" | "finishing" | "closed";
 
 interface Utterance {
   /** The operator asked over the tailnet, so the start message needs no secret. */
@@ -80,6 +81,8 @@ interface Utterance {
   decodingPartial: boolean;
   lastPartial: string;
   startTimer: ReturnType<typeof setTimeout> | null;
+  /** Listening for a wake phrase. Null for a take. */
+  spot: Spotter | null;
 }
 
 const START_TIMEOUT_MS = 5_000;
@@ -115,8 +118,15 @@ export function serveEar({ hostname, port, secret, engine, reviser, partialEvery
     return all;
   };
 
-  /** s16le bytes to float samples. A frame may end mid-sample; its odd byte waits for the next frame. */
   function append(u: Utterance, bytes: Uint8Array): Float32Array {
+    const chunk = samplesOfBytes(u, bytes);
+    u.chunks.push(chunk);
+    u.samples += chunk.length;
+    return chunk;
+  }
+
+  /** s16le bytes to float samples. A frame may end mid-sample; its odd byte waits for the next frame. */
+  function samplesOfBytes(u: Utterance, bytes: Uint8Array): Float32Array {
     let data = bytes;
     if (u.carry !== null) {
       data = new Uint8Array(bytes.length + 1);
@@ -128,9 +138,43 @@ export function serveEar({ hostname, port, secret, engine, reviser, partialEvery
     const view = new DataView(data.buffer, data.byteOffset, data.length - (data.length % 2));
     const chunk = new Float32Array(view.byteLength / 2);
     for (let i = 0; i < chunk.length; i++) chunk[i] = view.getInt16(i * 2, true) / 32768;
-    u.chunks.push(chunk);
-    u.samples += chunk.length;
     return chunk;
+  }
+
+  /** Wake mode. Nothing of a stretch is sent, kept or logged until it starts with a phrase. */
+  function spotHear(ws: Socket, bytes: Uint8Array) {
+    const u = ws.data;
+    u.spot!.hear(samplesOfBytes(u, bytes));
+    spotRead(ws);
+  }
+
+  function spotRead(ws: Socket) {
+    const u = ws.data;
+    const due = u.spot?.due();
+    if (!due) return;
+    engine.partial(due, u.hints).then(
+      (text) => {
+        if (u.phase !== "spotting") return;
+        const woke = u.spot!.heard(text);
+        if (woke) wake(ws, woke);
+        else spotRead(ws);
+      },
+      (e: unknown) => fail(ws, `partial decode failed: ${String(e)}`),
+    );
+  }
+
+  /** The stretch named T-3PO: the socket becomes a take of it, or of what comes next when it already ended. */
+  function wake(ws: Socket, w: Woke) {
+    const u = ws.data;
+    u.spot = null;
+    send(ws, { type: "woke", text: "" });
+    if (w.ended) {
+      Object.assign(u, { phase: "listening", speech: engine.speechEnd(), chunks: [], samples: 0, speechFrom: null, partialFrom: 0, lastPartial: "" });
+      return;
+    }
+    Object.assign(u, { phase: "listening", speech: w.detector, chunks: [w.audio], samples: w.audio.length, speechFrom: 0, partialFrom: w.audio.length, lastPartial: w.text });
+    send(ws, { type: "partial", text: w.text });
+    maybePartial(ws);
   }
 
   function maybePartial(ws: Socket) {
@@ -273,7 +317,7 @@ export function serveEar({ hostname, port, secret, engine, reviser, partialEvery
       if (who.kind === "funnel") return funnelRefused();
       const fresh: Utterance = {
         operator: who.kind === "operator", phase: "awaiting-start", hints: [], session: new Set(), context: [], revise: false, speech: null, chunks: [], samples: 0, carry: null,
-        partialFrom: 0, speechFrom: null, decodingPartial: false, lastPartial: "", startTimer: null,
+        partialFrom: 0, speechFrom: null, decodingPartial: false, lastPartial: "", startTimer: null, spot: null,
       };
       if (server.upgrade(req, { data: fresh })) return undefined;
       const path = new URL(req.url).pathname;
@@ -293,6 +337,7 @@ export function serveEar({ hostname, port, secret, engine, reviser, partialEvery
         const u = ws.data;
         if (typeof message !== "string") {
           if (u.phase === "listening") hear(ws, message);
+          else if (u.phase === "spotting") spotHear(ws, message);
           else if (u.phase === "awaiting-start") fail(ws, "audio before start", 1008);
           return;
         }
@@ -302,10 +347,12 @@ export function serveEar({ hostname, port, secret, engine, reviser, partialEvery
           if (!u.operator && !authorized(m.secret)) return fail(ws, "unauthorized", CLOSE_UNAUTHORIZED);
           const hints = lexicon ? forTake(m.hints, lexicon.shown().entries, EAR_LIMITS) : asWords(m.hints);
           Object.assign(u, { phase: "listening", hints, session: new Set(m.hints), context: m.context, revise: m.revise, speech: engine.speechEnd() });
+          if (m.wake) Object.assign(u, { phase: "spotting", revise: false, spot: spotter({ engine, phrases: m.wake.phrases }) });
           if (m.text !== undefined) void finish(ws, m.text);
         } else if (m?.type === "end") {
           // The ear may have ended the utterance itself a moment before the operator did.
           if (u.phase === "listening") void finish(ws);
+          else if (u.phase === "spotting") fail(ws, "nothing named T-3PO yet", 1000);
           else if (u.phase === "awaiting-start") fail(ws, "end before start", 1008);
         } else fail(ws, `unexpected message in ${u.phase}`, 1008);
       },
