@@ -228,6 +228,15 @@ describe("Now: a card's menu", () => {
     expect(tapRow(run(live([finished("a")]), tap).state, "Talk").state.voice?.to).toEqual({ kind: "thread", threadId: "a" });
   });
 
+  test("Talk and hold on a question card's menu answer the question, as a hold on the card does", () => {
+    const questions: Question[] = [{ id: "color", header: "", question: "Which color?", options: [], multiSelect: false, allowCustomAnswer: true }];
+    const menu = run(live([asking("a")]), { type: "t3.question", requestId: "q-a", questions }, tap).state;
+    const answer = { kind: "answer" as const, threadId: "a", requestId: "q-a", questionId: "color" };
+    expect(tapRow(menu, "Talk").state.voice?.to).toEqual(answer);
+    expect(run(menu, { type: "hold.start" }).state.voice?.to).toEqual(answer);
+    expect(run(run(menu, { type: "tap", target: { kind: "card", threadId: "a", action: "snooze" } }).state, { type: "hold.start" }).state.voice?.to).toEqual(answer);
+  });
+
   test("closes once its card leaves the deck, so words sent from it land on the next card", () => {
     const other = finished("b");
     const t = finished("a");

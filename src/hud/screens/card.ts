@@ -2,7 +2,7 @@
 // snooze it, or settle it.
 import type { ThreadId } from "../../t3/types.ts";
 import { notify } from "../notice.ts";
-import { openThread, putAway, talk } from "../open.ts";
+import { openThread, putAway, talk, talkTo } from "../open.ts";
 import type { Item } from "../page.ts";
 import { attention, deck, pendingApproval, threadName } from "../shell.ts";
 import { pop, push, type Screen, type ScreenModule, type State } from "../state.ts";
@@ -22,7 +22,7 @@ export const card: ScreenModule<Card> = {
     const rows: Item[] = [
       ...(suggestion ? [{ label: suggestionLabel(suggestion, "Send "), target: { kind: "quick", threadId, text: suggestion } } as const] : []),
       { label: glyph === "?" ? "Answer" : "Open", target: { kind: "card", threadId, action: "open" } },
-      { label: "Talk", target: { kind: "talk", to: { kind: "thread", threadId } } },
+      { label: "Talk", target: { kind: "talk", to: talkTo(state, threadId) } },
       // T3 Code does not snooze a thread that waits on an approval: it would wake at once.
       ...(pendingApproval(t) ? [] : [{ label: "Snooze", target: { kind: "card", threadId, action: "snooze" } } as const]),
       { label: "Settle", target: { kind: "card", threadId, action: "settle" } },
@@ -50,7 +50,7 @@ export const card: ScreenModule<Card> = {
 
   alive: (state, s) => onDeck(state, s.threadId),
 
-  talksTo: (_state, s) => ({ kind: "thread", threadId: s.threadId }),
+  talksTo: (state, s) => talkTo(state, s.threadId),
 
   wants: (_state, s) => [wantSuggestion(s.threadId)],
 };
