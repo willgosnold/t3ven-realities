@@ -11,14 +11,16 @@ back as a card. Its card offers `Undo` while a thread it launched still works.
 - `t3po-send`: the words go to T-3PO after a tap; they never send themselves.
 - `t3po-card`: its reply is a card on Now, named `T-3PO` without a project.
 - `t3po-undo`: `Undo` leads its card's menu while its launch still works; a tap stops and archives it.
+- `t3po-model`: the phone page's `T-3PO model` row shows the model T-3PO's thread has; `Change` lists the server's models and switches the thread, or starts T-3PO on the pick.
 
 ## How to get to it (user POV)
 
 - On the base card, tap and choose `Talk to T-3PO`, or hold.
+- Its model: the phone page, Settings, `T-3PO model`, `Change`.
 
 ## Driving it with verify.ts
 
-Run `bun scripts/verify.ts run t3po t3po-undo`.
+Run `bun scripts/verify.ts run t3po t3po-undo t3po-model`.
 
 Preconditions:
 
@@ -32,7 +34,10 @@ Preconditions:
 - **Its card.** `double_click`. Now shows `1/1  done` and `T-3PO` with `Started: fix the oauth redirect` / `in web`.
 - **Undo row.** (`t3po-undo`) Tap T-3PO's card. The menu is `Undo`, `Open`, `Talk`, `Snooze`, `Settle`.
 - **Undo.** Choose `Undo`. A page says `Undoing`, the server logs `thread.stop` and `thread.archive on fix the oauth redirect`, then `Undone`.
-- **Proof.** `t3po`: `01-confirm-to-t3po`, `02-t3po-card`; `t3po-undo`: `01-undo-row`, `02-undone`.
+- **Model row.** (`t3po-model`, no ear) The phone page reads `No T-3PO yet. It starts on Claude Opus 5.5, Medium.`
+- **Start on a pick.** `Change`, pick `Model` and `Reasoning`, `Start T-3PO on it`. The server logs `launch T-3PO in proj-scratch on {...claude-sonnet-5-5...low...}` and the row reads `Claude Sonnet 5.5, Low`, from the shell.
+- **Switch provider.** `Change`, GPT-6.1 Terra, High, `Use this model`. The server logs `provider.switch on T-3PO`; the row reads `GPT-6.1 Terra, High`. A new level on the same model logs `thread.model-selection.set`.
+- **Proof.** `t3po`: `01-confirm-to-t3po`, `02-t3po-card`; `t3po-undo`: `01-undo-row`, `02-undone`; `t3po-model`: `01-no-t3po-yet`, `02-sonnet-low-picked`, `03-terra-from-t3`.
 
 ## Gotchas
 
@@ -42,3 +47,6 @@ Preconditions:
 - What the real T-3PO does with the words (pick a project, launch, relay, undo by voice) is the
   model's work, checked live by `scripts/t3po-check.ts` (`docs/T3PO.md`), not here.
 - Words to T-3PO always wait for a tap, even with `Send without confirming` on.
+- The fake's model list is made up in `PROVIDERS` in `scripts/fake-t3.ts`, with a legacy model and a
+  disabled provider the picker must hide. Whether a real model switch keeps T-3PO's context is
+  checked on the live server, in `docs/T3PO.md` (Choosing its model).

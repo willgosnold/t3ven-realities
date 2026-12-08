@@ -220,9 +220,15 @@ function t3poModelRow(view: T3poView, draft: T3poDraft | null, open: boolean, sa
         <button class="chip" data-action="t3po-model-edit">Change</button>
       </div>${failure}`;
   }
+  const lead =
+    view.current === undefined
+      ? "Waiting for T3 to say which model T-3PO has."
+      : view.current === null
+        ? "No T-3PO yet. Saving starts it on the model you pick."
+        : `Now: ${now}. A change applies from T-3PO's next turn, and its conversation carries over.`;
   const head = `
       <div class="row-title">T-3PO model</div>
-      <p class="row-sub">Now: ${now}. A change applies from T-3PO's next turn, and its conversation carries over.</p>`;
+      <p class="row-sub">${lead}</p>`;
   const cancel = `<button class="quiet" type="button" data-action="t3po-model-cancel">Cancel</button>`;
   if (!view.catalog || !draft) {
     const body = view.catalogFailed
@@ -378,6 +384,8 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
   let t3poDraft: T3poDraft | null = null;
   let t3poSaving = false;
   let t3poFailed = false;
+  /** The picker just opened: bring it into view once its fields are drawn. */
+  let t3poReveal = false;
   let last: { state: PhoneState; now: number; ear: EarSetting | null; voice: VoiceView; rest: RestSettings; phrases: Phrases; t3po: T3poView } | null = null;
   const shown = new Map<string, string>();
 
@@ -413,6 +421,11 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
       shown.set(key, html);
       (main.children[i] as HTMLElement).innerHTML = html;
     });
+    const picker = t3poReveal ? main.querySelector("form[data-t3po-model]") : null;
+    if (picker) {
+      t3poReveal = false;
+      picker.scrollIntoView({ block: "nearest" });
+    }
   }
 
   function disarm() {
@@ -471,6 +484,7 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
     if (action === "ear-test") return handlers.testEar();
     if (action === "t3po-model-edit" || action === "t3po-model-retry") {
       t3poOpen = true;
+      t3poReveal = true;
       t3poDraft = null;
       t3poFailed = false;
       handlers.loadModels();
