@@ -254,6 +254,15 @@ describe("sending without confirming", () => {
     expect(says(run(heard("thread").state, tap).effects)).toHaveLength(1);
   });
 
+  test("a correction that changes the words starts the countdown again, so they show two seconds before they go", () => {
+    const one = run(heard("thread").state, tick).state;
+    const fixed = run(one, revised("Run the tests again.")).state;
+    expect(screen(fixed)).toBe("Run the tests again.\n\nSends in 2. Double tap cancels.");
+    expect(says(run(fixed, tick).effects)).toEqual([]);
+    expect(says(run(fixed, tick, tick).effects)).toEqual([{ type: "say", to: { kind: "thread", threadId: "a" }, text: "Run the tests again." }]);
+    expect(screen(run(one, revised("Run the tests.")).state)).toEndWith("Sends in 1. Double tap cancels.");
+  });
+
   test("words to T-3PO always wait for a tap", () => {
     const { state } = heard("t3po");
     expect(screen(state)).toEndWith("Tap sends. Double tap cancels.");
