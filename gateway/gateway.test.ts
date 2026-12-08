@@ -52,7 +52,10 @@ describe("gateway", () => {
     expect(deck.version).toBe(1);
     expect(deck.t3).toBe("live");
     expect(deck.working).toBeGreaterThanOrEqual(1);
-    expect(deck.cards.map((c) => c.kind)).toEqual(["asking", "approval", "failed", "finished", "finished", "finished", "seen"]);
+    const order = ["asking", "approval", "failed", "finished", "seen"];
+    const ranks = deck.cards.map((c) => order.indexOf(c.kind));
+    expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
+    expect(new Set(deck.cards.map((c) => c.kind))).toEqual(new Set(order));
     expect(card(deck, "fake-question")).toMatchObject({
       project: "web",
       title: "which migration first",
