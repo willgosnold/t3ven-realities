@@ -1,6 +1,7 @@
 // Pages lab: paints sample pages through the real renderer, one per tap, with no T3 behind it.
 // Open with `bun scripts/sim.ts up --path /labs/pages.html`.
 import { waitForEvenAppBridge } from "@evenrealities/even_hub_sdk";
+import { G2 } from "../../surface/profile.ts";
 import { createRenderer } from "../../surface/even/render.ts";
 import type { Page } from "../../hud/page.ts";
 
@@ -22,8 +23,8 @@ const PAGES: Page[] = [
 const bridge = await waitForEvenAppBridge();
 const renderer = createRenderer(bridge, console.log);
 let i = 0;
-renderer.paint(PAGES[0]!);
+renderer.paint(PAGES[0]!, G2);
 bridge.onEvenHubEvent((e) => {
   const ev = e.listEvent ?? e.textEvent ?? e.sysEvent;
-  if (ev && (ev.eventType ?? 0) === 0) renderer.paint(PAGES[++i % PAGES.length]!);
+  if (ev && (ev.eventType ?? 0) === 0) renderer.paint(PAGES[++i % PAGES.length]!, G2);
 });

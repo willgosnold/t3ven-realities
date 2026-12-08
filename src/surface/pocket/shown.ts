@@ -3,7 +3,7 @@
 // update leaves it. Pure.
 import { layout, patch, targetAt, type Container, type Page } from "../../hud/page.ts";
 import type { Msg } from "../../hud/state.ts";
-import type { Gesture } from "../profile.ts";
+import type { Gesture, Profile } from "../profile.ts";
 import type { PadGesture } from "./pad.ts";
 
 export interface Shown {
@@ -13,8 +13,8 @@ export interface Shown {
   selected: number;
 }
 
-export function show(prev: Shown | null, page: Page): Shown {
-  const boxes = layout(page);
+export function show(prev: Shown | null, page: Page, profile: Profile): Shown {
+  const boxes = layout(page, profile);
   const kept = prev && patch(prev.boxes, boxes).kind !== "rebuild" ? prev.selected : 0;
   return { page, boxes, selected: kept };
 }

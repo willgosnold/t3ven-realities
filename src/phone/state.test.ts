@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Origin, Session } from "../config/session.ts";
-import { glassesText, type PhoneState } from "./state.ts";
+import { unpaired, type PhoneState } from "./state.ts";
 
 const session: Session = {
   source: "paired",
@@ -12,7 +12,7 @@ const session: Session = {
   pairedAt: null,
 };
 
-describe("glassesText", () => {
+describe("unpaired", () => {
   const states: PhoneState[] = [
     { kind: "unpaired", address: "", notice: null, keep: null },
     { kind: "pairing", origin: session.origin, keep: null },
@@ -20,27 +20,19 @@ describe("glassesText", () => {
     { kind: "ended", session, reason: "revoked" },
   ];
 
-  test("before pairing, the glasses send the operator to the phone", () => {
-    expect(glassesText(states[0]!)).toContain("Open T3ven on your phone");
-    expect(glassesText(states[2]!)).toContain("Open T3ven on your phone");
-  });
-
-  test("a dead session tells the operator to pair again", () => {
-    expect(glassesText(states[3]!)).toContain("pair again");
-  });
-
-  test("is ASCII, never shows the token, and fits the 1000-char create limit", () => {
-    for (const state of states) {
-      const text = glassesText(state)!;
-      expect(text).toMatch(/^[\x20-\x7e\n]+$/);
-      expect(text).not.toContain(session.token);
-      expect(text.length).toBeLessThan(1000);
-    }
+  test("says why the HUD cannot show threads, and never carries the token", () => {
+    expect(states.map(unpaired)).toEqual([
+      { kind: "unpaired" },
+      { kind: "pairing", host: "bob.tail3b824a.ts.net" },
+      { kind: "unpaired" },
+      { kind: "ended", server: "bob" },
+    ]);
+    for (const state of states) expect(JSON.stringify(unpaired(state))).not.toContain(session.token);
   });
 
   test("the HUD keeps the glasses while paired, or while an old session still works during a re-pair", () => {
-    expect(glassesText({ kind: "paired", session, live: { connection: "live", needsYou: 0 } })).toBeNull();
-    expect(glassesText({ kind: "unpaired", address: "", notice: null, keep: session })).toBeNull();
-    expect(glassesText({ kind: "pairing", origin: session.origin, keep: session })).toBeNull();
+    expect(unpaired({ kind: "paired", session, live: { connection: "live", needsYou: 0 } })).toBeNull();
+    expect(unpaired({ kind: "unpaired", address: "", notice: null, keep: session })).toBeNull();
+    expect(unpaired({ kind: "pairing", origin: session.origin, keep: session })).toBeNull();
   });
 });

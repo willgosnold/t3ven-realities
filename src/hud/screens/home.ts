@@ -1,10 +1,10 @@
 // Now: the threads waiting for the operator, one card at a time, like T3 Code's sidebar. Swipe
 // for the next card. The body is one text container, so a swipe is a text update in place.
 import type { ConnectionStatus, ThreadShell } from "../../t3/types.ts";
-import { BODY, MAX_TEXT_BYTES, type Page } from "../page.ts";
+import { grid, type Grid, type Page } from "../page.ts";
 import { attention, deck, stoppedAt, threadName, workingThreads } from "../shell.ts";
 import { push, replace, type Effect, type Screen, type ScreenModule, type State, type Step } from "../state.ts";
-import { asciiLine, fitWidth, paginate, SPACE_WIDTH, textWidth, wrap } from "../text.ts";
+import { foldLine, byteLength, fitWidth, paginate, SPACE_WIDTH, textWidth, wrap } from "../text.ts";
 import { factsLine } from "../facts.ts";
 import { talkTo } from "../open.ts";
 import { wantSuggestion } from "./quick.ts";
@@ -35,12 +35,12 @@ function ago(iso: string, now: number): string {
 }
 
 /** What the card leads with: the question for a thread that asks, else the reply, outcome first. */
-function outcome(state: State, t: ThreadShell): string {
+function outcome(state: State, t: ThreadShell, glyphs: boolean): string {
   const r = t.pendingRuntimeRequest;
   const questions = r?.kind === "user_input" ? state.questions.get(r.id) : null;
   const q = questions?.[0];
-  if (q) return asciiLine(q.question) + "\n" + q.options.map((o) => `- ${asciiLine(o.label)}`).join("\n");
-  return replyText(t, state.reads.get(t.id) === stoppedAt(t) ? state.feeds.get(t.id) : undefined, true);
+  if (q) return foldLine(q.question, glyphs) + "\n" + q.options.map((o) => `- ${foldLine(o.label, glyphs)}`).join("\n");
+  return replyText(t, state.reads.get(t.id) === stoppedAt(t) ? state.feeds.get(t.id) : undefined, true, glyphs);
 }
 
 const SLACK = 6;
@@ -60,30 +60,32 @@ function stopped(t: ThreadShell, now: number): string {
  * line, when there is one, sits under the title.
  */
 function face(state: State, t: ThreadShell): string {
+  const g = grid(state.profile);
   const glyph = attention(t).glyph.trim();
-  const name = `${glyph ? `${glyph} ` : ""}${asciiLine(threadName(state.shell, t))}`;
-  const width = BODY.width - SLACK;
+  const name = `${glyph ? `${glyph} ` : ""}${foldLine(threadName(state.shell, t), g.glyphs)}`;
+  const width = g.body.width - SLACK;
   const first = wrap(name, width)[0]!;
   const more = name.slice(first.length).trim();
   const facts = factsLine(t, width);
   const lines = [first, ...(more ? [fitWidth(more, width)] : []), ...(facts ? [facts] : [])];
   const head = lines.join("\n");
-  const body = paginate(outcome(state, t), BODY.width, BODY.lines - 1 - lines.length, MAX_TEXT_BYTES - head.length - 2)[0]!;
+  const body = paginate(outcome(state, t, g.glyphs), g.body.width, g.body.lines - 1 - lines.length, g.maxText - byteLength(head) - 2)[0]!;
   return `${head}\n\n${body}`;
 }
 
 /** Lines centred on the body, as near as spaces allow. */
-function centred(lines: string[]): string {
-  const pad = (l: string) => !l ? l : " ".repeat(Math.max(0, Math.floor((BODY.width - textWidth(l)) / 2 / SPACE_WIDTH))) + l;
-  return "\n".repeat(Math.floor((BODY.lines - lines.length) / 2)) + lines.map(pad).join("\n");
+function centred(g: Grid, lines: string[]): string {
+  const pad = (l: string) => !l ? l : " ".repeat(Math.max(0, Math.floor((g.body.width - textWidth(l)) / 2 / SPACE_WIDTH))) + l;
+  return "\n".repeat(Math.floor((g.body.lines - lines.length) / 2)) + lines.map(pad).join("\n");
 }
 
 /** After the last card: all clear or the end of the deck, and who is working. Before T3 answers, only that it is on its way. */
 function baseFace(state: State, waiting: number): string {
-  if (state.shell.sequence < 0) return centred([state.connection === "offline" ? "Can't reach T3" : "Connecting to T3"]);
+  const g = grid(state.profile);
+  if (state.shell.sequence < 0) return centred(g, [state.connection === "offline" ? "Can't reach T3" : "Connecting to T3"]);
   const n = workingThreads(state.shell).length;
   const working = n === 0 ? "No agents working" : n === 1 ? "1 agent working" : `${n} agents working`;
-  return centred([waiting ? "End of the deck" : "All clear", "", working]);
+  return centred(g, [waiting ? "End of the deck" : "All clear", "", working]);
 }
 
 /**

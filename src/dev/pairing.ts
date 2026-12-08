@@ -21,7 +21,8 @@ import type { Origin, Session } from "../config/session.ts";
 import { pickStore } from "../config/session.ts";
 import { startPhone } from "../phone/app.ts";
 import { mountPhonePage } from "../phone/page.ts";
-import { glassesText, hostOf, type PhoneState } from "../phone/state.ts";
+import { hostOf, unpaired, type PhoneState } from "../phone/state.ts";
+import { pairText } from "../hud/screens/pair.ts";
 
 const root = document.getElementById("phone")!;
 const params = new URLSearchParams(location.search);
@@ -48,7 +49,7 @@ async function glasses() {
 }
 
 function hudText(state: PhoneState): string {
-  if (state.kind !== "paired") return glassesText(state)!;
+  if (state.kind !== "paired") return pairText(unpaired(state)!, "glasses");
   const { session, live } = state;
   const n = live.needsYou;
   const needs = n === null ? "" : n === 0 ? "All clear." : `${n} ${n === 1 ? "thread needs" : "threads need"} you.`;
@@ -97,7 +98,7 @@ async function main() {
   const fixed = params.get("state");
   if (fixed) {
     const state = fixture(fixed);
-    mountPhonePage(root, { pair() {}, pairAgain() {}, keep() {}, forget() {}, saveEar: () => false, clearEar() {}, resetT3po: async () => {}, loadModels() {}, setT3poModel: async () => {}, testEar() {}, setAutoSend() {}, setRest() {}, removePhrase() {}, setLearning() {} }).render(state, Date.now());
+    mountPhonePage(root, { pair() {}, pairAgain() {}, keep() {}, forget() {}, saveEar: () => false, clearEar() {}, resetT3po: async () => {}, loadModels() {}, setT3poModel: async () => {}, testEar() {}, setAutoSend() {}, setRest() {}, removePhrase() {}, setLearning() {}, setSwitch() {}, runCheck() {} }).render(state, Date.now());
     hud.show(hudText(state));
     return;
   }

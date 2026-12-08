@@ -3,10 +3,11 @@
 // A new screen or state is a new row.
 import type { Question, ThreadFeed, ThreadShell } from "../t3/types.ts";
 import { update } from "../hud/loop.ts";
+import type { CheckStep } from "../hud/check.ts";
+import { PROBE_HARDWARE } from "../surface/profile.ts";
 import { MIN, T0, approving, asking, failed, finished, iso, live, readOf, run, thread, working } from "../hud/screens/fixtures.ts";
 import { deck, stoppedAt } from "../hud/shell.ts";
-import { glassesText } from "../phone/state.ts";
-import { initialState, push, replace, type Destination, type Msg, type Screen, type State, type TakePhase } from "../hud/state.ts";
+import { initialState, push, replace, top, type Destination, type Msg, type Screen, type State, type TakePhase } from "../hud/state.ts";
 
 export interface SheetState {
   name: string;
@@ -226,6 +227,30 @@ export const SHEET: SheetState[] = [
   {
     name: "pair",
     label: "Not paired",
-    state: () => ({ ...live([]), nav: [{ kind: "pair", text: glassesText({ kind: "unpaired", address: "", notice: null, keep: null })! }] }),
+    state: () => ({ ...live([]), nav: [{ kind: "pair", why: { kind: "unpaired" } }] }),
+  },
+  { name: "pair-pocket", label: "Not paired, pocket", state: () => ({ ...live([]), surface: "pocket", nav: [{ kind: "pair", why: { kind: "unpaired" } }] }) },
+  { name: "now-finished-answers", label: "Now: every answer on", state: () => msgs(onCard(full(), oauth.id), { type: "hardware", hardware: PROBE_HARDWARE }) },
+  { name: "check-intro", label: "First-day check", state: () => checking(full()) },
+  { name: "check-hold", label: "Check: hold", state: () => checking(full(), TAP) },
+  { name: "check-rebuild", label: "Check: timing rebuilds", state: () => checking(full(), TAP, { type: "hold.start" }, { type: "hold.end" }, { type: "painted", call: "rebuild", ms: 40 }) },
+  { name: "check-update", label: "Check: timing updates", state: () => checking(full(), TAP, TAP, { type: "check.due", step: "rebuild" }, { type: "painted", call: "upgrade", ms: 40 }) },
+  { name: "check-glyphs", label: "Check: glyphs", state: () => checking(full(), TAP, TAP, { type: "check.due", step: "rebuild" }, { type: "check.due", step: "update" }) },
+  {
+    name: "check-done",
+    label: "Check: done",
+    state: () => {
+      const glyphs = checking(full(), TAP, { type: "hold.start" }, { type: "hold.end" }, { type: "check.due", step: "rebuild" }, { type: "check.due", step: "update" });
+      const yes = (state: State): Msg => ({ type: "tap", target: { kind: "check", step: (top(state) as { step: CheckStep }).step, answer: true } });
+      const levels = msgs(glyphs, yes(glyphs));
+      return msgs(levels, yes(levels));
+    },
   },
 ];
+
+/** The first-day check, started from the phone, after `then`. */
+function checking(state: State, ...then: Msg[]): State {
+  return msgs(state, { type: "check.start" }, ...then);
+}
+
+const TAP: Msg = { type: "tap", target: null };

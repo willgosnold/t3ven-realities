@@ -1,3 +1,4 @@
+import { G2 } from "../../surface/profile.ts";
 import { describe, expect, test } from "bun:test";
 import { layout, type Item, type Page } from "../page.ts";
 import { update, view } from "../loop.ts";
@@ -133,7 +134,7 @@ describe("question card", () => {
     const all = tapLabel(state, "Show all").state;
     expect(view(all).body.kind).toBe("text");
     expect(view(all).body).toMatchObject({ text: expect.stringContaining("Which way?\n- Left: about Left\n- Right: about Right") });
-    expect(layout(view(all)).every((c) => c.kind !== "text" || c.content.length <= 999)).toBe(true);
+    expect(layout(view(all), G2).every((c) => c.kind !== "text" || c.content.length <= 999)).toBe(true);
     expect(labels(run(all, tap).state)).toEqual(labels(state));
     expect(labels(run(all, double).state)).toEqual(labels(state));
   });

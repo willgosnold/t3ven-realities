@@ -2,8 +2,11 @@
 // the one State, runs effects, paints pages. The surface is the only thing it knows of the device.
 import type { Ear } from "../config/ear.ts";
 import type { DevEnv } from "../config/session.ts";
-import { update, view } from "../hud/loop.ts";
-import { INPUT_MSGS, initialState, type Msg, type Screen, type State } from "../hud/state.ts";
+import { activeProfile, update, view } from "../hud/loop.ts";
+import { layout, PACE, paceMs, type Container } from "../hud/page.ts";
+import { INPUT_MSGS, initialState, top, type Msg, type Screen, type State } from "../hud/state.ts";
+import { saveHardware } from "../phone/hardware.ts";
+import { decodeHardware, HARDWARE_KEYS } from "../surface/profile.ts";
 import { startPhone, type PhoneApp } from "../phone/app.ts";
 import { saveRest } from "../phone/rest.ts";
 import { saveVoice } from "../phone/voice.ts";
@@ -15,8 +18,6 @@ import { earTranscriber } from "../voice/earClient.ts";
 import { createLink, liveStatus, NAV_KEY, readNav, saveNav } from "./boot.ts";
 import type { Streams, Surface } from "../surface/surface.ts";
 import { createDrivers, run } from "./drivers.ts";
-
-const DATA_PAINT_MS = 300;
 
 /**
  * Development only, so a production build carries no token, origin, ear secret or filter. The
@@ -56,18 +57,35 @@ export async function startApp(surface: Surface): Promise<App> {
   let restoring: Screen[] | null = readNav(stored);
   let saved = stored;
   let phone: PhoneApp | null = null;
-  let state: State = initialState();
+  let state: State = initialState(surface.profile, surface.kind);
   let timer: ReturnType<typeof setTimeout> | undefined;
   let paintedAt = 0;
+  /** The layout last sent, so a data paint knows whether it would rebuild. */
+  let sent: Container[] | null = null;
 
+  /** Input paints at once. */
   const paint = () => {
     clearTimeout(timer);
     timer = undefined;
     paintedAt = Date.now();
-    surface.paint(view(state));
+    const page = view(state);
+    const profile = activeProfile(state);
+    sent = layout(page, profile);
+    surface.paint(page, profile);
+  };
+  /**
+   * Data paints at the pace the hardware answers allow: every 0.3 s, once a second when text
+   * updates are slow, and a rebuild no sooner than 2 s after the last paint when rebuilds are slow.
+   */
+  const paintData = () => {
+    timer = undefined;
+    const profile = activeProfile(state);
+    const wait = paintedAt + paceMs(sent, layout(view(state), profile), profile) - Date.now();
+    if (wait > 0) timer = setTimeout(paintData, wait);
+    else paint();
   };
   const paintSoon = () => {
-    timer ??= setTimeout(paint, Math.max(0, paintedAt + DATA_PAINT_MS - Date.now()));
+    timer ??= setTimeout(paintData, Math.max(0, paintedAt + PACE.fastMs - Date.now()));
   };
 
   function dispatch(msg: Msg) {
@@ -125,12 +143,12 @@ export async function startApp(surface: Surface): Promise<App> {
       });
       return client;
     },
-    reset(pairText) {
+    reset(why) {
       // End what the old screens kept running, such as thread subscriptions and the clock.
       for (const effect of state.issued.values()) run(drivers, { type: "cancel", effect });
       // The phone's settings outlive a session.
-      const fresh = { ...initialState(), phrases: state.phrases, restSettings: state.restSettings };
-      state = pairText === null ? fresh : { ...fresh, nav: [{ kind: "pair", text: pairText }] };
+      const fresh = { ...initialState(state.profile, surface.kind), phrases: state.phrases, restSettings: state.restSettings };
+      state = why === null ? fresh : { ...fresh, nav: [{ kind: "pair", why }] };
       paint();
     },
   });
@@ -146,6 +164,7 @@ export async function startApp(surface: Surface): Promise<App> {
     dispatch,
     exit: () => surface.exit(),
     learn: (sent) => phone?.phrases.learn(sent),
+    checkDone: (found) => phone?.checkDone(found, surface.kind),
     get ear() {
       return phone?.ear() ?? null;
     },
@@ -163,7 +182,12 @@ export async function startApp(surface: Surface): Promise<App> {
     link.client?.wake();
     void phone?.recheck();
   };
-  surface.listen({ input: dispatch, wake });
+  surface.listen({
+    input: dispatch,
+    wake,
+    // Only the first-day check times paints, so the loop hears of them only while it runs.
+    painted: (p) => top(state).kind === "check" && dispatch({ type: "painted", ...p }),
+  });
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") wake("visible");
     else dispatch({ type: "app.hidden" });
@@ -178,6 +202,12 @@ export async function startApp(surface: Surface): Promise<App> {
   if (import.meta.env.DEV && new URLSearchParams(location.search).get("autosend") === "1") await saveVoice(store, { autoSend: true });
   const restS = import.meta.env.DEV ? new URLSearchParams(location.search).get("rest") : null;
   if (restS) await saveRest(store, { afterMs: restS === "never" ? null : Number(restS) * 1000, count: true });
+  // Development only: `?hw=hold,release` turns those answers on and the rest off, as the phone would.
+  const hw = import.meta.env.DEV ? new URLSearchParams(location.search).get("hw") : null;
+  if (hw !== null) {
+    const on = new Set(hw.split(","));
+    await saveHardware(store, { hardware: decodeHardware(Object.fromEntries(HARDWARE_KEYS.map((k) => [k, on.has(k)]))), last: null });
+  }
   phone = await startPhone({
     root: document.getElementById("phone") ?? document.body.appendChild(document.createElement("div")),
     store,
@@ -185,6 +215,8 @@ export async function startApp(surface: Surface): Promise<App> {
     onState: (s) => link.follow(s),
     onRest: (settings) => dispatch({ type: "rest.settings", settings }),
     onPhrases: (phrases) => dispatch({ type: "phrases", phrases }),
+    onHardware: (hardware) => dispatch({ type: "hardware", hardware }),
+    runCheck: () => dispatch({ type: "check.start" }),
     async resetT3po() {
       if (!link.client) throw new Error("not paired");
       await resetT3po(link.client, { threads: state.shell.threads.values(), name: t3poName });

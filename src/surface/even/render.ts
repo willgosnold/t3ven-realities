@@ -9,6 +9,8 @@ import {
   type EvenAppBridge,
 } from "@evenrealities/even_hub_sdk";
 import { layout, patch, type Container, type Page } from "../../hud/page.ts";
+import type { Profile } from "../profile.ts";
+import type { Painted } from "../surface.ts";
 import { createBridgeQueue, deadline, type Serial } from "./bridge.ts";
 
 function sdkPage(containers: readonly Container[]) {
@@ -37,17 +39,25 @@ async function confirm(call: Promise<boolean>, what: string): Promise<void> {
 export interface Renderer {
   /** The page last sent to the glasses. Taps resolve against it. */
   readonly shown: Page | null;
-  paint(page: Page): void;
+  paint(page: Page, profile: Profile): void;
 }
 
 /** `serial` is the bridge queue. Pass the app's own so storage calls wait behind paints. */
-export function createRenderer(bridge: EvenAppBridge, log: (msg: string) => void, serial: Serial = createBridgeQueue()): Renderer {
+/** `painted` hears how long each rebuild or text update took on the bridge, queue wait excluded. */
+export function createRenderer(
+  bridge: EvenAppBridge,
+  log: (msg: string) => void,
+  serial: Serial = createBridgeQueue(),
+  painted: (p: Painted) => void = () => {},
+): Renderer {
   let shown: Page | null = null;
   /** The last layout the bridge confirmed. Null after a failure, so the next paint rebuilds. */
   let onGlasses: Container[] | null = null;
   let started = false;
 
   async function send(next: Container[]) {
+    const t0 = performance.now();
+    const took = (call: Painted["call"]) => painted({ call, ms: Math.round(performance.now() - t0) });
     if (!started) {
       started = true;
       const r = await deadline(bridge.createStartUpPageContainer(new CreateStartUpPageContainer(sdkPage(next))), "startup");
@@ -56,12 +66,16 @@ export function createRenderer(bridge: EvenAppBridge, log: (msg: string) => void
       return;
     }
     const p = patch(onGlasses, next);
-    if (p.kind === "rebuild") await confirm(bridge.rebuildPageContainer(new RebuildPageContainer(sdkPage(next))), "rebuild");
+    if (p.kind === "rebuild") {
+      await confirm(bridge.rebuildPageContainer(new RebuildPageContainer(sdkPage(next))), "rebuild");
+      took("rebuild");
+    }
     if (p.kind === "upgrade") {
       for (const c of p.texts) {
         const upgrade = new TextContainerUpgrade({ containerID: c.id, containerName: c.name, content: c.content });
         await confirm(bridge.textContainerUpgrade(upgrade), "upgrade");
       }
+      took("upgrade");
     }
   }
 
@@ -69,8 +83,8 @@ export function createRenderer(bridge: EvenAppBridge, log: (msg: string) => void
     get shown() {
       return shown;
     },
-    paint(page) {
-      const next = layout(page);
+    paint(page, profile) {
+      const next = layout(page, profile);
       shown = page;
       void serial(async () => {
         try {

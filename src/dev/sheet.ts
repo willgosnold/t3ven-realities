@@ -4,7 +4,7 @@
 import { waitForEvenAppBridge } from "@evenrealities/even_hub_sdk";
 import { createBridgeQueue } from "../surface/even/bridge.ts";
 import { createRenderer } from "../surface/even/render.ts";
-import { view } from "../hud/loop.ts";
+import { activeProfile, view } from "../hud/loop.ts";
 import { SHEET } from "./sheet-states.ts";
 
 const ctl = `http://127.0.0.1:${new URLSearchParams(location.search).get("ctl")}`;
@@ -18,7 +18,10 @@ async function poll() {
   const want = await fetch(`${ctl}/want`).then((r) => r.text(), () => "");
   if (want && want !== shown) {
     const row = SHEET.find((s) => s.name === want);
-    if (row) renderer.paint(view(row.state()));
+    if (row) {
+      const state = row.state();
+      renderer.paint(view(state), activeProfile(state));
+    }
     await serial(async () => {});
     shown = want;
     status.textContent = `contact sheet: ${want}`;

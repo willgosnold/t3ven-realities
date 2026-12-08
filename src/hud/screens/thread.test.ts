@@ -1,8 +1,11 @@
+import { G2 } from "../../surface/profile.ts";
 import { describe, expect, test } from "bun:test";
 import { emptyFeed } from "../../t3/feed.ts";
 import type { Activity, ShellItem, ThreadFeed, ThreadShell } from "../../t3/types.ts";
 import { update, view } from "../loop.ts";
-import { BODY, MAX_TEXT_BYTES, layout, patch, type Page } from "../page.ts";
+import { grid, layout, patch, type Page } from "../page.ts";
+
+const { body: BODY, maxText: MAX_TEXT_BYTES } = grid(G2);
 import { initialState, type Effect, type Msg, type State } from "../state.ts";
 import { wrap } from "../text.ts";
 import { openFromNow } from "./fixtures.ts";
@@ -125,8 +128,8 @@ describe("thread: working", () => {
     const a = opened(working, feed({ activity: [act("Run: a", "running")] })).state;
     const b = run(a, feed({ activity: [act("Run: a"), act("Run: b", "running")] })).state;
     const done = run(b, updated(11, thread({ status: "completed" })), feed(reply("All done."))).state;
-    expect(patch(layout(view(a)), layout(view(b))).kind).toBe("upgrade");
-    expect(patch(layout(view(b)), layout(view(done))).kind).toBe("upgrade");
+    expect(patch(layout(view(a), G2), layout(view(b), G2)).kind).toBe("upgrade");
+    expect(patch(layout(view(b), G2), layout(view(done), G2)).kind).toBe("upgrade");
   });
 });
 
@@ -223,6 +226,6 @@ describe("thread: paging", () => {
 
   test("paging is a text upgrade, not a rebuild", () => {
     const first = reading();
-    expect(patch(layout(view(first)), layout(view(run(first, bottom).state))).kind).toBe("upgrade");
+    expect(patch(layout(view(first), G2), layout(view(run(first, bottom).state), G2)).kind).toBe("upgrade");
   });
 });

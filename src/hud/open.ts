@@ -4,7 +4,7 @@ import { vocabulary } from "../voice/vocabulary.ts";
 import type { RuntimeRequestId, ThreadId, ThreadShell } from "../t3/types.ts";
 import { notify } from "./notice.ts";
 import { activeThreads, attention, pendingApproval, threadName } from "./shell.ts";
-import { pop, push, replace, top, type Destination, type Effect, type Screen, type State, type Step, type Take } from "./state.ts";
+import { pop, push, replace, top, type Destination, type Effect, type Msg, type Screen, type State, type Step, type Take } from "./state.ts";
 
 /** The question the thread is asking, unless it was answered here or found gone. */
 function asking(state: State, t: ThreadShell): RuntimeRequestId | null {
@@ -96,8 +96,10 @@ function recentLines(state: State, to: Destination): string[] {
  * Starts listening for words to `to`: a tap on `Talk` or `Say it`, or a hold. Talking again on the
  * voice screen records over what it heard.
  */
-export function talk(state: State, to: Destination): Step {
-  const take: Take = { id: state.takes + 1, to, hints: hints(state), context: recentLines(state, to), phase: { kind: "listening", words: "" } };
+/** Starts a take. `hold`: the hold that started it, whose release ends it when releases arrive. */
+export function talk(state: State, to: Destination, hold?: Msg): Step {
+  const endsOnRelease = hold?.type === "hold.start" && (state.profile.hardware.release || hold.source === "phone");
+  const take: Take = { id: state.takes + 1, to, hints: hints(state), context: recentLines(state, to), endsOnRelease, phase: { kind: "listening", words: "" } };
   const next: State = { ...state, takes: take.id, voice: take };
   const screen: Screen = { kind: "voice", take: take.id };
   return { state: top(state).kind === "voice" ? replace(next, screen) : push(next, screen), effects: [] };

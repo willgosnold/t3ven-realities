@@ -29,19 +29,19 @@ export function activeSession(state: PhoneState): Session | null {
 
 export const hostOf = (origin: string) => origin.replace(/^https?:\/\//, "");
 
-/**
- * The glasses' full-screen text while the app has no working session, or null once paired and
- * the HUD takes over. ASCII only.
- */
-export function glassesText(state: PhoneState): string | null {
+/** Why the app has no working session, as the pair screen tells it. */
+export type Unpaired = { readonly kind: "unpaired" } | { readonly kind: "pairing"; readonly host: string } | { readonly kind: "ended"; readonly server: string };
+
+/** Why the HUD cannot show threads yet, or null once paired and the HUD takes over. */
+export function unpaired(state: PhoneState): Unpaired | null {
   if (state.kind === "paired" || activeSession(state)) return null;
   switch (state.kind) {
     case "pairing":
-      return `T3ven Realities\n\nPairing with ${hostOf(state.origin)}...`;
+      return { kind: "pairing", host: hostOf(state.origin) };
     case "ended":
-      return `T3ven Realities\n\nYour session with ${state.session.serverName} ended.\nOpen T3ven on your phone\nand pair again.`;
+      return { kind: "ended", server: state.session.serverName };
     case "unpaired":
     case "failed":
-      return "T3ven Realities\n\nNot paired yet.\nOpen T3ven on your phone\nto pair with your T3 server.";
+      return { kind: "unpaired" };
   }
 }

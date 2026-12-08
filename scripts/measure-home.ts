@@ -93,7 +93,7 @@ function reason(prev: Container[] | null, next: Container[]): string {
   return `${moved.length} labels changed: ${moved.map((r, i) => `${r.replace(/^(.).*?(\s+\S+)?$/, "$1..$2")} -> ${b[a.indexOf(r)]?.replace(/^(.).*?(\s+\S+)?$/, "$1..$2")}`).join(", ")}`;
 }
 const paint = (now: number) => {
-  const next = layout(view(state));
+  const next = layout(view(state), state.profile);
   const p = patch(onGlasses, next);
   counts[p.kind]++;
   if (p.kind === "rebuild") {

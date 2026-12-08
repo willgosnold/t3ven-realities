@@ -1,3 +1,4 @@
+import { G2 } from "../../surface/profile.ts";
 import { describe, expect, test } from "bun:test";
 import type { Question } from "../../t3/types.ts";
 import { PROBLEM_TEXT, type VoiceProblem } from "../../voice/problems.ts";
@@ -70,7 +71,7 @@ describe("two ways in", () => {
   });
 
   test("nothing records on the pair screen", () => {
-    const pairing = { ...live([]), nav: [{ kind: "pair", text: "Not paired" }] as State["nav"] };
+    const pairing = { ...live([]), nav: [{ kind: "pair", why: { kind: "unpaired" } }] as State["nav"] };
     expect(run(pairing, hold).state.nav).toEqual(pairing.nav);
   });
 
@@ -89,21 +90,35 @@ describe("listening", () => {
     const one = run(state, partial("also add")).state;
     const two = run(one, partial("also add a test for the zero tax case")).state;
     expect(textOf(view(two))).toBe("also add a test for the zero tax case");
-    expect(patch(layout(view(one)), layout(view(two))).kind).toBe("upgrade");
+    expect(patch(layout(view(one), G2), layout(view(two), G2)).kind).toBe("upgrade");
     const long = run(two, partial("word ".repeat(400))).state;
     expect(screen(long).split("\n").length).toBeLessThanOrEqual(9);
   });
 });
 
 describe("ending", () => {
-  test("a tap or a release ends it: the mic closes and the ear writes the final text", () => {
-    for (const end of [tap, release]) {
-      const { state, effects } = run(listeningToA().state, partial("ship it"), end);
-      expect(effects).toEqual([{ type: "voice.end", take: 1 }]);
-      expect(strip(state)).toBe("-> web: a | ...");
-      expect(textOf(view(state))).toBe("ship it");
-      expect(wanted(state)).toEqual(["voice.listen"]);
-    }
+  test("a tap ends it: the mic closes and the ear writes the final text", () => {
+    const { state, effects } = run(listeningToA().state, partial("ship it"), tap);
+    expect(effects).toEqual([{ type: "voice.end", take: 1 }]);
+    expect(strip(state)).toBe("-> web: a | ...");
+    expect(textOf(view(state))).toBe("ship it");
+    expect(wanted(state)).toEqual(["voice.listen"]);
+  });
+
+  test("letting go ends a take a hold started only when releases are known to arrive", () => {
+    const answers = (release: boolean): Msg => ({ type: "hardware", hardware: { ...G2.hardware, hold: true, release } });
+    const held = (release: boolean) => run(live([finished("a")]), answers(release), hold, partial("ship it")).state;
+    expect(screen(held(true))).toEndWith("Let go when done. Double tap cancels.");
+    expect(run(held(true), release).effects).toEqual([{ type: "voice.end", take: 1 }]);
+    // A release that may never come, or come late, is not trusted: a tap or the ear's silence ends it.
+    expect(screen(held(false))).toEndWith("Tap when done. Double tap cancels.");
+    expect(run(held(false), release).effects).toEqual([]);
+    expect(run(held(false), release, tap).effects).toEqual([{ type: "voice.end", take: 1 }]);
+    // Pocket's mic button is the phone's own: its release always arrives.
+    const button = run(live([finished("a")]), answers(false), { type: "hold.start", source: "phone" }).state;
+    expect(run(button, { type: "hold.end", source: "phone" }).effects).toEqual([{ type: "voice.end", take: 1 }]);
+    // A take started by a row ignores a release either way.
+    expect(run(listeningToA().state, answers(true), release).effects).toEqual([]);
   });
 
   test("the ear ending it after silence or at its cap needs no gesture, and the mic is let go", () => {

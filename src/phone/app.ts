@@ -19,6 +19,10 @@ import { NO_PHRASES, type Phrases } from "../hud/phrases.ts";
 import { openPhraseBook, type PhraseBook } from "./phrases.ts";
 import type { RestSettings } from "../hud/state.ts";
 import { loadRest, saveRest } from "./rest.ts";
+import { afterCheck, loadHardware, saveHardware, type CheckRun, type HardwareSettings } from "./hardware.ts";
+import type { Findings } from "../hud/check.ts";
+import type { Hardware } from "../surface/profile.ts";
+import type { SurfaceKind } from "../surface/surface.ts";
 import { loadVoice, saveVoice, type VoiceSettings } from "./voice.ts";
 import { mountPhonePage, type EarNote, type T3poView } from "./page.ts";
 import type { ModelChoice } from "../t3/models.ts";
@@ -34,7 +38,7 @@ export interface PhoneOptions {
   readonly transcriber?: (ear: Ear) => Transcriber;
   /** A session to connect with, or null when there is none. Called on every change. */
   onSession?(session: Session | null): void;
-  /** Every state change. `activeSession` and `glassesText` of it say what the app should do. */
+  /** Every state change. `activeSession` and `unpaired` of it say what the app should do. */
   onState?(state: PhoneState): void;
   /** Starts T-3PO fresh on the paired server. Rejects when that failed. */
   resetT3po?(): Promise<void>;
@@ -48,6 +52,10 @@ export interface PhoneOptions {
   onPhrases?(phrases: Phrases): void;
   /** The rest settings, once at launch and on every change. */
   onRest?(settings: RestSettings): void;
+  /** The hardware answers, once at launch and on every change. */
+  onHardware?(hardware: Hardware): void;
+  /** Starts the first-day check on the glasses. */
+  runCheck?(): void;
 }
 
 export interface PhoneApp {
@@ -66,6 +74,8 @@ export interface PhoneApp {
   readonly phrases: PhraseBook;
   /** The model T-3PO's thread has, read from the shell; null when there is no T-3PO. */
   t3poModel(model: ModelSelection | null): void;
+  /** The first-day check finished on `surface`: its answers become the switches, and its table shows. */
+  checkDone(found: Findings, surface: SurfaceKind): void;
 }
 
 const CONNECTING: Live = { connection: "connecting", needsYou: null };
@@ -80,6 +90,14 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
   let voice: VoiceSettings = await loadVoice(opts.store);
   let rest: RestSettings = await loadRest(opts.store);
   opts.onRest?.(rest);
+  let hardware: HardwareSettings = await loadHardware(opts.store);
+  opts.onHardware?.(hardware.hardware);
+  const setHardware = (next: HardwareSettings) => {
+    hardware = next;
+    saveHardware(opts.store, hardware).catch((e) => console.warn(`[t3ven] could not store the hardware answers: ${e}`));
+    opts.onHardware?.(hardware.hardware);
+    draw();
+  };
   let note: EarNote | null = null;
   let phrases: Phrases = NO_PHRASES;
   let t3po: T3poView = { current: undefined, fallback: opts.t3poDefault ?? { instanceId: "", model: "" }, catalog: null, catalogFailed: false };
@@ -123,11 +141,13 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
       opts.onRest?.(rest);
       draw();
     },
+    setSwitch: (key, on) => setHardware({ ...hardware, hardware: { ...hardware.hardware, [key]: on } }),
+    runCheck: () => opts.runCheck?.(),
     removePhrase: (key) => book.remove(key),
     setLearning: (on) => book.setLearning(on),
   });
 
-  const draw = () => page.render(state, now(), ear, { ...voice, note }, rest, phrases, t3po);
+  const draw = () => page.render(state, now(), ear, { ...voice, note }, rest, phrases, t3po, hardware);
   const book = await openPhraseBook(opts.store, (next) => {
     phrases = next;
     opts.onPhrases?.(next);
@@ -249,6 +269,10 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
       setNote(problem && { kind: "problem", problem });
     },
     phrases: book,
+    checkDone(found, surface) {
+      const run: CheckRun = { at: now(), surface, found };
+      setHardware(afterCheck(run, hardware.hardware));
+    },
     t3poModel(model) {
       const was = t3po.current;
       if (was === model || (was && model && JSON.stringify(was) === JSON.stringify(model))) return;

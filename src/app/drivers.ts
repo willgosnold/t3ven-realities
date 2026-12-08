@@ -10,6 +10,7 @@ import { ensureT3po } from "../t3po/t3po.ts";
 import { undoLaunches } from "../t3po/undo.ts";
 import type { Transcriber } from "../voice/transcriber.ts";
 import type { Streams } from "../surface/surface.ts";
+import type { Findings } from "../hud/check.ts";
 import { voiceDrivers } from "./voice.ts";
 
 export interface DriverContext {
@@ -21,6 +22,8 @@ export interface DriverContext {
   readonly ear: Ear | null;
   /** Leaves the app. */
   exit(): void;
+  /** The first-day check finished: the phone sets the switches from what it found. */
+  checkDone?(found: Findings): void;
   /** A message the operator sent to a thread from the glasses, for Quick reply's phrases. */
   learn?(sent: Sent): void;
   log(msg: string): void;
@@ -102,6 +105,11 @@ export function createDrivers(ctx: DriverContext): Drivers {
       queueMicrotask(tick);
       keep(e, () => clearInterval(timer));
     },
+    "check.timer": (e) => {
+      const timer = setTimeout(() => ctx.dispatch({ type: "check.due", step: e.step }), e.ms);
+      keep(e, () => clearTimeout(timer));
+    },
+    "hardware.save": (e) => ctx.checkDone?.(e.found),
     "notice.expire": (e) => void setTimeout(() => ctx.dispatch({ type: "notice.clear", id: e.id }), e.ms),
     "rest.timer": (e) => {
       const timer = setTimeout(() => ctx.dispatch({ type: "rest.due", id: e.id }), e.ms);

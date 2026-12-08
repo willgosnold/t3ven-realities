@@ -1,4 +1,5 @@
-// Text helpers for the HUD. The hardware font is unverified beyond ASCII, so everything folds to it.
+// Text helpers for the HUD. The hardware font is unverified beyond ASCII, so text folds to it
+// unless the operator's glyphs answer says the font draws more (`fold`).
 import { G2 } from "../surface/profile.ts";
 import { extractHud, HUD_MAX_LINES } from "../t3po/hud.ts";
 
@@ -15,18 +16,46 @@ export function asciiOnly(s: string): string {
     .replace(/[^\n\x20-\x7e]/g, "?");
 }
 
-/** One line of ASCII with runs of whitespace collapsed. */
-export const asciiLine = (s: string): string => asciiOnly(s).replace(/\s+/g, " ").trim();
+/** Beyond ASCII, what a font with the glyphs answer draws: Latin-1 letters and typographic punctuation. */
+const EXTRA = /[\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u00ff\u2013\u2014\u2018\u2019\u201c\u201d\u2022\u2026]/;
 
-/** At most `max` bytes, on one line. ASCII after folding, so bytes equal chars. */
-export function truncateBytes(s: string, max: number): string {
-  const clean = asciiOnly(s).replace(/\n/g, " ");
-  return clean.length <= max ? clean : clean.slice(0, max);
+/** Text the font can draw: ASCII, plus `EXTRA` when `glyphs` says the font has it. */
+export function fold(s: string, glyphs: boolean): string {
+  if (!glyphs) return asciiOnly(s);
+  return s.normalize("NFC").replace(/[^\n\x20-\x7e]/g, (c) => (EXTRA.test(c) ? c : asciiOnly(c)));
+}
+
+/** One line with runs of whitespace collapsed, folded as `fold` does. */
+export const foldLine = (s: string, glyphs: boolean): string => fold(s, glyphs).replace(/\s+/g, " ").trim();
+
+/** One line of ASCII with runs of whitespace collapsed. */
+export const asciiLine = (s: string): string => foldLine(s, false);
+
+const encoder = new TextEncoder();
+/** UTF-8 bytes, which is what the bridge caps. Equal to the length for ASCII. */
+export const byteLength = (s: string): number => (/^[\x00-\x7f]*$/.test(s) ? s.length : encoder.encode(s).length);
+
+/** The longest prefix of whole chars within `max` bytes. */
+function headBytes(s: string, max: number): string {
+  if (byteLength(s) <= max) return s;
+  let out = "";
+  let n = 0;
+  for (const c of s) {
+    n += byteLength(c);
+    if (n > max) break;
+    out += c;
+  }
+  return out;
+}
+
+/** At most `max` bytes, on one line, folded. */
+export function truncateBytes(s: string, max: number, glyphs = false): string {
+  return headBytes(fold(s, glyphs).replace(/\n/g, " "), max);
 }
 
 export function fit(text: string, max: number): string {
-  if (text.length <= max) return text;
-  return text.slice(0, Math.max(0, max - 3)).trimEnd() + "...";
+  if (byteLength(text) <= max) return text;
+  return headBytes(text, Math.max(0, max - 3)).trimEnd() + "...";
 }
 
 export function stripMarkdown(md: string): string {
@@ -58,13 +87,20 @@ export function outcomeFirst(replyText: string, brief = false): string {
   return brief || !rest ? lead : `${lead}\n\n${rest}`;
 }
 
+// Widths are the G2 font's. They are device numbers no hardware answer changes, so they are read
+// once here rather than threaded through every helper.
 const ADVANCE = G2.advance;
 export const SPACE_WIDTH = ADVANCE[0]!;
+/** A char beyond ASCII counts as the widest ASCII char, so a line never overflows. */
+const WIDE = Math.max(...ADVANCE);
 
-/** Upper bound of the single-line pixel width of ASCII text. */
+/** Upper bound of the single-line pixel width of the text. */
 export function textWidth(s: string): number {
   let px = 0;
-  for (let i = 0; i < s.length; i++) px += ADVANCE[s.charCodeAt(i) - 32] ?? 0;
+  for (let i = 0; i < s.length; i++) {
+    const code = s.charCodeAt(i);
+    px += code < 32 ? 0 : (ADVANCE[code - 32] ?? WIDE);
+  }
   return px;
 }
 
@@ -104,7 +140,7 @@ export function paginate(text: string, px: number, lines: number, maxBytes: numb
   for (const line of wrap(text, px)) {
     const page = pages.at(-1)!;
     if (!page.length && !line.trim()) continue;
-    const bytes = page.reduce((n, l) => n + l.length + 1, line.length);
+    const bytes = page.reduce((n, l) => n + byteLength(l) + 1, byteLength(line));
     if (page.length < lines && bytes <= maxBytes) page.push(line);
     else pages.push(line.trim() ? [line] : []);
   }

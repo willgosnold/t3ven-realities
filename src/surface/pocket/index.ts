@@ -1,13 +1,16 @@
-// Pocket: the glasses in any browser. It paints the containers `layout` makes for the G2, and turns
-// a touch pad, the keyboard, a mic button and a text field into the same Msgs the glasses send.
+// Pocket: the glasses in any browser. It paints the containers `layout` makes for the active
+// profile, and turns a touch pad, the keyboard, a mic button and a text field into the same Msgs
+// the glasses send. Its Simulate group can make it behave like the bad case of a hardware guess.
 import { browserStore } from "../../config/session.ts";
+import { patch, type Container, type Page } from "../../hud/page.ts";
 import type { Msg } from "../../hud/state.ts";
-import { G2, type Profile } from "../profile.ts";
-import { createStreams, type Surface } from "../surface.ts";
+import { G2, gesturesOf, type Profile } from "../profile.ts";
+import { createStreams, type Painted, type Surface } from "../surface.ts";
 import { browserMic } from "./mic.ts";
 import { idlePad, padStep, PAD_TIMING, type PadEvent, type PadGesture } from "./pad.ts";
 import { createPainter } from "./paint.ts";
 import { press, show, type Shown } from "./shown.ts";
+import { delayOf, NO_SIMULATE, simulatedGestures, survives, type Simulate } from "./simulate.ts";
 
 export interface PocketDom {
   screen: HTMLCanvasElement;
@@ -23,12 +26,26 @@ const KEYS: Record<string, PadGesture> = { ArrowDown: "next", ArrowUp: "previous
 /** Keys belong to the page unless a field or the settings sheet has them. */
 const typing = (e: KeyboardEvent) => e.target instanceof HTMLElement && (e.target.closest("input, textarea, select, [contenteditable]") !== null || e.target.closest("[data-sheet]") !== null);
 
-export function pocketSurface(dom: PocketDom, log: (msg: string) => void, profile: Profile = G2): Surface {
+export interface Pocket extends Surface {
+  /** Pocket's Simulate group, in force from the next gesture and the next paint. */
+  simulate(sim: Simulate): void;
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** `landed` hears each page as it lands on the canvas, for the journey page. */
+export function pocketSurface(dom: PocketDom, log: (msg: string) => void, device: Profile = G2, landed?: (boxes: Container[], call: Painted["call"]) => void): Pocket {
   const streams = createStreams();
-  const painter = createPainter(dom.screen, profile);
+  const painter = createPainter(dom.screen, device);
   const mic = browserMic((frame) => streams.audio.emit(frame), log);
   let shown: Shown | null = null;
+  /** The profile of the last page painted. Its hardware answers say which gestures reach the app. */
+  let profile = device;
+  let sim = NO_SIMULATE;
   let send: (msg: Msg) => void = () => {};
+  let painted: (p: Painted) => void = () => {};
+  /** Paints land one at a time, in order, as bridge calls do. */
+  let painting: Promise<void> = Promise.resolve();
   let pad = idlePad;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -39,8 +56,9 @@ export function pocketSurface(dom: PocketDom, log: (msg: string) => void, profil
   };
 
   function gesture(g: PadGesture) {
-    const step = press(shown, g, profile.gestures);
     flash(g);
+    if (!survives(g, sim)) return;
+    const step = press(shown, g, simulatedGestures(gesturesOf(profile), sim));
     if (step.shown !== shown) {
       shown = step.shown;
       painter.draw(shown);
@@ -86,7 +104,7 @@ export function pocketSurface(dom: PocketDom, log: (msg: string) => void, profil
     });
   }
 
-  /** The mic button talks whatever the profile says about holds: it is the phone's own button. */
+  /** The mic button talks whatever the profile or the simulation says about holds: it is the phone's own button. */
   function listenTalk() {
     let downAt = 0;
     dom.talk.addEventListener("pointerdown", (e) => {
@@ -94,11 +112,11 @@ export function pocketSurface(dom: PocketDom, log: (msg: string) => void, profil
       dom.talk.setPointerCapture(e.pointerId);
       downAt = e.timeStamp;
       flash("hold.start");
-      send({ type: "hold.start" });
+      send({ type: "hold.start", source: "phone" });
     });
     const release = (e: PointerEvent) => {
       delete dom.pad.dataset.gesture;
-      if (e.timeStamp - downAt >= PAD_TIMING.holdMs) send({ type: "hold.end" });
+      if (e.timeStamp - downAt >= PAD_TIMING.holdMs) send({ type: "hold.end", source: "phone" });
     };
     dom.talk.addEventListener("pointerup", release);
     dom.talk.addEventListener("pointercancel", release);
@@ -125,16 +143,41 @@ export function pocketSurface(dom: PocketDom, log: (msg: string) => void, profil
     });
   }
 
+  /**
+   * Shows the page. A simulated slow rebuild blanks the screen first, the flicker the glasses
+   * show, and taps meanwhile land on the page still shown, as on the glasses.
+   */
+  async function land(page: Page, active: Profile) {
+    const p = patch(shown?.boxes ?? null, show(shown, page, active).boxes);
+    if (p.kind === "none") return;
+    const call = p.kind === "rebuild" ? "rebuild" : "upgrade";
+    const t0 = performance.now();
+    const delay = delayOf(call, sim);
+    if (delay) {
+      if (call === "rebuild") painter.draw(null);
+      await sleep(delay);
+    }
+    shown = show(shown, page, active);
+    painter.draw(shown);
+    landed?.(shown.boxes, call);
+    painted({ call, ms: Math.round(performance.now() - t0) });
+  }
+
   return {
-    profile,
+    kind: "pocket",
+    profile: device,
     store: browserStore(),
     streams,
-    paint(page) {
-      shown = show(shown, page);
-      painter.draw(shown);
+    paint(page, active) {
+      profile = active;
+      painting = painting.then(() => land(page, active)).catch((e) => log(`paint failed: ${String(e)}`));
+    },
+    simulate(next) {
+      sim = next;
     },
     listen(events) {
       send = events.input;
+      painted = events.painted;
       listenPad();
       listenKeys();
       listenTalk();

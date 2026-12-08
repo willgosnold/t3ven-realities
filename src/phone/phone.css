@@ -427,3 +427,18 @@ button:disabled {
   opacity: 0.5;
   cursor: default;
 }
+
+/* The first-day check's table, to copy into an issue. */
+textarea.report {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  resize: vertical;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  font: 12px/1.4 ui-monospace, "DejaVu Sans Mono", monospace;
+  white-space: pre;
+}

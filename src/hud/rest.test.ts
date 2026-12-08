@@ -1,3 +1,4 @@
+import { G2 } from "../surface/profile.ts";
 import { describe, expect, test } from "bun:test";
 import type { ThreadShell } from "../t3/types.ts";
 import { update, view } from "./loop.ts";
@@ -246,7 +247,7 @@ describe("peek", () => {
 });
 
 describe("on the glasses", () => {
-  const swap = (a: Page, b: Page) => patch(layout(a), layout(b)).kind;
+  const swap = (a: Page, b: Page) => patch(layout(a, G2), layout(b, G2)).kind;
 
   test("resting, peeking and waking on Now are text updates in place", () => {
     const g = glasses([finished("a"), working("w", 5)]);
