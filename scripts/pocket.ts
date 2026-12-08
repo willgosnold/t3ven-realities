@@ -134,7 +134,8 @@ async function up() {
     env = { ...env, VITE_EAR_URL: `ws://127.0.0.1:${port}`, VITE_EAR_SECRET: secret };
   }
   const vitePort = await freePort();
-  pids.push(detached("vite", "bun", ["x", "vite", "--host", "127.0.0.1", "--port", String(vitePort), "--strictPort"], env));
+  // Vite allows one dev server per project unless told otherwise; this one runs beside sim.ts's.
+  pids.push(detached("vite", "bun", ["x", "vite", "--host", "127.0.0.1", "--port", String(vitePort), "--strictPort", "--bypass-lock"], env));
   const url = `http://127.0.0.1:${vitePort}${option("path") ?? "/pocket.html"}`;
   await waitFor("vite", () => fetch(url).then((r) => r.ok));
 
