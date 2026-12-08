@@ -1,7 +1,7 @@
 // Pages lab: paints sample pages through the real renderer, one per tap, with no T3 behind it.
 // Open with `bun scripts/sim.ts up --path /labs/pages.html`.
 import { waitForEvenAppBridge } from "@evenrealities/even_hub_sdk";
-import { createRenderer } from "../../app/render.ts";
+import { createRenderer } from "../../surface/even/render.ts";
 import type { Page } from "../../hud/page.ts";
 
 const rows = ["? web: which migration first", "! api: fix oauth redirect", "> web: refactor billing", "  docs: update readme"];

@@ -7,8 +7,9 @@ import {
   Sys_ItemEvent,
   Text_ItemEvent,
 } from "@evenrealities/even_hub_sdk";
-import type { Page } from "../hud/page.ts";
-import { createStreams, route, type Imu } from "./events.ts";
+import type { Page } from "../../hud/page.ts";
+import { createStreams, type Imu } from "../surface.ts";
+import { route } from "./events.ts";
 
 const shown: Page = {
   body: {

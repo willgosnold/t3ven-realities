@@ -1,12 +1,11 @@
 import { expect, test } from "bun:test";
-import type { EvenAppBridge } from "@evenrealities/even_hub_sdk";
 import type { Destination, Msg } from "../hud/state.ts";
 import type { T3Client } from "../t3/client.ts";
 import type { SendMessageInput, T3Request } from "../t3/commands.ts";
 import type { Delivery, ThreadShell } from "../t3/types.ts";
 import { HUD_SUFFIX } from "../t3po/hud.ts";
 import { createDrivers, run } from "./drivers.ts";
-import type { Streams } from "./events.ts";
+import type { Streams } from "../surface/surface.ts";
 
 const t3po = (id: string): ThreadShell => ({
   id, projectId: "scratch", title: "T-3PO", status: "idle", pendingRuntimeRequest: null, lastError: null,
@@ -42,7 +41,7 @@ async function say(to: Destination, text: string, opts: { threads?: ThreadShell[
   } as unknown as T3Client;
   const drivers = createDrivers({
     autoSend: false,
-    bridge: {} as EvenAppBridge,
+    exit: () => {},
     client,
     dispatch: (msg) => msgs.push(msg),
     ear: null,
@@ -104,7 +103,7 @@ test("an approval goes out as T3 Code's respond command, and one T3 refuses says
     },
   } as unknown as T3Client;
   const drivers = createDrivers({
-    autoSend: false, bridge: {} as EvenAppBridge, client, dispatch: (msg) => msgs.push(msg), ear: null, log: () => {},
+    autoSend: false, exit: () => {}, client, dispatch: (msg) => msgs.push(msg), ear: null, log: () => {},
     mic: async () => true, streams: {} as Streams, threads: () => [], t3poName: "T-3PO",
     transcriber: () => ({ open: () => { throw new Error("no ear in this test"); } }),
   });

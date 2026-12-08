@@ -8,7 +8,7 @@ import {
   TextContainerUpgrade,
   type EvenAppBridge,
 } from "@evenrealities/even_hub_sdk";
-import { layout, patch, type Container, type Page } from "../hud/page.ts";
+import { layout, patch, type Container, type Page } from "../../hud/page.ts";
 import { createBridgeQueue, deadline, type Serial } from "./bridge.ts";
 
 function sdkPage(containers: readonly Container[]) {
