@@ -11,7 +11,7 @@ import { saveVoice } from "../phone/voice.ts";
 import { connectT3, type T3Client } from "../t3/client.ts";
 import { onlyTitled } from "../t3/filter.ts";
 import type { ShellItem } from "../t3/types.ts";
-import { resetT3po, T3PO_NAME } from "../t3po/t3po.ts";
+import { findT3po, resetT3po, setT3poModel, T3PO_DEFAULT_MODEL, T3PO_NAME } from "../t3po/t3po.ts";
 import { earTranscriber } from "../voice/earClient.ts";
 import { createLink, liveStatus, NAV_KEY, readNav, saveNav } from "./boot.ts";
 import { createBridgeQueue, deadline, queuedStorage } from "./bridge.ts";
@@ -92,6 +92,7 @@ export async function startApp(): Promise<App> {
     if (msg.type === "voice.failed") phone?.earProblem(msg.problem);
     if (msg.type === "voice.final") phone?.earProblem(null);
     phone?.setLive(liveStatus(state));
+    if (state.shell.sequence >= 0) phone?.t3poModel(findT3po(state.shell.threads.values(), t3poName)?.model ?? null);
     keepNav();
   }
 
@@ -200,6 +201,12 @@ export async function startApp(): Promise<App> {
       if (!link.client) throw new Error("not paired");
       await resetT3po(link.client, { threads: state.shell.threads.values(), name: t3poName });
     },
+    listModels: () => link.client?.listModels() ?? Promise.reject(new Error("not paired")),
+    async setT3poModel(model) {
+      if (!link.client) throw new Error("not paired");
+      await setT3poModel(link.client, { threads: state.shell.threads.values(), name: t3poName }, model);
+    },
+    t3poDefault: T3PO_DEFAULT_MODEL,
   });
   phone.setLive(liveStatus(state));
   const app = phone;
