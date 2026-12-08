@@ -6,7 +6,7 @@ import { update } from "../hud/loop.ts";
 import { MIN, T0, approving, asking, failed, finished, iso, live, readOf, run, thread, working } from "../hud/screens/fixtures.ts";
 import { deck, stoppedAt } from "../hud/shell.ts";
 import { glassesText } from "../phone/state.ts";
-import { push, replace, type Destination, type Msg, type Screen, type State, type TakePhase } from "../hud/state.ts";
+import { initialState, push, replace, type Destination, type Msg, type Screen, type State, type TakePhase } from "../hud/state.ts";
 
 export interface SheetState {
   name: string;
@@ -133,7 +133,7 @@ export const SHEET: SheetState[] = [
   { name: "now-end", label: "Now: end of the deck", state: () => onCard(full(), null) },
   { name: "now-clear", label: "Now: all clear", state: () => live([billing, docs]) },
   { name: "now-clear-idle", label: "Now: all clear, idle", state: () => live([]) },
-  { name: "now-connecting", label: "Now: connecting", state: () => update(update(live([]), { type: "t3.connection", status: "connecting" }).state, { type: "clock", now: T0 }).state },
+  { name: "now-connecting", label: "Now: connecting", state: () => update(initialState(), { type: "clock", now: T0 }).state },
   {
     name: "card-menu",
     label: "Card menu, suggestion",
