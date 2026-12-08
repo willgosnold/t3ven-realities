@@ -13,15 +13,17 @@ T=$(mktemp -d)
 trap '$P down; $S down; rm -rf "$T"' EXIT
 mkdir -p "$D"
 
-# The deck, a card menu, a live ticker, typed words, then speech, against the fake.
-$P up --fake all --ear --wav ear/fixtures/run-tests-commit.wav >/dev/null
+# The deck and a card menu, against every fake scenario.
+$P up --fake all >/dev/null
 $P shot $D/01-now.png
 $P input tap sleep=300
 $P shot $D/02-card-menu.png
-$P input double next next next next next next next next next next sleep=300 tap next tap sleep=600
-# Working lists refactor billing first while it runs. The long-running thread is the next row,
-# or the only one once billing is done, since the highlight stops at the last row.
-$P input next tap sleep=2500
+$P down
+
+# A live ticker, typed words, then speech through a local ear, on the one working fake thread:
+# the base card's menu, Working, the thread.
+$P up --fake working --ear --wav ear/fixtures/run-tests-commit.wav >/dev/null
+$P input tap sleep=300 next tap sleep=600 tap sleep=2500
 $P shot $D/03-thread-ticker.png
 $P input "type=Also check the edge-7 rollout before you finish." sleep=300
 $P shot $D/04-typed-confirm.png
