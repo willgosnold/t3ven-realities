@@ -30,6 +30,7 @@ probe() {
 case "${1:-}" in
   install)
     bun=$(command -v bun)
+    t3=$(command -v t3)
     if [ ! -s "$env_file" ]; then
       rt="${T3_RUNTIME_FILE:-$HOME/.t3/userdata/server-runtime.json}"
       origin=$(bun -e 'console.log(JSON.parse(await Bun.file(process.argv[1]).text()).origin)' "$rt")
@@ -51,7 +52,7 @@ case "${1:-}" in
     fi
     mkdir -p "$units"
     for n in "${names[@]}"; do
-      sed -e "s|@REPO@|$PWD|g" -e "s|@BUN@|$bun|g" "deploy/systemd/$n.service" > "$units/$n.service"
+      sed -e "s|@REPO@|$PWD|g" -e "s|@BUN@|$bun|g" -e "s|@T3@|$t3|g" "deploy/systemd/$n.service" > "$units/$n.service"
     done
     systemctl --user daemon-reload
     systemctl --user enable "${names[@]/%/.service}"
