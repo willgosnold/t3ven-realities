@@ -1,5 +1,5 @@
 // The phone's view of T3: the deck the glasses show on Now, as plain JSON. Pure, no network.
-import { attention, deck, shortProject, stoppedAt, workingThreads, type Shell } from "../src/hud/shell.ts";
+import { agentOptions, attention, deck, shortProject, stoppedAt, workingThreads, type Shell } from "../src/hud/shell.ts";
 import { asciiLine, stripMarkdown } from "../src/hud/text.ts";
 import { suggestionFor } from "../src/t3/suggestion.ts";
 import type { ConnectionStatus, Question, Suggestion, ThreadFeed, ThreadId, ThreadShell } from "../src/t3/types.ts";
@@ -22,6 +22,8 @@ export interface Card {
   lines: string[];
   /** T3 Code's suggested next message, while it still applies. */
   suggestion: string | null;
+  /** Up to three replies the agent offered under its HUD block, which the glasses' menu leads with. */
+  options: string[];
   /** When the thread stopped to wait for the operator. */
   stoppedAt: string;
 }
@@ -97,6 +99,7 @@ export function deckOf(view: View, now: number): Deck {
         glyph: attention(t).glyph.trim(),
         lines: outcome(t, kind, read.feed),
         suggestion: suggestionFor(t, view.suggestions.get(t.id)),
+        options: agentOptions(t, read.feed?.reply),
         stoppedAt: stoppedAt(t),
       },
     ];

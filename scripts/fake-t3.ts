@@ -5,7 +5,7 @@
 //
 //   bun scripts/fake-t3.ts [scenario] [--port 4999] [--speed 1]
 //
-// Scenarios: question, finished, failure, streaming, approval, working, suggestion, facts, phrases, all (default).
+// Scenarios: question, finished, failure, streaming, approval, working, suggestion, facts, phrases, next, all (default).
 // The token is not checked; pairing takes the code FAKE-PAIR. Commands from the client drive the
 // threads: answer the question, steer or queue a message, stop, approve, settle, snooze, archive,
 // visit, mark unread, launch. Each logs one `[fake-t3]` line, which scripts/verify.ts reads.
@@ -489,6 +489,31 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
         await turn.tool(...edit("/fake/web/src/pages/invoice-legacy.tsx"), 0);
         await turn.tool(...run("gh pr create --fill"), 0);
         await turn.say("HUD: legacy invoice page removed.\nPR #31 open.\nLinks to it now go to /invoices.");
+      });
+    },
+    /** A failed card, a finished one and one that asks in prose, each with the replies its agent offered under NEXT. */
+    async next() {
+      const done = newThread("fake-next-done", "proj-api", "add rate limit to the public api");
+      done.lastVisitedAt = now();
+      await startRun(done, "Add a rate limit to the public API.", async (turn) => {
+        await turn.tool(...edit("/fake/api/src/limit.ts"), 0);
+        await turn.tool(...run("pnpm test limit"), 0);
+        await turn.say("Added a token bucket in front of the public routes: 100 requests a minute per token, 429 with Retry-After past that.\n\nHUD:\nRate limit added\n100 a minute per token\n4 new tests pass\nNEXT:\nCommit and push it\nAdd a test for the burst case");
+        turn.suggest("commit this");
+      });
+      const asked = newThread("fake-next-asked", "proj-web", "tidy the billing migrations");
+      asked.lastVisitedAt = now();
+      await startRun(asked, "Tidy the billing migrations.", async (turn) => {
+        await turn.tool(...read("/fake/web/db/migrations/0042_billing.sql"), 0);
+        await turn.say("Both billing migrations are new and unapplied. One file is simpler, two are easier to review. I changed nothing. Squash them, or keep them separate?\n\nHUD:\nNothing changed yet\nSquash or keep separate?\nNEXT:\nSquash them into one\nKeep them separate");
+      });
+      const failed = newThread("fake-next-failed", "proj-infra", "bump node to 24 in ci");
+      failed.lastVisitedAt = now();
+      await startRun(failed, "Bump node to 24 in CI.", async (turn) => {
+        await turn.tool(...edit("/fake/infra/.github/workflows/ci.yml"), 0);
+        await turn.tool(...run("pnpm install"), 0);
+        await turn.say("pnpm install failed: two packages pin node 22.\n\nHUD:\nInstall failed on node 24\nsharp and canvas pin node 22\nNEXT:\nRetry after bumping sharp and canvas\nSkip the node bump");
+        await turn.fail("pnpm install failed: engine node>=24 not satisfied");
       });
     },
     /** Three failed threads and three finished ones, to teach Quick reply from the glasses and see it differ. */

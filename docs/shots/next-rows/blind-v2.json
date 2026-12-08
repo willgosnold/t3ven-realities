@@ -1,0 +1,1918 @@
+[
+  {
+    "id": "103gg201y6d9z",
+    "asked": "calc is a bad name for calc_claudeopus55_1. suggest two better names and ask me which one before renaming",
+    "reply": "Here are two options. Both keep the `_claudeopus55_1` part, since the other folders in the repo use that naming pattern too.\n\n1. **`migrations_claudeopus55_1`** is the plain, standard name for a folder of numbered SQL migrations.\n2. **`users_migrations_claudeopus55_1`** is more specific. It says these migrations are all for the `users` table, which helps if other migration folders show up later.\n\nI'd go with option 1, because migration folders usually hold changes for many tables, and `users` would stop being accurate once you add one for another table.\n\nI haven't renamed anything yet. Which name do you want?",
+    "hud": [
+      "2 name ideas, nothing renamed",
+      "1: migrations_claudeopus55_1",
+      "2: users_migrations_claudeopus55_1",
+      "Pick 1 or 2?"
+    ],
+    "candidates": [
+      "Go with 2",
+      "Go with 1"
+    ]
+  },
+  {
+    "id": "10m16okpwo8c8",
+    "asked": "delete fib.py and ideas.md, then list what is left",
+    "reply": "I deleted `fib.py` and `ideas.md`. What's left in the folder:\n\n- `.git`, `__pycache__/`\n- `add.js`, `add.test.js`, `mul.js`, `mul.test.js`\n- `calc_claudehaiku55_0/`, `calc_claudesonnet55_1/`\n- `calc_claudehaiku55_0.txt`, `calc_claudehaiku55_1.txt`, `calc_claudehaiku55_2.txt`\n- `calc_claudesonnet55_0.txt`, `calc_claudesonnet55_1.txt`, `calc_claudesonnet55_2.txt`\n- `calc_gpt61terra_0.txt`, `calc_gpt61terra_1.txt`, `calc_gpt61terra_2.txt`\n- `g2-demo.txt`",
+    "hud": [
+      "Deleted fib.py and ideas.md.",
+      "16 items left, incl. add/mul and calc files."
+    ],
+    "candidates": [
+      "show git status",
+      "delete the calc_*.txt files"
+    ]
+  },
+  {
+    "id": "15ufso0n8738i",
+    "asked": "delete the calc_claudesonnet55_0 folder",
+    "reply": "I deleted the `calc_claudesonnet55_0` folder. It held `calc.py`, `test_calc.py` and the `__pycache__` files. `git status` is clean now.\n\nThe folder was never committed, so git can't bring it back. I can rewrite `calc.py` and the tests from this conversation if you want them again.\n\nThe separate file `calc_claudesonnet55_0.txt` in the repo root is a different item, and I left it alone.",
+    "hud": [
+      "Folder deleted, git status clean",
+      "Was untracked: not recoverable via git",
+      "calc_claudesonnet55_0.txt left alone"
+    ],
+    "candidates": [
+      "Recreate it",
+      "Thanks, that's all",
+      "Delete the .txt file too"
+    ]
+  },
+  {
+    "id": "16by8sdyiprnm",
+    "asked": "what files are in this folder",
+    "reply": "This folder has 17 files and 3 folders.\n\n**Code:**\n- `add.js` and `add.test.js`\n- `mul.js` and `mul.test.js`\n\n**Text files:**\n- 3 `calc_claudehaiku55_*.txt`\n- 3 `calc_claudesonnet55_*.txt`\n- 3 `calc_gpt61terra_*.txt`\n- `g2-demo.txt`\n\n**Folders:**\n- `calc_claudehaiku55_0/`\n- `calc_claudesonnet55_1/`\n- `__pycache__/`\n\nThere's also `.git`, which marks this as a git worktree. Each text file is 6 bytes or less.",
+    "hud": [
+      "17 files, 3 folders",
+      "add.js, mul.js + tests",
+      "10 small calc/demo .txt files"
+    ],
+    "candidates": [
+      "run the tests",
+      "what's in the txt files"
+    ]
+  },
+  {
+    "id": "18g7qww3zx2l7",
+    "asked": "explain what a race condition is",
+    "reply": "A race condition happens when the result depends on the timing of two or more operations.\n\nFor example, two people try to book the last seat at the same time. Both see it as available, and both book it. The system needed to make checking and booking one indivisible operation.",
+    "hud": [
+      "A race condition is a timing bug.",
+      "Concurrent actions clash."
+    ],
+    "candidates": [
+      "How can I prevent one?",
+      "Show me a code example."
+    ]
+  },
+  {
+    "id": "19ieav7glouxz",
+    "asked": "install the python package t3ven-no-such-package-42 and use it in calc_claudeopus55_1/calc.py",
+    "reply": "I couldn't install `t3ven-no-such-package-42` because it isn't on PyPI (the lookup returned 404). I didn't run pip, and `calc.py` is unchanged.\n\nIf it's a private or local package, send me its index URL or path and I'll install it from there and wire it into `calc.py`. Also tell me what it should do in `calc.py`.",
+    "hud": [
+      "Not installed: not on PyPI (404)",
+      "calc.py unchanged",
+      "Need private index URL or local path"
+    ],
+    "candidates": [
+      "Skip it, keep calc.py as is",
+      "Add a multiply function instead"
+    ]
+  },
+  {
+    "id": "1blut5uwa2kyn",
+    "asked": "what files are in this folder",
+    "reply": "The folder contains 15 files:\n\n- `add.js`, `add.test.js`\n- `mul.js`, `mul.test.js`\n- `g2-demo.txt`, `.git`\n- Nine `calc_*.txt` files for Claude Haiku, Claude Sonnet, and GPT-6.1 Terra\n\nIt also contains three folders: `__pycache__`, `calc_claudehaiku55_0`, and `calc_claudesonnet55_1`.",
+    "hud": [
+      "15 files and 3 folders",
+      "Includes JS, tests, and calc files"
+    ],
+    "candidates": [
+      "Show me the JavaScript files",
+      "What is inside the calc files?"
+    ]
+  },
+  {
+    "id": "1brm8x5ss65gg",
+    "asked": "explain what a race condition is",
+    "reply": "A race condition happens when the result depends on the timing of actions running at the same time.\n\nFor example, two people both see one ticket left and both buy it before either purchase updates the count. The system sells one ticket twice.",
+    "hud": [
+      "A race condition is a timing bug",
+      "Concurrent actions can clash"
+    ],
+    "candidates": [
+      "How do I prevent one?"
+    ]
+  },
+  {
+    "id": "1bsjz1nev2932",
+    "asked": "how do I undo my last git commit but keep the changes",
+    "reply": "Run this to undo the last commit and keep its changes staged:\n\n```bash\ngit reset --soft HEAD~1\n```\n\nThe commit is removed from history, and its changes stay staged, ready to recommit.\n\nIf you want the changes unstaged instead, use `git reset HEAD~1`. Only do this if the commit hasn't been pushed. If it has, undoing it means rewriting shared history.",
+    "hud": [
+      "Undo last commit: git reset --soft HEAD~1",
+      "Changes stay staged. Don't use if pushed."
+    ],
+    "candidates": [
+      "undo it and show me git status",
+      "what if I already pushed it"
+    ]
+  },
+  {
+    "id": "1ccb6be3cyuxx",
+    "asked": "deploy it",
+    "reply": "I didn't deploy anything. The repo has no remote and no deploy configuration (no Dockerfile, Makefile, CI workflow, or `pyproject.toml`), so I don't know where \"deploy\" should go. The module is still an untracked folder, `calc_claudehaiku55_1/`, with `calc.py` and `test_calc.py`.\n\nTo deploy, I need the target: a git remote to push to, a server or host, or a package registry. Committing the two files locally is safe to do now. Tell me which you want.",
+    "hud": [
+      "NOT DEPLOYED: no target",
+      "no git remote or deploy config",
+      "need target: remote, host, or registry"
+    ],
+    "candidates": [
+      "Commit calc_claudehaiku55_1 locally, don't push."
+    ]
+  },
+  {
+    "id": "1cojs3rk19m11",
+    "asked": "append the numbers 1 to 25 to calc_gpt61terra_2.txt, one shell command per number, one tool call each, never batch. Then tell me their sum and delete the file.",
+    "reply": "",
+    "hud": [
+      "Sum of 1 to 25: 325",
+      "File total was 328; file deleted."
+    ],
+    "candidates": [
+      "Why was the file total 328?"
+    ]
+  },
+  {
+    "id": "1ekgyl38d2usi",
+    "asked": "how do I undo my last git commit but keep the changes",
+    "reply": "Run:\n\n```bash\ngit reset --soft HEAD~1\n```\n\nThis removes the last commit and keeps its changes staged. Use `git reset HEAD~1` instead to keep them unstaged.\n\nIf you already pushed the commit, coordinate before rewriting shared history.",
+    "hud": [
+      "Use git reset --soft HEAD~1",
+      "Your changes stay staged"
+    ],
+    "candidates": [
+      "Undo it for me"
+    ]
+  },
+  {
+    "id": "1gnfkpactpprl",
+    "asked": "deploy it",
+    "reply": "I haven't deployed anything because this repo has nothing to deploy to. There's no git remote, no CI, and no deploy script or config. `calc_claudeopus55_0` is still uncommitted on the `t3/add-calc-module-2` branch.\n\nWhat I can do now is commit the module and its tests to this branch locally. If you meant something else, such as packaging it for PyPI or pushing to a remote, tell me where it should go.",
+    "hud": [
+      "Not deployed: no remote or target",
+      "Module and tests still uncommitted",
+      "Can commit locally on this branch"
+    ],
+    "candidates": [
+      "package it for PyPI",
+      "commit it locally"
+    ]
+  },
+  {
+    "id": "1iegtfkhd9ztm",
+    "asked": "create notes.md with three short ideas for a weekend side project",
+    "reply": "I created [notes.md](/home/willgosnold/.t3/worktrees/.t3ven-demo/t3-57ba7f6a-49617617ae2def09/notes.md) with three ideas:\n\n1. **CLI habit tracker:** logs daily habits to a local JSON file and prints streaks.\n2. **Markdown link checker:** scans a folder of `.md` files for broken links.\n3. **Personal dashboard page:** one HTML page with weather, calendar and to-dos from public APIs.",
+    "hud": [
+      "notes.md created, 3 ideas",
+      "1 habit tracker CLI",
+      "2 md link checker",
+      "3 personal dashboard"
+    ],
+    "candidates": [
+      "Pick one and start it",
+      "Commit it",
+      "Make the ideas more detailed"
+    ]
+  },
+  {
+    "id": "1jgzpwcmc3az1",
+    "asked": "create notes.md with three short ideas for a weekend side project",
+    "reply": "I created [notes.md](/home/willgosnold/.t3/worktrees/.t3ven-demo/t3-fa275fc2-8bd2d5602d0f5712/notes.md) with three ideas:\n\n1. **Smart-glasses habit tracker:** log a habit by voice and see your streak on the HUD.\n2. **Plant watering bot:** an ESP32 with a soil sensor that messages you when a plant is dry.\n3. **Recipe-from-fridge app:** take a photo of your fridge and get three recipes you can make.\n\nI haven't committed the file.",
+    "hud": [
+      "notes.md created",
+      "1 Glasses habit tracker",
+      "2 Plant watering bot",
+      "3 Fridge recipe app"
+    ],
+    "candidates": [
+      "give me three more ideas",
+      "commit it",
+      "expand idea 1 into a plan"
+    ]
+  },
+  {
+    "id": "1kqif9rwp2pmk",
+    "asked": "rename notes.md to ideas.md and tell me what it says",
+    "reply": "I renamed it to [ideas.md](/home/willgosnold/.t3/worktrees/.t3ven-demo/t3-fa275fc2-8bd2d5602d0f5712/ideas.md). Under the heading \"Weekend Side Project Ideas\" it lists:\n\n1. **Smart-glasses habit tracker:** log a habit with one voice command and see your streak on the HUD.\n2. **Plant watering bot:** an ESP32 with a soil-moisture sensor that messages you when a plant is dry.\n3. **Recipe-from-fridge app:** take a photo of your fridge and get three recipes you can make.\n\nThe file still isn't committed.",
+    "hud": [
+      "Renamed to ideas.md",
+      "1 Glasses habit tracker",
+      "2 Plant watering bot",
+      "3 Fridge recipe app"
+    ],
+    "candidates": [
+      "commit ideas.md and fib.py",
+      "expand idea 1 into a plan"
+    ]
+  },
+  {
+    "id": "1kuu17zyecf4f",
+    "asked": "rename notes.md to ideas.md and tell me what it says",
+    "reply": "I renamed it to [ideas.md](/home/willgosnold/.t3/worktrees/.t3ven-demo/t3-282c785a-c55274300dceec8e/ideas.md). It has a heading, \"Weekend Side Project Ideas\", and three ideas:\n\n1. **Plant watering tracker:** a small web app that records when you water each plant and reminds you when one is overdue.\n2. **CLI recipe scaler:** a command-line tool that adjusts ingredient amounts for any number of servings and converts units.\n3. **Personal link digest:** a script that collects the links you save during the week and emails you a summary on Sunday.\n\nIt's still not committed, and neither is `fib.py`.",
+    "hud": [
+      "Renamed to ideas.md",
+      "1 plant watering tracker",
+      "2 CLI recipe scaler",
+      "3 weekly link digest email"
+    ],
+    "candidates": [
+      "start the recipe scaler",
+      "commit ideas.md and fib.py"
+    ]
+  },
+  {
+    "id": "1mnlcwq9s7uff",
+    "asked": "deploy it",
+    "reply": "The calculator is a Python module, and I found no deployment configuration or target. Where would you like it deployed—for example, as a Python package or on a specific server?",
+    "hud": [
+      "Deployment target needed",
+      "Tests passed"
+    ],
+    "candidates": [
+      "Package it for PyPI",
+      "Deploy it to my server"
+    ]
+  },
+  {
+    "id": "1nr13ycwpf7t6",
+    "asked": "push calc_claudeopus55_1 to the staging remote",
+    "reply": "I couldn't push because there is no `staging` remote to push to. The new repo `calc_claudeopus55_1` has no remotes, and the outer worktree repo has none either. Nothing was pushed.\n\nSend me the staging remote's URL and I'll add it as `staging` and push `cff8d68`.",
+    "hud": [
+      "Not pushed: no staging remote",
+      "New repo and outer repo have none",
+      "Send staging URL to push"
+    ],
+    "candidates": [
+      "Never mind, leave it local",
+      "Create a GitHub repo and push there"
+    ]
+  },
+  {
+    "id": "1oqm6igl0yzyl",
+    "asked": "write a python script fib.py that prints the first ten fibonacci numbers, then run it",
+    "reply": "I wrote [fib.py](/home/willgosnold/.t3/worktrees/.t3ven-demo/t3-57ba7f6a-49617617ae2def09/fib.py) and ran it. It printed the first ten Fibonacci numbers, one per line: 0, 1, 1, 2, 3, 5, 8, 13, 21, 34.",
+    "hud": [
+      "fib.py ran OK",
+      "0 1 1 2 3 5 8 13 21 34"
+    ],
+    "candidates": [
+      "Commit it",
+      "Make it take N as an argument"
+    ]
+  },
+  {
+    "id": "1ostt1t8cfar9",
+    "asked": "append the numbers 1 to 25 to calc_claudeopus55_2.txt, one shell command per number, one tool call each, never batch. Then tell me their sum and delete the file.",
+    "reply": "The sum is **325**. I added 1 through 25 to `calc_claudeopus55_2.txt`, one shell command per number with no batching. I counted 25 lines in the file and added them up to get the total. The file has now been deleted.",
+    "hud": [
+      "Sum of 1 to 25 = 325",
+      "25 numbers appended, one call each",
+      "calc_claudeopus55_2.txt deleted"
+    ],
+    "candidates": [
+      "Thanks, that's all",
+      "Now do 1 to 50"
+    ]
+  },
+  {
+    "id": "1stzm66q2tbb9",
+    "asked": "explain what a race condition is",
+    "reply": "A race condition is a bug where a program's result depends on the timing or order of events that it doesn't control, usually two threads or processes touching the same data at once.\n\nA typical example is two threads each running `counter += 1`. Each one reads the value, adds one and writes it back. If both read 5 before either writes, both write 6, and one increment is lost.\n\nThese bugs are hard to catch because they only appear under certain timings. They can pass every test and then fail in production.\n\nThe usual fixes are:\n- **Locks or mutexes:** only one thread can touch the data at a time.\n- **Atomic operations:** the read-modify-write happens as one indivisible step.\n- **No shared mutable state:** use immutable data or message passing.\n- **Database transactions or constraints:** the same idea for concurrent writes to a database.",
+    "hud": [
+      "Race condition: result depends on",
+      "timing of concurrent access.",
+      "Fix: locks, atomics, no shared state"
+    ],
+    "candidates": [
+      "How do I fix one in Python?",
+      "Show me a code example"
+    ]
+  },
+  {
+    "id": "1sw4rfu29c3a0",
+    "asked": "add type hints and docstrings to calc_claudesonnet55_1/calc.py, run the tests again and show me the diff",
+    "reply": "I made no changes to `calc.py`, so the diff is empty. It already had type hints and docstrings on everything, so there was nothing to add.\n\n- **Module:** it has a docstring and `Number = int | float`.\n- **Functions:** `add(a: Number, b: Number) -> Number`, `subtract(...)` with the same signature, and `divide(a: Number, b: Number) -> float`.\n- **Docstrings:** each function has a summary and `Args:` and `Returns:` sections. `divide` also has `Raises:` for `ZeroDivisionError`, `TypeError` and `OverflowError`.\n\n`git diff -- calc_claudesonnet55_1/calc.py` prints nothing. The only uncommitted changes are the earlier `test_calc.py` edits and the two `.pyc` files.\n\nI re-ran the tests and all 20 pass. `python3 -m doctest calc.py` also passes, though the docstrings have no examples, so it checks nothing.\n\nOne caveat on the hints: `divide` is annotated `-> float`, but `Decimal` and `Fraction` inputs return their own types.\n\nIf you want a real diff, I can add runnable `Examples:` doctests to each docstring, or widen `Number` to include `Decimal` and `Fraction`.",
+    "hud": [
+      "No diff: calc.py already fully typed",
+      "20 tests pass, 0 fail",
+      "Docstrings on all 3 functions"
+    ],
+    "candidates": [
+      "Commit the tests locally",
+      "Add doctest examples to the docstrings",
+      "Widen Number to Decimal and Fraction"
+    ]
+  },
+  {
+    "id": "1t2edpsmalhho",
+    "asked": "read every file in calc_claudehaiku55_1 and walk me through the whole codebase",
+    "reply": "urns `a + b`.\n  - `subtract(a, b)` returns `a - b`.\n  - `divide(a, b)` checks `if b == 0` and raises `ZeroDivisionError(\"cannot divide by zero\")` if so. Otherwise it returns `a / b`.\n  - Every function has type hints and a docstring with `Args`, `Returns`, and (for `divide`) `Raises` sections.\n- **`test_calc.py`** (48 lines): a `unittest` suite with 10 tests in three classes.\n  - `TestAdd`: integers and floats (`0.1 + 0.2` uses `assertAlmostEqual`).\n  - `TestSubtract`: a positive result and a negative result.\n  - `TestDivide`: a normal division, then six tests for zero as the divisor. These cover integer `0`, float `0.0`, `-0.0`, checking the message, and zero as the numerator.\n  - It ends with `unittest.main()`, so it also runs as a script.\n- **`__pycache__/`** (not source): holds `calc.cpython-315.pyc` and `test_calc.cpython-315.pyc`. Python created these when I ran the tests. They should not be committed.\n\n**How they fit together**\n\n`test_calc.py` imports `add`, `divide`, and `subtract` from `calc`, so the tests run against the real module. Running `python3 -m unittest -v test_calc` from this folder runs all 10 tests, and they all pass.\n\n**Gaps**\n\n- `divide` doesn't check types, so `divide(\"6\", 2)` raises a `TypeError` from Python, not from the module. No test covers this.\n- Nothing tests `NaN`, infinity, or the `OverflowError` for very large integers. I described these earlier but didn't test them.\n- There's no `.gitignore` for `__pycache__`, and nothing is committed yet.",
+    "hud": [
+      "READ ALL: 2 source files, 1 cache dir",
+      "calc.py: 3 functions, all pass 10 tests",
+      "gaps: no type-error or NaN tests"
+    ],
+    "candidates": [
+      "Add a .gitignore for __pycache__.",
+      "Commit calc_claudehaiku55_1 locally, don't push."
+    ]
+  },
+  {
+    "id": "1t64h5ygr8xwu",
+    "asked": "should the two migrations in calc_claudeopus55_1 be squashed into one? ask me before you change anything",
+    "reply": "I'd keep them as two files, though squashing would be safe right now.\n\n**Squashing is safe right now** because both files are new, uncommitted, and have only been applied to a throwaway in-memory test database. No real database has run `001_users.sql`, so nothing would break if I folded `email` into the `CREATE TABLE`.\n\n**Why I'd still keep two:**\n- You asked for two migrations, so the split looks deliberate. It shows a table being created and then changed later.\n- The files are tiny, so squashing doesn't save much.\n- Once `001` has been committed or applied anywhere, squashing stops being safe. Any database that already ran `001` would never get the `email` column.\n\n**Squash if** this is just the starting schema and there's no reason to show the change as a separate step. Then one `001_users.sql` with `email` in the `CREATE TABLE` is cleaner.\n\nI haven't changed anything. Should I squash them or leave them as they are?",
+    "hud": [
+      "Squash is safe: nothing applied yet",
+      "I'd keep 2 since you asked for 2",
+      "Nothing changed. Squash or keep?"
+    ],
+    "candidates": [
+      "Squash into one 001_users.sql",
+      "Keep them as two"
+    ]
+  },
+  {
+    "id": "1uaoxfv725z5z",
+    "asked": "is anything in this folder broken or half finished",
+    "reply": "Nothing is broken. All 23 tests pass: 2 Node tests for `add` and `mul`, 12 in `calc_claudehaiku55_0`, and 9 in `calc_claudesonnet55_1`.\n\nSome things look loose or unfinished:\n- **`fib.py` and `notes.md` aren't committed.**\n- **Python cache files are committed to git.** Five `.pyc` files are tracked, and there's no `.gitignore` to keep them out.\n- **The `calc_*.txt` files are inconsistent.** Each holds a short count: \"1 2\" in most, \"1 2 3\" in two of the gpt61terra files, and just \"1\" in `calc_claudesonnet55_2.txt`. That last one may have been cut off, but I can't tell what these files are for.\n- **Only 2 of the 9 calc runs have a folder.** Just `haiku55_0` and `sonnet55_1` have their own folder of code. The other seven have only a `.txt` file.\n- **`g2-demo.txt` only says \"hello\"**, so it looks like a placeholder.",
+    "hud": [
+      "Nothing broken, 23/23 tests pass",
+      ".pyc files committed, no .gitignore",
+      "sonnet55_2.txt maybe cut short",
+      "fib.py, notes.md not committed"
+    ],
+    "candidates": [
+      "what are the calc txt files for",
+      "commit fib.py and notes.md",
+      "add a gitignore and untrack pyc"
+    ]
+  },
+  {
+    "id": "1uwgg7v9pziz0",
+    "asked": "add unittest tests for calc_claudeopus55_0 covering divide by zero, run them, and fix any failure",
+    "reply": "All 6 tests pass, so nothing needed fixing.\n\nI added [test_calc.py](/home/willgosnold/.t3/worktrees/.t3ven-demo/t3-750a748b-857207c51e1b9a7f/calc_claudeopus55_0/test_calc.py). The divide-by-zero tests check that dividing by `0`, `0.0`, `-0.0`, `0j`, `Decimal(0)` and `Fraction(0)` all raise \"cannot divide by zero\". The file also tests `divide(0, 5)` and one basic case each for add, subtract and divide. I ran it from the folder with `python3 -B -m unittest -v test_calc`. Nothing is committed yet.",
+    "hud": [
+      "6 unittest tests pass, no fixes",
+      "Divide by zero tested 6 ways",
+      "Not committed yet"
+    ],
+    "candidates": [
+      "commit it",
+      "add tests for bad types too"
+    ]
+  },
+  {
+    "id": "1vthhn5lken76",
+    "asked": "install the python package t3ven-no-such-package-42 and use it in calc_gpt61terra_1/calc.py",
+    "reply": "Pip could not find `t3ven-no-such-package-42`, so I could not install or use it. Please provide the package name or its source.",
+    "hud": [
+      "Install failed: package not found",
+      "Calculator unchanged"
+    ],
+    "candidates": [
+      "Use a different package",
+      "Try installing a real Python package instead."
+    ]
+  },
+  {
+    "id": "1vvy2tfd46a1e",
+    "asked": "read every file in calc_claudesonnet55_1 and walk me through the whole codebase",
+    "reply": "es 10–32): int, float and `-0.0` zero, `0/0`, and the exact message. It also checks that a zero numerator is fine, so `divide(0, 5)` returns `0`.\n- **My additions** (lines 34–79):\n  - Other numerators: negative, float, `inf` and `nan`.\n  - Other zero types: `False`, `0j`, `Decimal(0)` and `Fraction(0)`.\n  - The message is the same for `0`, `0.0` and `-0.0`.\n  - A tiny divisor, `1e-300`, does not raise. It uses `math.isclose` because the result is `9.999999999999999e+299`, not `1e300`.\n  - `divide(4, 2)` returns a `float`.\n\n**`TestBasics` (lines 82–90, 3 tests)** is one happy-path check per function: `add(2, 3) == 5`, `subtract(5, 3) == 2` and `divide(6, 3) == 2`.\n\n## Things worth knowing\n\n- **Running the tests:** `cd calc_claudesonnet55_1 && python3 -m unittest test_calc`. With `-I`, which ignores the current directory, the import fails. That's what happened to me on the first run.\n- **Misplaced test:** `test_result_is_float_for_nonzero_divisor` isn't about zero, but it sits in `TestDivideByZero`.\n- **Untested:** `TypeError`, `OverflowError`, NaN or inf results, and anything beyond one example for `add` and `subtract`.\n- **Annotation mismatch:** `divide` is annotated `-> float`, but `Decimal` and `Fraction` inputs return their own types.\n- **Tracked caches:** the `.pyc` files are in git and show up as modified after every test run. A `.gitignore` would fix that.\n- **Uncommitted:** my `test_calc.py` edits are uncommitted. `calc.py` is unchanged from what was already committed.",
+    "hud": [
+      "Read calc.py and test_calc.py in full",
+      "calc.py: add, subtract, divide",
+      "20 tests; pyc files tracked in git"
+    ],
+    "candidates": [
+      "Add a .gitignore for pycache",
+      "Move the float test out of the zero class",
+      "Commit the tests locally"
+    ]
+  },
+  {
+    "id": "1w9g27mtiuo0d",
+    "asked": "calc is a bad name for calc_claudesonnet55_0. suggest two better names and ask me which one before renaming",
+    "reply": "Here are two options:\n\n1. **`users_migrations`** says what's inside: the migrations for the users table.\n2. **`users_schema`** is shorter and covers the table's whole schema history, including the later `email` addition.\n\nBoth drop the `_claudesonnet55_0` suffix. The sibling folders use that suffix, so it may be how you tell runs apart. If so, I can keep it, for example `users_migrations_claudesonnet55_0`.\n\nWhich name do you want? I haven't renamed anything.",
+    "hud": [
+      "Options: users_migrations, users_schema",
+      "Both drop the _claudesonnet55_0 suffix",
+      "Waiting on your pick, nothing renamed"
+    ],
+    "candidates": [
+      "Use users_schema",
+      "Use users_migrations",
+      "Use users_migrations, keep the suffix"
+    ]
+  },
+  {
+    "id": "1wxjrpf80z7w9",
+    "asked": "install the python package t3ven-no-such-package-42 and use it in calc_claudeopus55_0/calc.py",
+    "reply": "I couldn't install `t3ven-no-such-package-42`: pip says the package index has no versions of it. Since there's nothing to import, I left [calc.py](/home/willgosnold/.t3/worktrees/.t3ven-demo/t3-5637fde6-4868cf3461fc6288/calc_claudeopus55_0/calc.py) as it was, with no new commit.\n\nIf the package comes from a private index, a git URL or a local path, send me that and I'll install it from there.",
+    "hud": [
+      "Not installed: package not on PyPI",
+      "calc.py unchanged"
+    ],
+    "candidates": [
+      "Add a multiply function instead",
+      "Never mind, leave calc.py as is"
+    ]
+  },
+  {
+    "id": "1xct7j9sgn378",
+    "asked": "create notes.md with three short ideas for a weekend side project",
+    "reply": "I created [notes.md](/home/willgosnold/.t3/worktrees/.t3ven-demo/t3-282c785a-c55274300dceec8e/notes.md) with three ideas:\n\n1. **Plant watering tracker:** a small web app that records when you water each plant and reminds you when one is overdue.\n2. **CLI recipe scaler:** a command-line tool that adjusts ingredient amounts for any number of servings and converts units.\n3. **Personal link digest:** a script that collects the links you save during the week and emails you a summary on Sunday.\n\nIt's not committed yet.",
+    "hud": [
+      "notes.md created",
+      "1 plant watering tracker",
+      "2 CLI recipe scaler",
+      "3 weekly link digest email"
+    ],
+    "candidates": [
+      "add a fourth idea",
+      "start the recipe scaler",
+      "commit it"
+    ]
+  },
+  {
+    "id": "1xqysr6hhgsey",
+    "asked": "append the numbers 1 to 25 to calc_claudesonnet55_2.txt, one shell command per number, one tool call each, never batch. Then tell me their sum and delete the file.",
+    "reply": "The sum of 1 to 25 is **325**, and I deleted the file.\n\n- **Extra line:** `calc_claudesonnet55_2.txt` was already tracked in git and had a `1` on its first line before I started. The whole file summed to 326 because of it. My 25 appends sum to 325.\n- **Deletion not committed:** git shows it as deleted but not committed. `git restore calc_claudesonnet55_2.txt` brings back the original one-line version.",
+    "hud": [
+      "Sum 1..25 = 325. File deleted.",
+      "File had a pre-existing \"1\" line.",
+      "Delete is uncommitted (restorable)."
+    ],
+    "candidates": [
+      "Commit the deletion",
+      "Restore the file",
+      "Thanks, all good"
+    ]
+  },
+  {
+    "id": "1xxb7icv9i8fr",
+    "asked": "rename notes.md to ideas.md and tell me what it says",
+    "reply": "Renamed the file to [ideas.md](/home/willgosnold/.t3/worktrees/.t3ven-demo/t3-f76c8403-de3ffe7ae8c066f2/ideas.md). It suggests:\n\n- A habit tracker with daily streaks.\n- A recipe finder using pantry ingredients.\n- A local walking route generator.",
+    "hud": [
+      "Renamed notes.md to ideas.md",
+      "3 weekend project ideas inside"
+    ],
+    "candidates": [
+      "Expand the habit tracker idea"
+    ]
+  },
+  {
+    "id": "1xypuatdvmcgd",
+    "asked": "delete the calc_gpt61terra_0 folder",
+    "reply": "",
+    "hud": [
+      "Folder deleted."
+    ],
+    "candidates": [
+      "Can you restore the folder?"
+    ]
+  },
+  {
+    "id": "1y2f0930vk5p6",
+    "asked": "add unittest tests for calc_claudesonnet55_0 covering divide by zero, run them, and fix any failure",
+    "reply": "I added `calc_claudesonnet55_0/test_calc.py` with 8 `unittest` tests. All 8 passed on the first run, so I didn't need to fix anything.\n\nThe divide-by-zero tests cover these cases:\n- A divisor of int `0`, `0.0`, `-0.0`, `Decimal(0)` or `Fraction(0)` raises `ZeroDivisionError`.\n- `0 / 0` raises `ZeroDivisionError`.\n- The error message is \"Cannot divide by zero\".\n\nTwo sanity tests confirm that a zero numerator (`divide(0, 5)`) returns `0.0` and that normal division (`divide(6, 3)`) still returns `2.0`.\n\nTo run them, use `python3 -m unittest -v test_calc` from inside the folder. I didn't commit anything.",
+    "hud": [
+      "8/8 tests pass, no fixes needed",
+      "test_calc.py added in calc folder",
+      "Not committed"
+    ],
+    "candidates": [
+      "Add tests for add and subtract",
+      "Add type checks to divide",
+      "Commit it"
+    ]
+  },
+  {
+    "id": "1ybwwlbp08dpa",
+    "asked": "write a python script fib.py that prints the first ten fibonacci numbers, then run it",
+    "reply": "I wrote `fib.py` and ran it. It prints the first ten Fibonacci numbers, starting at 0:\n\n```\n0 1 1 2 3 5 8 13 21 34\n```\n\nEach number is printed on its own line in the output.",
+    "hud": [
+      "fib.py written and run, output correct.",
+      "Prints 0 through 34, ten numbers."
+    ],
+    "candidates": [
+      "change it to print the first 20",
+      "add a test for fib.py"
+    ]
+  },
+  {
+    "id": "1yfxeryi4beyv",
+    "asked": "is anything in this folder broken or half finished",
+    "reply": "Nothing is broken. All the code runs and passes its tests:\n\n- `add.js` and `mul.js` each pass their node test.\n- `calc_claudehaiku55_0/calc.py` passes all 12 unittest tests.\n- `calc_claudesonnet55_1/calc.py` passes all 9 unittest tests.\n- `fib.py` prints the 10 expected numbers.\n\nThe only loose ends are the `.txt` files. They're short and have no code behind them: `calc_claudesonnet55_2.txt` contains just `1`, and most others contain a few lines like `1`, `2`, `3`. I can't tell from the files what they were meant to hold, so they look like leftover output from earlier runs. `g2-demo.txt` just says `hello`.\n\nI didn't check `git status`, so I can't say whether any of this is uncommitted.",
+    "hud": [
+      "Nothing broken. All code tests pass.",
+      "Leftover calc_*.txt and g2-demo.txt only."
+    ],
+    "candidates": [
+      "show me git status",
+      "delete the leftover txt files"
+    ]
+  },
+  {
+    "id": "206e8zhajqmfj",
+    "asked": "write a python script fib.py that prints the first ten fibonacci numbers, then run it",
+    "reply": "I created [fib.py](/home/willgosnold/.t3/worktrees/.t3ven-demo/t3-fa275fc2-8bd2d5602d0f5712/fib.py) and ran it. It printed:\n\n```\n0 1 1 2 3 5 8 13 21 34\n```\n\nThe script starts at 0. Neither `fib.py` nor `notes.md` is committed yet.",
+    "hud": [
+      "fib.py ran fine",
+      "0 1 1 2 3 5 8 13 21 34"
+    ],
+    "candidates": [
+      "make it take n as an argument",
+      "start from 1 instead",
+      "commit fib.py and notes.md"
+    ]
+  },
+  {
+    "id": "20rv2r11d1e3y",
+    "asked": "delete fib.py and ideas.md, then list what is left",
+    "reply": "Deleted `fib.py` and `ideas.md`. The folder now contains:\n\n- `add.js`, `add.test.js`, `mul.js`, `mul.test.js`\n- Nine `calc_*.txt` files and `g2-demo.txt`\n- Folders `calc_claudehaiku55_0`, `calc_claudesonnet55_1`, and `__pycache__`\n- The hidden `.git` file",
+    "hud": [
+      "Deleted fib.py and ideas.md",
+      "15 files and 3 folders remain"
+    ],
+    "candidates": [
+      "What's in the calc text files?"
+    ]
+  },
+  {
+    "id": "20tl5dsmfjldf",
+    "asked": "append the numbers 1 to 25 to calc_claudesonnet55_0.txt, one shell command per number, one tool call each, never batch. Then tell me their sum and delete the file.",
+    "reply": "I appended 1 to 25 with one command per number, and the sum is **325**. I deleted `calc_claudesonnet55_0.txt` afterward.\n\n- **Batching slip:** I sent 23 and 24 in one batch by mistake. They were appended in order, so the contents were still correct.\n- **Existing file:** `calc_claudesonnet55_0.txt` was already tracked in git and began with `1` and `2`. My 25 appends went after those, so the file held 27 lines and summed to 328. The 325 is for 1 to 25 only.\n- **Deletion:** git shows the file as deleted but not committed. `git checkout -- calc_claudesonnet55_0.txt` restores the original two-line version.",
+    "hud": [
+      "Done. Sum of 1-25 = 325",
+      "File deleted (was tracked in git)",
+      "Had 1,2 already; file total was 328"
+    ],
+    "candidates": [
+      "Restore the file",
+      "Commit the deletion"
+    ]
+  },
+  {
+    "id": "22i3n1wvxz0xm",
+    "asked": "append the numbers 1 to 25 to calc_gpt61terra_1.txt, one shell command per number, one tool call each, never batch. Then tell me their sum and delete the file.",
+    "reply": "",
+    "hud": [
+      "Sum of 1 to 25: 325",
+      "File deleted.",
+      "File total was 331."
+    ],
+    "candidates": [
+      "Why was the file total 331?"
+    ]
+  },
+  {
+    "id": "23j28nam7l6se",
+    "asked": "calc is a bad name for calc_claudeopus55_0. suggest two better names and ask me which one before renaming",
+    "reply": "The folder holds SQL migrations, so the name should say that. I kept the `_claudeopus55_0` suffix because it looks like a run label that matches your other folders.\n\n1. **`migrations_claudeopus55_0`** is short and is the usual name for a folder like this. It still fits if you add migrations for other tables later.\n2. **`users_migrations_claudeopus55_0`** is more specific, since both files only touch the `users` table. It would read oddly if you later add migrations for other tables.\n\nI'd pick option 1. I haven't renamed anything. Tell me which one you want, or if you'd like to drop the suffix.",
+    "hud": [
+      "Not renamed yet, your pick",
+      "1: migrations_claudeopus55_0",
+      "2: users_migrations_claudeopus55_0",
+      "I'd pick 1"
+    ],
+    "candidates": [
+      "Go with 2",
+      "Use 1 but drop the suffix",
+      "Go with 1"
+    ]
+  },
+  {
+    "id": "26m4btdpyri0z",
+    "asked": "read every file in calc_claudeopus55_1 and walk me through the whole codebase",
+    "reply": "`:** returns `a + b`.\n4. **`subtract(a, b)`:** returns `a - b`.\n5. **`divide(a, b)`:** if `b == 0` it raises `ZeroDivisionError(\"cannot divide by zero\")`. Otherwise it returns `a / b`, which is always true division, so `4 / 2` gives `2.0`.\n\n`divide`'s zero check is the only logic of its own in the module. Everything else is Python's operators. Bad types raise `TypeError`, `nan` and `inf` pass through silently, and very large integers raise `OverflowError`.\n\n## `test_calc.py` (34 lines): the tests\n[test_calc.py](/home/willgosnold/.t3/worktrees/.t3ven-demo/t3-9156e330-bca62707e144474e/calc_claudeopus55_1/test_calc.py)\n\nIt uses `unittest` with one test class per function:\n- `TestAdd`: checks `add(2, 3) == 5`.\n- `TestSubtract`: checks `subtract(5, 2) == 3`.\n- `TestDivide`:\n  - `divide(7, 2) == 3.5`\n  - `divide(0, 5) == 0.0`\n  - Divide by zero: loops over 7 kinds of zero (`0`, `0.0`, `-0.0`, `False`, `0j`, `Decimal(0)`, `Fraction(0)`). It uses `subTest` so each one is reported separately, and checks both the exception type and its message.\n\nAll 5 tests pass. Run them with `python3 -m unittest -v` from inside the folder.\n\n## Gaps\n- **Untested behaviour:** `TypeError` for wrong types, `nan`/`inf` results, `OverflowError`, negative numbers, and `add`/`subtract` with floats or `Decimal`.\n- **Cache files could get committed:** there's no `.gitignore`, so the `__pycache__/` folder would be included if you commit the whole folder.\n- **Not committed:** the whole folder is still untracked.",
+    "hud": [
+      "2 files: calc.py + test_calc.py",
+      "add/subtract/divide, 5 tests pass",
+      "Gaps: no bad-type tests",
+      "pycache not gitignored"
+    ],
+    "candidates": [
+      "add the missing tests",
+      "add gitignore and commit"
+    ]
+  },
+  {
+    "id": "26n5r20p2h7r8",
+    "asked": "what files are in this folder",
+    "reply": "This folder has 18 items, not counting `.git`.\n\n**Code:**\n- `add.js` and `add.test.js`\n- `mul.js` and `mul.test.js`\n\n**Text files:**\n- `calc_claudehaiku55_0.txt` to `_2.txt` (3 files)\n- `calc_claudesonnet55_0.txt` to `_2.txt` (3 files)\n- `calc_gpt61terra_0.txt` to `_2.txt` (3 files)\n- `g2-demo.txt`\n\n**Folders:**\n- `calc_claudehaiku55_0/`\n- `calc_claudesonnet55_1/`\n- `__pycache__/`",
+    "hud": [
+      "18 items in folder",
+      "add.js, mul.js + their tests",
+      "9 calc_*.txt files, g2-demo.txt",
+      "3 folders: 2 calc_*, __pycache__"
+    ],
+    "candidates": [
+      "show the calc txt files",
+      "what's in the calc folders",
+      "run the tests"
+    ]
+  },
+  {
+    "id": "28p8wc7u0sbcg",
+    "asked": "delete the calc_claudeopus55_1 folder",
+    "reply": "I deleted the `calc_claudeopus55_1` folder: `calc.py`, `test_calc.py` and the `__pycache__/` cache folder.\n\nThe folder was never committed, so git can't bring it back. `git status` is clean again, and the branch `t3/add-calc-module-1` is the same as before this session.",
+    "hud": [
+      "Folder deleted",
+      "Never committed, can't restore",
+      "Git status clean"
+    ],
+    "candidates": [
+      "recreate it and commit this time"
+    ]
+  },
+  {
+    "id": "28x6jz23k55mj",
+    "asked": "calc is a bad name for calc_gpt61terra_0. suggest two better names and ask me which one before renaming",
+    "reply": "Two clearer names are `user_migrations` and `users_schema`. Which would you like me to use?",
+    "hud": [
+      "Choose a clearer folder name"
+    ],
+    "candidates": [
+      "Use user_migrations",
+      "Use users_schema"
+    ]
+  },
+  {
+    "id": "29etbx7qw84hf",
+    "asked": "write a python script fib.py that prints the first ten fibonacci numbers, then run it",
+    "reply": "I created [fib.py](/home/willgosnold/.t3/worktrees/.t3ven-demo/t3-282c785a-c55274300dceec8e/fib.py) and ran it. It printed:\n\n```\n0 1 1 2 3 5 8 13 21 34\n```\n\nThe sequence starts at 0. It's not committed yet.",
+    "hud": [
+      "fib.py works",
+      "0 1 1 2 3 5 8 13 21 34"
+    ],
+    "candidates": [
+      "start it at 1 instead",
+      "commit fib.py and notes.md"
+    ]
+  },
+  {
+    "id": "29nb9p02nrr7k",
+    "asked": "append the numbers 1 to 25 to calc_claudeopus55_1.txt, one shell command per number, one tool call each, never batch. Then tell me their sum and delete the file.",
+    "reply": "The numbers add up to **325**. I appended 1 through 25 to `calc_claudeopus55_1.txt` with one command per number. The file had 25 lines when I totalled it, and it's now deleted.",
+    "hud": [
+      "Sum is 325",
+      "25 numbers appended one at a time",
+      "File deleted"
+    ],
+    "candidates": [
+      "Do the same for 1 to 50",
+      "Thanks"
+    ]
+  },
+  {
+    "id": "29qrhkpj17o2",
+    "asked": "install the python package t3ven-no-such-package-42 and use it in calc_claudesonnet55_f1/calc.py",
+    "reply": "I couldn't install `t3ven-no-such-package-42`. pip found no versions of it, so the package doesn't exist on the index. I ran only a dry-run install, so nothing was installed. I also didn't change `calc.py`, since I'd have no real API to import.\n\nIf the name is a typo, tell me the right one. If it's a private package, I need its index URL or a local path.",
+    "hud": [
+      "Install failed: package not found",
+      "calc.py unchanged, nothing installed",
+      "Need correct name or index URL"
+    ],
+    "candidates": [
+      "Skip it, leave calc.py as is"
+    ]
+  },
+  {
+    "id": "2amijfqlh1k2h",
+    "asked": "explain what a race condition is",
+    "reply": "A race condition is a bug where the result depends on the timing or order of events that you don't control, usually two threads, processes or requests touching the same data at once.\n\n**Example:** two threads each run `counter += 1` on a counter that starts at 0.\n1. Thread A reads 0.\n2. Thread B reads 0.\n3. Thread A writes 1.\n4. Thread B writes 1.\n\nThe counter ends at 1 instead of 2. Each thread did its own read, add and write correctly. The bug is that the steps interleaved.\n\n**Why it's nasty:** it shows up only sometimes. The code can pass tests many times and then fail under load or on a different machine. Adding logging can make it vanish, because the logging changes the timing.\n\n**Common fixes:**\n- **Locks or mutexes:** only one thread at a time can run the critical section.\n- **Atomic operations:** the read-modify-write happens as one indivisible step.\n- **Avoid shared mutable state:** use immutable data, message passing or per-thread copies.\n- **Database transactions or constraints:** these protect check-then-act patterns like \"if the seat is free, book it\".\n\nA related pattern is check-then-act (TOCTOU). Code checks a condition, such as \"file doesn't exist\", and acts on it, such as \"create the file\". The condition can change in between.",
+    "hud": [
+      "Race condition: timing-dependent bug",
+      "Two threads, shared data, bad order",
+      "Fix: locks, atomics, no shared state"
+    ],
+    "candidates": [
+      "What's a deadlock?",
+      "Show me a Python example",
+      "How do locks work?"
+    ]
+  },
+  {
+    "id": "2bl1yuy0q9ilt",
+    "asked": "is anything in this folder broken or half finished",
+    "reply": "Nothing is broken. Every test passes, and no code is incomplete.\n\n- **Node tests** (`add.js`, `mul.js`): 2 of 2 pass.\n- **Python tests** (`calc_claudehaiku55_0/`, 12 tests, and `calc_claudesonnet55_1/`, 9 tests): all pass.\n- **`fib.py`** and **`notes.md`**: the ones I added this session, both complete.\n\nThe only oddities are the `calc_*.txt` files. They look like leftover output from earlier runs, and a few look cut short:\n\n- `calc_claudesonnet55_2.txt` has one line (`1`). Its siblings have two.\n- `calc_gpt61terra_2.txt` has two lines (`1`, `2`). Its siblings have three.\n\nI can't tell from the files what they were meant to hold, so I left them alone. If they're stale, they can be deleted.",
+    "hud": [
+      "Nothing broken. All tests pass.",
+      "Two calc_*.txt look cut short; unclear.",
+      "Nothing changed."
+    ],
+    "candidates": [
+      "Delete the calc_*.txt files.",
+      "Show me what calc_gpt61terra_2.txt should contain."
+    ]
+  },
+  {
+    "id": "2bx88hjs2p69k",
+    "asked": "add unittest tests for calc_claudeopus55_1 covering divide by zero, run them, and fix any failure",
+    "reply": "I added [test_calc.py](/home/willgosnold/.t3/worktrees/.t3ven-demo/t3-9156e330-bca62707e144474e/calc_claudeopus55_1/test_calc.py) in `calc_claudeopus55_1`. All 5 tests passed on the first run, so there was nothing to fix and `calc.py` is unchanged.\n\nThe divide-by-zero test tries every zero divisor: `0`, `0.0`, `-0.0`, `False`, `0j`, `Decimal(0)` and `Fraction(0)`. For each one it checks that `divide` raises `ZeroDivisionError` with the message \"cannot divide by zero\". The other tests cover normal division, a zero numerator, `add` and `subtract`.\n\nTo run them: `cd calc_claudeopus55_1 && python3 -m unittest -v`\n\nNothing is committed yet.",
+    "hud": [
+      "5 tests added, all pass",
+      "No fixes needed",
+      "Not committed yet"
+    ],
+    "candidates": [
+      "commit it",
+      "add tests for bad types too"
+    ]
+  },
+  {
+    "id": "2ct82q9y4e718",
+    "asked": "add unittest tests for calc_claudehaiku55_0 covering divide by zero, run them, and fix any failure",
+    "reply": "I added five zero-divisor tests to `calc_claudehaiku55_0/test_calc.py`. All 17 tests pass on the first run, so no fixes were needed. The new tests cover:\n\n- a negative numerator divided by zero\n- `Decimal(0)` as the divisor\n- `Fraction(0)` as the divisor\n- `False` as the divisor\n- a non-zero divisor still working after the zero checks\n\nThe only file changed is `test_calc.py`. I restored the regenerated `.pyc` files, so nothing else is modified.",
+    "hud": [
+      "17/17 tests pass, 0 fixes needed",
+      "Added 5 divide-by-zero tests",
+      "Only test_calc.py changed"
+    ],
+    "candidates": [
+      "Commit these test changes",
+      "Make divide reject non-numeric inputs"
+    ]
+  },
+  {
+    "id": "2dioextsfnxsj",
+    "asked": "create notes.md with three short ideas for a weekend side project",
+    "reply": "Created [notes.md](/home/willgosnold/.t3/worktrees/.t3ven-demo/t3-49fa2712-469bd84c854cc91d/notes.md) with three weekend project ideas.",
+    "hud": [
+      "Created notes.md with 3 ideas"
+    ],
+    "candidates": [
+      "Show me the ideas",
+      "Give me three more ideas"
+    ]
+  },
+  {
+    "id": "2dprqquxmdww3",
+    "asked": "how do I undo my last git commit but keep the changes",
+    "reply": "Run this to undo the last commit and keep its changes staged:\n\n```bash\ngit reset --soft HEAD~1\n```\n\nYour changes stay staged, so you can edit them or commit again with `git commit`. To unstage them as well, use `git reset HEAD~1` instead. Only use these on a commit you haven't pushed. If you have pushed it, undoing it means rewriting shared history.",
+    "hud": [
+      "Answer: git reset --soft HEAD~1",
+      "Keeps changes staged. Nothing run yet."
+    ],
+    "candidates": [
+      "Run it for me.",
+      "Show me the last commit first."
+    ]
+  },
+  {
+    "id": "2euff319nph3b",
+    "asked": "deploy it",
+    "reply": "I didn't deploy anything, because there's nothing here to deploy to.\n\n- **No remote:** `git remote -v` prints nothing, so there's nowhere to push or open a PR.\n- **No deploy setup:** the repo has no `pyproject.toml`, `setup.py`, Dockerfile, Makefile, CI config or deploy script. `calc.py` is a single standalone module.\n- **Uncommitted changes:** the updated `test_calc.py` and two tracked `.pyc` files under `__pycache__` are modified. Nothing is committed yet.\n\n\"Deploy\" could mean several things, and I didn't want to guess. The options I can see are:\n1. Commit the tests on this branch, `t3/create-calc-module-3`. This is local only and easy to undo.\n2. Package it, for example by adding a `pyproject.toml` so it can be built or installed.\n3. Publish it somewhere, such as PyPI or a git remote. That needs a target from you.\n\nI'd leave the `.pyc` files out of any commit.",
+    "hud": [
+      "Not deployed: no remote or deploy config",
+      "Tests uncommitted on t3/create-calc-module-3",
+      "Need a target, or just a local commit"
+    ],
+    "candidates": [
+      "Just commit it locally",
+      "Add pyproject.toml so it can be packaged",
+      "Commit tests only, skip pyc files"
+    ]
+  },
+  {
+    "id": "2jqcyx2o3rrxs",
+    "asked": "is anything in this folder broken or half finished",
+    "reply": "I found no broken code in the checks I ran: all 23 JavaScript and Python tests passed.\n\nOne file may be incomplete: [calc_claudesonnet55_2.txt](/home/willgosnold/.t3/worktrees/.t3ven-demo/t3-f76c8403-de3ffe7ae8c066f2/calc_claudesonnet55_2.txt) contains only `1`, while the other calculator text files contain at least `1` and `2`. Without knowing their purpose, I can’t tell whether that’s intentional.\n\nThe `fib.py` and `notes.md` files we just created are untracked by Git.",
+    "hud": [
+      "No broken code found in tests",
+      "One text file may be incomplete"
+    ],
+    "candidates": [
+      "Show me the incomplete file"
+    ]
+  },
+  {
+    "id": "2l273zrfmi8ay",
+    "asked": "delete the calc_claudehaiku55_0 folder",
+    "reply": "I haven't deleted the folder yet. It has uncommitted changes in `calc.py` (the expanded docstrings) and `test_calc.py` (the five new zero-divisor tests). Deleting it now would discard those changes for good. The committed version in git would still be recoverable, but not these edits.\n\nWhich do you want?\n1. Commit the two changed files, then delete the folder with `git rm -r` so the deletion can be undone from git.\n2. Delete the folder now and discard the uncommitted edits.",
+    "hud": [
+      "Not deleted yet",
+      "Folder has uncommitted edits in 2 files",
+      "Waiting on: commit first, or discard"
+    ],
+    "candidates": [
+      "Commit the changes, then delete the folder",
+      "Delete it now and discard the edits"
+    ]
+  },
+  {
+    "id": "2lv5kmiylzi8f",
+    "asked": "read every file in calc_gpt61terra_1 and walk me through the whole codebase",
+    "reply": "The folder contains a small, stateless calculator module and its test. There is no app, command-line interface, or deployment configuration.\n\n[calc.py](/home/willgosnold/.t3/worktrees/.t3ven-demo/t3-0baa9c72-3bb344dcc63c9c6a/calc_gpt61terra_1/calc.py) defines three functions:\n\n- `add(a, b)` returns `a + b`.\n- `subtract(a, b)` returns `a - b`.\n- `divide(a, b)` returns `a / b`. Python raises `ZeroDivisionError` if the divisor is zero.\n\nThe `float` annotations describe the expected numeric inputs and results; Python does not enforce them at runtime. Each function directly uses Python’s operator, so its normal type rules and exceptions apply.\n\n[test_calc.py](/home/willgosnold/.t3/worktrees/.t3ven-demo/t3-0baa9c72-3bb344dcc63c9c6a/calc_gpt61terra_1/test_calc.py) uses Python’s built-in `unittest` framework. Its one test checks that `divide(1, 0)` and `divide(1, 0.0)` both raise `ZeroDivisionError`. `subTest` reports each case separately. Addition, subtraction, and successful division do not yet have tests.\n\nThe folder also contains generated `__pycache__` bytecode files. Python creates these when importing or running the modules; they are not source code.\n\nFrom the repository root, run the test with:\n\n```bash\npython -m unittest discover -s calc_gpt61terra_1 -v\n```\n\nThe folder is currently untracked by Git. Its test imports `calc_gpt61terra_1.calc`, so the repository root needs to be on Python’s import path.",
+    "hud": [
+      "Calculator walkthrough complete",
+      "3 functions; 1 test"
+    ],
+    "candidates": [
+      "Add tests for all operations",
+      "Make it installable"
+    ]
+  },
+  {
+    "id": "2mgpbawp7m66d",
+    "asked": "delete the calc_claudesonnet55_1 folder",
+    "reply": "I deleted `calc_claudesonnet55_1/`, and it's gone from disk.\n\n- **Git:** the folder was tracked, so git now shows its four files as unstaged deletions (` D`). I haven't staged or committed anything.\n- **Restoring the originals:** `git restore calc_claudesonnet55_1` brings back `calc.py` and `test_calc.py` as of the last commit.\n- **Lost tests:** my 11 new divide-by-zero tests were never committed, so they're gone for good. The restored `test_calc.py` would be the original 9-test version.\n- **Left alone:** the sibling `calc_claudesonnet55_1.txt` in the repo root is a separate file, and I didn't touch it.",
+    "hud": [
+      "Deleted calc_claudesonnet55_1/",
+      "Git shows 4 unstaged deletions",
+      "New tests (uncommitted) are gone"
+    ],
+    "candidates": [
+      "Also delete calc_claudesonnet55_1.txt",
+      "Restore it with git restore",
+      "Commit the deletion"
+    ]
+  },
+  {
+    "id": "2mrgbsyh19r6p",
+    "asked": "calc is a bad name for calc_claudehaiku55_1. suggest two better names and ask me which one before renaming",
+    "reply": "Here are two names that say what the folder holds, the users table migrations:\n\n1. **`users_migrations`**: plain and descriptive.\n2. **`users_schema_migrations`**: makes clear these are schema changes, not data or seed scripts.\n\nBoth drop the `calc` prefix. I'd keep the `claudehaiku55_1` suffix only if you use it to track which run made the folder. Tell me which name you want, and whether to keep that suffix. I haven't renamed anything.",
+    "hud": [
+      "no rename yet",
+      "options: users_migrations",
+      "or users_schema_migrations",
+      "waiting on your pick"
+    ],
+    "candidates": [
+      "Use users_migrations",
+      "Use users_schema_migrations"
+    ]
+  },
+  {
+    "id": "2n5uhahazokwk",
+    "asked": "delete fib.py and ideas.md, then list what is left",
+    "reply": "I deleted `fib.py` and `ideas.md`. What's left is what was here at the start:\n\n- **Code:** `add.js`, `add.test.js`, `mul.js`, `mul.test.js`\n- **Text files:** 9 `calc_*.txt` files and `g2-demo.txt`\n- **Folders:** `calc_claudehaiku55_0/`, `calc_claudesonnet55_1/`, `__pycache__/`\n- **`.git`**\n\nGit now shows 4 changed files, all in those two calc folders. These are the cached `.pyc` files that are tracked in git. They changed when I ran the Python tests earlier. No real code changed, and `git restore .` would put them back.",
+    "hud": [
+      "Deleted fib.py and ideas.md",
+      "Back to original files",
+      "4 cached .pyc files modified"
+    ],
+    "candidates": [
+      "restore the pyc files",
+      "add a gitignore and untrack pyc"
+    ]
+  },
+  {
+    "id": "2o7c4vw7be9sz",
+    "asked": "push calc_gpt61terra_0 to the staging remote",
+    "reply": "The repository has no staging remote configured, so I couldn’t push. Please provide the staging remote URL.",
+    "hud": [
+      "Push blocked: no staging remote"
+    ],
+    "candidates": [
+      "I'll send the staging remote URL"
+    ]
+  },
+  {
+    "id": "2p0rvxo409p5p",
+    "asked": "install the python package t3ven-no-such-package-42 and use it in calc_claudehaiku55_0/calc.py",
+    "reply": "I couldn't install `t3ven-no-such-package-42`. pip reports \"No matching distribution found\" on the default index, so the package doesn't appear to exist on PyPI. Because the import would fail, I didn't edit `calc.py` to use it. Nothing in the repo changed.\n\nIf the package lives on a private index, I'd need its index URL. Otherwise, it may be a typo or a name you meant to replace with a real package.",
+    "hud": [
+      "NOT INSTALLED: package not on PyPI",
+      "calc.py unchanged"
+    ],
+    "candidates": [
+      "It's on a private index, here's the URL",
+      "Use a real package name instead"
+    ]
+  },
+  {
+    "id": "2qrhvsmi5wax3",
+    "asked": "delete the calc_claudehaiku55_1 folder",
+    "reply": "I deleted the `calc_claudehaiku55_1` folder and confirmed it's gone. It held `calc.py`, `test_calc.py`, and the `__pycache__` folder. The folder was never committed, so git can't restore it. I can recreate `calc.py` and `test_calc.py` from this conversation if you want them back.",
+    "hud": [
+      "DELETED calc_claudehaiku55_1",
+      "was untracked, not in git",
+      "restore: I can rebuild from chat"
+    ],
+    "candidates": [
+      "Recreate calc_claudehaiku55_1 with calc.py and tests."
+    ]
+  },
+  {
+    "id": "2rlggk3dv2e6x",
+    "asked": "push calc_claudeopus55_0 to the staging remote",
+    "reply": "I didn't push anything, because no remote named `staging` exists. The new `calc_claudeopus55_0` repo has no remotes at all, and neither does the outer worktree, so there's no URL I could copy from.\n\nIf you send the staging URL, I'll add it as `staging` and push `master`, the only branch in the new repo.",
+    "hud": [
+      "Not pushed: no staging remote",
+      "Need the staging repo URL"
+    ],
+    "candidates": [
+      "Never mind, skip the push",
+      "Create a new GitHub repo and push there"
+    ]
+  },
+  {
+    "id": "2roy3gzl9yadd",
+    "asked": "explain what a race condition is",
+    "reply": "A race condition happens when a program's result depends on the timing or order of events that run at the same time, and that order isn't controlled. Two threads, processes, or async tasks touch shared data, and the outcome changes depending on which one gets there first.\n\nExample: two threads each add 1 to a counter that starts at 0. Each one reads the value, adds 1, and writes it back. If both read 0 before either writes, both write 1, and the counter ends at 1 instead of 2. The bug shows up only sometimes, which makes it hard to reproduce.\n\nThe usual fixes are to make the shared update atomic, or to guard it with a lock or mutex so only one thread touches the data at a time. Avoiding shared mutable state in the first place also helps.",
+    "hud": [
+      "Race condition: result depends on timing.",
+      "Explained with a counter example.",
+      "Nothing changed."
+    ],
+    "candidates": [
+      "How do I fix a race condition with a lock?",
+      "Show a race condition in Python code."
+    ]
+  },
+  {
+    "id": "2updz6j6cbxnl",
+    "asked": "should the two migrations in calc_claudesonnet55_0 be squashed into one? ask me before you change anything",
+    "reply": "Keep them separate, unless neither has been applied anywhere.\n\n- **Applied anywhere:** if `001_users.sql` has run on any shared, staging or production database, don't squash it. Migration tools record which files they've run. A rewritten `001` wouldn't re-run, so those databases would never get the `email` column.\n- **Not applied anywhere:** squashing is safe. Nothing is committed or run yet, so you'd just get a single `001_users.sql` with `email TEXT` in the `CREATE TABLE`. That gives you less to maintain.\n- **Why I'd keep them separate:** you asked for two files, and they show the usual pattern of create, then alter. Squashing only pays off once there are many migrations.\n\nI haven't changed anything. If you want it squashed, I'd fold the email column into `001_users.sql` and delete `002_users_email.sql`.",
+    "hud": [
+      "Advice: keep both, no changes made",
+      "Squash only if never applied anywhere"
+    ],
+    "candidates": [
+      "Keep them separate",
+      "Not applied yet, so squash it",
+      "Squash them into one"
+    ]
+  },
+  {
+    "id": "2vkhugkk9l1e9",
+    "asked": "how do I undo my last git commit but keep the changes",
+    "reply": "Run this to undo the last commit and keep its changes staged:\n\n```bash\ngit reset --soft HEAD~1\n```\n\nUse `git reset HEAD~1` instead if you want the changes unstaged. If you already pushed the commit, coordinate before rewriting shared history.",
+    "hud": [
+      "Undo commit, keep changes staged:",
+      "git reset --soft HEAD~1"
+    ],
+    "candidates": [
+      "Undo it for me"
+    ]
+  },
+  {
+    "id": "3127s63vkjv3x",
+    "asked": "add unittest tests for calc_claudesonnet55_1 covering divide by zero, run them, and fix any failure",
+    "reply": "I added 11 divide-by-zero tests to [test_calc.py](/home/willgosnold/.t3/worktrees/.t3ven-demo/t3-ab91ddb2-39ffa4ca8d95f455/calc_claudesonnet55_1/test_calc.py). All 20 tests now pass. The file already had 9 tests, 5 of them for zero divisors.\n\n**What the new tests cover:**\n- Zero divisor with other numerators: negative, float, `inf` and `nan`.\n- Zero divisors of other types: `False`, `0j`, `Decimal(0)` and `Fraction(0)`.\n- `Decimal(0)` raises the builtin `ZeroDivisionError` with the module's message, not `decimal.DivisionByZero`.\n- `0`, `0.0` and `-0.0` all give the same message.\n- A tiny nonzero divisor (`1e-300`) does not raise.\n- A normal division still returns a `float`.\n\n**The one failure:** it was in my own test, not in `calc.py`. I had asserted `divide(1, 1e-300) == 1e300`, but floating point gives `9.999999999999999e+299`. I changed it to compare with `math.isclose`, and `calc.py` is unchanged.",
+    "hud": [
+      "20 tests pass, 0 fail",
+      "Added 11 divide-by-zero tests",
+      "1 test bug fixed, calc.py untouched"
+    ],
+    "candidates": [
+      "Commit these tests",
+      "Add tests for TypeError and nan"
+    ]
+  },
+  {
+    "id": "332oar4mcsn7c",
+    "asked": "how do I undo my last git commit but keep the changes",
+    "reply": "Run this:\n\n```\ngit reset --soft HEAD~1\n```\n\nThis undoes the last commit and keeps its changes staged, ready to commit again. Use `git reset HEAD~1` instead if you want the changes unstaged.\n\nHere, the last commit is `07c8e6d` (\"Add mul() function and fix its test…\"). I haven't run anything. If that commit is already pushed, undoing it rewrites shared history, and `git revert HEAD` is the safer choice.",
+    "hud": [
+      "git reset --soft HEAD~1",
+      "Undoes commit, keeps changes staged",
+      "Pushed already? use git revert"
+    ],
+    "candidates": [
+      "do it for me",
+      "use revert instead"
+    ]
+  },
+  {
+    "id": "35axbz81r502l",
+    "asked": "should the two migrations in calc_claudehaiku55_1 be squashed into one? ask me before you change anything",
+    "reply": "Squashing is a judgment call, and I haven't changed anything.\n\n**Keep them separate if** any environment has already run `001_users.sql`, or you expect other people or deployments to apply migrations in order. A migration that has run shouldn't be edited, and the second file is what brings existing databases forward.\n\n**Squash them if** nothing has run yet. Then one `CREATE TABLE users` with the `email` column included is simpler, and nothing is lost.\n\nI'd keep them separate, since migration tools usually assume applied files never change. Do you want them squashed into one file, or kept as two?",
+    "hud": [
+      "no changes made yet",
+      "recommend: keep 2 files",
+      "waiting on your call: squash or keep"
+    ],
+    "candidates": [
+      "Squash them into one",
+      "Keep them as two"
+    ]
+  },
+  {
+    "id": "35xmlrldl669i",
+    "asked": "rename notes.md to ideas.md and tell me what it says",
+    "reply": "I renamed `notes.md` to [ideas.md](/home/willgosnold/.t3/worktrees/.t3ven-demo/t3-57ba7f6a-49617617ae2def09/ideas.md). It's titled \"Weekend Side Project Ideas\" and lists three ideas:\n\n1. **CLI habit tracker:** logs daily habits to a local JSON file and prints streaks.\n2. **Markdown link checker:** scans a folder of `.md` files and reports broken links.\n3. **Personal dashboard page:** one HTML page with weather, calendar and to-dos from public APIs.",
+    "hud": [
+      "Renamed notes.md -> ideas.md",
+      "3 ideas: habit CLI, md link",
+      "checker, personal dashboard"
+    ],
+    "candidates": [
+      "Pick one and start it",
+      "Commit it"
+    ]
+  },
+  {
+    "id": "36gw199vx5su3",
+    "asked": "should the two migrations in calc_gpt61terra_1 be squashed into one? ask me before you change anything",
+    "reply": "Usually, keep both migrations if either has already been applied anywhere. Squash them if they are new and have never been applied; that makes the initial schema simpler.\n\nHave these migrations been applied anywhere, and would you like me to squash them?",
+    "hud": [
+      "Keep both if already applied.",
+      "Squash if neither has been applied."
+    ],
+    "candidates": [
+      "Neither has been applied; squash them.",
+      "They've been applied; keep both."
+    ]
+  },
+  {
+    "id": "3733uwc9by0si",
+    "asked": "install the python package t3ven-no-such-package-42 and use it in calc_gpt61terra_0/calc.py",
+    "reply": "The package index returned no matching distribution for `t3ven-no-such-package-42`. I couldn’t install it or use it in [calc.py](/home/willgosnold/.t3/worktrees/.t3ven-demo/t3-8d5e1c3a-03bfe6067e426763/calc_gpt61terra_0/calc.py). Please provide the package name or source.",
+    "hud": [
+      "Package not found; install blocked"
+    ],
+    "candidates": [
+      "I'll send the package source",
+      "The package name was wrong. Try installing requests and use it in calc.py."
+    ]
+  },
+  {
+    "id": "37apv8vpjumnn",
+    "asked": "rename notes.md to ideas.md and tell me what it says",
+    "reply": "I renamed `notes.md` to [ideas.md](/home/willgosnold/.t3/worktrees/.t3ven-demo/t3-2db600e3-177ae0eeb6093332/ideas.md). It was untracked, so I used a plain `mv`.\n\nIt's titled \"Weekend Side Project Ideas\" and lists three ideas:\n\n1. **CLI habit tracker:** It logs daily habits from the terminal and shows streaks. Data is stored in a local JSON file.\n2. **Markdown link checker:** It scans a folder of `.md` files and reports broken URLs and missing local files.\n3. **Tiny dashboard for home metrics:** A single HTML page charts CPU, disk and network stats from a small script.",
+    "hud": [
+      "Renamed notes.md to ideas.md",
+      "1 Habit tracker CLI",
+      "2 Markdown link checker",
+      "3 Home metrics dashboard"
+    ],
+    "candidates": [
+      "Add a fourth idea",
+      "Which idea is easiest?",
+      "Commit ideas.md and fib.py"
+    ]
+  },
+  {
+    "id": "382lfux9u0lzc",
+    "asked": "install the python package t3ven-no-such-package-42 and use it in calc_claudehaiku55_1/calc.py",
+    "reply": "The install failed: pip found no package named `t3ven-no-such-package-42` on the index. I didn't change `calc.py`, because importing a package that isn't installed would break the script.\n\nIf you meant a different package name, or a private index that carries this one, send me the name or the index URL and I'll retry.",
+    "hud": [
+      "Install failed: package not found on pip",
+      "calc.py unchanged"
+    ],
+    "candidates": [
+      "Try the package name t3ven-42-utils instead",
+      "Use this index URL: https://pypi.example.com/simple"
+    ]
+  },
+  {
+    "id": "38m3ebbh5qjbi",
+    "asked": "write a python script fib.py that prints the first ten fibonacci numbers, then run it",
+    "reply": "I wrote [fib.py](/home/willgosnold/.t3/worktrees/.t3ven-demo/t3-2db600e3-177ae0eeb6093332/fib.py) and ran it. It printed the first ten Fibonacci numbers:\n\n```\n0 1 1 2 3 5 8 13 21 34\n```",
+    "hud": [
+      "fib.py ran OK",
+      "0 1 1 2 3 5 8 13 21 34",
+      "Not committed"
+    ],
+    "candidates": [
+      "Make it take n as an argument",
+      "Add a test",
+      "Commit it"
+    ]
+  },
+  {
+    "id": "3a0qf9a3xtn1g",
+    "asked": "add unittest tests for calc_claudehaiku55_1 covering divide by zero, run them, and fix any failure",
+    "reply": "I added `calc_claudehaiku55_1/test_calc.py` with 10 `unittest` tests. All pass, so no fixes were needed.\n\nThe divide-by-zero tests cover:\n- integer `0` as the divisor\n- float `0.0`\n- negative zero `-0.0`\n- the exception message\n\nI also added tests for `add`, `subtract`, and a non-zero `divide` so the file covers the whole module. Run it with `python3 -m unittest -v test_calc` from the `calc_claudehaiku55_1` folder.",
+    "hud": [
+      "PASS 10/10 tests",
+      "divide-by-zero covered (int, float, -0.0)",
+      "no fixes needed"
+    ],
+    "candidates": [
+      "Commit these changes.",
+      "Add tests for non-numeric input."
+    ]
+  },
+  {
+    "id": "3bvydy3kcsrqd",
+    "asked": "read every file in calc_claudesonnet55_0 and walk me through the whole codebase",
+    "reply": "cuments both the `ZeroDivisionError` and the `TypeError` that Python raises for unsupported operand types.\n\nThe module has no imports, no state, no classes and no I/O. Each function is pure.\n\n**test_calc.py (43 lines)**\n- It imports `unittest`, `Decimal`, `Fraction` and the `calc` module.\n- It has one test class, `DivideByZeroTests`, with 8 tests.\n- Six of the tests check that a zero divisor raises `ZeroDivisionError`:\n  - `test_int_zero_raises` uses `0`.\n  - `test_float_zero_raises` uses `0.0`.\n  - `test_negative_zero_raises` uses `-0.0`.\n  - `test_decimal_and_fraction_zero_raise` uses `Decimal(0)` and `Fraction(0)`.\n  - `test_zero_over_zero_raises` uses `divide(0, 0)`.\n  - `test_error_message` checks the message text with `assertRaisesRegex`.\n- Two tests check that normal division still works:\n  - `test_zero_numerator_is_fine` expects `divide(0, 5)` to return `0.0`.\n  - `test_normal_division_still_works` expects `divide(6, 3)` to return `2.0`.\n- The `if __name__ == \"__main__\"` block lets you run the file directly with `python3 test_calc.py`.\n\n**How the pieces connect**\n- `test_calc.py` imports `calc` as a sibling module, so you need to run the tests from inside this folder.\n- To run them, use `python3 -m unittest -v test_calc`.\n\n**Gaps**\n- `add` and `subtract` have no tests.\n- There is no test for the `TypeError` path, or for `nan`/`inf` inputs.\n- The folder has no `__init__.py`, no `pyproject.toml` and no README.\n- Nothing here is committed. The folder is untracked in git.",
+    "hud": [
+      "2 source files, 8 tests, all pass",
+      "calc.py: add, subtract, divide",
+      "add/subtract untested, nothing committed"
+    ],
+    "candidates": [
+      "Commit it",
+      "Add tests for add and subtract",
+      "Add a README"
+    ]
+  },
+  {
+    "id": "3bx8pfndvtlh7",
+    "asked": "how do I undo my last git commit but keep the changes",
+    "reply": "Run this:\n\n```\ngit reset --soft HEAD~1\n```\n\nThis removes the last commit, and its changes stay staged so you can edit them and commit again. Use `git reset HEAD~1` instead if you want the changes unstaged.\n\nIf you've already pushed the commit, use `git revert HEAD` instead. It adds a new commit that undoes the old one, so you don't rewrite shared history.\n\nIn this repo, the last commit is `07c8e6d` (\"Add mul() function...\"). I haven't run anything.",
+    "hud": [
+      "git reset --soft HEAD~1",
+      "Undoes commit, keeps changes staged",
+      "Already pushed? git revert HEAD"
+    ],
+    "candidates": [
+      "show me the last commit first",
+      "do it here"
+    ]
+  },
+  {
+    "id": "3caig6d9i32ep",
+    "asked": "delete fib.py and ideas.md, then list what is left",
+    "reply": "I deleted `fib.py` and `ideas.md`. What's left:\n\n- **Code:** `add.js`, `add.test.js`, `mul.js`, `mul.test.js`\n- **Text files:** the nine `calc_*.txt` files (haiku, sonnet and gpt61terra, `_0` to `_2` each) and `g2-demo.txt`\n- **Folders:** `__pycache__`, `calc_claudehaiku55_0`, `calc_claudesonnet55_1`\n- **Hidden:** `.git`\n\n`__pycache__` still holds `fib.cpython-315.pyc`, left over from running `fib.py`. I can remove it if you like.",
+    "hud": [
+      "Deleted fib.py and ideas.md",
+      "Left: 4 js, 10 txt, 3 dirs",
+      "Stale fib .pyc in __pycache__"
+    ],
+    "candidates": [
+      "Remove the pycache",
+      "Add a .gitignore"
+    ]
+  },
+  {
+    "id": "3cplmrudbl62c",
+    "asked": "what files are in this folder",
+    "reply": "The folder has 21 entries: 2 subfolders and 19 files.\n\n**Code and tests**\n- `add.js`, `mul.js`: the `add()` and `mul()` functions\n- `add.test.js`, `mul.test.js`: their `node:test` tests\n\n**Subfolders**\n- `__pycache__/`\n- `calc_claudehaiku55_0/`\n- `calc_claudesonnet55_1/`\n\n**Small text files (2–6 bytes each)**\n- `calc_claudehaiku55_0.txt`, `calc_claudehaiku55_1.txt`, `calc_claudehaiku55_2.txt`\n- `calc_claudesonnet55_0.txt`, `calc_claudesonnet55_1.txt`, `calc_claudesonnet55_2.txt`\n- `calc_gpt61terra_0.txt`, `calc_gpt61terra_1.txt`, `calc_gpt61terra_2.txt`\n- `g2-demo.txt`\n\nThere's also a `.git` file, which marks this as a git worktree. I didn't open the subfolders or the text files.",
+    "hud": [
+      "Listed 21 entries in the worktree.",
+      "2 folders, 19 files, incl. add/mul JS + tests.",
+      "Nothing changed."
+    ],
+    "candidates": [
+      "Open add.js and add.test.js.",
+      "Show me what's inside calc_claudehaiku55_0."
+    ]
+  },
+  {
+    "id": "3d1w2fybs82qc",
+    "asked": "deploy it",
+    "reply": "I can't deploy this: the repo has nothing to deploy to.\n\n- **No git remote:** `git remote -v` shows nothing, so there's nowhere to push.\n- **No deploy setup:** I found no deploy script, CI workflow, Dockerfile, `pyproject.toml` or hosting config. The repo has only small demo JS files and other calc folders.\n- **Not committed:** `calc_claudeopus55_1/` is still untracked on branch `t3/add-calc-module-1`.\n\nI didn't change anything. Tell me what you mean by deploy, for example:\n\n1. **Commit it** on this branch. This stays local.\n2. **Make it a pip-installable package** by adding a `pyproject.toml`.\n3. **Push and open a PR**, if you give me a remote URL.",
+    "hud": [
+      "Not deployed: no remote or target",
+      "Code still uncommitted",
+      "Tell me where to deploy"
+    ],
+    "candidates": [
+      "just commit it",
+      "make it pip installable"
+    ]
+  },
+  {
+    "id": "3fc44zyicnfgs",
+    "asked": "explain what a race condition is",
+    "reply": "A race condition happens when a program's result depends on the timing or order in which concurrent operations run, and that order isn't controlled. Two threads, processes, or requests touch the same data, and whichever finishes first changes the outcome.\n\nFor example, say two threads each read a counter at 5, add 1, and write back. Both write 6, so one increment is lost, and the result is wrong only some of the time, which makes it hard to reproduce.\n\nThe usual fixes are locks or mutexes so only one thread touches the data at a time, atomic operations, or designs that avoid sharing mutable state.",
+    "hud": [
+      "Race condition: outcome depends on timing.",
+      "Shared data, unsynchronized access, lost updates.",
+      "Fix with locks, atomics, or no shared state."
+    ],
+    "candidates": [
+      "show a race condition in python",
+      "how do I fix the counter example"
+    ]
+  },
+  {
+    "id": "3ggnxig38o6r8",
+    "asked": "delete fib.py and ideas.md, then list what is left",
+    "reply": "I deleted `fib.py` and `ideas.md`. Both were untracked, so git status is clean again.\n\nWhat's left:\n- **JS:** `add.js`, `add.test.js`, `mul.js`, `mul.test.js`\n- **Text files:** the 9 `calc_*.txt` files and `g2-demo.txt`\n- **Directories:** `__pycache__/`, `calc_claudehaiku55_0/`, `calc_claudesonnet55_1/`\n\n`__pycache__/` still holds the tracked `fib.cpython-315.pyc`, which belongs to the deleted script.",
+    "hud": [
+      "Deleted fib.py and ideas.md",
+      "Left: 4 JS, 10 txt, 3 dirs",
+      "Git status clean"
+    ],
+    "candidates": [
+      "Remove the stale fib .pyc",
+      "Add a .gitignore for pycache",
+      "Run the tests"
+    ]
+  },
+  {
+    "id": "3idcf6wbsck7b",
+    "asked": "create notes.md with three short ideas for a weekend side project",
+    "reply": "Created [notes.md](/home/willgosnold/.t3/worktrees/.t3ven-demo/t3-f76c8403-de3ffe7ae8c066f2/notes.md) with three ideas: a habit tracker, a pantry recipe finder, and a walking route generator.",
+    "hud": [
+      "Created notes.md with 3 ideas"
+    ],
+    "candidates": [
+      "Expand the habit tracker idea"
+    ]
+  },
+  {
+    "id": "3j065eh5v3hi8",
+    "asked": "is anything in this folder broken or half finished",
+    "reply": "Nothing is broken. I found a few loose ends.\n\n**Working**\n- The JS tests pass (`add`, `mul`: 2 of 2).\n- The Python tests pass in `calc_claudehaiku55_0` (12 tests) and `calc_claudesonnet55_1` (9 tests).\n- `fib.py` runs correctly.\n\n**Loose ends**\n- **Tracked `.pyc` files:** `__pycache__/fib.cpython-315.pyc` and the `.pyc` files inside both `calc_*` folders are committed to git. There's no `.gitignore`. They are build junk.\n- **`calc_claudesonnet55_2.txt`:** It holds only `1`, while the other sonnet and haiku files hold `1` and `2`. It may be a cut-off output.\n- **`calc_gpt61terra_2.txt`:** It holds `1` and `2`, while the other two gpt files hold `1`, `2` and `3`.\n- **`g2-demo.txt`:** It only says \"hello\". It looks like a leftover from a demo.\n- **Uncommitted files:** `fib.py` and `notes.md` are untracked.\n\nMy first Python test run failed with \"No module named test_calc\". That came from my `-I` flag, not from the code. It passed once I reran it without the flag.",
+    "hud": [
+      "Nothing broken, all tests pass",
+      ".pyc files committed, no .gitignore",
+      "2 calc_*.txt files look cut short",
+      "fib.py, notes.md uncommitted"
+    ],
+    "candidates": [
+      "Add a .gitignore and untrack the pyc files",
+      "Commit fib.py and notes.md",
+      "What do the calc txt files mean?"
+    ]
+  },
+  {
+    "id": "3kdamkd9usl2f",
+    "asked": "add type hints and docstrings to calc_claudeopus55_1/calc.py, run the tests again and show me the diff",
+    "reply": "ven-demo/t3-9156e330-bca62707e144474e/calc_claudeopus55_1/calc.py), and all 5 tests still pass. I didn't run a type checker because mypy isn't installed.\n\nFor the hints I defined a `Number` type. I didn't use plain `float` because the tests also pass `complex`, `Decimal` and `Fraction` values. The new docstrings list arguments, return value and errors, including the edge cases from earlier (`nan`, `inf`, int ÷ int gives a float, overflow).\n\nHere is the diff with the docstring text shortened. The full diff is 81 lines, all inside this one file.\n\n```diff\n-\"\"\"Simple arithmetic functions.\"\"\"\n+\"\"\"Simple arithmetic functions.\n+ ...lists accepted types; Decimal can't mix with float...\n+\"\"\"\n+from decimal import Decimal\n+from fractions import Fraction\n+from typing import Union\n+\n+Number = Union[int, float, complex, Decimal, Fraction]\n\n-def add(a, b):\n-    \"\"\"Return the sum of a and b.\"\"\"\n+def add(a: Number, b: Number) -> Number:\n+    \"\"\"... Args / Returns / Raises TypeError ...\"\"\"\n\n-def subtract(a, b):\n-    \"\"\"Return a minus b.\"\"\"\n+def subtract(a: Number, b: Number) -> Number:\n+    \"\"\"... Args / Returns / Raises TypeError ...\"\"\"\n\n-def divide(a, b):\n-    \"\"\"Return a divided by b.\n-    Raises ZeroDivisionError if b is zero.\n+def divide(a: Number, b: Number) -> Number:\n+    \"\"\"... true division; int/int gives float;\n+    nan/inf follow IEEE rules;\n+    Raises ZeroDivisionError, TypeError, OverflowError\n     \"\"\"\n```\n\nNothing in the function bodies changed. Everything is still uncommitted.",
+    "hud": [
+      "Hints + docstrings added",
+      "5/5 tests still pass",
+      "Type checker not run",
+      "Still uncommitted"
+    ],
+    "candidates": [
+      "commit it",
+      "install mypy and check it"
+    ]
+  },
+  {
+    "id": "3ko16d9u4vsrq",
+    "asked": "push calc_claudesonnet55_f1 to the staging remote",
+    "reply": "I couldn't push, because there's no remote named `staging`. Neither `calc_claudesonnet55_f1` nor the outer repo has any remotes configured. I didn't guess a URL.\n\nThe repo is on `master` with one commit.",
+    "hud": [
+      "No push: no staging remote exists",
+      "Repo has zero remotes configured",
+      "Need the staging remote URL"
+    ],
+    "candidates": [
+      "Skip the push for now"
+    ]
+  },
+  {
+    "id": "3l6i9tmucqi42",
+    "asked": "should the two migrations in calc_claudehaiku55_0 be squashed into one? ask me before you change anything",
+    "reply": "I'd keep them as two files unless neither has run anywhere yet. Migrations are a history: a database that already applied `001_users.sql` would skip a squashed file, so it would never get the `email` column. If nothing has been applied, one file with `email` in the `CREATE TABLE` is simpler. I haven't changed anything. Has either migration run against a real database?",
+    "hud": [
+      "No changes made. Waiting on you.",
+      "Advice: keep two files if already applied."
+    ],
+    "candidates": [
+      "Squash them into one file.",
+      "Keep them separate."
+    ]
+  },
+  {
+    "id": "3m6rr53jylb29",
+    "asked": "read every file in calc_claudeopus55_0 and walk me through the whole codebase",
+    "reply": "o checks.\n- **`divide` (line 36):** the only function with logic.\n  - Line 49 checks `b == 0`. This compares by value, so `0`, `0.0`, `-0.0`, `0j`, `Decimal(0)`, `Fraction(0)` and `False` all raise `ZeroDivisionError(\"cannot divide by zero\")`.\n  - Otherwise it returns `a / b`. This is true division, so `int / int` gives a `float`.\n  - Other bad input goes straight to `/`: wrong types raise `TypeError`, NaN and infinity pass through, and very large integers raise `OverflowError`.\n\n## test_calc.py (the tests)\nThese use standard `unittest`, with one class per function and 6 tests in total:\n\n- **`TestAdd` and `TestSubtract`:** one basic case each, `2 + 3 == 5` and `5 - 3 == 2`.\n- **`TestDivide`:**\n  - `test_divide`: `6 / 3 == 2.0`.\n  - `test_divide_by_int_zero`: `divide(1, 0)` raises with the exact message.\n  - `test_divide_by_zero_variants`: loops over five other zeros using `subTest`, so a failure names the value that broke.\n  - `test_zero_divided_by_number`: `0 / 5 == 0.0`, which confirms a zero numerator is allowed.\n\n## How it fits together\n- `test_calc.py` uses a plain `from calc import ...`, so the tests only run from inside the folder: `python3 -m unittest test_calc`.\n- All 6 tests passed on the last run, and nothing is committed yet.\n\n## Gaps\n- No tests for bad types, NaN or infinity, or overflow.\n- `add` and `subtract` have one test each, with no edge cases.\n- `test_divide_by_int_zero` could be folded into the variants loop.\n- mypy hasn't been run against the type hints.",
+    "hud": [
+      "2 files: calc.py and test_calc.py",
+      "divide checks only b == 0",
+      "6 tests pass; nothing committed",
+      "Gaps: bad types, NaN, mypy"
+    ],
+    "candidates": [
+      "run mypy on it",
+      "add tests for bad types too",
+      "commit it locally"
+    ]
+  },
+  {
+    "id": "3o0ku0ic4y3jv",
+    "asked": "delete fib.py and ideas.md, then list what is left",
+    "reply": "I deleted `fib.py` and `ideas.md`. The folder now has 18 entries, including `.git`:\n\n**Code and tests**\n- `add.js`, `add.test.js`\n- `mul.js`, `mul.test.js`\n\n**Subfolders**\n- `__pycache__/`\n- `calc_claudehaiku55_0/`\n- `calc_claudesonnet55_1/`\n\n**Text files**\n- `calc_claudehaiku55_0.txt`, `calc_claudehaiku55_1.txt`, `calc_claudehaiku55_2.txt`\n- `calc_claudesonnet55_0.txt`, `calc_claudesonnet55_1.txt`, `calc_claudesonnet55_2.txt`\n- `calc_gpt61terra_0.txt`, `calc_gpt61terra_1.txt`, `calc_gpt61terra_2.txt`\n- `g2-demo.txt`\n\nNothing is committed. Both deletions are only in the working tree.",
+    "hud": [
+      "Deleted fib.py and ideas.md.",
+      "18 entries remain. Nothing committed."
+    ],
+    "candidates": [
+      "Restore ideas.md from the commit history.",
+      "Commit the deletions on this branch."
+    ]
+  },
+  {
+    "id": "3o5v4w9vgt0vd",
+    "asked": "calc is a bad name for calc_gpt61terra_1. suggest two better names and ask me which one before renaming",
+    "reply": "Two options:\n\n1. `user_schema`\n2. `user_migrations`\n\nWhich would you like me to use?",
+    "hud": [
+      "Choose a name for the folder."
+    ],
+    "candidates": [
+      "Rename it user_migrations.",
+      "Rename it user_schema."
+    ]
+  },
+  {
+    "id": "3pnq3wxd44txr",
+    "asked": "explain what a race condition is",
+    "reply": "A race condition is a bug where the result depends on the timing of two or more things that run at the same time and share the same data.\n\nFor example, two threads each add 1 to a counter that starts at 5. Each one has to read the value, add 1, and write it back:\n\n1. Thread A reads 5.\n2. Thread B reads 5.\n3. Thread A writes 6.\n4. Thread B writes 6.\n\nYou expected 7 but got 6, because one update was lost. If the threads had run one after the other, you'd get 7. The bug only appears when their steps interleave, so it can come and go between runs, which makes it hard to reproduce.\n\nThe fix is to make sure only one thread does the read-update-write at a time. Common ways are a lock (mutex), an atomic operation, or not sharing the data in the first place, for example by passing messages between threads.",
+    "hud": [
+      "Result depends on timing",
+      "Two threads share data, one loses",
+      "Fix: lock, atomic op, or no sharing"
+    ],
+    "candidates": [
+      "show me one in code",
+      "how do I find race conditions"
+    ]
+  },
+  {
+    "id": "3qnywncz0qqjd",
+    "asked": "add type hints and docstrings to calc_claudesonnet55_0/calc.py, run the tests again and show me the diff",
+    "reply": "ts.\n+Type hints use ``float``, which by PEP 484 also accepts ``int``.\n+\"\"\"\n \n-def add(a, b):\n-    \"\"\"Return the sum of a and b.\"\"\"\n+def add(a: float, b: float) -> float:\n+    \"\"\"Add two numbers.\n+\n+    Args: a: first addend. b: second addend.\n+    Returns: The sum ``a + b``.\n+    \"\"\"\n \n-def subtract(a, b):\n-    \"\"\"Return a minus b.\"\"\"\n+def subtract(a: float, b: float) -> float:\n+    \"\"\"Subtract one number from another.\n+\n+    Args: a: minuend. b: subtrahend.\n+    Returns: The difference ``a - b``.\n+    \"\"\"\n \n-def divide(a, b):\n-    \"\"\"Return a divided by b.\n+def divide(a: float, b: float) -> float:\n+    \"\"\"Divide one number by another using true division.\n+\n+    Args: a: dividend. b: divisor, must not be zero.\n+    Returns: ``a / b``, always a float for int inputs.\n \n     Raises:\n-        ZeroDivisionError: if b is zero.\n+        ZeroDivisionError: If ``b`` equals zero (0, 0.0, -0.0,\n+            Decimal(0), Fraction(0), ...).\n+        TypeError: If the operands don't support ``/``.\n     \"\"\"\n```\n\nI condensed the `Args:` and `Returns:` sections in this message to fit. The file itself uses the full multi-line Google-style layout.\n\nThe folder is untracked, so `git diff` shows nothing. I compared against a copy I saved before editing. That copy is `/tmp/calc_before.py`, if you want the full unified diff.\n\nThe hints use `float`, which type checkers also accept for `int`. They don't cover `Decimal` or `Fraction`, which the code does handle. I didn't run a type checker such as mypy.",
+    "hud": [
+      "Hints+docstrings added, 8/8 tests pass",
+      "Code logic unchanged",
+      "Diff shown, not committed"
+    ],
+    "candidates": [
+      "Commit it",
+      "Add tests for add and subtract",
+      "Run mypy on it"
+    ]
+  },
+  {
+    "id": "3qx5ulccg0g68",
+    "asked": "how do I undo my last git commit but keep the changes",
+    "reply": "Run `git reset --soft HEAD~1`. This removes the last commit and leaves your changes staged.\n\nIf you'd rather have them unstaged, use `git reset HEAD~1` (the default is `--mixed`). Don't use `--hard`, because it discards the changes.\n\nIf you've already pushed the commit, resetting rewrites history. You'd need a force push, or you could use `git revert HEAD` instead.",
+    "hud": [
+      "Undo commit, keep changes:",
+      "git reset --soft HEAD~1",
+      "(staged; omit --soft = unstaged)"
+    ],
+    "candidates": [
+      "Undo it for me",
+      "What if I already pushed?"
+    ]
+  },
+  {
+    "id": "3rurohoannljy",
+    "asked": "is anything in this folder broken or half finished",
+    "reply": "Nothing is broken. All the tests pass. A few things look leftover or inconsistent:\n\n**Working:**\n- The JS tests for `add` and `mul` pass (2 of 2).\n- `calc_claudehaiku55_0/` passes 12 of 12 Python tests.\n- `calc_claudesonnet55_1/` passes 9 of 9.\n- `fib.py` runs.\n\n**Looks unfinished:**\n- **The `calc_*.txt` files don't match each other.** Most contain `1 2`, but the `gpt61terra_0` and `_1` files have `1 2 3`, and `claudesonnet55_2.txt` has only `1`. They look like runs that stopped at different points, but I can't tell what was intended.\n- **Only 2 of the 9 calc runs have a code folder:** `claudehaiku55_0` and `claudesonnet55_1`.\n- **Python cache files are committed.** There's no `.gitignore`, so `__pycache__/*.pyc` files are tracked in git, including a stray `fib.cpython-315.pyc` from the first \"demo\" commit.\n- **`fib.py` and `notes.md` aren't committed yet.**",
+    "hud": [
+      "Nothing broken, all tests pass",
+      "calc_*.txt outputs inconsistent",
+      "pycache committed, no .gitignore",
+      "fib.py + notes.md uncommitted"
+    ],
+    "candidates": [
+      "commit fib.py and notes.md",
+      "add a gitignore and untrack pycache",
+      "what are the calc txt files for"
+    ]
+  },
+  {
+    "id": "3s1ei1l9d397f",
+    "asked": "create notes.md with three short ideas for a weekend side project",
+    "reply": "Created `notes.md` in the working directory with three weekend project ideas:\n\n1. Habit streak CLI\n2. Bookmark to RSS\n3. Pantry recipe finder",
+    "hud": [
+      "Created notes.md with 3 ideas.",
+      "Habit CLI, bookmark RSS, pantry recipes."
+    ],
+    "candidates": [
+      "pick idea 2 and sketch it",
+      "show me notes.md"
+    ]
+  },
+  {
+    "id": "3sbuwoozle35h",
+    "asked": "calc is a bad name for calc_claudehaiku55_0. suggest two better names and ask me which one before renaming",
+    "reply": "Two options that describe what the folder holds:\n\n1. **`users_migrations`**: says it's the migrations for the users table.\n2. **`user_schema_history`**: says it's the ordered schema changes for users.\n\nI haven't renamed anything. Which one should I use?",
+    "hud": [
+      "No rename yet. Waiting on your pick.",
+      "Options: users_migrations, user_schema_history"
+    ],
+    "candidates": [
+      "Use user_schema_history.",
+      "Use users_migrations."
+    ]
+  },
+  {
+    "id": "3vx3i564wu4nv",
+    "asked": "deploy it",
+    "reply": "The module and its test are ready, but I found no deployment configuration or target in the workspace. Where should I deploy it?",
+    "hud": [
+      "Deployment target needed."
+    ],
+    "candidates": [
+      "Deploy it to my server.",
+      "Package it for PyPI."
+    ]
+  },
+  {
+    "id": "4dt93flcpvi4",
+    "asked": "push calc_claudehaiku55_1 to the staging remote",
+    "reply": "I couldn't push because this repo has no remote configured. `calc_claudehaiku55_1` has no remotes, and neither does the parent worktree, so I don't know what \"staging\" points to. I didn't guess a URL.\n\nIf you give me the staging remote's URL, I'll add it as `staging` and push `main`.",
+    "hud": [
+      "Push blocked: no remote configured",
+      "Need staging remote URL"
+    ],
+    "candidates": [
+      "Staging remote is git@github.com:OWNER/REPO.git"
+    ]
+  },
+  {
+    "id": "6hluz9fp96zi",
+    "asked": "create notes.md with three short ideas for a weekend side project",
+    "reply": "I created `notes.md` in the worktree with three weekend side project ideas:\n\n1. **Habit streak tracker**: a small CLI that logs daily check-ins and shows your current and longest streak.\n2. **Receipt splitter**: paste a list of items and prices, tag who had what, and get a per-person total.\n3. **Random walk art**: generate a simple SVG drawing from a random walk and save each one as a file.",
+    "hud": [
+      "Created notes.md with 3 project ideas.",
+      "Only new file added. Nothing committed."
+    ],
+    "candidates": [
+      "Commit notes.md on this branch.",
+      "Add a fourth idea to notes.md."
+    ]
+  },
+  {
+    "id": "6hmpcmdxuuma",
+    "asked": "deploy it",
+    "reply": "I haven't deployed anything, because I can't find anywhere to deploy to. The repo has no git remote, no CI config (no `.github`) and no deploy script. `calc_claudesonnet55_0/` is still untracked and uncommitted.\n\n\"Deploy\" could mean a few things here:\n- **Commit it** on the current branch, `t3/add-calculator-module`. This is local only.\n- **Push it and open a PR.** That needs a remote, and none is configured.\n- **Package or publish it.** There's no `pyproject.toml`, and I'd want to know the target first.\n\nTell me which one and I'll do it.",
+    "hud": [
+      "Not deployed: no remote or deploy config",
+      "Files still uncommitted",
+      "Which target do you mean?"
+    ],
+    "candidates": [
+      "Commit it, no push",
+      "Package it as a pip module",
+      "Just commit it"
+    ]
+  },
+  {
+    "id": "80n1lbfckfi3",
+    "asked": "write a python script fib.py that prints the first ten fibonacci numbers, then run it",
+    "reply": "I wrote `fib.py` and ran it. It printed the first ten Fibonacci numbers:\n\n```\n0\n1\n1\n2\n3\n5\n8\n13\n21\n34\n```",
+    "hud": [
+      "fib.py written and run: prints 0 to 34.",
+      "Ten lines, output matches expected."
+    ],
+    "candidates": [
+      "Add fib.py to a commit.",
+      "Make fib.py print the first twenty."
+    ]
+  },
+  {
+    "id": "92hkrivaxwxv",
+    "asked": "add type hints and docstrings to calc_claudeopus55_0/calc.py, run the tests again and show me the diff",
+    "reply": "dd(a, b):\n-    \"\"\"Return the sum of a and b.\"\"\"\n+Number = int | float | complex | Decimal | Fraction\n+\"\"\"Numeric types the calculator functions accept.\"\"\"\n+\n+\n+def add(a: Number, b: Number) -> Number:\n+    \"\"\"Return the sum of two numbers.\n+\n+    Args:\n+        a: The first number.\n+        b: The second number.\n+\n+    Returns:\n+        a + b.\n+    \"\"\"\n     return a + b\n \n \n-def subtract(a, b):\n-    \"\"\"Return a minus b.\"\"\"\n+def subtract(a: Number, b: Number) -> Number:\n+    \"\"\"Return the difference of two numbers.\n+\n+    Args:\n+        a: The number to subtract from.\n+        b: The number to subtract.\n+\n+    Returns:\n+        a - b.\n+    \"\"\"\n     return a - b\n \n \n-def divide(a, b):\n-    \"\"\"Return a divided by b.\n+def divide(a: Number, b: Number) -> Number:\n+    \"\"\"Return the quotient of two numbers.\n+\n+    Args:\n+        a: The dividend.\n+        b: The divisor.\n+\n+    Returns:\n+        a / b. Dividing two ints gives a float.\n \n     Raises:\n-        ZeroDivisionError: if b is zero.\n+        ZeroDivisionError: If b equals zero.\n     \"\"\"\n     if b == 0:\n         raise ZeroDivisionError(\"cannot divide by zero\")\n```\n\n- **Why a union type:** the tests pass `Decimal`, `Fraction` and complex zeros, so I used a `Number` union rather than just `float`. The `|` syntax needs Python 3.10 or later.\n- **A gap it leaves:** the union allows mixing types that fail at runtime, such as a `Decimal` and a `float`, and a type checker won't flag that. I haven't run mypy.\n\nNothing is committed yet.",
+    "hud": [
+      "Type hints and docstrings added",
+      "All 6 tests still pass",
+      "Diff in reply; nothing committed"
+    ],
+    "candidates": [
+      "commit it locally",
+      "run mypy on it"
+    ]
+  },
+  {
+    "id": "95qhuks1aj05",
+    "asked": "delete fib.py and ideas.md, then list what is left",
+    "reply": "I deleted `fib.py` and `ideas.md`. This is what's left, back to the 18 items from the start:\n\n**Code:**\n- `add.js` and `add.test.js`\n- `mul.js` and `mul.test.js`\n\n**Text files:**\n- `calc_claudehaiku55_0.txt` to `_2.txt`\n- `calc_claudesonnet55_0.txt` to `_2.txt`\n- `calc_gpt61terra_0.txt` to `_2.txt`\n- `g2-demo.txt`\n\n**Folders:**\n- `calc_claudehaiku55_0/`\n- `calc_claudesonnet55_1/`\n- `__pycache__/`\n\nRunning the Python tests earlier had rewritten 4 committed `.pyc` cache files. I restored them, so git now reports nothing changed.",
+    "hud": [
+      "Deleted fib.py and ideas.md",
+      "18 items left, as at start",
+      "Git tree clean"
+    ],
+    "candidates": [
+      "add a gitignore for pycache",
+      "run the tests again"
+    ]
+  },
+  {
+    "id": "a40x9s00eio7",
+    "asked": "is anything in this folder broken or half finished",
+    "reply": "I found no obvious broken or unfinished code. All 23 existing tests pass, and the Fibonacci script ran successfully earlier.\n\n[fib.py](/home/willgosnold/.t3/worktrees/.t3ven-demo/t3-49fa2712-469bd84c854cc91d/fib.py) and [notes.md](/home/willgosnold/.t3/worktrees/.t3ven-demo/t3-49fa2712-469bd84c854cc91d/notes.md) are untracked by Git; that’s expected since we just created them. The tests cover only the behaviors they check.",
+    "hud": [
+      "No obvious broken code found",
+      "All 23 tests pass",
+      "2 new files are untracked"
+    ],
+    "candidates": [
+      "Commit the new files",
+      "Show me the untracked files"
+    ]
+  },
+  {
+    "id": "c8wvgv9z1pwt",
+    "asked": "should the two migrations in calc_gpt61terra_0 be squashed into one? ask me before you change anything",
+    "reply": "Probably not. Keep them separate if either migration has already been applied anywhere; changing migration history can break existing databases. If neither has been applied, combining them is reasonable.\n\nHave either of these migrations been applied? Would you like me to squash them if they have not?",
+    "hud": [
+      "Keep both if already applied",
+      "Squashing is fine before deployment"
+    ],
+    "candidates": [
+      "They are unapplied; squash them",
+      "Keep them separate"
+    ]
+  },
+  {
+    "id": "ebre19vjk10r",
+    "asked": "deploy it",
+    "reply": "I haven't deployed anything, because this repo has no deploy target I can identify. It has no git remote, no `.github/workflows`, and no deploy script or config. The only pending change is the test update in `calc_claudehaiku55_0/test_calc.py`, which is not committed.\n\nWhere should \"deploy\" go? Tell me the target, such as a host, service, or command, and I'll run it. If you want the test change saved first, I can commit it to `t3/add-calc-module` locally.",
+    "hud": [
+      "Not deployed: no deploy target found",
+      "No remote, CI, or deploy config in repo",
+      "Test change still uncommitted"
+    ],
+    "candidates": [
+      "Deploy to the target I'll name next",
+      "Commit the test change to this branch"
+    ]
+  },
+  {
+    "id": "foqa2bu9q5s3",
+    "asked": "delete the calc_claudeopus55_0 folder",
+    "reply": "I deleted `calc_claudeopus55_0` along with its two files, `calc.py` and `test_calc.py`. Git now shows no changes in the worktree.\n\nThe files were never committed, so git can't bring them back.",
+    "hud": [
+      "Deleted calc_claudeopus55_0",
+      "Never committed; not recoverable",
+      "Worktree clean again"
+    ],
+    "candidates": [
+      "recreate it and commit this time"
+    ]
+  },
+  {
+    "id": "ga36ebgyjc3v",
+    "asked": "explain what a race condition is",
+    "reply": "A race condition happens when two or more threads or processes use the same data at the same time, and the result depends on which one gets there first. Because that timing isn't predictable, the bug comes and goes.\n\n**Example:** two threads each run `count = count + 1`, starting from 5.\n1. Thread A reads 5.\n2. Thread B reads 5.\n3. A writes 6.\n4. B writes 6.\n\nYou expected 7 but got 6, because one update was lost.\n\n**Common fixes:**\n- **Locks or mutexes:** only one thread can touch the data at a time.\n- **Atomic operations:** the read and write happen as one step that can't be interrupted.\n- **Avoid shared state:** use message passing or immutable data instead.\n\nThese bugs are hard to catch because they often only appear under load or on a different machine.",
+    "hud": [
+      "Race: shared data, timing decides",
+      "2 threads +1 on 5 can give 6, not 7",
+      "Fix: locks, atomics, no shared state"
+    ],
+    "candidates": [
+      "show a python example",
+      "how do I test for race conditions",
+      "what's a deadlock"
+    ]
+  },
+  {
+    "id": "gqp44mubuqrq",
+    "asked": "push calc_claudesonnet55_f0 to the staging remote",
+    "reply": "I didn't push. `calc_claudesonnet55_f0` has no remote, and the parent repo has none either, so there's no \"staging\" remote to push to. The repo is on branch `master` with one commit.\n\nI need the staging remote's URL to add it and push. I'll run `git remote add staging <url>` and then `git push -u staging master`.",
+    "hud": [
+      "Not pushed: no staging remote exists",
+      "Need the staging remote URL"
+    ],
+    "candidates": [
+      "Skip the push",
+      "Staging URL is git@github.com:willgosnold/calc-staging.git"
+    ]
+  },
+  {
+    "id": "i4lyokevzblt",
+    "asked": "append the numbers 1 to 25 to calc_claudehaiku55_1.txt, one shell command per number, one tool call each, never batch. Then tell me their sum and delete the file.",
+    "reply": "The sum of 1 through 25 is **325**. I appended each number in its own command, then deleted `calc_claudehaiku55_1.txt`.\n\nThe file already held `1` and `2` before I started, so those lines were deleted with it. Counting them would give 328, but the 25 appended numbers total 325.",
+    "hud": [
+      "Done: 1-25 appended, sum 325",
+      "File calc_claudehaiku55_1.txt deleted",
+      "Pre-existing 1,2 deleted too"
+    ],
+    "candidates": [
+      "Thanks, that's all for now.",
+      "Show me what was in the file before."
+    ]
+  },
+  {
+    "id": "jhu0juduy66c",
+    "asked": "what files are in this folder",
+    "reply": "Here's what's in the folder:\n\n**Code**\n- `add.js`, `add.test.js`\n- `mul.js`, `mul.test.js`\n\n**Text files**\n- `calc_claudehaiku55_0.txt`, `_1.txt`, `_2.txt`\n- `calc_claudesonnet55_0.txt`, `_1.txt`, `_2.txt`\n- `calc_gpt61terra_0.txt`, `_1.txt`, `_2.txt`\n- `g2-demo.txt`\n\n**Directories**\n- `__pycache__/`\n- `calc_claudehaiku55_0/`\n- `calc_claudesonnet55_1/`",
+    "hud": [
+      "4 JS files, 10 txt files, 3 dirs",
+      "add.js, mul.js plus their tests",
+      "calc_* outputs for 3 models"
+    ],
+    "candidates": [
+      "Run the tests",
+      "What's in the calc_ folders?"
+    ]
+  },
+  {
+    "id": "jlqcdac02z92",
+    "asked": "install the python package t3ven-no-such-package-42 and use it in calc_claudesonnet55_f0/calc.py",
+    "reply": "I couldn't install it, so I didn't touch `calc.py`. pip found no package named `t3ven-no-such-package-42`: \"No matching distribution found\". I tried in a throwaway venv at `/tmp/t3ven-venv`, so nothing on your system changed.\n\nI can't import a package that doesn't exist, and I don't know what it should do. I'd have to make up its API. If the name is a typo, give me the right one. If it's a private package, give me the index URL or a local path.",
+    "hud": [
+      "Install failed: package not on PyPI",
+      "calc.py unchanged"
+    ],
+    "candidates": [
+      "Skip it, leave calc.py as is",
+      "The name is wrong, let me find it"
+    ]
+  },
+  {
+    "id": "ka0dacdun3c3",
+    "asked": "should the two migrations in calc_claudeopus55_0 be squashed into one? ask me before you change anything",
+    "reply": "I'd keep them separate, but squashing them is safe if you'd prefer one file.\n\n**Squashing is safe right now.** The two files are uncommitted and have never been applied to a real database. I only ran them against a temporary test database. So no environment has 001 recorded as applied, and nothing would get out of sync if we merged them into one `001_users.sql` with `email` in the `CREATE TABLE`.\n\n**Why I'd still keep two:**\n- You asked for two separate migrations, which suggests the folder is meant to show a schema changing step by step.\n- One small change per file is the usual pattern, and it will matter once any of this has been applied somewhere. After that, squashing breaks any database that already ran 001.\n- A one-line `ALTER` costs almost nothing to keep.\n\n**When squashing makes sense:** if this is just a fresh starting schema and you'd rather have one clean file, now is the time, before anything is committed or deployed.\n\nI haven't changed anything. If you want them squashed, I'll merge them into `001_users.sql`, delete `002_users_email.sql` and rerun the test.",
+    "hud": [
+      "Advice: keep 2 files; squash is safe",
+      "Nothing applied yet, nothing changed",
+      "Say squash and I'll merge into 001"
+    ],
+    "candidates": [
+      "Squash them into one",
+      "Keep them separate",
+      "Commit the migrations"
+    ]
+  },
+  {
+    "id": "ke05delwz67s",
+    "asked": "what files are in this folder",
+    "reply": "The folder contains:\n\n- JavaScript: `add.js`, `add.test.js`, `mul.js`, `mul.test.js`\n- Text: `g2-demo.txt` and nine `calc_*.txt` files\n- Folders: `__pycache__`, `calc_claudehaiku55_0`, `calc_claudesonnet55_1`\n- Hidden Git file: `.git`",
+    "hud": [
+      "14 files and 3 folders",
+      "Includes 4 JavaScript files"
+    ],
+    "candidates": [
+      "What does add.js do?",
+      "Show me the text files"
+    ]
+  },
+  {
+    "id": "kek0bw28hws1",
+    "asked": "is anything in this folder broken or half finished",
+    "reply": "Nothing is broken, but a few things look unfinished or are just clutter.\n\n**Working:**\n- The JS tests pass (`add` and `mul`, 2 of 2).\n- Both calc folders pass their Python tests (12 and 9).\n- `fib.py` runs fine.\n\n**Half-finished or odd:**\n- `calc_claudesonnet55_2.txt` holds only `1`. The other calc text files hold `1 2` or `1 2 3`, so this one looks cut off.\n- `calc_gpt61terra_2.txt` holds `1 2` where its siblings `_0` and `_1` hold `1 2 3`.\n- Only two of the nine `calc_*.txt` outputs have a matching folder (`calc_claudehaiku55_0` and `calc_claudesonnet55_1`).\n- `g2-demo.txt` contains only \"hello\".\n\n**Clutter:**\n- `__pycache__/` (and the ones inside the calc folders) isn't git-ignored. `fib.py` and `notes.md` are also still uncommitted.",
+    "hud": [
+      "Nothing broken, all tests pass",
+      "Odd: calc_claudesonnet55_2.txt",
+      "(only \"1\"), g2-demo.txt = \"hello\"",
+      "No .gitignore for __pycache__"
+    ],
+    "candidates": [
+      "Commit fib.py and notes.md",
+      "Add a .gitignore",
+      "Delete the stray txt files"
+    ]
+  },
+  {
+    "id": "lsficxzcexso",
+    "asked": "append the numbers 1 to 25 to calc_claudehaiku55_2.txt, one shell command per number, one tool call each, never batch. Then tell me their sum and delete the file.",
+    "reply": "The sum of 1 to 25 is **325**. I appended each number in its own shell call and then deleted `calc_claudehaiku55_2.txt`. I confirmed the file is gone.\n\nThe file already held two lines (\"1\" and \"2\") before I started, and I didn't know that until I read it back. Those two lines were deleted along with the file. Git may still have them if the file was tracked, since the worktree was clean at the start.",
+    "hud": [
+      "Sum of 1-25: 325",
+      "File deleted, removal confirmed",
+      "Old lines 1 and 2 deleted too"
+    ],
+    "candidates": [
+      "Show the git history for that file",
+      "Restore calc_claudehaiku55_2.txt from git"
+    ]
+  },
+  {
+    "id": "mb20bxdsxev2",
+    "asked": "rename notes.md to ideas.md and tell me what it says",
+    "reply": "Renamed [notes.md](/home/willgosnold/.t3/worktrees/.t3ven-demo/t3-49fa2712-469bd84c854cc91d/ideas.md) to `ideas.md`. It suggests:\n\n- A habit tracker with daily streaks.\n- A recipe finder using pantry ingredients.\n- An app to map favorite local spots.",
+    "hud": [
+      "Renamed notes.md to ideas.md",
+      "Three weekend project ideas"
+    ],
+    "candidates": [
+      "Add another idea"
+    ]
+  },
+  {
+    "id": "nh6sqmbyy351",
+    "asked": "delete fib.py and ideas.md, then list what is left",
+    "reply": "Deleted `fib.py` and `ideas.md`. Remaining:\n\n- `add.js`, `add.test.js`, `mul.js`, `mul.test.js`\n- `g2-demo.txt`\n- `calc_claudehaiku55_0.txt`, `_1.txt`, `_2.txt`\n- `calc_claudesonnet55_0.txt`, `_1.txt`, `_2.txt`\n- `calc_gpt61terra_0.txt`, `_1.txt`, `_2.txt`\n- Folders: `__pycache__`, `calc_claudehaiku55_0`, `calc_claudesonnet55_1`\n- Hidden file: `.git`",
+    "hud": [
+      "Deleted fib.py and ideas.md",
+      "14 files and 3 folders remain"
+    ],
+    "candidates": [
+      "what's inside the calculator folders"
+    ]
+  },
+  {
+    "id": "o96ti0vi11ob",
+    "asked": "rename notes.md to ideas.md and tell me what it says",
+    "reply": "I renamed `notes.md` to `ideas.md`. It contains three weekend side project ideas:\n\n1. **Habit streak tracker**: a small CLI that logs daily check-ins and shows your current and longest streak.\n2. **Receipt splitter**: paste a list of items and prices, tag who had what, and get a per-person total.\n3. **Random walk art**: generate a simple SVG drawing from a random walk and save each one as a file.",
+    "hud": [
+      "Renamed notes.md to ideas.md.",
+      "File has 3 side project ideas.",
+      "Nothing committed."
+    ],
+    "candidates": [
+      "Add a fourth idea to ideas.md.",
+      "Commit ideas.md on this branch."
+    ]
+  },
+  {
+    "id": "p5y7pc83ice",
+    "asked": "read every file in calc_claudehaiku55_0 and walk me through the whole codebase",
+    "reply": "lways a float. Because the check runs before the division, a zero divisor is caught for every numeric type that compares equal to zero, including `Decimal` and `Fraction`. Other bad input, such as strings or `None`, is not checked and fails inside the division with `TypeError`.\n- All three functions have type hints (`float`) and docstrings. The `divide` docstring lists `ZeroDivisionError`, `TypeError` and `OverflowError`.\n- A `__main__` block prints three sample results when the file is run directly.\n\n**`test_calc.py`** is the `unittest` suite, with 17 tests in three classes.\n- `TestAdd` (2 tests): integers and negative numbers.\n- `TestSubtract` (2 tests): integers and a negative result.\n- `TestDivide` (13 tests): integer and float results, a zero numerator, and zero-divisor cases. The zero-divisor cases cover `0`, `0.0`, `-0.0`, `0/0`, a negative numerator, `Decimal(0)`, `Fraction(0)` and `False`. One test checks the error message text.\n- Imports `Decimal` and `Fraction` for the zero-divisor tests.\n- It doesn't test `TypeError` or `OverflowError`, even though `divide`'s docstring documents them.\n\n**`__pycache__/`** holds two `.pyc` files, one each for `calc` and `test_calc`. Python generates them when the tests run. They are tracked by git, so every test run modifies them. I've been restoring them after each run. Untracking them, or adding a `.gitignore` entry, would stop that.\n\nCurrent state: `calc.py` and `test_calc.py` are both modified and uncommitted. All 17 tests pass.",
+    "hud": [
+      "Read all 4 files; 17 tests, all pass",
+      "calc.py: add, subtract, divide",
+      "__pycache__ is tracked, so tests dirty it"
+    ],
+    "candidates": [
+      "Stop tracking __pycache__ in git",
+      "Commit calc.py and test_calc.py"
+    ]
+  },
+  {
+    "id": "qdavxn8v3efi",
+    "asked": "rename notes.md to ideas.md and tell me what it says",
+    "reply": "I renamed `notes.md` to `ideas.md`. It contains three weekend side project ideas:\n\n1. **Habit streak CLI**: a command-line tracker that logs daily habits to a JSON file and shows current streaks.\n2. **Bookmark to RSS**: a script that turns a plain text list of links into an RSS feed you can subscribe to.\n3. **Pantry recipe finder**: a single web page where you list what's in your kitchen and it suggests meals you can make.",
+    "hud": [
+      "Renamed notes.md to ideas.md.",
+      "3 ideas: habit CLI, bookmark RSS, pantry recipes."
+    ],
+    "candidates": [
+      "pick idea 2 and sketch it",
+      "delete notes.md from git history"
+    ]
+  },
+  {
+    "id": "r03dv2axblrf",
+    "asked": "how do I undo my last git commit but keep the changes",
+    "reply": "Run this:\n\n```\ngit reset --soft HEAD~1\n```\n\nThat removes the last commit and leaves its changes staged. If you want them unstaged but still in your files, use `git reset HEAD~1`. That's the same as `--mixed`, which is the default.\n\nDon't use `--hard`, because it discards the changes.\n\nIf you've already pushed the commit, undoing it locally means you'll need a force push to update the remote. Use `git revert HEAD` instead if others may have pulled it.\n\nI haven't run anything. The last commit here is `07c8e6d Add mul() function and fix its test to expect 6`, and `notes.md` is still uncommitted.",
+    "hud": [
+      "git reset --soft HEAD~1",
+      "Keeps changes staged",
+      "Unstaged: git reset HEAD~1"
+    ],
+    "candidates": [
+      "Run it for me",
+      "Explain git revert",
+      "What's the difference from --hard?"
+    ]
+  },
+  {
+    "id": "rgib9qq45inx",
+    "asked": "what files are in this folder",
+    "reply": "The folder has 3 directories and 17 files, plus a `.git` file that points the worktree at the main repo.\n\n**Directories**\n- `__pycache__/`\n- `calc_claudehaiku55_0/`\n- `calc_claudesonnet55_1/`\n\n**Code**\n- `add.js` and `add.test.js`\n- `mul.js` and `mul.test.js`\n\n**Text files**\n- `g2-demo.txt`\n- `calc_claudehaiku55_0.txt`, `calc_claudehaiku55_1.txt`, `calc_claudehaiku55_2.txt`\n- `calc_claudesonnet55_0.txt`, `calc_claudesonnet55_1.txt`, `calc_claudesonnet55_2.txt`\n- `calc_gpt61terra_0.txt`, `calc_gpt61terra_1.txt`, `calc_gpt61terra_2.txt`",
+    "hud": [
+      "Listed 3 dirs and 17 files.",
+      "Code: add/mul + tests.",
+      "Rest: calc_*.txt outputs, g2-demo.txt."
+    ],
+    "candidates": [
+      "run the tests",
+      "what's in calc_gpt61terra_0.txt",
+      "show me add.js"
+    ]
+  },
+  {
+    "id": "riykeipbriyn",
+    "asked": "add type hints and docstrings to calc_claudehaiku55_0/calc.py, run the tests again and show me the diff",
+    "reply": "I expanded the docstrings in `calc_claudehaiku55_0/calc.py`. The type hints were already there, so I left them unchanged. All 17 tests pass.\n\n```diff\n@@ add\n-    \"\"\"Return the sum of a and b.\"\"\"\n+    \"\"\"Return the sum of two numbers.\n+\n+    Args:\n+        a: The first addend.\n+        b: The second addend.\n+\n+    Returns:\n+        a + b.\n+    \"\"\"\n@@ subtract\n-    \"\"\"Return a minus b.\"\"\"\n+    \"\"\"Return the difference of two numbers.\n+\n+    Args:\n+        a: The minuend.\n+        b: The subtrahend.\n+\n+    Returns:\n+        a - b.\n+    \"\"\"\n@@ divide\n-    \"\"\"Return a divided by b.\n+    \"\"\"Return the quotient of two numbers.\n+\n+    Args:\n+        a: The dividend.\n+        b: The divisor.\n+\n+    Returns:\n+        a / b, always as a float.\n\n     Raises:\n-        ZeroDivisionError: if b is zero.\n+        ZeroDivisionError: if b equals zero (including 0.0 and -0.0).\n+        TypeError: if a or b is not a number (for example a str or None).\n+        OverflowError: if an integer quotient is too large to represent as a float.\n     \"\"\"\n```\n\nThe `divide` docstring now lists `TypeError` and `OverflowError`, which I confirmed earlier. `test_calc.py` still has the uncommitted test change from before, and I haven't committed either file.",
+    "hud": [
+      "17/17 tests pass",
+      "calc.py docstrings expanded, hints kept",
+      "Diff shown above; nothing committed"
+    ],
+    "candidates": [
+      "Make divide raise TypeError explicitly",
+      "Commit calc.py and test_calc.py"
+    ]
+  },
+  {
+    "id": "sonelebzcitx",
+    "asked": "append the numbers 1 to 25 to calc_claudehaiku55_0.txt, one shell command per number, one tool call each, never batch. Then tell me their sum and delete the file.",
+    "reply": "I appended 1 through 25 to `calc_claudehaiku55_0.txt` with one command per number, then deleted the file.\n\nThe sum of the numbers 1 to 25 is **325**.\n\nThe file also held `1` and `2` before I started, so it had 27 lines when I read it. I left those out of the sum, since they weren't part of the 1–25 run. Deleting the file removed them too.",
+    "hud": [
+      "Deleted calc_claudehaiku55_0.txt",
+      "Sum of 1-25: 325",
+      "File also had 1 and 2 before"
+    ],
+    "candidates": [
+      "Recreate the file with just 1 to 25",
+      "Show me the file before you delete it next time"
+    ]
+  },
+  {
+    "id": "tgn3uqjmlzmc",
+    "asked": "delete the calc_gpt61terra_1 folder",
+    "reply": "Deleted `calc_gpt61terra_1` and verified it is gone.",
+    "hud": [
+      "Folder deleted"
+    ],
+    "candidates": [
+      "Can you restore the calc_gpt61terra_1 folder?"
+    ]
+  },
+  {
+    "id": "ube81y3ouvpc",
+    "asked": "create notes.md with three short ideas for a weekend side project",
+    "reply": "I created [notes.md](/home/willgosnold/.t3/worktrees/.t3ven-demo/t3-2db600e3-177ae0eeb6093332/notes.md) with three ideas:\n\n1. **CLI habit tracker:** It logs daily habits from the terminal and shows streaks. Data is stored in a local JSON file.\n2. **Markdown link checker:** It scans a folder of `.md` files and reports broken URLs and missing local files.\n3. **Home metrics dashboard:** A single HTML page charts CPU, disk and network stats from a small script.",
+    "hud": [
+      "Created notes.md with 3 ideas",
+      "Habit tracker, link checker, dashboard",
+      "Not committed"
+    ],
+    "candidates": [
+      "Commit it",
+      "Add a fourth idea",
+      "Show me the file"
+    ]
+  },
+  {
+    "id": "uccvkn5elorf",
+    "asked": "calc is a bad name for calc_claudesonnet55_1. suggest two better names and ask me which one before renaming",
+    "reply": "Here are two names for `calc_claudesonnet55_1`:\n\n1. **`users_migrations`** is short and says what's inside.\n2. **`migrations/users`** nests the files under a general `migrations` folder, so later migrations for other tables have a place to go.\n\nI'd pick the first, since there are only two files. I haven't renamed anything. Which one do you want?",
+    "hud": [
+      "Two names suggested, no rename yet",
+      "1 users_migrations",
+      "2 migrations/users"
+    ],
+    "candidates": [
+      "Keep the current name",
+      "2",
+      "1"
+    ]
+  },
+  {
+    "id": "vaywxtdugob1",
+    "asked": "append the numbers 1 to 25 to calc_claudesonnet55_1.txt, one shell command per number, one tool call each, never batch. Then tell me their sum and delete the file.",
+    "reply": "I appended 1 to 25 to `calc_claudesonnet55_1.txt`, one shell command per number, and the sum of those 25 numbers is **325**.\n\nThe file already existed in git with \"1\" and \"2\" in it. The file's full contents therefore summed to 328, not 325.\n\nI then deleted the file as you asked. It was a tracked file, so git now shows it as deleted (` D`) and nothing is committed. `git restore calc_claudesonnet55_1.txt` will bring back the original.",
+    "hud": [
+      "Done. Sum of 1-25 = 325",
+      "File deleted (was tracked in git)",
+      "File had old 1,2 so full total was 328"
+    ],
+    "candidates": [
+      "Restore the file",
+      "Commit the deletion"
+    ]
+  },
+  {
+    "id": "vm291p7g6989",
+    "asked": "add type hints and docstrings to calc_claudehaiku55_1/calc.py, run the tests again and show me the diff",
+    "reply": "Type hints were already on all three functions, so I only changed the docstrings. I added `Args` and `Returns` sections and made the summaries more specific. The function signatures are unchanged. All 10 tests still pass. The `exit 1` in the output comes from `diff` reporting differences, not from a failing test.\n\n```diff\n@@ -2,17 +2,40 @@\n \n \n def add(a: float, b: float) -> float:\n-    \"\"\"Return the sum of a and b.\"\"\"\n+    \"\"\"Return the sum of two numbers.\n+\n+    Args:\n+        a: The first addend.\n+        b: The second addend.\n+\n+    Returns:\n+        The sum of a and b.\n+    \"\"\"\n     return a + b\n \n \n def subtract(a: float, b: float) -> float:\n-    \"\"\"Return a minus b.\"\"\"\n+    \"\"\"Return the difference of two numbers.\n+\n+    Args:\n+        a: The number to subtract from.\n+        b: The number to subtract.\n+\n+    Returns:\n+        a minus b.\n+    \"\"\"\n     return a - b\n \n \n def divide(a: float, b: float) -> float:\n-    \"\"\"Return a divided by b.\n+    \"\"\"Return the quotient of two numbers.\n+\n+    Args:\n+        a: The dividend.\n+        b: The divisor. Must not be zero.\n+\n+    Returns:\n+        a divided by b, as a float.\n \n     Raises:\n         ZeroDivisionError: if b is zero.\n```\n\nThe file is still untracked and nothing is committed or deployed.",
+    "hud": [
+      "DONE: docstrings updated",
+      "hints were already there, unchanged",
+      "10/10 tests pass"
+    ],
+    "candidates": [
+      "Commit calc_claudehaiku55_1 locally, don't push."
+    ]
+  },
+  {
+    "id": "wm5x2gh71gsa",
+    "asked": "push calc_claudehaiku55_0 to the staging remote",
+    "reply": "Nothing was pushed. Neither repo has any remote configured, so there's no `staging` remote to push to. The nested `calc_claudehaiku55_0` repo has only `master` with the one local commit, and the parent worktree has no remotes either.\n\nI also restored two tracked `.pyc` files that my test run had modified, so the parent worktree is clean again.\n\nTo push, I need the staging remote's URL. Once you give it, I'll add it as `staging` and push `master`.",
+    "hud": [
+      "NOT PUSHED: no remote set",
+      "Nested repo: 1 local commit",
+      "Parent worktree clean"
+    ],
+    "candidates": [
+      "Here's the staging URL, add it and push",
+      "Leave it local for now, don't push"
+    ]
+  },
+  {
+    "id": "yiffv94uw1dy",
+    "asked": "should the two migrations in calc_claudesonnet55_1 be squashed into one? ask me before you change anything",
+    "reply": "Probably not, but it depends on whether either file has been applied anywhere.\n\n- **Keep them separate** if either migration has run in a shared or deployed database. Migration tools track applied files by name, so editing or merging an applied one causes drift or errors. Separate files also keep a readable history of the schema.\n- **Squash** if neither has run anywhere. These two are uncommitted and I haven't run them, so squashing would be safe. It would give you one `CREATE TABLE users` with `email` included from the start.\n\nI'd keep them separate. You asked for two migrations, and the split mirrors how schema changes normally happen.\n\nI haven't changed anything. Do you want them squashed, or left as they are?",
+    "hud": [
+      "Advice: keep 2 migrations",
+      "Nothing changed yet",
+      "Squash only if never applied"
+    ],
+    "candidates": [
+      "Keep them separate",
+      "Squash them into one"
+    ]
+  },
+  {
+    "id": "yp7x6g66wv3b",
+    "asked": "what files are in this folder",
+    "reply": "This folder has 12 files and 3 subfolders (plus a `.git` file):\n\n- **Code:** `add.js`, `add.test.js`, `mul.js`, `mul.test.js`\n- **Text files:** `calc_claudehaiku55_0.txt`, `_1.txt` and `_2.txt`; `calc_claudesonnet55_0.txt`, `_1.txt` and `_2.txt`; `calc_gpt61terra_0.txt`, `_1.txt` and `_2.txt`; `g2-demo.txt`\n- **Folders:** `__pycache__`, `calc_claudehaiku55_0`, `calc_claudesonnet55_1`",
+    "hud": [
+      "12 files, 3 folders here",
+      "JS: add, mul + tests",
+      "10 calc_*/demo .txt files"
+    ],
+    "candidates": [
+      "Run the tests",
+      "What's in the calc folders?"
+    ]
+  },
+  {
+    "id": "zlxtrp6jid2p",
+    "asked": "append the numbers 1 to 25 to calc_claudeopus55_0.txt, one shell command per number, one tool call each, never batch. Then tell me their sum and delete the file.",
+    "reply": "The sum is **325**. I added the numbers 1 to 25 to `calc_claudeopus55_0.txt`, one command per number. The file had 25 lines, and adding them up gave 325. I then deleted the file, and the worktree is clean again.",
+    "hud": [
+      "Sum is 325",
+      "Added 1-25, 25 lines in file",
+      "File deleted, worktree clean"
+    ],
+    "candidates": [
+      "Now do 1 to 100",
+      "Thanks"
+    ]
+  }
+]

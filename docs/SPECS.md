@@ -63,12 +63,15 @@ a time. Working threads are not here.
   a text update, never a page rebuild.
 - The card under the operator's eyes does not move when another thread stops. The count
   changes, and the new card is where the order puts it.
-- Tap: the card's menu. When T3 Code suggests a next message, the first row sends it:
-  `Send "commit this"`. A suggestion too long for its row shows whole on the voice confirm page
-  first, so nothing goes out unread. Then what the facts call for: `Merge it` when a finished
-  thread's PR is open and green, `Fix the checks` when its checks fail. Each sends those words
-  to the agent, which does the work. Then `Answer` for a question and `Open` otherwise, then
-  `Talk`, `Snooze` and `Settle`. Snooze offers `1 hour`, `3 hours` and `Tomorrow`. Settle and
+- Tap: the card's menu. Reply rows come first, five at most, in this order: up to three replies
+  the agent offered under `NEXT:` in its reply to the glasses (`Send "Retry on node 24"`), T3
+  Code's suggested next message unless it says what an offered reply says, then what the facts
+  call for: `Merge it` when a finished thread's PR is open and green, `Fix the checks` when its
+  checks fail. Each sends its words to the agent, which does the work. A reply too long for its
+  row shows whole on the voice confirm page first, so nothing goes out unread. A failed card and
+  one that asks in prose get the agent's replies too, where T3 Code suggests nothing. Then
+  `Answer` for a question and `Open` otherwise, then `Talk`, `Snooze` and `Settle`. T-3PO's card
+  keeps `Undo` above all of them. Snooze offers `1 hour`, `3 hours` and `Tomorrow`. Settle and
   Snooze take the card away and show the next one. The menu lives only while its card is in the
   deck, so once words sent from it start the thread, the operator is back on Now.
 - After the last card is the base card, centred: `All clear` when nothing waits, else
@@ -89,7 +92,7 @@ a time. Working threads are not here.
 
 - Working: a ticker of the last activity lines, newest last, updated in place with no flicker.
 - Not working: the facts line, then the reply, outcome first. If the reply has a `HUD:` block,
-  show that block first.
+  show that block first. The `NEXT:` lines never show here: they are rows of the menus.
   Scroll past the end to page through the full reply.
 - Strip: project and title, glyph, elapsed time. A long project is cut to its first word here as
   on Now, and T-3PO reads `T-3PO`, without the "No project" it lives in.
@@ -127,10 +130,11 @@ a time. Working threads are not here.
       Settle
 
 - Only rows that apply: `Interrupt` only while working. The strip's aside is the thread's glyph.
-- Quick reply opens at most five rows: T3 Code's suggested next message in quotes, if there is
-  one, then the operator's own phrases, then Continue, Run the tests, Commit it, Explain briefly,
-  Stop and summarize to fill. A tap sends it, and a suggestion too long for its row shows whole
-  first. A phrase is a short message the glasses sent to two or more threads, with no digit, path
+- Quick reply opens at most five rows: the agent's `NEXT:` replies and T3 Code's suggested next
+  message, in quotes, as on the card's menu, then the operator's own phrases, then Continue, Run
+  the tests, Commit it, Explain briefly, Stop and summarize to fill. A tap sends it, and a reply
+  too long for its row shows whole
+first. A phrase is a short message the glasses sent to two or more threads, with no digit, path
   or code in it. Phrases the operator sends in the thread's situation (failed, finished, stopped,
   working) come first, then the rest by how often they are sent. Near duplicates show once:
   "commit", "commit it" and "Commit this" are one row. The phone page lists the phrases, removes
@@ -180,7 +184,10 @@ a time. Working threads are not here.
 - T-3PO relays too. "Tell the billing thread to skip the migration" from the home screen
   steers that thread without opening it.
 - Every message sent from the glasses carries a short hidden suffix asking for a `HUD:` block
-  of at most four plain lines.
+  of at most four plain lines, then up to three `NEXT:` lines: replies the operator would likely
+  send now, ready to send as written. The parser is strict: four options, text after them, or an
+  option over 120 characters gives none, and an option with a `<placeholder>` is dropped alone.
+  A turn that did not come from the glasses has no block, and the other rows fill in.
 - No ear configured: the page says `No ear. Set it up on your phone.` and nothing records.
 
 ## Rest

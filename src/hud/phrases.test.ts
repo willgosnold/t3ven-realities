@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { DEFAULT_REPLIES, learned, NO_PHRASES, removePhrase, remember, replies, setLearning, type Phrases, type Sent, type Situation } from "./phrases.ts";
+import { DEFAULT_REPLIES, learned, NO_PHRASES, QUICK_ROWS, removePhrase, remember, replies, setLearning, type Phrases, type Sent, type Situation } from "./phrases.ts";
 
 // Invented history. Each send is [text, thread, situation]; later sends are newer.
 let n = 0;
@@ -80,36 +80,33 @@ describe("replies", () => {
     send("keep it small", "d", "working"),
   );
 
+  /** What Quick reply shows of them when nothing else claims a row. */
+  const shown = (p: Phrases, situation: Situation) => replies(p, situation).slice(0, QUICK_ROWS);
+
   test("a failed thread leads with what the operator says after a failure", () => {
-    expect(replies(history, "failed", null)).toEqual(["Try again", "Show me the error", "Commit", "Keep it small", "Push it"]);
+    expect(shown(history, "failed")).toEqual(["Try again", "Show me the error", "Commit", "Keep it small", "Push it"]);
   });
 
   test("a finished thread leads with what they say after a finish", () => {
-    expect(replies(history, "finished", null)).toEqual(["Commit", "Push it", "Keep it small", "Try again", "Show me the error"]);
+    expect(shown(history, "finished")).toEqual(["Commit", "Push it", "Keep it small", "Try again", "Show me the error"]);
   });
 
   test("a situation with too little history ranks by overall frequency", () => {
     const thin = remember(history, [send("keep going", "a", "stopped"), send("keep going", "b")]);
-    expect(replies(thin, "stopped", null)[0]).toBe("Commit");
+    expect(shown(thin, "stopped")[0]).toBe("Commit");
   });
 
   test("the defaults fill what history leaves empty", () => {
-    expect(replies(NO_PHRASES, "failed", null)).toEqual(DEFAULT_REPLIES);
-    expect(replies(book(send("push it", "a"), send("push it", "b")), "finished", null)).toEqual(["Push it", "Continue", "Run the tests", "Commit it", "Explain briefly"]);
-  });
-
-  test("with T3 Code's suggestion, four rows follow it and none repeats it", () => {
-    const rows = replies(history, "finished", "commit this");
-    expect(rows).toEqual(["Push it", "Keep it small", "Try again", "Show me the error"]);
-    expect(replies(NO_PHRASES, "finished", "Commit this")).toEqual(["Continue", "Run the tests", "Explain briefly", "Stop and summarize"]);
+    expect(shown(NO_PHRASES, "failed")).toEqual(DEFAULT_REPLIES);
+    expect(shown(book(send("push it", "a"), send("push it", "b")), "finished")).toEqual(["Push it", "Continue", "Run the tests", "Commit it", "Explain briefly"]);
   });
 
   test("a removed phrase leaves the list, and turning learning off and on starts afresh", () => {
     const pruned = removePhrase(history, "commit");
-    expect(replies(pruned, "finished", null)).not.toContain("Commit");
+    expect(shown(pruned, "finished")).not.toContain("Commit");
     expect(texts(pruned)).not.toContain("Commit");
     const off = setLearning(pruned, false);
-    expect(replies(off, "failed", null)).toEqual(DEFAULT_REPLIES);
+    expect(shown(off, "failed")).toEqual(DEFAULT_REPLIES);
     expect(learned(off)).toEqual([]);
     expect(setLearning(off, true)).toEqual(NO_PHRASES);
   });
