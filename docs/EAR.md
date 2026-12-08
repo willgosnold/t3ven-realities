@@ -120,7 +120,9 @@ longer than the final is refused, and the hints snap the reply again (it wrote `
 
 It ships because it fixes names without breaking any and adds under a second at the median on
 the names corpus. On real speech without names it changes little, and the losses are dropped
-false starts that the verbatim references keep. Through the service it took 949 to 1166 ms. What
+false starts that the verbatim references keep. Through the service it took 949 to 1166 ms.
+The one miss came first after 16 idle minutes; its cause is not found, since a process left idle
+12 minutes still answered in 1159 ms. A missed revision leaves the raw final on screen. What
 limits it is Anthropic's time to first token through the CLI: a warm turn with a ten-word prompt
 takes about 950 ms.
 
