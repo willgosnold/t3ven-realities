@@ -2,6 +2,7 @@
 import { applyShellItems, emptyShell, threadName, type Shell } from "../src/hud/shell.ts";
 import { asciiLine, asciiOnly, stripMarkdown } from "../src/hud/text.ts";
 import type { ShellItem, ThreadFeed, ThreadId, ThreadShell } from "../src/t3/types.ts";
+import { extractHud, HUD_MAX_LINES } from "../src/t3po/hud.ts";
 
 /** The three moments the operator wants to hear about, plus the rare approval. */
 export type Moment = "finished" | "failed" | "asking" | "approval";
@@ -73,23 +74,11 @@ export function said(feed: ThreadFeed): Said {
   };
 }
 
-const HUD_LINES = 4;
-
-/**
- * The reply's `HUD:` block when it has one, else its first line. Plain ASCII, at most four lines.
- * The only HUD-block parser here; the canonical `extractHud` in src/t3po/digest.ts replaces it.
- */
+/** The reply's `HUD:` lines when it has them, else its first line. Plain ASCII, at most four lines. */
 export function glance(reply: string): string {
-  const lines = stripMarkdown(reply).split("\n").map((l) => asciiOnly(l).trim());
-  const start = lines.findIndex((l) => /^HUD:/i.test(l));
-  if (start >= 0) {
-    const first = lines[start]!.replace(/^HUD:\s*/i, "");
-    const rest = lines.slice(start + 1);
-    const end = rest.findIndex((l) => l === "");
-    const block = [first, ...(end < 0 ? rest : rest.slice(0, end))].filter(Boolean);
-    if (block.length) return block.slice(0, HUD_LINES).join("\n");
-  }
-  return lines.find(Boolean) ?? "";
+  const { hud, body } = extractHud(reply);
+  if (hud) return hud.slice(0, HUD_MAX_LINES).join("\n");
+  return stripMarkdown(body).split("\n").map((l) => asciiOnly(l).trim()).find(Boolean) ?? "";
 }
 
 export interface Push {
