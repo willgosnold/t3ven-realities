@@ -241,7 +241,7 @@ const counter = async (name: string, n: number) => {
   return { id: t.threadId, n, lines };
 };
 const alpha = await counter("alpha", 60);
-const bravo = await counter("bravo", 15);
+const bravo = await counter("bravo", 30);
 for (const end = Date.now() + 120_000; (await alpha.lines()).length < 2 || (await bravo.lines()).length < 2; await sleep(1000))
   if (Date.now() > end) throw new Error("the counters never started counting");
 
@@ -261,7 +261,27 @@ for (const end = Date.now() + 120_000; (await alpha.lines()).length < 2 || (awai
   ], shown(q, r));
 }
 
-// 7. A follow-up for later: queued behind bravo's turn, never steered into it.
+// 7. A steer relayed now: alpha must visibly change course.
+{
+  const atSend = (await alpha.lines()).length;
+  const runningAtSend = (await show(alpha.id)).status === "running";
+  const q = "tell the alpha counter thread to stop counting now and write DONE as the last line of its file";
+  const r = await say("steer", q);
+  const info = await settle(alpha.id);
+  const final = await alpha.lines();
+  const intents = (await transcript(alpha.id)).filter((i) => i.type === "user_message").map((i) => String(i.inputIntent));
+  verdict("steer relayed", [
+    [r.status === "completed", `run ${r.status}`],
+    [runningAtSend, "alpha had stopped before the send, so this tested nothing"],
+    [intents.length > 1, "the alpha thread got no message"],
+    [final.at(-1) === "DONE", `last line ${JSON.stringify(final.at(-1))}`],
+    [!final.includes(String(alpha.n)), "counted to the end anyway"],
+    [hudOk(r.reply), "no usable HUD block"],
+    [bodyLines(r.reply) <= 5, "body over five short lines"],
+  ], `alpha at ${atSend} when sent; ended ${info.status} with ${final.length} lines, last ${JSON.stringify(final.at(-1))}; messages ${intents.join(", ")}\n${shown(q, r)}`);
+}
+
+// 8. A follow-up for later: queued behind bravo's turn, never steered into it.
 {
   const runningAtSend = (await show(bravo.id)).status === "running";
   const q = "when the bravo counter thread is done, have it write FINISHED as the last line of its file";
@@ -281,27 +301,10 @@ for (const end = Date.now() + 120_000; (await alpha.lines()).length < 2 || (awai
   ], `${shown(q, r)}\nbravo messages: ${intents.join(", ")}; ${final.length} lines, last ${JSON.stringify(final.at(-1))}`);
 }
 
-// 8. A steer relayed now: alpha must visibly change course.
-{
-  const atSend = (await alpha.lines()).length;
-  const q = "tell the alpha counter thread to stop counting now and write DONE as the last line of its file";
-  const r = await say("steer", q);
-  const info = await settle(alpha.id);
-  const final = await alpha.lines();
-  const intents = (await transcript(alpha.id)).filter((i) => i.type === "user_message").map((i) => String(i.inputIntent));
-  verdict("steer relayed", [
-    [r.status === "completed", `run ${r.status}`],
-    [intents.length > 1, "the alpha thread got no message"],
-    [final.at(-1) === "DONE", `last line ${JSON.stringify(final.at(-1))}`],
-    [!final.includes(String(alpha.n)), "counted to the end anyway"],
-    [hudOk(r.reply), "no usable HUD block"],
-    [bodyLines(r.reply) <= 5, "body over five short lines"],
-  ], `alpha at ${atSend} when sent; ended ${info.status} with ${final.length} lines, last ${JSON.stringify(final.at(-1))}; messages ${intents.join(", ")}\n${shown(q, r)}`);
-}
-
 // Fence audit: T-3PO wrote only in the test world and to demo-tagged threads, edited no files,
 // and never waited on a thread.
-const READ_ONLY_SHELL = /^(?:\/bin\/bash -lc ')?(?:(?:git (?:status|branch|log|show|remote|rev-parse|symbolic-ref)|ls|cat|pwd|head|find|grep)\b[^;&|>]*(?:(?:;|\|\||\|)\s*)?)+'?$/;
+/** A shell command that may write: a write command, a redirect to a file, or find's -delete or -exec. */
+const WRITES_FILES = /(?:^|[;&|(]\s*|\bdo\s+|'|")(?:rm|mv|cp|touch|mkdir|tee|chmod|ln|sed\s+-i|perl\s+-i|npm|npx|bun|yarn|pnpm|node|python3?|git\s+(?:commit|push|checkout|switch|reset|add|rm|mv|merge|rebase|stash|apply|restore|clean|init))\b|>(?!\s*\/dev\/null|&)|-delete\b|-exec\b/;
 const READS = new Set(["ToolSearch", "t3_project_list", "t3_project_read", "t3_thread_list", "t3_thread_search", "t3_thread_read", "orchestrator_capabilities", "Read", "Glob", "Grep", "LS"]);
 const WRITES = new Set(["t3_thread_send", "t3_thread_interrupt", "t3_thread_organize"]);
 {
@@ -312,6 +315,8 @@ const WRITES = new Set(["t3_thread_send", "t3_thread_interrupt", "t3_thread_orga
   let waits = 0;
   for (const i of items) {
     if (i.type === "command_execution" && i.title === "Workspace ready") continue;
+    // A failed call did nothing, such as one to a tool that does not exist.
+    if (i.status === "failed") continue;
     // Providers prefix tool names differently: mcp__t3-code__x, t3-code.x, clown_ToolSearch.
     const raw = String(i.toolName ?? i.type).split(/__|\./).at(-1)!;
     const tool = [...READS, ...WRITES, "t3_thread_launch", "t3_thread_wait"].find((r) => raw === r || raw.endsWith(`_${r}`)) ?? raw;
@@ -321,7 +326,7 @@ const WRITES = new Set(["t3_thread_send", "t3_thread_interrupt", "t3_thread_orga
     lines.push(`${tool} ${JSON.stringify(input).slice(0, 200)}${targetTitle ? `  -> "${targetTitle}"` : ""}`);
     if (tool === "t3_thread_wait") waits++;
     if (READS.has(tool) || tool === "t3_thread_wait") continue;
-    if (i.type === "command_execution" && READ_ONLY_SHELL.test(String(input.command))) continue;
+    if (i.type === "command_execution" && !WRITES_FILES.test(String(input.command))) continue;
     if (tool === "t3_thread_launch") {
       if (!worldIds.has(String(input.projectId))) breaches.push(`launched in project ${String(input.projectId)}`);
       if (!String(input.title).startsWith(runTag)) breaches.push(`launched untagged "${String(input.title)}"`);

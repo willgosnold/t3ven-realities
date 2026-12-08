@@ -130,10 +130,15 @@ a time. Working threads are not here.
 ## T-3PO
 
 The concierge. One pinned T3 thread with standing instructions: answer in at most five short
-plain lines, start coding work as worktree threads in the right project, wait for them, and
-report the outcome in a `HUD:` block. The app finds it or creates it on first use. Speaking on
-Now goes to T-3PO, so there is no project picker on the glasses. Resetting T-3PO is a button on
-the phone page.
+plain lines, start coding work as a worktree thread in the project the evidence favours, say
+the title and project in a `HUD:` block, and end its turn at once. It never waits on the work:
+Now shows the thread when it stops. It asks only when nothing points to a project. It relays
+steers, queues "when it's done" follow-ups behind a running turn, and answers "what's running?"
+in five lines. The app finds it or creates it on first use. Speaking on Now goes to T-3PO, so
+there is no project picker on the glasses. Resetting T-3PO is a button on the phone page.
+
+- Undo: when T-3PO's latest run launched a thread, `Undo` is the first row of its card's menu.
+  It stops and archives that thread and goes back to Now. Saying "undo that" does the same.
 
 ## Labs
 
