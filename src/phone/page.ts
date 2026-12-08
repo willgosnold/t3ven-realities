@@ -356,7 +356,7 @@ function modelsCard(t3po: string, models: ModelsView, voice: VoiceView, digestEd
       ${digestRow(models.digest, digestEditing)}
       ${speechRow(voice)}
       ${earRows(models.ear)}
-      ${fixedRow()}
+      ${fixedRow(models.ear)}
     </section>`;
 }
 

@@ -103,11 +103,13 @@ export function speechRow(voice: Pick<VoiceSettings, "speech" | "correctedBy">):
       </div>`;
 }
 
-/** The parts that run with no choice, named so the operator sees everything that runs. Read only. */
-export function fixedRow(): string {
+/** The parts that run with no choice, as the ear reports them, so the operator sees everything that runs. Read only. */
+export function fixedRow(ear: ModelsView["ear"]): string {
+  const parts = ear?.kind === "ok" ? ear.value.fixed : [];
+  if (!parts.length) return "";
   return `
       <div class="row" data-slot="fixed-models">
-        <div><div class="row-title">Fixed, no choice</div><div class="row-sub">Moonshine base writes your words while you speak and Silero VAD v5 hears you stop, both in the ear. Five Piper voices speak each new word for the lexicon's nightly probe.</div></div>
+        <div><div class="row-title">Fixed, no choice</div><div class="row-sub">${esc(parts.map((p) => `${p.name} ${p.does}.`).join(" "))}</div></div>
       </div>`;
 }
 

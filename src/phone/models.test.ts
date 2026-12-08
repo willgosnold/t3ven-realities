@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import type { EarSettings } from "../voice/earSettings.ts";
 import { digestRow, fixedRow, speechRow, type ModelsView } from "./models.ts";
 
 const digest = (value: ModelsView["digest"]["state"]): ModelsView["digest"] => ({ url: "https://bob/digest", custom: false, state: value });
@@ -20,10 +21,19 @@ test("with Off there is no call, so no effort to pick", () => {
   expect(digestRow(digest({ kind: "ok", value: { model: "off", effort: "low" }, saving: false, failed: false }), false)).not.toContain("digest-effort");
 });
 
-test("the Models section names the parts that run with no choice", () => {
-  const html = fixedRow();
-  for (const part of ["Moonshine", "Silero", "Piper"]) expect(html).toContain(part);
+test("the Models section names the parts that run with no choice as the ear reports them, and nothing it did not report", () => {
+  const settings: EarSettings = {
+    correction: { model: "haiku", effort: "low" },
+    cutoffMs: 1500,
+    engine: { running: "parakeet", next: "parakeet", installed: ["parakeet"] },
+    fixed: [{ name: "Partials 2", does: "writes your words while you speak" }, { name: "Six Piper voices", does: "speak each new word" }],
+  };
+  const html = fixedRow({ kind: "ok", value: settings, saving: false, failed: false });
+  expect(html).toContain("Partials 2 writes your words while you speak. Six Piper voices speak each new word.");
+  expect(html).not.toContain("Moonshine");
   expect(html).not.toContain("<select");
+  expect(fixedRow({ kind: "ok", value: { ...settings, fixed: [] }, saving: false, failed: false })).toBe("");
+  expect(fixedRow(null)).toBe("");
 });
 
 test("Speech to text offers the ear and T3, one line each with its cost on the operator's own recordings, and says T3 serves one take at a time", () => {

@@ -15,6 +15,12 @@ export const MODELS = {
   vad: "silero_vad_v5.onnx",
 } as const;
 
+/** What the phone page calls the models above that run with no setting, and what each does. */
+export const FIXED_MODELS = [
+  { name: "Moonshine base", does: "writes your words while you speak", model: MODELS.moonshine },
+  { name: "Silero VAD v5", does: "hears you stop", model: MODELS.vad },
+] as const;
+
 export function cacheDir(): string {
   return process.env.EAR_CACHE ?? join(process.env.XDG_CACHE_HOME ?? join(homedir(), ".cache"), "t3ven-ear");
 }
