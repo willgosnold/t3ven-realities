@@ -74,3 +74,7 @@ export function padStep(pad: Pad, e: PadEvent, timing: PadTiming = PAD_TIMING): 
       return e.kind === "up" || e.kind === "cancel" ? at(idlePad) : at(pad);
   }
 }
+
+/** The pad's caption. It offers a hold only while pocket's hold answer says holds reach the app. */
+export const padCaption = (hold: boolean): string =>
+  hold ? "Tap · double tap back · swipe · hold to talk" : "Tap · double tap back · swipe · Mic or Talk to talk";

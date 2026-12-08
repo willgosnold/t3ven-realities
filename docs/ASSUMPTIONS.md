@@ -64,7 +64,7 @@ check (`src/hud/screens/check.ts`), started from that card, finds each answer an
 | Row | Switch | G2 starts | Off | On |
 |---|---|---|---|---|
 | Font has only ASCII | `glyphs` | off | Text folds to ASCII | Accents and curly quotes kept; byte caps count UTF-8 |
-| Plain hold reaches the app | `hold` | on | The check found holds do not arrive; talk by rows | A hold talks |
+| Plain hold reaches the app | `hold` | on | Nothing offers a hold: the phone's Rest after row and pocket's pad point at the `Talk` rows. A hold that arrives still talks | A hold talks, and the phone and pocket say so. No glasses hint offers a hold either way |
 | Rebuild is slow and flickers | `rebuild` | off | Menus paint as text; a data-driven rebuild waits 2 s and coalesces; a tap never waits | Menus are firmware lists; every data paint at 0.3 s |
 | Release event can go missing | `release` | on | The hint says `Tap when done` | The hint says `Let go when done` |
 | Text brightness steps show | `levels` | off | One level everywhere | Strip and hint at 2, body at 4 |

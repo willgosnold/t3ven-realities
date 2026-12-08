@@ -10,7 +10,7 @@ import { REST } from "../hud/rest.ts";
 import { choiceOf, describeModel, effortOf, levelFor, sameSelection, selectionFor, type ModelChoice } from "../t3/models.ts";
 import type { ModelSelection } from "../t3/types.ts";
 import type { RestSettings } from "../hud/state.ts";
-import { restLabel } from "./rest.ts";
+import { restLabel, restSub } from "./rest.ts";
 import type { VoiceSettings } from "./voice.ts";
 import { reportOf, unchecked, summaryOf, SWITCH_ORDER, SWITCHES, type HardwareSettings } from "./hardware.ts";
 import { G2, type HardwareKey } from "../surface/profile.ts";
@@ -216,11 +216,11 @@ function autoSendRow(on: boolean): string {
       </label>`;
 }
 
-function restRows(rest: RestSettings): string {
+function restRows(rest: RestSettings, hold: boolean): string {
   const options = REST.choices.map((ms) => `<option value="${ms ?? "never"}"${ms === rest.afterMs ? " selected" : ""}>${restLabel(ms)}</option>`);
   return `
       <label class="row" data-slot="rest-after">
-        <div><div class="row-title">Rest after</div><div class="row-sub">The glasses go dark when you leave them alone, and show one line when a thread stops. A tap wakes them. A hold talks at once.</div></div>
+        <div><div class="row-title">Rest after</div><div class="row-sub">${restSub(hold)}</div></div>
         <select class="pick" data-action="rest-after">${options.join("")}</select>
       </label>
       <label class="row toggle" data-slot="rest-count">
@@ -391,7 +391,7 @@ function paired(state: Extract<PhoneState, { kind: "paired" }>, now: number, ear
       ${earRow(state, ear, earOpen, voice.note)}
       <div class="row" data-slot="words"><div><div class="row-title">Words</div><div class="row-sub">What the ear knows you say, and how it mishears it</div></div><button class="chip" data-action="words-open">See words</button></div>
       ${autoSendRow(voice.autoSend)}
-      ${restRows(rest)}
+      ${restRows(rest, hardware.hardware.hold)}
     </section>`;
   const forget = `<button class="danger" data-action="forget">Forget ${esc(session.serverName)}</button>`;
   return [

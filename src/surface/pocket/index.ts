@@ -8,7 +8,7 @@ import { devProfile } from "../dev.ts";
 import { POCKET, type Profile } from "../profile.ts";
 import { createStreams, type Painted, type Surface } from "../surface.ts";
 import { browserMic } from "./mic.ts";
-import { idlePad, padStep, PAD_TIMING, type PadEvent, type PadGesture } from "./pad.ts";
+import { idlePad, padCaption, padStep, PAD_TIMING, type PadEvent, type PadGesture } from "./pad.ts";
 import { createPainter } from "./paint.ts";
 import { press, show, type Shown } from "./shown.ts";
 import { delayOf, NO_SIMULATE, simulatedGestures, survives, type Simulate } from "./simulate.ts";
@@ -168,6 +168,12 @@ export function pocketSurface(dom: PocketDom, log: (msg: string) => void, device
     store: browserStore(),
     streams,
     paint(page, active) {
+      const caption = padCaption(active.hardware.hold);
+      const label = dom.pad.querySelector("span");
+      if (label && label.textContent !== caption) {
+        label.textContent = caption;
+        dom.pad.setAttribute("aria-label", `Touch pad: ${caption}`);
+      }
       painting = painting.then(() => land(page, active)).catch((e) => log(`paint failed: ${String(e)}`));
     },
     simulate(next) {
