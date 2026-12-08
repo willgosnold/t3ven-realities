@@ -133,6 +133,38 @@ to 977 ms, three interleaved pairs of 12 clips).
 
 ![Raw final](shots/ear2/01-raw-final.png) ![A second later, corrected](shots/ear2/02-revised.png)
 
+## Lexicon
+
+The session's vocabulary forgets everything when the session ends, holds no lowercase term of
+art and no person the operator has not just mentioned, and knows nothing of how a word comes
+out wrong. The lexicon is the operator's own words, kept on bob beside the ear, each with the
+spellings the recogniser writes for it.
+
+### Rules, written before the runs
+
+1. **Names corpus.** The 200 clips, 170 names. Session vocabulary alone against session plus a
+   lexicon mined from that corpus's own world (`--world names`: the session's names, branches
+   and lines). Report names right, before and after the correction, WER, and false snaps: a
+   hint word in a final that its reference does not have. A lexicon that adds a false snap here
+   or on the 158 real-speech clips is worse than none, and does not ship as the ear's default.
+2. **Held out.** 66 words in `src/labs/ear/heldout.ts` that no session holds: invented first
+   names, lowercase jargon, tools, acronyms, one sentence each, in the five probe voices and in
+   two voices the probe never uses. Session vocabulary alone against session plus the held-out
+   lexicon. This is the number the lexicon is for. It counts only if it adds no false snap.
+3. **Candidates.** The rule (`isCandidate` in `ear/mine.ts`): a code-shaped token, an acronym,
+   or a word outside the 10,000 most frequent of spoken English. It holds if it flags at most 2%
+   of the word tokens in the real-speech references (plain English) and at least 80% of the
+   held-out words. Words a probe hears right get no slot whatever the rule says.
+4. **Correction.** On the names corpus finals: the correction pass told the session's words
+   alone, against told them with their aliases and the lexicon's words that sound close to the
+   take. The lexicon goes to the model only if no more clips get worse, no name is lost, and the
+   median correction is no more than 100 ms slower.
+5. **The operator's history.** Counts only: candidates per source, how many the recogniser
+   hears right every time, how many earned a slot, how many have aliases, how long a cold and a
+   warm rebuild take and what processor they use. Never a word.
+6. **Cost of a take.** Snapping a 25-word final with the session's 102 hints, against with 100
+   lexicon entries more; and the merge at the start of a take.
+
 ## How the numbers are made
 
     uv run scripts/ear-public.py                      # the real-speech stand-in, 22 MB
