@@ -1,40 +1,52 @@
 # t3ven-realities
 
-An Even Realities G2 HUD cockpit for a running T3 Code server. The glasses list your
-T3 threads by attention (approval, question, running, failed), a tap shows a thread's
-latest reply, and a pending tool approval can be allowed or denied from the ring.
+Your T3 Code agents on Even Realities G2 glasses, driven from the R1 ring. Built for one operator
+who runs agents in full access and wants to stay in the loop away from the keyboard.
 
-Direction and rules: `docs/VISION.md` and `AGENTS.md`.
+- **Now.** One card per thread that needs you: a question, a failure, or a finished run you have
+  not seen, with its outcome in four lines. Swipe through them; tap for Answer, Open, Talk,
+  Snooze or Settle.
+- **Talk.** Hold and speak. On a thread the words steer the running turn; on a question they
+  answer it; on Now they go to T-3PO, the concierge thread that starts new work in the right
+  project. Speech-to-text runs on your own machine (the ear).
+- **Notifications.** A small notifier tells the glasses when a thread finishes, fails or asks,
+  even with the app closed. This last part is still to be proven on hardware.
 
-Layout: `src/t3/client.ts` is the only network code. `src/hud/` is the pure loop. `src/phone/`
-and `src/config/` are the phone page and pairing. `src/app/` wires them to the Even Hub SDK. See
-`docs/ARCHITECTURE.md`.
+![A question card on Now](docs/shots/deck/01-first-card.png)
+![A spoken steer landing in a working thread](docs/shots/voice/27-live-steered.png)
 
-## Setup
+The phone page pairs with your T3 server and holds the settings. No token is ever built in.
 
-    bun install
-    scripts/dev-env.sh        # writes .env.local: server origin, a 30-day dev token, demo project
-    bun scripts/sim.ts up     # vite + Even Hub simulator on free ports (see AGENTS.md)
+## Put it on your glasses
 
-Checks: `bun run typecheck`, `bun test`, `bun run build`, `bun scripts/check-build.ts` (fails
-when a production build carries the dev token, origin or title filter), and
-`bun scripts/smoke.ts` (prints the live thread list, no simulator needed).
-`bun scripts/demo.ts launch question` starts a demo thread that asks a question; `cleanup` archives them all.
+[docs/GO-LIVE.md](docs/GO-LIVE.md): fifteen steps from this repo to your first spoken steer.
 
-## Install on the phone
+## Run it in the simulator
 
-The app pairs with T3 from its phone page and stores the session. No build carries a token.
-`docs/CONNECTING.md` has the steps.
+    bun install --ignore-scripts
+    scripts/dev-env.sh                      # .env.local: T3 origin, a dev token, a demo project
+    bun scripts/sim.ts up                   # vite and the Even Hub simulator, on free ports
+    bun scripts/sim.ts up --fake question   # or against a fake T3, no real threads
+    bun scripts/demo.ts launch question     # a demo thread that asks a question
+    bun scripts/sim.ts input click          # up down click double_click long_press
+    bun scripts/sim.ts shot /tmp/glasses.png
+    bun scripts/sim.ts down
+    bun scripts/demo.ts cleanup
 
-`.env.local` is for development only. Under `bun run dev`, the app connects with its token until
-you pair. Open the page with `?dev=0` to start unpaired.
+The dev build shows only this checkout's demo threads. Checks, as CI runs them:
+`bun run typecheck && bun test && bun run build && bun scripts/check-build.ts`.
 
-## Controls
+## Docs
 
-List: tap a thread, 2x tap exits. Thread: tap approves when one is pending, 2x goes back.
-Approve: Allow / Allow for session / Deny, 2x goes back.
-
-## Out of scope
-
-Voice (T3 has no server-side STT), answering questions, launching threads from the HUD,
-scrolling long replies, archived or settled threads, and non-ASCII text.
+| Read | For |
+|---|---|
+| [AGENTS.md](AGENTS.md) | Working on the repo: rules, fences, Even Hub and T3 facts |
+| [docs/VISION.md](docs/VISION.md) | What ships and why; the gesture grammar |
+| [docs/SPECS.md](docs/SPECS.md) | What each screen shows and does |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | The loop, the screens, the drivers |
+| [docs/GO-LIVE.md](docs/GO-LIVE.md) | Packaging, services on the T3 machine, installing, hardware checks |
+| [docs/CONNECTING.md](docs/CONNECTING.md) | Pairing after day one, and what is unverified |
+| [docs/EAR.md](docs/EAR.md) | The speech-to-text service and its numbers |
+| [docs/T3PO.md](docs/T3PO.md) | The concierge thread and the `HUD:` digest |
+| [docs/T3-DATA.md](docs/T3-DATA.md) | What the app reads from T3 |
+| `docs/research/`, `docs/labs/` | Notifications, suggestions, G2 gotchas, the canvas lab |
