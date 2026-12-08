@@ -127,6 +127,26 @@ a time. Working threads are not here.
   of at most four plain lines.
 - No ear configured: the strip says `No ear. Set it up on your phone.` and nothing records.
 
+## Rest
+
+    3 waiting
+
+- After a stretch with no input the glasses rest: nothing lit when all is clear, and only the
+  count of waiting cards when some wait. `Count while resting` on the phone turns the count off.
+- Rest is not a screen. The stack under it stays, so the operator wakes to exactly where they were.
+- Peek: a thread that stops while the glasses rest shows one line for 5 s, `+ web: audit webhooks`,
+  then they rest again. A question (`?`) or a failure (`x`) peeks the same way. Stops in a burst
+  show `3 new` instead, and the line stays 5 s from the last one.
+- Tap or scroll at rest: wake only. Nothing acts on a screen the operator has not seen. Hold at
+  rest: wake and talk at once, to where the screen they left sends words.
+- During a peek: tap opens that thread's card on Now, hold talks to it, double tap rests again.
+- Never rests on the voice screen, recording or confirming, nor on the pairing screen. A working
+  thread's ticker the operator opened rests 4 times later than other screens.
+- `Rest after` on the phone: 10 s, 30 s (the default), 1 min, 5 min, or never. Every timing lives
+  in `REST` in `src/hud/rest.ts`.
+- On a text screen, resting, peeking and waking are text updates in place. A menu rests and wakes
+  with a rebuild, and the firmware puts its selection back on the first row.
+
 ## T-3PO
 
 The concierge. One pinned T3 thread with standing instructions: answer in at most five short
