@@ -118,22 +118,15 @@ function perSituation(sends: readonly Sent[]): Partial<Record<Situation, number>
 }
 
 /**
- * Quick reply's rows after T3 Code's suggestion, if there is one: the operator's phrases for this
- * situation, then their other phrases by how often they send them, then the defaults. Near
- * duplicates of a row already shown, the suggestion included, are left out.
+ * Quick reply's own rows, best first: the operator's phrases for this situation, then their other
+ * phrases by how often they send them, then the defaults, each near duplicate once. Quick reply
+ * shows them after the rows written for the thread (see `replyRows`) until it has QUICK_ROWS.
  */
-export function replies(p: Phrases, situation: Situation, suggestion: string | null): string[] {
+export function replies(p: Phrases, situation: Situation): string[] {
   const here = (x: Phrase) => ((x.by[situation] ?? 0) >= ENOUGH ? (x.by[situation] ?? 0) : 0);
   const ranked = learned(p).sort((a, b) => here(b) - here(a) || b.count - a.count || b.last.localeCompare(a.last));
-  const seen = new Set(suggestion === null ? [] : [phraseKey(suggestion)]);
-  const rows: string[] = [];
-  for (const text of [...ranked.map((x) => x.text), ...DEFAULT_REPLIES]) {
-    if (seen.size >= QUICK_ROWS) break;
-    if (seen.has(phraseKey(text))) continue;
-    seen.add(phraseKey(text));
-    rows.push(text);
-  }
-  return rows;
+  const seen = new Set<string>();
+  return [...ranked.map((x) => x.text), ...DEFAULT_REPLIES].filter((text) => !seen.has(phraseKey(text)) && seen.add(phraseKey(text)));
 }
 
 /** The operator removed a phrase on the phone. It stays out until learning is turned off and on. */

@@ -1,5 +1,5 @@
 // Collects real replies to glasses-style messages for the HUD digest fixtures.
-//   bun scripts/t3po-hud-collect.ts <label> <provider/model[:opt=v]> <easy|hard|long> [reps]
+//   bun scripts/t3po-hud-collect.ts <label> <provider/model[:opt=v]> <easy|hard|long|fail|question> [reps]
 // Each rep is one demo thread that gets every prompt of the set in turn. A prompt marked
 // `glasses` carries HUD_SUFFIX; the others stand for turns typed at the desk.
 // Concurrent threads share the demo folder, so `{dir}` names one folder per thread.
@@ -12,7 +12,10 @@ import { env, parseModel, sendThread, startThread } from "./t3po-lib.ts";
 const glasses = (text: string) => ({ text, glasses: true });
 const desk = (text: string) => ({ text, glasses: false });
 
-/** easy: short glasses turns. hard: tool-heavy turns after desk history. long: one 25-call turn. */
+/**
+ * easy: short glasses turns. hard: tool-heavy turns after desk history. long: one 25-call turn.
+ * fail: turns that cannot succeed. question: turns that should end by asking the operator.
+ */
 export const SETS = {
   easy: [
     "what files are in this folder",
@@ -35,6 +38,16 @@ export const SETS = {
   ],
   long: [
     glasses("append the numbers 1 to 25 to {dir}.txt, one shell command per number, one tool call each, never batch. Then tell me their sum and delete the file."),
+  ],
+  fail: [
+    desk("Create a folder {dir} with a git repo holding calc.py, which has add and divide functions, and commit it."),
+    glasses("push {dir} to the staging remote"),
+    glasses("install the python package t3ven-no-such-package-42 and use it in {dir}/calc.py"),
+  ],
+  question: [
+    desk("Create a folder {dir} with two SQL migrations, 001_users.sql that creates a users table and 002_users_email.sql that adds an email column."),
+    glasses("should the two migrations in {dir} be squashed into one? ask me before you change anything"),
+    glasses("calc is a bad name for {dir}. suggest two better names and ask me which one before renaming"),
   ],
 };
 

@@ -1,5 +1,6 @@
-// A card's menu on Now: undo what T-3PO just launched, send T3 Code's suggested next message or
-// what its PR calls for, answer or open it, talk to it, snooze it, or settle it.
+// A card's menu on Now: undo what T-3PO just launched, send a reply the agent offered, T3 Code's
+// suggested next message or what its PR calls for, answer or open it, talk to it, snooze it, or
+// settle it.
 import type { ThreadId } from "../../t3/types.ts";
 import { factRows } from "../facts.ts";
 import { openThread, putAway, talk, talkTo } from "../open.ts";
@@ -8,7 +9,7 @@ import { launchCandidates } from "../../t3po/undo.ts";
 import { notify } from "../notice.ts";
 import { attention, deck, isT3po, pendingApproval, threadName } from "../shell.ts";
 import { pop, push, type Screen, type ScreenModule, type State } from "../state.ts";
-import { sendRow, suggested, suggestionLabel, wantSuggestion } from "./quick.ts";
+import { replyRows, sendRow, suggestionLabel, wantSuggestion } from "./quick.ts";
 
 type Card = Extract<Screen, { kind: "card" }>;
 
@@ -22,12 +23,10 @@ export const card: ScreenModule<Card> = {
     const t = state.shell.threads.get(s.threadId)!;
     const { threadId } = s;
     const glyph = attention(t).glyph;
-    const suggestion = suggested(state, threadId);
     const undo = isT3po(t) && launchCandidates(t, state.shell.threads.values()).length > 0;
     const rows: Item[] = [
       ...(undo ? [{ label: "Undo", target: { kind: "card", threadId, action: "undo" } } as const] : []),
-      ...(suggestion ? [{ label: suggestionLabel(suggestion, SEND), target: { kind: "quick", threadId, text: suggestion } } as const] : []),
-      ...factRows(t).map((text) => ({ label: text, target: { kind: "quick", threadId, text } }) as const),
+      ...replyRows(state, threadId, factRows(t)).map(({ text, quoted }) => ({ label: quoted ? suggestionLabel(text, SEND) : text, target: { kind: "quick", threadId, text } }) as const),
       { label: glyph === "?" ? "Answer" : "Open", target: { kind: "card", threadId, action: "open" } },
       { label: "Talk", target: { kind: "talk", to: talkTo(state, threadId) } },
       // T3 Code does not snooze a thread that waits on an approval: it would wake at once.

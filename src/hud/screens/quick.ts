@@ -1,12 +1,14 @@
 // Quick reply: a short list of messages a tap sends. It steers a working thread and starts an idle one.
-// T3 Code's suggested next message, when the thread has one, comes first, in quotes. Then the
-// operator's own phrases for the thread's situation, then defaults (see ../phrases.ts).
+// The replies the agent offered under its HUD block come first, then T3 Code's suggested next
+// message, both in quotes. Then the operator's own phrases for the thread's situation, then
+// defaults (see ../phrases.ts). `replyRows` is that order, for the card's menu too.
 import type { ThreadId } from "../../t3/types.ts";
 import { suggestionFor } from "../../t3/suggestion.ts";
+import { extractHud } from "../../t3po/hud.ts";
 import { notify } from "../notice.ts";
 import { backToThread, confirm } from "../open.ts";
-import { replies, SITUATION } from "../phrases.ts";
-import { attention, threadName } from "../shell.ts";
+import { phraseKey, QUICK_ROWS, replies, SITUATION } from "../phrases.ts";
+import { attention, isWorking, threadName } from "../shell.ts";
 import type { Effect, Screen, ScreenModule, State, Step } from "../state.ts";
 import { asciiLine, fit } from "../text.ts";
 
@@ -18,6 +20,42 @@ const ROW_BYTES = 63;
 export function suggested(state: State, threadId: ThreadId): string | null {
   const t = state.shell.threads.get(threadId);
   return t ? suggestionFor(t, state.suggestions.get(threadId)) : null;
+}
+
+/**
+ * The replies the agent offered under its HUD block, while its latest reply belongs to the latest
+ * run and the thread neither works nor waits on a request. None for a reply without a block,
+ * which is any turn that did not come from the glasses.
+ */
+export function agentOptions(state: State, threadId: ThreadId): string[] {
+  const t = state.shell.threads.get(threadId);
+  const reply = state.feeds.get(threadId)?.reply;
+  if (!t || !reply || reply.streaming || isWorking(t) || t.pendingRuntimeRequest) return [];
+  if (t.latestRunStartedAt && Date.parse(reply.createdAt) < Date.parse(t.latestRunStartedAt)) return [];
+  return extractHud(reply.text).next;
+}
+
+/** A row that sends words. `quoted`: the agent or T3 Code wrote them for the operator. */
+export interface Reply {
+  text: string;
+  quoted: boolean;
+}
+
+/**
+ * The words a thread's menus offer to send, in order: the agent's options, T3 Code's suggestion,
+ * then `rest`. A near duplicate of an earlier row is left out, and there are at most QUICK_ROWS.
+ */
+export function replyRows(state: State, threadId: ThreadId, rest: readonly string[]): Reply[] {
+  const suggestion = suggested(state, threadId);
+  const offered = [...agentOptions(state, threadId), ...(suggestion ? [suggestion] : [])];
+  const seen = new Set<string>();
+  const rows: Reply[] = [];
+  for (const [text, quoted] of [...offered.map((t) => [t, true] as const), ...rest.map((t) => [t, false] as const)]) {
+    if (rows.length >= QUICK_ROWS || seen.has(phraseKey(text))) continue;
+    seen.add(phraseKey(text));
+    rows.push({ text, quoted });
+  }
+  return rows;
 }
 
 /** What a screen that shows the suggestion wants while on top. */
@@ -42,13 +80,12 @@ export const quick: ScreenModule<Quick> = {
   view(state, s) {
     const t = state.shell.threads.get(s.threadId)!;
     const steer = attention(t).glyph === ">";
-    const suggestion = suggested(state, s.threadId);
-    const row = (text: string, label = text) => ({ label, target: { kind: "quick" as const, threadId: s.threadId, text } });
+    const rows = replyRows(state, s.threadId, replies(state.phrases, SITUATION[t.status]));
     return {
       strip: { text: threadName(state.shell, t), aside: steer ? "steer ->" : "->" },
       body: {
         kind: "list",
-        items: [...(suggestion ? [row(suggestion, suggestionLabel(suggestion))] : []), ...replies(state.phrases, SITUATION[t.status], suggestion).map((text) => row(text))],
+        items: rows.map(({ text, quoted }) => ({ label: quoted ? suggestionLabel(text) : text, target: { kind: "quick" as const, threadId: s.threadId, text } })),
       },
     };
   },

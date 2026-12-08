@@ -90,6 +90,10 @@ describe("NEXT options under the HUD block", () => {
       expect(body).not.toMatch(/NEXT/);
     });
 
+  test("an option with a placeholder cannot be sent as it stands, so it is dropped alone", () => {
+    expect(split("HUD:\nNo remote\nNEXT:\nAdd staging remote at <url> and push.\nSkip the push").next).toEqual(["Skip the push"]);
+  });
+
   test("a HUD line that starts with Next stays a HUD line", () => {
     expect(split("HUD:\nPR #4 open\nNext: merge after review")).toEqual({ hud: ["PR #4 open", "Next: merge after review"], next: [], body: "" });
   });

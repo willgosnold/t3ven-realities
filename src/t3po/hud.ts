@@ -16,7 +16,7 @@ export const HUD_SUFFIX = `
 HUD:
 <1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>
 NEXT:
-<0 to 3 lines: replies I would likely send you now, each a short complete message in my words. Omit NEXT: if none fits>)`;
+<0 to 3 lines: replies I would likely send you now, each short, in my words and ready to send, no placeholders. Omit NEXT: if none fits>)`;
 
 /** Suffixes earlier builds sent, so their messages still show without them. */
 const OLD_SUFFIXES = [`
@@ -49,6 +49,8 @@ const FENCE = /^\s*(```|~~~)/;
 const RULE = /^\s*(?:---+|\*\*\*+)\s*$/;
 /** What an agent writes when it has no option to offer. */
 const NONE = /^(?:none|n\/a|-|nothing)\.?$/i;
+/** `<url>` or `[name]`: a reply the operator cannot send as it stands. */
+const PLACEHOLDER = /<[^<>]+>|\[[^\]]+\]/;
 
 const ASCII_FOLDS: Record<string, string> = {
   "‘": "'", "’": "'", "“": '"', "”": '"',
@@ -107,7 +109,8 @@ function blockLines(lines: string[], from: number, fenced: boolean, first: strin
  *
  * `NEXT:` counts only right after the HUD lines. Its options are strict: one to NEXT_MAX lines
  * of at most NEXT_MAX_CHARS, with nothing after them. Anything else gives no options, and the
- * HUD block still stands. The NEXT block never shows in the body.
+ * HUD block still stands. An option with a placeholder in it is dropped alone. The NEXT block
+ * never shows in the body.
  */
 export function extractHud(reply: string): HudSplit {
   const lines = reply.replace(/\r\n?/g, "\n").split("\n");
@@ -134,7 +137,7 @@ export function extractHud(reply: string): HudSplit {
     const rest = lines.slice(end).filter((l) => l.trim() && !FENCE.test(l));
     const options = tail.out.map(option).filter((o) => !NONE.test(o));
     const wellFormed = rest.length === 0 && options.length <= NEXT_MAX && options.every((o) => o && o.length <= NEXT_MAX_CHARS);
-    next = wellFormed ? options : [];
+    next = wellFormed ? options.filter((o) => !PLACEHOLDER.test(o)) : [];
   }
   const body = [...lines.slice(0, start), ...lines.slice(end)].join("\n").replace(/\n{3,}/g, "\n\n").trim();
   return { hud: head.out, next, body };
