@@ -14,9 +14,9 @@ import { restLabel, restSub } from "./rest.ts";
 import type { VoiceSettings } from "./voice.ts";
 import { reportOf, unchecked, summaryOf, SWITCH_ORDER, SWITCHES, type HardwareSettings } from "./hardware.ts";
 import { G2, type HardwareKey } from "../surface/profile.ts";
-import type { DigestModel } from "../digest/client.ts";
+import type { DigestEffort, DigestModel, DigestSettings } from "../digest/client.ts";
 import type { Correction } from "../voice/earSettings.ts";
-import { digestRow, earRows, NO_MODELS, suggestionsLine, type ModelsView } from "./models.ts";
+import { digestRow, earRows, fixedRow, NO_MODELS, suggestionsLine, type ModelsView } from "./models.ts";
 
 /** The line under the ear setting: a test running or its answer, or why talking last failed. */
 export type EarNote = { kind: "testing" } | { kind: "ok"; ms: number } | { kind: "problem"; problem: VoiceProblem };
@@ -78,7 +78,8 @@ export interface PageHandlers {
   setLearning(on: boolean): void;
   /** Asks the digest service and the ear for their models again. */
   refreshModels(): void;
-  setDigestModel(model: DigestModel): void;
+  /** Changes the digest's model, its effort, or both. */
+  setDigest(change: Partial<DigestSettings>): void;
   /** True when the address was good and is saved. */
   saveDigestAddress(address: string): boolean;
   setCorrection(correction: Correction): void;
@@ -352,6 +353,7 @@ function modelsCard(t3po: string, models: ModelsView, digestEditing: boolean): s
       </div>
       ${digestRow(models.digest, digestEditing)}
       ${earRows(models.ear)}
+      ${fixedRow()}
     </section>`;
 }
 
@@ -539,7 +541,8 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
     if (input.dataset.action === "rest-count") handlers.setRest({ count: input.checked });
     if (input.dataset.action === "learn") handlers.setLearning(input.checked);
     if (input.dataset.action === "hw") handlers.setSwitch(input.dataset.key as HardwareKey, input.checked);
-    if (input.dataset.action === "digest-model") handlers.setDigestModel(input.value as DigestModel);
+    if (input.dataset.action === "digest-model") handlers.setDigest({ model: input.value as DigestModel });
+    if (input.dataset.action === "digest-effort") handlers.setDigest({ effort: input.value as DigestEffort });
     const ear = last?.models.ear;
     if (ear?.kind === "ok" && input.dataset.action === "correction-model") handlers.setCorrection({ ...ear.value.correction, model: input.value as Correction["model"] });
     if (ear?.kind === "ok" && input.dataset.action === "correction-effort") handlers.setCorrection({ ...ear.value.correction, effort: input.value as Correction["effort"] });

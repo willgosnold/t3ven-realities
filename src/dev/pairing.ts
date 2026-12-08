@@ -98,7 +98,7 @@ async function main() {
   const fixed = params.get("state");
   if (fixed) {
     const state = fixture(fixed);
-    mountPhonePage(root, { pair() {}, pairAgain() {}, keep() {}, forget() {}, saveEar: () => false, clearEar() {}, resetT3po: async () => {}, loadModels() {}, setT3poModel: async () => {}, testEar() {}, setAutoSend() {}, setRest() {}, removePhrase() {}, setLearning() {}, setSwitch() {}, runCheck() {}, refreshModels() {}, setDigestModel() {}, saveDigestAddress: () => false, setCorrection() {}, setEngine() {} }).render(state, Date.now());
+    mountPhonePage(root, { pair() {}, pairAgain() {}, keep() {}, forget() {}, saveEar: () => false, clearEar() {}, resetT3po: async () => {}, loadModels() {}, setT3poModel: async () => {}, testEar() {}, setAutoSend() {}, setRest() {}, removePhrase() {}, setLearning() {}, setSwitch() {}, runCheck() {}, refreshModels() {}, setDigest() {}, saveDigestAddress: () => false, setCorrection() {}, setEngine() {} }).render(state, Date.now());
     hud.show(hudText(state));
     return;
   }

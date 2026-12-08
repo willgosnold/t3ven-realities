@@ -172,7 +172,7 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
     removePhrase: (key) => book.remove(key),
     setLearning: (on) => book.setLearning(on),
     refreshModels: () => void readModels(),
-    setDigestModel: (model) => void changeDigest(model),
+    setDigest: (change) => void changeDigest(change),
     saveDigestAddress(typed) {
       const session = activeSession(state);
       if (!session) return false;
@@ -228,10 +228,10 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
     show(value ? { kind: "ok", value, saving: false, failed: false } : { ...cur, saving: false, failed: true });
   }
 
-  const changeDigest = (model: DigestSettings["model"]) =>
+  const changeDigest = (change: Partial<DigestSettings>) =>
     sendChange(models.digest.state, (r) => (models = { ...models, digest: { ...models.digest, state: r } }), () => {
       const e = digestEndpoint();
-      return e && writeDigestSettings(e, { model }, fetchFn);
+      return e && writeDigestSettings(e, change, fetchFn);
     });
 
   const changeEar = (c: { correction?: Correction; engine?: string }) =>

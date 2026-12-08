@@ -45,7 +45,8 @@ model wrote one.
   none. A turn that ended over a day ago gets none, so a restart digests only today's deck.
 - **No call when none is needed.** A reply that fits four lines of 40 once its markdown is gone is
   its own digest (`fits`); an old reply's `HUD:` block is its digest (`block`).
-- **The call.** `claude -p` once, no tools, no MCP, no settings, no session kept, low effort,
+- **The call.** `claude -p` once, no tools, no MCP, no settings, no session kept, at the effort
+  the phone sets (low by default; medium and high think longer and land later),
   from an empty private folder, through `bash -lc` so the login shell's Claude login is there.
   The reply is untrusted and validated hard (`digestProblem` in `src/digest/digest.ts`): one to
   four lines of plain ASCII, each at most 40 characters, no blank line, no markdown. A reply that
@@ -55,14 +56,15 @@ model wrote one.
   rejections, free digests, queued and running, with no thread text.
 - **Cache.** Memory only, keyed by thread and run. A file cache would save the deck's calls after
   a restart (a handful, rare) and would keep the operator's digests on disk; it does not earn
-  its place. The model choice is the only file, `~/.config/t3ven/digest.json`, mode 0600.
+  its place. The model and effort are the only file, `~/.config/t3ven/digest.json`, mode 0600.
 - **On disk from the CLI.** Checked for a one-shot call with `--no-session-persistence`: no
   transcript under `~/.claude/projects`, nothing in the working folder, which stays empty. The
   CLI touched one plugin cache file under `~/.claude/plugins/store`, with no thread text in it.
 - **API.** `GET /v1/digest?threads=a,b` and `GET /v1/events` (server-sent `digest` events, the
   current ones first), each digest `{threadId, runId, lines, source}` with `source` one of
-  `model`, `fits`, `block`. `GET` and `PUT /v1/settings` read and set the model: `haiku`,
-  `sonnet`, `opus` or `off`.
+  `model`, `fits`, `block`. `GET` and `PUT /v1/settings` read and set the model (`haiku`,
+  `sonnet`, `opus` or `off`) and the effort (`low`, `medium` or `high`); a `PUT` may send either
+  or both. The phone page's Models section shows both under Card summaries.
 - **Who may read.** The operator's login through Tailscale Serve (`tailnet/trust.ts`), or the
   caller's own T3 bearer token, checked once against T3's `GET /api/auth/session` (it must say
   `authenticated` with the `orchestration:read` scope) and cached by hash for five minutes, or

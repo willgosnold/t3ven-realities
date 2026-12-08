@@ -184,7 +184,8 @@ export async function readDigestSettings(e: DigestEndpoint, fetchFn: Fetch = fet
   return s;
 }
 
-export async function writeDigestSettings(e: DigestEndpoint, settings: DigestSettings, fetchFn: Fetch = fetch): Promise<DigestSettings> {
+/** Changes the model, the effort, or both. */
+export async function writeDigestSettings(e: DigestEndpoint, settings: Partial<DigestSettings>, fetchFn: Fetch = fetch): Promise<DigestSettings> {
   const body = JSON.stringify(settings);
   const s = decodeSettings(await getJson(e, "/v1/settings", fetchFn, { method: "PUT", body, headers: { "content-type": "application/json" } }));
   if (!s) throw new Error("the digest service sent no settings");
