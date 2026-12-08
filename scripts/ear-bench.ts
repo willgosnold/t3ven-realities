@@ -24,7 +24,8 @@
 //   any other value is a directory.
 // --hints says what the session sends with each clip: none, titles (projects and thread titles,
 // all the app sent before), or vocabulary (src/voice/vocabulary.ts over the session in
-// src/labs/ear/sentences.ts). The default is vocabulary for named and operator, none otherwise.
+// src/labs/ear/sentences.ts), or no-files (the vocabulary without file names). The default is
+// vocabulary for named and operator, none otherwise.
 // RUNS=file.json saves every clip's final and timing, SHOW=1 prints the clips with errors.
 // Prints one JSON line per round, with WER per set of clips (clean, noisy, operator, ...):
 //
@@ -99,7 +100,9 @@ function corpusDir(name: string): string {
 }
 
 const NAMES = vocabulary(SESSION);
-const HINTS: Record<string, readonly string[]> = { none: [], titles: SESSION.names, vocabulary: NAMES };
+/** The vocabulary without file names, which T3's custom words snap plain words onto ("start" to "start.ts"). */
+const NO_FILES = NAMES.filter((n) => !/\.[A-Za-z0-9]{1,5}$/.test(n));
+const HINTS: Record<string, readonly string[]> = { none: [], titles: SESSION.names, vocabulary: NAMES, "no-files": NO_FILES };
 
 function loadCorpus(dir: string, hints: readonly string[]): Clip[] {
   type Entry = { file: string; text: string; set?: string; voice?: string };
