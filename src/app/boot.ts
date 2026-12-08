@@ -60,7 +60,9 @@ export function saveNav(state: State): string | null {
 }
 
 const scalar = (v: unknown) => typeof v === "string" || typeof v === "number" || typeof v === "boolean";
-const plain = (v: unknown) => scalar(v) || (Array.isArray(v) && v.every(scalar));
+/** A field of a stored screen: a scalar, a list of scalars, or a record of scalars such as Thread's `page`. */
+const plain = (v: unknown) =>
+  scalar(v) || (Array.isArray(v) ? v.every(scalar) : typeof v === "object" && v !== null && Object.values(v).every(scalar));
 
 /**
  * How a screen comes back after a cold start, where it must not come back as it was. A question
