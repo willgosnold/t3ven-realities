@@ -1,13 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import type { ThreadShell } from "../t3/types.ts";
-import { HUD_SUFFIX } from "./hud.ts";
 import { T3PO_INSTRUCTIONS } from "./prompt.ts";
-import { T3PO_TITLE, type T3poClient, ensureT3po, findT3po, resetT3po, t3poHome, t3poMessage } from "./t3po.ts";
+import { T3PO_DEFAULT_MODEL, T3PO_NAME, type T3poClient, ensureT3po, findT3po, resetT3po } from "./t3po.ts";
 
 const thread = (id: string, over: Partial<ThreadShell> = {}): ThreadShell => ({
   id,
   projectId: "home",
-  title: T3PO_TITLE,
+  title: T3PO_NAME,
   status: "idle",
   pendingRuntimeRequest: null,
   lastError: null,
@@ -16,6 +15,7 @@ const thread = (id: string, over: Partial<ThreadShell> = {}): ThreadShell => ({
   settledOverride: null,
   archivedAt: null,
   parentThreadId: null,
+  tags: [T3PO_NAME],
   ...over,
 });
 
@@ -27,6 +27,10 @@ function fakeClient() {
       sent.push({ tag: "dispatch", payload });
       return {};
     },
+    async ensureScratch() {
+      sent.push({ tag: "ensureScratch", payload: {} });
+      return "scratch";
+    },
     async launchThread(payload) {
       sent.push({ tag: "launch", payload });
       return { threadId: `new${++n}` };
@@ -36,57 +40,65 @@ function fakeClient() {
 }
 
 describe("findT3po", () => {
-  test("picks the newest live thread with the exact title", () => {
+  test("picks the newest live top-level thread with the tag", () => {
     const threads = [
       thread("old", { updatedAt: "2026-12-01T00:00:00.000Z" }),
       thread("new", { updatedAt: "2026-12-02T00:00:00.000Z" }),
       thread("gone", { updatedAt: "2026-12-03T00:00:00.000Z", archivedAt: "2026-12-03T00:00:00.000Z" }),
       thread("child", { updatedAt: "2026-12-04T00:00:00.000Z", parentThreadId: "new" }),
-      thread("other", { updatedAt: "2026-12-05T00:00:00.000Z", title: "T-3PO notes" }),
+      thread("other", { updatedAt: "2026-12-05T00:00:00.000Z", tags: ["T-3PO notes"] }),
     ];
     expect(findT3po(threads)?.id).toBe("new");
   });
 
-  test("finds a dev checkout's tagged title and nothing when there is none", () => {
-    expect(findT3po([thread("a", { title: "demo: T-3PO" })], "demo: T-3PO")?.id).toBe("a");
-    expect(findT3po([thread("a", { title: "web: refactor" })])).toBeNull();
+  test("goes by the tag, so a rename keeps it and a thread merely titled T-3PO is not it", () => {
+    expect(findT3po([thread("a", { title: "my concierge" })])?.id).toBe("a");
+    expect(findT3po([thread("a", { tags: [] })])).toBeNull();
+    expect(findT3po([thread("a", { tags: undefined })])).toBeNull();
   });
-});
 
-test("t3poHome is the built-in scratch project", () => {
-  expect(t3poHome([{ id: "p1", title: "web" }, { id: "p2", title: "No project" }])).toBe("p2");
-  expect(t3poHome([{ id: "p1", title: "web" }])).toBeNull();
-});
-
-test("t3poMessage asks for a HUD block", () => {
-  expect(t3poMessage("tell billing to skip the migration")).toBe(`tell billing to skip the migration${HUD_SUFFIX}`);
+  test("a dev checkout finds its own demo-tagged T-3PO and nothing else", () => {
+    const dev = "demo: T-3PO";
+    expect(findT3po([thread("real"), thread("a", { title: dev, tags: [dev] })], dev)?.id).toBe("a");
+    expect(findT3po([thread("a", { title: dev, tags: [dev] })])).toBeNull();
+  });
 });
 
 describe("ensureT3po", () => {
   test("returns the existing thread without touching T3", async () => {
     const { client, sent } = fakeClient();
-    expect(await ensureT3po(client, { threads: [thread("t1")], projectId: "home" })).toBe("t1");
+    expect(await ensureT3po(client, { threads: [thread("t1")] })).toEqual({ threadId: "t1", created: false });
     expect(sent).toEqual([]);
   });
 
-  test("creates a pinned thread whose first message is the standing instructions", async () => {
+  test("creates it in the scratch project on the recommended model, tagged and pinned, its first message the instructions", async () => {
     const { client, sent } = fakeClient();
-    expect(await ensureT3po(client, { threads: [], projectId: "home" })).toBe("new1");
-    expect(sent.map((s) => s.tag)).toEqual(["launch", "dispatch"]);
-    expect(sent[0]!.payload).toMatchObject({
-      projectId: "home",
-      title: T3PO_TITLE,
+    expect(await ensureT3po(client, { threads: [] })).toEqual({ threadId: "new1", created: true });
+    expect(sent.map((s) => s.tag)).toEqual(["ensureScratch", "launch", "dispatch", "dispatch"]);
+    expect(sent[1]!.payload).toMatchObject({
+      projectId: "scratch",
+      title: T3PO_NAME,
+      modelSelection: T3PO_DEFAULT_MODEL,
       runtimeMode: "full-access",
       workspaceStrategy: { type: "root" },
       initialMessage: { text: T3PO_INSTRUCTIONS, attachments: [] },
     });
-    expect(sent[1]!.payload).toMatchObject({ type: "thread.pin", threadId: "new1" });
+    expect(T3PO_DEFAULT_MODEL).toEqual({ instanceId: "claudeAgent", model: "claude-sonnet-5-5", options: [{ id: "effort", value: "low" }] });
+    expect(sent[2]!.payload).toMatchObject({ type: "thread.tag.set", threadId: "new1", tag: T3PO_NAME, tagged: true });
+    expect(sent[3]!.payload).toMatchObject({ type: "thread.pin", threadId: "new1" });
+  });
+
+  test("a given project is used as is", async () => {
+    const { client, sent } = fakeClient();
+    await ensureT3po(client, { threads: [], projectId: "demo" });
+    expect(sent.map((s) => s.tag)).toEqual(["launch", "dispatch", "dispatch"]);
+    expect(sent[0]!.payload.projectId).toBe("demo");
   });
 });
 
 test("resetT3po starts a fresh thread and archives every older one", async () => {
   const { client, sent } = fakeClient();
-  const id = await resetT3po(client, { threads: [thread("a"), thread("b"), thread("x", { title: "web" })], projectId: "home" });
+  const id = await resetT3po(client, { threads: [thread("a"), thread("b"), thread("x", { title: "web", tags: [] })] });
   expect(id).toBe("new1");
   const archived = sent.filter((s) => s.payload.type === "thread.archive").map((s) => s.payload.threadId);
   expect(archived.sort()).toEqual(["a", "b"]);

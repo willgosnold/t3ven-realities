@@ -32,6 +32,8 @@ interface Thread {
   archivedAt: string | null;
   lastError: string | null;
   updatedAt: string;
+  tags: string[];
+  pinned: boolean;
   subs: Set<Sub>;
   /** Bumped by a stop; a script that sees a new value ends. */
   generation: number;
@@ -56,6 +58,8 @@ const PROJECTS = [
   { id: "proj-docs", title: "docs", workspaceRoot: "/fake/docs" },
   { id: "proj-infra", title: "infra", workspaceRoot: "/fake/infra" },
 ];
+/** T3's "No project", which the fake makes on the first `projects.ensureScratch`, as T3 does. */
+const SCRATCH = { id: "proj-scratch", title: "No project", workspaceRoot: "/fake/scratch" };
 
 class Stopped extends Error {}
 class Steered extends Error {}
@@ -71,6 +75,7 @@ export interface FakeT3 {
 export function startFakeT3(scenario = "all", opts: { port?: number; speed?: number; epoch?: number } = {}): FakeT3 {
   const speed = opts.speed ?? 1;
   const threads = new Map<string, Thread>();
+  const projects = [...PROJECTS];
   const shellSubs = new Set<Sub>();
   let seq = 1000;
   // A clock that moves one second per event, so timestamps do not depend on wall time. The CLI
@@ -110,6 +115,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
       snoozedUntil: t.snoozedUntil,
       snoozedAt: t.snoozedAt,
       archivedAt: t.archivedAt,
+      tags: t.tags,
       lineage: { parentThreadId: null },
       latestVisibleMessage: null,
     };
@@ -278,7 +284,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
   function newThread(id: string, projectId: string, title: string): Thread {
     const t: Thread = {
       id, projectId, title, runs: [], messages: [], requests: [], items: [], lastVisitedAt: null, settledAt: null,
-      snoozedUntil: null, snoozedAt: null, archivedAt: null, lastError: null, updatedAt: now(), subs: new Set(), generation: 0, steer: null, replies: new Map(),
+      snoozedUntil: null, snoozedAt: null, archivedAt: null, lastError: null, updatedAt: now(), tags: [], pinned: false, subs: new Set(), generation: 0, steer: null, replies: new Map(),
     };
     threads.set(id, t);
     return t;
@@ -292,7 +298,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
 
   const reply: Script = async (turn, text) => {
     await turn.tool(...read("/fake/README.md"));
-    await turn.say(`HUD: done.\nYou asked: ${text}`);
+    await turn.say(`HUD: done.\nYou asked: ${text.split("\n")[0]}`);
   };
 
   const BOOT: Record<string, () => Promise<void>> = {
@@ -382,6 +388,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
         // As T3 Code does: a message someone sent ends a settle and a snooze.
         t.settledAt = t.snoozedUntil = t.snoozedAt = null;
         const text = String(c.text);
+        console.log(`[fake-t3] message to ${t.title}: ${JSON.stringify(text)}`);
         const messageId = String(c.messageId);
         const active = activeRun(t);
         const mode = (c.dispatchMode as Json | undefined)?.type;
@@ -424,6 +431,13 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
         break;
       case "thread.archive":
         t.archivedAt = now();
+        shellChanged(t);
+        break;
+      case "thread.pin":
+        t.pinned = true;
+        break;
+      case "thread.tag.set":
+        t.tags = c.tagged ? [...new Set([...t.tags, String(c.tag)])] : t.tags.filter((x) => x !== c.tag);
         shellChanged(t);
         break;
       case "thread.visit":
@@ -469,7 +483,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
         shellSubs.add(sub);
         streams.set(requestId, { sub, set: shellSubs });
         const active = [...threads.values()].filter((t) => !t.archivedAt).map(shellRow);
-        send(sub, [{ kind: "snapshot", snapshot: { snapshotSequence: seq, threads: active, archivedThreads: [], projects: PROJECTS } }, { kind: "synchronized" }]);
+        send(sub, [{ kind: "snapshot", snapshot: { snapshotSequence: seq, threads: active, archivedThreads: [], projects } }, { kind: "synchronized" }]);
         return;
       }
       case "orchestration.subscribeThread": {
@@ -488,8 +502,15 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
         }
       case "orchestration.launchThread":
         return exit(ws, requestId, { value: launch(payload) });
+      case "projects.ensureScratch": {
+        if (!projects.some((p) => p.id === SCRATCH.id)) {
+          projects.push(SCRATCH);
+          for (const s of shellSubs) send(s, [{ kind: "project.updated", sequence: ++seq, project: SCRATCH }]);
+        }
+        return exit(ws, requestId, { value: { projectId: SCRATCH.id } });
+      }
       case "orchestration.getArchivedShellSnapshot":
-        return exit(ws, requestId, { value: { snapshotSequence: seq, projects: PROJECTS, threads: [...threads.values()].filter((t) => t.archivedAt).map(shellRow) } });
+        return exit(ws, requestId, { value: { snapshotSequence: seq, projects, threads: [...threads.values()].filter((t) => t.archivedAt).map(shellRow) } });
       default:
         return exit(ws, requestId, { error: `the fake does not serve ${String(f.tag)}` });
     }
@@ -512,7 +533,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
       if (url.pathname === "/ws") return srv.upgrade(req) ? undefined : new Response("upgrade failed", { status: 400 });
       // Any token is a live session that ends in 30 days, as a paired one does.
       if (url.pathname === "/api/auth/session") return json({ authenticated: true, sessionId: "fake-session", expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString() });
-      if (url.pathname === "/api/projects") return json({ projects: PROJECTS });
+      if (url.pathname === "/api/projects") return json({ projects });
       const m = /^\/api\/orchestration\/threads\/([^/]+)\/bounded$/.exec(url.pathname);
       if (m) {
         const t = threads.get(decodeURIComponent(m[1]!));

@@ -7,8 +7,8 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { connectT3 } from "../src/t3/client.ts";
 import type { ThreadShell } from "../src/t3/types.ts";
-import { extractHud } from "../src/t3po/hud.ts";
-import { T3PO_DEFAULT_MODEL, resetT3po, t3poMessage, type T3poModel } from "../src/t3po/t3po.ts";
+import { extractHud, withHudSuffix } from "../src/t3po/hud.ts";
+import { T3PO_DEFAULT_MODEL, resetT3po, type T3poModel } from "../src/t3po/t3po.ts";
 import { env, listThreads, parseModel, projects, sendThread, settle, show, sleep, startThread, transcript } from "./t3po-lib.ts";
 
 const args = process.argv.slice(2);
@@ -54,7 +54,7 @@ const tagged = async () => (await listThreads(env.demoProject)).filter((t) => t.
 interface Result { name: string; pass: boolean; why: string[]; transcript: string }
 const results: Result[] = [];
 const say = async (text: string) => {
-  const r = await sendThread(t3po, FENCE + t3poMessage(text));
+  const r = await sendThread(t3po, FENCE + withHudSuffix(text));
   times.push((r.ms / 1000).toFixed(1));
   return r;
 };
@@ -78,7 +78,7 @@ const times: string[] = [];
 
 await ensureGit(demoRoot);
 const t0 = Date.now();
-const t3po = await resetT3po(client, { threads: [...shell.values()], projectId: env.demoProject, title, model });
+const t3po = await resetT3po(client, { threads: [...shell.values()], projectId: env.demoProject, name: title, model });
 created.push(t3po);
 const ready = await settle(t3po);
 console.log(`T-3PO ${t3po} on ${model.instanceId}/${model.model}: ${ready.status} in ${Math.round((Date.now() - t0) / 1000)}s`);

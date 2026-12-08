@@ -3,7 +3,7 @@ import { sendMessage, type SendMessageInput, type T3Request } from "./commands.t
 import { decodeProject, decodeShellItem } from "./decode.ts";
 import { applyThreadItems, BOUNDED_QUERY, deliveryOf, emptyFeed, THREAD_FEED_OPTIONS } from "./feed.ts";
 import { decodeBoundedSnapshot, decodeThreadItem } from "./thread-decode.ts";
-import type { ConnectionStatus, Delivery, ProjectShell, ShellItem, ThreadFeed, ThreadId } from "./types.ts";
+import type { ConnectionStatus, Delivery, ProjectId, ProjectShell, ShellItem, ThreadFeed, ThreadId } from "./types.ts";
 
 export interface T3Options {
   origin: string;
@@ -37,6 +37,8 @@ export interface T3Client {
   sendMessage(input: SendMessageInput): Promise<{ messageId: string; delivery: Delivery | "unknown" }>;
   listProjects(): Promise<ProjectShell[]>;
   dispatch(payload: Record<string, unknown>): Promise<unknown>;
+  /** T3's "No project" scratch project, created if the server has none. */
+  ensureScratch(): Promise<ProjectId>;
   launchThread(payload: Record<string, unknown>): Promise<unknown>;
   /**
    * The page woke up. Reconnects now if the socket is down, or pings an open socket and replaces
@@ -275,6 +277,11 @@ export function connectT3(opts: T3Options): T3Client {
       return Array.isArray(body.projects) ? body.projects.flatMap((p) => decodeProject(p) ?? []) : [];
     },
     dispatch: (payload) => request("orchestration.dispatchCommand", payload),
+    async ensureScratch() {
+      const res = (await request("projects.ensureScratch", {})) as { projectId?: unknown } | null;
+      if (typeof res?.projectId !== "string") throw new Error("T3 gave no scratch project id");
+      return res.projectId;
+    },
     launchThread: (payload) => request("orchestration.launchThread", payload),
     wake() {
       if (closed) return;
