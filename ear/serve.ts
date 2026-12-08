@@ -41,12 +41,16 @@ interface Utterance {
   samples: number;
   carry: number | null;
   partialFrom: number;
+  /** Where partials start: a little before the first speech. Null until someone speaks. */
+  speechFrom: number | null;
   decodingPartial: boolean;
   lastPartial: string;
   startTimer: ReturnType<typeof setTimeout> | null;
 }
 
 const START_TIMEOUT_MS = 5_000;
+/** Audio kept before the moment the detector first hears speech, which it notices late. */
+const SPEECH_LEAD_MS = 800;
 const samplesIn = (ms: number) => (ms * SAMPLE_RATE) / 1000;
 
 export function serveEar({ hostname, port, secret, engine, partialEveryMs = 300, noSpeechMs = 8_000, maxUtteranceMs = 60_000 }: EarOptions): Server<Utterance> {
@@ -94,10 +98,11 @@ export function serveEar({ hostname, port, secret, engine, partialEveryMs = 300,
 
   function maybePartial(ws: Socket) {
     const u = ws.data;
-    if (u.phase !== "listening" || u.decodingPartial || u.samples - u.partialFrom < samplesIn(partialEveryMs)) return;
+    if (u.phase !== "listening" || u.decodingPartial || u.speechFrom === null || u.samples - u.partialFrom < samplesIn(partialEveryMs)) return;
     u.partialFrom = u.samples;
     u.decodingPartial = true;
-    engine.partial(audio(u), u.hints).then(
+    // The partial model loses words after a long silence, and the operator taps before speaking.
+    engine.partial(audio(u).subarray(u.speechFrom), u.hints).then(
       (text) => {
         u.decodingPartial = false;
         if (u.phase === "listening" && text && text !== u.lastPartial) {
@@ -129,7 +134,9 @@ export function serveEar({ hostname, port, secret, engine, partialEveryMs = 300,
 
   function hear(ws: Socket, bytes: Uint8Array) {
     const u = ws.data;
-    const state = u.speech!.push(append(u, bytes));
+    const chunk = append(u, bytes);
+    const state = u.speech!.push(chunk);
+    if (state !== "waiting" && u.speechFrom === null) u.speechFrom = Math.max(0, u.samples - chunk.length - samplesIn(SPEECH_LEAD_MS));
     const over = u.samples >= samplesIn(maxUtteranceMs) || (state === "waiting" && u.samples >= samplesIn(noSpeechMs));
     if (state === "ended" || over) void finish(ws);
     else maybePartial(ws);
@@ -141,7 +148,7 @@ export function serveEar({ hostname, port, secret, engine, partialEveryMs = 300,
     fetch(req, server) {
       const fresh: Utterance = {
         phase: "awaiting-start", hints: [], speech: null, chunks: [], samples: 0, carry: null,
-        partialFrom: 0, decodingPartial: false, lastPartial: "", startTimer: null,
+        partialFrom: 0, speechFrom: null, decodingPartial: false, lastPartial: "", startTimer: null,
       };
       if (server.upgrade(req, { data: fresh })) return undefined;
       return new Response("t3ven ear: connect with a WebSocket\n");
