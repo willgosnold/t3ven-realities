@@ -6,8 +6,9 @@
 //   bun scripts/fake-t3.ts [scenario] [--port 4999] [--speed 1]
 //
 // Scenarios: question, finished, failure, streaming, approval, working, suggestion, facts, phrases, all (default).
-// The token is not checked. Commands from the client drive the threads: answer the question,
-// steer or queue a message, stop, approve, settle, snooze, archive, visit, mark unread, launch.
+// The token is not checked; pairing takes the code FAKE-PAIR. Commands from the client drive the
+// threads: answer the question, steer or queue a message, stop, approve, settle, snooze, archive,
+// visit, mark unread, launch. Each logs one `[fake-t3]` line, which scripts/verify.ts reads.
 import { withoutHudSuffix } from "../src/t3po/hud.ts";
 
 type Json = Record<string, unknown>;
@@ -478,12 +479,14 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
   function command(c: Json): Json {
     const t = threads.get(String(c.threadId));
     if (!t) throw new Error(`unknown thread ${String(c.threadId)}`);
+    // One line per command, for scripts/verify.ts to prove side effects.
+    const detail = c.text ?? c.answers ?? c.decision ?? c.snoozedUntil;
+    console.log(`[fake-t3] command ${String(c.type)} on ${t.title}${detail === undefined ? "" : `: ${JSON.stringify(detail)}`}`);
     switch (c.type) {
       case "message.dispatch": {
         // As T3 Code does: a message someone sent ends a settle and a snooze.
         t.settledAt = t.snoozedUntil = t.snoozedAt = null;
         const text = String(c.text);
-        console.log(`[fake-t3] message to ${t.title}: ${JSON.stringify(text)}`);
         const messageId = String(c.messageId);
         const active = activeRun(t);
         const mode = (c.dispatchMode as Json | undefined)?.type;
@@ -553,6 +556,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
 
   function launch(p: Json): Json {
     const t = newThread(`fake-launched-${threads.size + 1}`, String(p.projectId), String(p.title));
+    console.log(`[fake-t3] launch ${t.title} in ${String(p.projectId)}`);
     shellChanged(t);
     void startRun(t, String((p.initialMessage as Json | undefined)?.text ?? ""), reply);
     return { threadId: t.id, resumed: false, sequence: seq };
@@ -637,6 +641,15 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
       // Any token is a live session that ends in 30 days, as a paired one does.
       if (url.pathname === "/api/auth/session") return json({ authenticated: true, sessionId: "fake-session", expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString() });
       if (url.pathname === "/api/projects") return json({ projects });
+      // Pairing, as T3 serves it. The one code it takes is FAKE-PAIR.
+      if (url.pathname === "/.well-known/t3/environment") return json({ label: "fake T3" });
+      if (url.pathname === "/oauth/token" && req.method === "POST") {
+        return req.text().then((body) => {
+          const ok = new URLSearchParams(body).get("subject_token") === "FAKE-PAIR";
+          console.log(`[fake-t3] pair ${ok ? "accepted" : "refused"}`);
+          return ok ? json({ access_token: "fake-paired", token_type: "Bearer", expires_in: 30 * 86_400 }) : json({ error: "invalid_grant" }, 400);
+        });
+      }
       const m = /^\/api\/orchestration\/threads\/([^/]+)\/bounded$/.exec(url.pathname);
       if (m) {
         const t = threads.get(decodeURIComponent(m[1]!));
