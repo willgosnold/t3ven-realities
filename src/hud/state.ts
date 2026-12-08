@@ -43,7 +43,7 @@ export type Screen =
 export type Target =
   | { kind: "action"; threadId: ThreadId; action: "interrupt" | "quick" | "settle" }
   | { kind: "answer"; threadId: ThreadId; requestId: RuntimeRequestId; step: number; value: string }
-  | { kind: "card"; threadId: ThreadId; action: "open" | "settle" | "snooze" }
+  | { kind: "card"; threadId: ThreadId; action: "open" | "settle" | "snooze" | "undo" }
   | { kind: "decide"; threadId: ThreadId; requestId: RuntimeRequestId; decision: ApprovalDecision }
   | { kind: "quick"; threadId: ThreadId; text: string }
   | { kind: "showAll"; requestId: RuntimeRequestId }
@@ -154,6 +154,8 @@ export type Effect =
   /** A `t3.thread` msg with the thread's feed on every change while wanted. */
   | { type: "t3.subscribeThread"; threadId: ThreadId }
   | { type: "t3.visit"; threadId: ThreadId; at: string }
+  /** Stop and archive what T-3PO's latest run launched, each proven by T3's data. */
+  | { type: "t3po.undo"; threadId: ThreadId }
   /** A `voice.tick` msg each second while wanted. */
   | { type: "voice.countdown"; take: number }
   /** Stop the take's mic and ask the ear for its final text. */

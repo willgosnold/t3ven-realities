@@ -59,6 +59,8 @@ export interface ThreadShell {
   /** When T3 Code wakes the thread from a snooze, and when the operator snoozed it. */
   snoozedUntil?: string | null;
   snoozedAt?: string | null;
+  /** When the thread was created. T-3PO's Undo looks for threads made during its latest run. */
+  createdAt?: string | null;
   /** The thread's tags, as T3 Code's sidebar shows them. T-3PO is found by its tag. */
   tags?: readonly string[];
   /** The pull request T3 Code's sidebar shows for the thread, if any. */

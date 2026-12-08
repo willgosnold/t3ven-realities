@@ -142,7 +142,7 @@ export function deck(state: Pick<State, "away" | "now" | "shell">): ThreadShell[
 }
 
 /** T-3PO's tag, or a dev checkout's `<demo tag>: T-3PO`. */
-const isT3po = (t: ThreadShell): boolean => t.tags?.some((tag) => tag === T3PO_NAME || tag.endsWith(`: ${T3PO_NAME}`)) ?? false;
+export const isT3po = (t: ThreadShell): boolean => t.tags?.some((tag) => tag === T3PO_NAME || tag.endsWith(`: ${T3PO_NAME}`)) ?? false;
 
 /** The project a thread shows under. None for T-3PO, which lives in T3's "No project". */
 const projectTitle = (shell: Shell, t: ThreadShell): string | undefined => (isT3po(t) ? undefined : shell.projects.get(t.projectId)?.title);
