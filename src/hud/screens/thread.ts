@@ -3,7 +3,7 @@
 // is an upgrade in place.
 import type { ActivityState, ThreadFeed, ThreadId, ThreadShell, ThreadStatus } from "../../t3/types.ts";
 import { BODY, MAX_TEXT_BYTES } from "../page.ts";
-import { attention, threadName, type Shell } from "../shell.ts";
+import { attention, runStart, threadName, type Shell } from "../shell.ts";
 import { tapThread } from "../open.ts";
 import { replace, type Effect, type Screen, type ScreenModule, type State } from "../state.ts";
 import { asciiLine, asciiOnly, fitWidth, outcomeFirst, paginate, stripMarkdown, wrap } from "../text.ts";
@@ -60,7 +60,7 @@ function paging(state: State, s: Thread) {
 
 /** `4m`, `1h5m`, or nothing when the HUD did not see the run start. */
 function elapsed(state: State, t: ThreadShell): string {
-  const start = state.runStarts.get(t.id);
+  const start = runStart(t, state.runStarts);
   if (!start || !state.now) return "";
   const m = Math.max(0, Math.floor((state.now - Date.parse(start)) / 60_000));
   return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h${m % 60}m`;
