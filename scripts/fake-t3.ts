@@ -9,6 +9,7 @@
 // The token is not checked; pairing takes the code FAKE-PAIR. Commands from the client drive the
 // threads: answer the question, steer or queue a message, stop, approve, settle, snooze, archive,
 // visit, mark unread, launch. Each logs one `[fake-t3]` line, which scripts/verify.ts reads.
+// T-3PO, asked to start something, launches a long thread in web, which its Undo can take back.
 import { withoutHudSuffix } from "../src/t3po/hud.ts";
 
 type Json = Record<string, unknown>;
@@ -46,6 +47,9 @@ interface Thread {
   replies: Map<string, (response: Json) => void>;
   /** PR links as the shell sends them. `Merge it` merges an open one. */
   pullRequests: Json[];
+  createdAt: string;
+  /** The thread whose agent launched this one: T3's `senderThreadId` on its first message. */
+  launchedBy: string | null;
 }
 
 /** What a scripted turn does, one step at a time. */
@@ -114,6 +118,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
       latestRunRequestedAt: run?.requestedAt ?? null,
       latestRunStartedAt: run?.startedAt ?? null,
       latestRunCompletedAt: run?.completedAt ?? null,
+      createdAt: t.createdAt,
       activeRunId: activeRun(t)?.id ?? null,
       pendingRuntimeRequest: pending ? { id: pending.id, kind: pending.kind, createdAt: pending.createdAt, blocking: true } : null,
       lastError: t.lastError,
@@ -311,6 +316,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
     const t: Thread = {
       id, projectId, title, runs: [], messages: [], requests: [], items: [], lastVisitedAt: null, settledAt: null,
       snoozedUntil: null, snoozedAt: null, archivedAt: null, lastError: null, updatedAt: now(), tags: [], pinned: false, subs: new Set(), suggestion: null, suggestionSubs: new Set(), generation: 0, steer: null, replies: new Map(), pullRequests: [],
+      createdAt: now(), launchedBy: null,
     };
     threads.set(id, t);
     return t;
@@ -351,6 +357,20 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
     await turn.tool(...read("/fake/README.md"));
     await turn.say(`HUD: done.\nYou asked: ${text.split("\n")[0]}`);
   };
+
+  /** T-3PO: asked to start work, it launches a long thread in web, as its t3_thread_launch does. */
+  const concierge = (t3po: Thread): Script => async (turn, text) => {
+    if (!/new thread|start/i.test(text)) return reply(turn, text);
+    const child = newThread(`fake-launched-${threads.size + 1}`, "proj-web", "fix the oauth redirect");
+    child.launchedBy = t3po.id;
+    console.log(`[fake-t3] launch ${child.title} in proj-web by T-3PO`);
+    shellChanged(child);
+    void startRun(child, "Fix the OAuth redirect.", async (work) => {
+      for (let i = 0; i < 240; i++) await work.tool(...read(`/fake/web/src/auth/${i % 6}.ts`), 15_000);
+    });
+    await turn.say("HUD: Started: fix the oauth redirect\nin web");
+  };
+  const scriptFor = (t: Thread): Script => (/T-3PO$/.test(t.title) ? concierge(t) : reply);
 
   const BOOT: Record<string, () => Promise<void>> = {
     async question() {
@@ -498,7 +518,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
         } else if (active) {
           userMessage(t, active.id as string, messageId, text, "steer");
           t.steer = withoutHudSuffix(text);
-        } else void startRun(t, text, withoutHudSuffix(text) === "Merge it" && t.pullRequests.length ? merge(t) : reply, messageId);
+        } else void startRun(t, text, withoutHudSuffix(text) === "Merge it" && t.pullRequests.length ? merge(t) : scriptFor(t), messageId);
         break;
       }
       case "runtime-request.respond": {
@@ -559,7 +579,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
     const t = newThread(`fake-launched-${threads.size + 1}`, String(p.projectId), String(p.title));
     console.log(`[fake-t3] launch ${t.title} in ${String(p.projectId)}`);
     shellChanged(t);
-    void startRun(t, String((p.initialMessage as Json | undefined)?.text ?? ""), reply);
+    void startRun(t, String((p.initialMessage as Json | undefined)?.text ?? ""), scriptFor(t));
     return { threadId: t.id, resumed: false, sequence: seq };
   }
 
@@ -650,6 +670,13 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
           console.log(`[fake-t3] pair ${ok ? "accepted" : "refused"}`);
           return ok ? json({ access_token: "fake-paired", token_type: "Bearer", expires_in: 30 * 86_400 }) : json({ error: "invalid_grant" }, 400);
         });
+      }
+      const tr = /^\/api\/orchestration\/threads\/([^/]+)\/transcript$/.exec(url.pathname);
+      if (tr) {
+        const t = threads.get(decodeURIComponent(tr[1]!));
+        if (!t) return json({ error: "unknown thread" }, 404);
+        const stamp = (it: Json) => (it.type === "user_message" && t.launchedBy ? { ...it, senderThreadId: t.launchedBy } : it);
+        return json({ items: t.items.map((it) => ({ item: stamp(it) })) });
       }
       const m = /^\/api\/orchestration\/threads\/([^/]+)\/bounded$/.exec(url.pathname);
       if (m) {
