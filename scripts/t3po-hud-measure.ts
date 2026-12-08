@@ -101,3 +101,27 @@ if (blindAt >= 0) {
   await Bun.write(process.argv[blindAt + 1]!.replace(/\.json$/, "-key.json"), JSON.stringify(key, null, 2) + "\n");
   console.log(`\n${blind.length} turns, ${blind.reduce((n, b) => n + b.candidates.length, 0)} candidates written for a blind judge`);
 }
+
+// `--judged <judged.json>`: the judge's verdicts joined with the key written beside the blind file,
+// as sendable over judged, per source and model and per source and set.
+const judgedAt = process.argv.indexOf("--judged");
+if (judgedAt >= 0) {
+  type Verdict = { id: string; candidate: string; verdict: "yes" | "no" };
+  type Key = { id: string; model: string; set: string; options: string[]; suggestions: string[] };
+  const file = process.argv[judgedAt + 1]!;
+  const verdicts: Verdict[] = await Bun.file(file).json();
+  const key: Key[] = await Bun.file(file.replace("judged-", "blind-").replace(/\.json$/, "-key.json")).json();
+  const byId = new Map(key.map((k) => [k.id, k]));
+  const tally = new Map<string, [number, number]>();
+  const add = (k: string, yes: boolean) => {
+    const [y, n] = tally.get(k) ?? [0, 0];
+    tally.set(k, [y + (yes ? 1 : 0), n + 1]);
+  };
+  for (const v of verdicts) {
+    const k = byId.get(v.id)!;
+    const source = k.options.includes(v.candidate) ? "agent" : "t3";
+    for (const group of [`${source} all`, `${source} ${k.model.split("/")[1]}`, `${source} set ${k.set}`]) add(group, v.verdict === "yes");
+  }
+  console.log(`\nsendable, judged blind (${verdicts.length} candidates)`);
+  for (const [k, [y, n]] of [...tally].sort()) console.log(`${k.padEnd(34)} ${`${y}/${n}`.padStart(8)}  ${Math.round((100 * y) / n)}%`);
+}
