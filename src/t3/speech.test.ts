@@ -98,15 +98,15 @@ test("a take in which nothing is heard ends empty", async () => {
   expect(await session.end()).toEqual({ text: "" });
 });
 
-test("the session's words travel within T3's limits, and a repeated spelling is dropped, not sent", async () => {
+test("the session's words travel within T3's limits; a repeated spelling and a file name are not sent", async () => {
   const many = Array.from({ length: 120 }, (_, i) => `word${i}`);
-  const options = speechOptions(["T-3PO", { term: "earClient.ts", aliases: ["ear client", "T-3PO"] }, "t-3po", "x".repeat(51), ...many]);
+  const options = speechOptions(["T-3PO", { term: "Jarvis", aliases: ["jarvas", "T-3PO"] }, "earClient.ts", "t-3po", "x".repeat(51), ...many]);
   expect(options.speechCustomWords.slice(0, 2)).toEqual([
     { term: "T-3PO", aliases: [] },
-    { term: "earClient.ts", aliases: ["ear client"] },
+    { term: "Jarvis", aliases: ["jarvas"] },
   ]);
   expect(options.speechCustomWords).toHaveLength(100);
-  expect(options.speechHints).toEqual(["T-3PO", "earClient.ts", "word0", "word1", "word2", "word3", "word4", "word5"]);
+  expect(options.speechHints).toEqual(["T-3PO", "Jarvis", "word0", "word1", "word2", "word3", "word4", "word5"]);
 
   const t3 = fakeT3({ words: ["ok"] });
   const session = t3Transcriber({ origin: t3.origin, token: "k" }).open({ hints: ["T-3PO", { term: "Jarvis", aliases: ["jarvas"] }] });

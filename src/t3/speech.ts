@@ -43,10 +43,14 @@ export interface SpeechOptions {
   speechSilenceFiltering: true;
 }
 
+/** A file name: T3 snaps plain words onto it without hearing the extension ("start" to "start.ts"). */
+const FILE = /\.[A-Za-z0-9]{1,5}$/;
+
 /**
  * The session's words, most useful first, as T3 takes them. Every spelling must be unique
- * ignoring case or T3 refuses the whole take, so a later duplicate is dropped. The first eight
- * terms also go as hints, which bias recognition on models that take a vocabulary.
+ * ignoring case or T3 refuses the whole take, so a later duplicate is dropped. File names are
+ * left out: on bob they cost 0.5 WER points on real speech and fixed no name (docs/EAR.md). The
+ * first eight terms also go as hints, which bias recognition on models that take a vocabulary.
  */
 export function speechOptions(words: readonly Word[]): SpeechOptions {
   const seen = new Set<string>();
@@ -61,7 +65,7 @@ export function speechOptions(words: readonly Word[]): SpeechOptions {
   for (const word of words) {
     if (custom.length === T3_SPEECH_LIMITS.words) break;
     const term = tidy(termOf(word));
-    if (!fresh(term)) continue;
+    if (FILE.test(term) || !fresh(term)) continue;
     const aliases = typeof word === "string" ? [] : word.aliases.map(tidy).filter(fresh).slice(0, T3_SPEECH_LIMITS.aliases);
     custom.push({ term, aliases });
   }
