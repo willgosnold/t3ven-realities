@@ -33,6 +33,10 @@ Drivers at the edge run the effects and report results back as more msgs.
   client on the phone's session, reports live status to the phone, and saves the screen stack.
   `start.ts` wires them to a surface. `src/main.ts` starts it on the Even surface, and
   `src/pocket.ts` (`pocket.html`) on pocket.
+- Beside the HUD, each its own program on bob: `ear/` (speech to text, and the correction pass),
+  `notify/` with `scripts/notify-watch.ts` (Even Hub notifications), and `gateway/`, which holds
+  the T3 protocol for `android/`, T-3PO for Android. The notifier and the gateway reuse
+  `src/hud/shell.ts`'s `deck` and `waits`, so all three count the same cards.
 
 ## Rules the loop keeps
 
@@ -67,6 +71,9 @@ Drivers at the edge run the effects and report results back as more msgs.
 - `src/hud/open.ts` decides where a tap on a thread leads (`openThread` from a list, `tapThread`
   on the thread itself). Screens call it and never route by hand. A screen that shows a thread
   wants `seeing(t)`, the visit that keeps T3 Code's unseen mark in step with what is on screen.
+  A screen that shows a stopped thread's outcome or the agent's offered replies wants
+  `wantReply(state, threadId)` (`screens/quick.ts`), one read per stop: every wake can cold start
+  straight onto it, so it never relies on Now having read it first.
 - Words from the glasses, to a thread, T-3PO or a question, go out as one `say` effect with a
   `Destination`. Its driver adds the HUD suffix to messages and reports `Steered`, `Started` or
   `Queued`. `talk(state, to)` in `src/hud/open.ts` starts voice for a destination,
