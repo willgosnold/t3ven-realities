@@ -5,6 +5,8 @@
 //
 //   bun scripts/ear-corpus.ts [out-dir]            developer commands
 //   bun scripts/ear-corpus.ts [out-dir] --named    the recorder's sentences, full of names (src/labs/ear/sentences.ts)
+//   bun scripts/ear-corpus.ts [out-dir] --cleanup  spoken self-corrections and dictated lists, in two voices;
+//                                                  the text is what a perfect cleanup writes
 //
 // Synthetic speech is clean and evenly paced. Accuracy on it flatters accuracy on real speech.
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -26,6 +28,20 @@ export const SENTENCES = [
   "refactor the websocket client so it reconnects with exponential backoff",
   "check the TypeScript errors in the server package and fix them",
   "yes, go ahead and delete the old migration file",
+];
+
+/** What T3's cleanup prompt promises to resolve: "make it 42, sorry, 24" and spoken lists. */
+export const CLEANUP = [
+  { id: "fix-number", say: "make it forty two, sorry, twenty four", text: "Make it 24." },
+  { id: "fix-timeout", say: "set the timeout to five seconds, no wait, ten seconds", text: "Set the timeout to 10 seconds." },
+  { id: "fix-thread", say: "send it to the web thread, I mean the billing thread", text: "Send it to the billing thread." },
+  { id: "fix-target", say: "run the tests on staging, sorry, on production", text: "Run the tests on production." },
+  { id: "fix-name", say: "rename it to fetch user, actually, load user", text: "Rename it to load user." },
+  { id: "list-numbered", say: "three things. one, run the tests. two, fix the lint errors. three, open a pull request", text: "Three things:\n1. Run the tests.\n2. Fix the lint errors.\n3. Open a pull request." },
+  { id: "list-ordinal", say: "add these to the readme. first, the install steps. second, the environment variables. third, the deploy command", text: "Add these to the readme:\n1. The install steps.\n2. The environment variables.\n3. The deploy command." },
+  { id: "list-bullets", say: "bullet point, update the changelog. bullet point, bump the version. bullet point, tag the release", text: "- Update the changelog.\n- Bump the version.\n- Tag the release." },
+  { id: "list-todo", say: "to do list. write the migration, backfill the data, drop the old column", text: "To do list:\n- Write the migration.\n- Backfill the data.\n- Drop the old column." },
+  { id: "list-steps", say: "next steps. one, build it. two, ship it. three, watch the logs", text: "Next steps:\n1. Build it.\n2. Ship it.\n3. Watch the logs." },
 ];
 
 const VOICES = [
@@ -70,11 +86,13 @@ function to16k(file: Uint8Array): Uint8Array {
 
 if (import.meta.main) {
   const named = process.argv.includes("--named");
-  const out = process.argv.slice(2).find((a) => !a.startsWith("--")) ?? (named ? "/tmp/t3ven-ear-corpus-named" : "/tmp/t3ven-ear-corpus");
-  const lines = named ? NAMED.map(({ id, text, say }) => ({ id, text, say: say ?? text })) : SENTENCES.map((text, i) => ({ id: `cmd-${i}`, say: text, text }));
+  const cleanup = process.argv.includes("--cleanup");
+  const set = named ? "named" : cleanup ? "cleanup" : "synthetic";
+  const out = process.argv.slice(2).find((a) => !a.startsWith("--")) ?? `/tmp/t3ven-ear-corpus${set === "synthetic" ? "" : `-${set}`}`;
+  const lines = named ? NAMED.map(({ id, text, say }) => ({ id, text, say: say ?? text })) : cleanup ? CLEANUP : SENTENCES.map((text, i) => ({ id: `cmd-${i}`, say: text, text }));
   mkdirSync(out, { recursive: true });
   const index: { file: string; id: string; set: string; voice: string; text: string; seconds: number }[] = [];
-  for (const [name, model, onnx] of VOICES) {
+  for (const [name, model, onnx] of cleanup ? VOICES.filter(([n]) => n === "lessac" || n === "alan") : VOICES) {
     const dir = await ensureModel(model, "tts-models");
     for (const [i, { id, say, text }] of lines.entries()) {
       const piper = Bun.spawnSync(["uvx", "--from", "piper-tts==1.9.0", "piper", "-m", join(dir, `${onnx}.onnx`), "-f", "-"], { stdin: Buffer.from(say), stderr: "ignore" });
@@ -82,7 +100,7 @@ if (import.meta.main) {
       const wav = to16k(new Uint8Array(piper.stdout));
       const file = join(out, `${name}-${String(i).padStart(2, "0")}.wav`);
       writeFileSync(file, wav);
-      index.push({ file, id, set: named ? "named" : "synthetic", voice: name, text, seconds: (wav.length - 44) / 32000 });
+      index.push({ file, id, set, voice: name, text, seconds: (wav.length - 44) / 32000 });
     }
     console.log(`${name}: ${lines.length} clips`);
   }
