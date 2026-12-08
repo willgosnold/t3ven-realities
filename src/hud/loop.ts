@@ -1,11 +1,11 @@
 // The loop: update(state, msg) -> { state, effects } and view(state) -> Page. Pure.
 import { clearNotice, notify, withNotice } from "./notice.ts";
-import { talk } from "./open.ts";
+import { confirm, talk } from "./open.ts";
 import type { Page } from "./page.ts";
 import { screens } from "./screens/index.ts";
 import { trackRunStarts } from "./screens/thread.ts";
 import { applyShellItems, waits } from "./shell.ts";
-import { effectKey, pop, push, top, type Effect, type Msg, type Screen, type ScreenModule, type State, type Step } from "./state.ts";
+import { effectKey, pop, push, top, type Destination, type Effect, type Msg, type Screen, type ScreenModule, type State, type Step } from "./state.ts";
 
 const moduleOf = <S extends Screen>(s: S) => screens[s.kind] as unknown as ScreenModule<S>;
 
@@ -22,7 +22,7 @@ export function update(state: State, msg: Msg): Step {
   if (msg.type === "notice") return notify({ state, effects: [] }, msg.text);
   const before = prune(slices(state, msg));
   const s = top(before);
-  const step = moduleOf(s).update(before, s, msg) ?? fallback(before, msg);
+  const step = msg.type === "typed" ? typed(before, msg.text) : (moduleOf(s).update(before, s, msg) ?? fallback(before, msg));
   return issue(prune(step.state), step.effects);
 }
 
@@ -78,11 +78,24 @@ function restore(state: State, screens: readonly Screen[]): State {
   return next;
 }
 
+/** Where words from the top screen go: the take's own place on the voice screen, else where the screen says, T-3PO unless it says otherwise. */
+function destination(state: State): Destination | null {
+  const s = top(state);
+  if (s.kind === "voice") return state.voice?.to ?? null;
+  return moduleOf(s).talksTo ? moduleOf(s).talksTo!(state, s) : { kind: "t3po" };
+}
+
+/** Typed words wait on the confirm page, bound where a hold would send them. Typed over a take, they replace it. */
+function typed(state: State, text: string): Step {
+  const to = destination(state);
+  if (!to || !text.trim()) return { state, effects: [] };
+  return confirm(top(state).kind === "voice" ? { ...pop(state), voice: null } : state, to, text.trim());
+}
+
 /** Hold talks to where the screen says, T-3PO unless it says otherwise. Double pops, and exits at the root. */
 function fallback(state: State, msg: Msg): Step {
   if (msg.type === "hold.start") {
-    const s = top(state);
-    const to = moduleOf(s).talksTo ? moduleOf(s).talksTo!(state, s) : { kind: "t3po" as const };
+    const to = destination(state);
     return to ? talk(state, to) : { state, effects: [] };
   }
   if (msg.type !== "double") return { state, effects: [] };
