@@ -2,6 +2,7 @@
 // first, a page at a time. The body is one text container whose text changes, so every update
 // is an upgrade in place.
 import type { ActivityState, ThreadFeed, ThreadId, ThreadShell } from "../../t3/types.ts";
+import { factsLine } from "../facts.ts";
 import { BODY, MAX_TEXT_BYTES } from "../page.ts";
 import { attention, isWorking, runStart, threadName, type Shell } from "../shell.ts";
 import { seeing, tapThread } from "../open.ts";
@@ -51,8 +52,10 @@ export function replyText(t: ThreadShell, feed: ThreadFeed | undefined, brief = 
   return asciiOnly([...ask(t), ...failed, reply].join("\n\n"));
 }
 
+/** The reply in pages, the facts line first. */
 function replyPages(t: ThreadShell, feed: ThreadFeed | undefined): { replyId: string; pages: string[] } {
-  return { replyId: feed?.reply?.messageId ?? "", pages: paginate(replyText(t, feed), BODY.width, BODY.lines, MAX_TEXT_BYTES) };
+  const text = [factsLine(t, BODY.width), replyText(t, feed)].filter(Boolean).join("\n\n");
+  return { replyId: feed?.reply?.messageId ?? "", pages: paginate(text, BODY.width, BODY.lines, MAX_TEXT_BYTES) };
 }
 
 function paging(state: State, s: Thread) {

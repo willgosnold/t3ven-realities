@@ -13,11 +13,13 @@ Rules for a row:
 
 | Assumption | Default we build on | If wrong | Fallback that already works | Day one check |
 |---|---|---|---|---|
-| Borders draw as in the simulator | A 1 px rule (border colour 5) under every strip | No rule, or a heavy one | The bands are placed, not drawn: `LOOK.rule` off in `src/hud/page.ts` | Look at the line under the strip on Now |
+| Empty page is dark | Rest empties the strip and body, so nothing is lit | The glasses glow at rest | `Rest after: never`, and the operator takes them off or uses Even's own sleep | Let Now rest in a dim room and look |
 | Even app restart keeps the session | Session and screen live in the bridge's storage and are restored | The operator pairs again after every restart | Pairing takes one code on the phone page | Force-quit the Even app, reopen, open T3ven |
+| Even's system does not dim or sleep the display | The app rests the display itself after `Rest after` | A system sleep hides peeks, or dims a screen the operator is reading | `Rest after: never` leaves it to the system | Set `Rest after: never`, leave Now 5 min |
 | Font has only ASCII | HUD text is ASCII, glyphs are `? + x > !` | Nothing breaks. Richer glyphs stay unused | ASCII | A glyph test card shows candidates next to ASCII |
-| Font widths match pretext | Asides sit at the right edge and the base card is centred with spaces, by `@evenrealities/pretext` widths | Asides and `All clear` sit a few px off | Left-aligned text reads the same | Check the strip's aside against the rule's end on Now |
+| Font widths match pretext | Asides sit at the right edge, the rule under the strip is a row of `_`, and the base card is centred with spaces, all by `@evenrealities/pretext` widths | Asides and `All clear` sit a few px off; the rule falls short or wraps | Left-aligned text and no rule read the same | Check the strip's aside against the rule's end on Now |
 | Image tiles are slow | Text containers only. Canvas stays a lab, and the card's kind stays an ASCII glyph, not an image mark | We leave a nicer look unused | Text | Canvas bench, 10 s |
+| Lit count at rest is cheap | `3 waiting` stays lit while resting | It costs battery or bothers the eye all day | `Count while resting` off on the phone | Wear it resting with cards for an hour |
 | Notifications arrive while locked | Even Hub polls our notifier every 60 s or less | Alerts come late or never | ntfy on the phone, or the Android companion | Lock the phone, finish a demo thread |
 | Page survives a phone lock | It does not. Every wake is a cold start | Nothing breaks. We restore more often than needed | Cold-start restore | Open a busy thread, lock 5 min, unlock |
 | Plain hold reaches the app | Unknown. Hold talks, and every talk also has a tap row | Hold opens the system menu | `Talk` rows on every screen | Hold the ring 1 s on Now |
