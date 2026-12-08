@@ -21,7 +21,7 @@ const PAGES: Page[] = [
 ];
 
 const bridge = await waitForEvenAppBridge();
-const renderer = createRenderer(bridge, console.log, G2.menus);
+const renderer = createRenderer(bridge, console.log, G2);
 let i = 0;
 renderer.paint(PAGES[0]!);
 bridge.onEvenHubEvent((e) => {

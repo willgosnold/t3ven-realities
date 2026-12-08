@@ -3,6 +3,7 @@ import { view } from "./loop.ts";
 import { layout, patch, targetAt } from "./page.ts";
 import { changed, clock, finished, labels, live, MIN, run, T0, working } from "./screens/fixtures.ts";
 import { top, type Msg, type State } from "./state.ts";
+import { G2 } from "../surface/profile.ts";
 
 const down: Msg = { type: "scroll", edge: "bottom" };
 const up: Msg = { type: "scroll", edge: "top" };
@@ -59,7 +60,7 @@ describe("a menu's cursor", () => {
   test("moving it, and opening and closing a menu over a card, are text updates in place", () => {
     const card = live([finished("a")]);
     const menu = onCardMenu();
-    const swap = (a: State, b: State) => patch(layout(view(a), "text"), layout(view(b), "text")).kind;
+    const swap = (a: State, b: State) => patch(layout(view(a), G2), layout(view(b), G2)).kind;
     expect([swap(card, menu), swap(menu, run(menu, down).state), swap(menu, run(menu, back).state)]).toEqual(["upgrade", "upgrade", "upgrade"]);
   });
 });

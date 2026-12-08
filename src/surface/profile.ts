@@ -5,15 +5,29 @@
 export type Gesture = "double" | "hold" | "scroll" | "tap";
 
 /**
+ * Answers to the guesses about the hardware the app acts on (docs/ASSUMPTIONS.md). True: the
+ * optimistic answer holds. Each starts pessimistic.
+ */
+export interface Hardware {
+  /** A page rebuild is quick. False: menus paint as text, so showing and moving one is a text update. */
+  readonly rebuild: boolean;
+}
+
+/**
  * How a menu's rows paint. `list`: a firmware list, which moves its own highlight but costs a
  * page rebuild to open, close or change. `text`: lines in the page's text body with a cursor the
  * app moves, so opening, closing and moving are text updates in place.
  */
 export type Menus = "list" | "text";
 
+/** Lists when rebuilds are quick, text otherwise. */
+export const menusOf = (profile: Profile): Menus => (profile.hardware.rebuild ? "list" : "text");
+
+/** The profile with menus painted as `menus`, by the rebuild answer that chooses them. */
+export const withMenus = (profile: Profile, menus: Menus): Profile => ({ ...profile, hardware: { ...profile.hardware, rebuild: menus === "list" } });
+
 export interface Profile {
   readonly name: string;
-  readonly menus: Menus;
   /** The drawing area in px. */
   readonly screen: { readonly w: number; readonly h: number };
   readonly text: {
@@ -33,6 +47,7 @@ export interface Profile {
   /** Advance width in px of each ASCII char from 32 to 126, in order. */
   readonly advance: readonly number[];
   readonly gestures: readonly Gesture[];
+  readonly hardware: Hardware;
 }
 
 /**
@@ -40,12 +55,12 @@ export interface Profile {
  * simulator rejects the page and the bridge call never settles. Advances are from
  * @evenrealities/pretext 0.1.4 (getAdvW / 16); kerning only narrows text, so sums are an upper
  * bound. Whether a plain hold reaches the app on hardware is unverified (docs/ASSUMPTIONS.md).
- * Menus paint as text: a rebuild is the slow call that flickers, and text menus need nothing of
- * the hardware that swiping Now's cards does not already need (docs/ASSUMPTIONS.md).
+ * Rebuilds count as slow until the operator says otherwise, so menus paint as text: a rebuild is
+ * the call that flickers, and text menus need nothing of the hardware that swiping Now's cards
+ * does not already need (docs/ASSUMPTIONS.md).
  */
 export const G2: Profile = {
   name: "g2",
-  menus: "text",
   screen: { w: 576, h: 288 },
   text: { createBytes: 999, upgradeBytes: 2000, lineH: 27 },
   list: { items: 20, itemBytes: 63, rowH: 40 },
@@ -56,4 +71,5 @@ export const G2: Profile = {
     9, 16,
   ],
   gestures: ["double", "hold", "scroll", "tap"],
+  hardware: { rebuild: false },
 };

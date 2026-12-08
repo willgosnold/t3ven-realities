@@ -10,7 +10,7 @@
 // --why prints what changed at each rebuild. --paint-ms tries another data paint interval.
 // --rest sets the phone's "Rest after" in seconds and runs rest's timer as its driver does.
 // Without it the glasses never rest, as before rest existed.
-// --menus list|text paints menus that way (default: the G2 profile's).
+// --menus list|text paints menus that way (default: the G2 profile's, text while rebuilds count as slow).
 // --session plays the operator's gestures over the replay, one errand every 30 s: open and close
 // menus, move through them, snooze and think better of it, send a quick reply, watch Working.
 // Gestures go through pocket's model of the glasses (src/surface/pocket/shown.ts), so a scroll on
@@ -24,7 +24,7 @@ import type { ShellItem } from "../src/t3/types.ts";
 import { update, view } from "../src/hud/loop.ts";
 import { patch, type Container } from "../src/hud/page.ts";
 import { effectKey, initialState, INPUT_MSGS, top, type Effect, type Msg } from "../src/hud/state.ts";
-import { G2, type Menus } from "../src/surface/profile.ts";
+import { G2, menusOf, withMenus, type Menus } from "../src/surface/profile.ts";
 import { press, show, type Shown } from "../src/surface/pocket/shown.ts";
 import type { PadGesture } from "../src/surface/pocket/pad.ts";
 
@@ -34,7 +34,8 @@ const why = process.argv.includes("--why");
 const flag = (name: string) => (process.argv.indexOf(name) > 0 ? process.argv[process.argv.indexOf(name) + 1] : undefined);
 const DATA_PAINT_MS = Number(flag("--paint-ms") ?? 300);
 const REST_S = flag("--rest");
-const MENUS = (flag("--menus") ?? G2.menus) as Menus;
+const MENUS = (flag("--menus") ?? menusOf(G2)) as Menus;
+const PROFILE = withMenus(G2, MENUS);
 const SESSION = process.argv.includes("--session");
 if (!file || (mode !== "record" && mode !== "replay")) throw new Error("usage: measure-home.ts record <file> <secs> | replay <file>");
 
@@ -113,7 +114,7 @@ function reason(prev: Container[] | null, next: Container[]): string {
   return `${moved.length} labels changed: ${moved.map((r, i) => `${r.replace(/^(.).*?(\s+\S+)?$/, "$1..$2")} -> ${b[a.indexOf(r)]?.replace(/^(.).*?(\s+\S+)?$/, "$1..$2")}`).join(", ")}`;
 }
 const paint = (now: number) => {
-  shown = show(shown, view(state), MENUS);
+  shown = show(shown, view(state), PROFILE);
   const next = shown.boxes;
   const p = patch(onGlasses, next);
   counts[p.kind]++;

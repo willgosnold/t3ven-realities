@@ -1,6 +1,6 @@
 // What a screen draws, and how it lands on the 576x288 glasses as containers. Pure: the
 // surface in src/surface paints the containers.
-import { G2, type Menus } from "../surface/profile.ts";
+import { G2, menusOf, type Menus, type Profile } from "../surface/profile.ts";
 import type { Target } from "./state.ts";
 import { asciiLine, asciiOnly, fit, fitWidth, lineCount, SPACE_WIDTH, spread, textWidth, truncateBytes, wrap } from "./text.ts";
 
@@ -169,11 +169,12 @@ function menuText(b: Extract<Body, { kind: "menu" }>, lines: number): string {
 }
 
 /**
- * Containers for a page, with menus painted as `menus`. Ids and names are fixed per role so the
- * diff can match them. A text menu has the same containers as a text page, so moving between
- * them, resting and waking are text updates in place.
+ * Containers for a page, with menus painted as the profile says. Ids and names are fixed per role
+ * so the diff can match them. A text menu has the same containers as a text page, so moving
+ * between them, resting and waking are text updates in place.
  */
-export function layout(page: Page, menus: Menus): Container[] {
+export function layout(page: Page, profile: Profile): Container[] {
+  const menus = menusOf(profile);
   const top = page.strip ? STRIP_H : 0;
   const bottom = page.hint === undefined ? SCREEN_H : SCREEN_H - HINT_H;
   const out: Container[] = page.strip

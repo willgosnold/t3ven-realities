@@ -3,7 +3,7 @@
 // update leaves it. A menu painted as text has no highlight: the page carries its cursor. Pure.
 import { layout, patch, targetAt, type Container, type Page } from "../../hud/page.ts";
 import type { Msg } from "../../hud/state.ts";
-import type { Gesture, Menus } from "../profile.ts";
+import { menusOf, type Gesture, type Menus, type Profile } from "../profile.ts";
 import type { PadGesture } from "./pad.ts";
 
 export interface Shown {
@@ -15,10 +15,10 @@ export interface Shown {
   menus: Menus;
 }
 
-export function show(prev: Shown | null, page: Page, menus: Menus): Shown {
-  const boxes = layout(page, menus);
+export function show(prev: Shown | null, page: Page, profile: Profile): Shown {
+  const boxes = layout(page, profile);
   const kept = prev && patch(prev.boxes, boxes).kind !== "rebuild" ? prev.selected : 0;
-  return { page, boxes, selected: kept, menus };
+  return { page, boxes, selected: kept, menus: menusOf(profile) };
 }
 
 /** The list that takes input, as the glasses would route a tap or a scroll to it. */

@@ -13,7 +13,7 @@ const ctl = `http://127.0.0.1:${new URLSearchParams(location.search).get("ctl")}
 const status = document.getElementById("status")!;
 const bridge = await waitForEvenAppBridge();
 const serial = createBridgeQueue();
-const renderer = createRenderer(bridge, (m) => console.log(`sheet: ${m}`), devProfile(G2).menus, serial);
+const renderer = createRenderer(bridge, (m) => console.log(`sheet: ${m}`), devProfile(G2), serial);
 
 let shown = "";
 async function poll() {

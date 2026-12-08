@@ -4,6 +4,7 @@ import { BODY, layout, patch } from "../page.ts";
 import { wrap } from "../text.ts";
 import { initialState, top, type Msg, type State } from "../state.ts";
 import type { Question, ThreadShell } from "../../t3/types.ts";
+import { G2 } from "../../surface/profile.ts";
 import {
   MIN, T0, approving, asking, changed, clock, failed, finished, iso, labels, live, readOf, run, tapLabel, textOf, thread, working,
 } from "./fixtures.ts";
@@ -183,7 +184,7 @@ describe("Now: swiping", () => {
 
   test("a swipe and a new card are text updates in place, never a rebuild", () => {
     const state = live([finished("a"), finished("b")]);
-    const glasses = (s: State) => layout(view(s), "text");
+    const glasses = (s: State) => layout(view(s), G2);
     expect(patch(glasses(state), glasses(run(state, next).state)).kind).toBe("upgrade");
     expect(patch(glasses(state), glasses(run(state, next, next).state)).kind).toBe("upgrade");
     expect(patch(glasses(state), glasses(run(state, changed(asking("c"))).state)).kind).toBe("upgrade");

@@ -1,13 +1,16 @@
 import { describe, expect, test } from "bun:test";
 import { BODY, fitRow, layout, patch, ROW, SCREEN_H, targetAt, type Container, type Item, type Page, type TextBox } from "./page.ts";
 import { textWidth, wrap } from "./text.ts";
+import { G2, withMenus } from "../surface/profile.ts";
+
+const LISTS = withMenus(G2, "list");
 
 const rows = (n: number) => Array.from({ length: n }, (_, i) => ({ label: `row ${i}` }));
 const byName = (cs: Container[], name: string) => cs.find((c) => c.name === name)!;
 
 describe("layout", () => {
   test("a strip takes the top line and the list hugs it, sized to its rows until they overflow", () => {
-    const home = (n: number) => layout({ strip: { text: "!1 ?0 >2", aside: "live" }, body: { kind: "menu", items: rows(n) } }, "list");
+    const home = (n: number) => layout({ strip: { text: "!1 ?0 >2", aside: "live" }, body: { kind: "menu", items: rows(n) } }, LISTS);
     const strip = byName(home(3), "strip");
     const short = byName(home(3), "list");
     const full = byName(home(20), "list");
@@ -20,13 +23,13 @@ describe("layout", () => {
   });
 
   test("without a strip the body starts at the top", () => {
-    const [body] = layout({ body: { kind: "text", text: "hi" } }, "list");
+    const [body] = layout({ body: { kind: "text", text: "hi" } }, LISTS);
     expect(body).toMatchObject({ kind: "text", y: 0, h: SCREEN_H, capture: true });
   });
 
   test("choices follow the detail, which grows with its text until the choices would not fit", () => {
     const page = (detail: string, n = 2): Container[] =>
-      layout({ strip: { text: "s" }, body: { kind: "menu", detail, items: rows(n) } }, "list");
+      layout({ strip: { text: "s" }, body: { kind: "menu", detail, items: rows(n) } }, LISTS);
     for (const cs of [page("Squash or keep?"), page("word ".repeat(60)), page("word ".repeat(400), 9)]) {
       const detail = byName(cs, "detail");
       const list = byName(cs, "list");
@@ -41,25 +44,25 @@ describe("layout", () => {
 
   test("fits the hardware limits: 20 rows of 63 ASCII bytes, 999 bytes of text", () => {
     const long = { label: "café — " + "x".repeat(200) };
-    const list = layout({ body: { kind: "menu", items: [long, ...rows(30)] } }, "list")[0]!;
+    const list = layout({ body: { kind: "menu", items: [long, ...rows(30)] } }, LISTS)[0]!;
     if (list.kind !== "list") throw new Error("expected a list");
     expect(list.items).toHaveLength(20);
     expect(list.items[0]).toStartWith("cafe - xxx");
     expect(list.items.every((s) => /^[\x20-\x7e]{1,63}$/.test(s))).toBe(true);
 
-    const text = layout({ body: { kind: "text", text: "“q” " + "y".repeat(5000) } }, "list")[0]!;
+    const text = layout({ body: { kind: "text", text: "“q” " + "y".repeat(5000) } }, LISTS)[0]!;
     expect(text.kind === "text" && new TextEncoder().encode(text.content).length).toBe(999);
     expect(text.kind === "text" && text.content).toStartWith('"q" yyy');
   });
 
   test("an empty list still has one row, since the firmware needs one", () => {
-    const list = layout({ body: { kind: "menu", items: [] } }, "list")[0]!;
+    const list = layout({ body: { kind: "menu", items: [] } }, LISTS)[0]!;
     expect(list.kind === "list" && list.items.length).toBe(1);
   });
 
   test("the strip keeps the aside at the right edge and cuts long text to one line", () => {
     const line = (text: string, aside?: string) => {
-      const c = byName(layout({ strip: { text, aside }, body: { kind: "text", text: "" } }, "text"), "strip");
+      const c = byName(layout({ strip: { text, aside }, body: { kind: "text", text: "" } }, G2), "strip");
       return c.kind === "text" ? c.content : "";
     };
     const live = line("!1 ?0 >2", "live");
@@ -76,30 +79,30 @@ describe("layout", () => {
 });
 
 describe("look", () => {
-  const texts = (page: Page) => layout(page, "text").flatMap((c) => (c.kind === "text" ? [c] : []));
+  const texts = (page: Page) => layout(page, G2).flatMap((c) => (c.kind === "text" ? [c] : []));
 
   test("the strip and the hint are dimmer than the body, and a hint takes the bottom line from it", () => {
     const page = (hint?: string): Page => ({ strip: { text: "web: a" }, body: { kind: "text", text: "words" }, ...(hint !== undefined && { hint }) });
-    const [strip, rule, body, hint] = ["strip", "rule", "body", "hint"].map((n) => byName(layout(page("Tap sends."), "text"), n)) as TextBox[];
+    const [strip, rule, body, hint] = ["strip", "rule", "body", "hint"].map((n) => byName(layout(page("Tap sends."), G2), n)) as TextBox[];
     expect(strip!.level).toBeLessThan(body!.level);
     expect(hint!.level).toBe(strip!.level);
     expect(rule!.content.trim()).not.toBe("");
     expect(hint).toMatchObject({ y: body!.y + body!.h, content: "Tap sends." });
     expect(hint!.y + hint!.h).toBe(SCREEN_H);
-    expect(byName(layout(page(), "text"), "body").h).toBeGreaterThan(body!.h);
+    expect(byName(layout(page(), G2), "body").h).toBeGreaterThan(body!.h);
   });
 
   test("a page with an empty strip and body lights nothing, and lights again as a text update", () => {
     const dark: Page = { strip: { text: "" }, body: { kind: "text", text: "" } };
     const lit: Page = { strip: { text: "1/2" }, body: { kind: "text", text: "a card" } };
     expect(texts(dark).every((c) => !c.content.trim())).toBe(true);
-    expect(patch(layout(dark, "text"), layout(lit, "text")).kind).toBe("upgrade");
+    expect(patch(layout(dark, G2), layout(lit, G2)).kind).toBe("upgrade");
   });
 });
 
 describe("patch", () => {
   const home = (strip: string, labels: string[]): Container[] =>
-    layout({ strip: { text: strip, aside: "live" }, body: { kind: "menu", items: labels.map((label) => ({ label })) } }, "list");
+    layout({ strip: { text: strip, aside: "live" }, body: { kind: "menu", items: labels.map((label) => ({ label })) } }, LISTS);
 
   test("nothing to send when the layout is the same", () => {
     expect(patch(home("!1", ["a"]), home("!1", ["a"]))).toEqual({ kind: "none" });
@@ -112,19 +115,19 @@ describe("patch", () => {
 
   test("a list change, a new structure, or a first paint rebuilds", () => {
     expect(patch(home("!1", ["a"]), home("!1", ["b"])).kind).toBe("rebuild");
-    expect(patch(home("!1", ["a"]), layout({ strip: { text: "!1" }, body: { kind: "text", text: "a" } }, "list")).kind).toBe("rebuild");
+    expect(patch(home("!1", ["a"]), layout({ strip: { text: "!1" }, body: { kind: "text", text: "a" } }, LISTS)).kind).toBe("rebuild");
     expect(patch(null, home("!1", ["a"])).kind).toBe("rebuild");
   });
 });
 
 describe("menus as text", () => {
   const menu = (items: Item[], cursor = 0, detail?: string): Page => ({ strip: { text: "web: a" }, body: { kind: "menu", items, cursor, ...(detail && { detail }) } });
-  const body = (page: Page) => (byName(layout(page, "text"), "body") as TextBox).content;
+  const body = (page: Page) => (byName(layout(page, G2), "body") as TextBox).content;
   const targets = (n: number): Item[] => Array.from({ length: n }, (_, i) => ({ label: `row ${i}`, target: { kind: "thread", threadId: `t${i}` } }));
 
   test("rows are lines in the body, the cursor's marked and the rest indented to line up", () => {
     expect(body(menu(rows(3), 1)).split("\n")).toEqual(["   row 0", "> row 1", "   row 2"]);
-    const [box] = layout(menu(rows(3)), "text").filter((c) => c.capture);
+    const [box] = layout(menu(rows(3)), G2).filter((c) => c.capture);
     expect(box).toMatchObject({ kind: "text", name: "body" });
   });
 
@@ -150,7 +153,7 @@ describe("menus as text", () => {
 
   test("opening, moving and closing a menu over a text page are text updates; as a list each one rebuilds", () => {
     const card: Page = { strip: { text: "1/2  done 4m ago" }, body: { kind: "text", text: "+ web: a\n\nDone." } };
-    const swap = (a: Page, b: Page, menus: "list" | "text") => patch(layout(a, menus), layout(b, menus)).kind;
+    const swap = (a: Page, b: Page, menus: "list" | "text") => patch(layout(a, withMenus(G2, menus)), layout(b, withMenus(G2, menus))).kind;
     expect([swap(card, menu(rows(4)), "text"), swap(menu(rows(4)), menu(rows(4), 2), "text"), swap(menu(rows(4), 2), card, "text")]).toEqual(["upgrade", "upgrade", "upgrade"]);
     expect([swap(card, menu(rows(4)), "list"), swap(menu(rows(4)), menu(rows(3)), "list"), swap(menu(rows(4)), card, "list")]).toEqual(["rebuild", "rebuild", "rebuild"]);
   });

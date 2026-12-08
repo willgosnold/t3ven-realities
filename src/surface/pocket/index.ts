@@ -131,7 +131,7 @@ export function pocketSurface(dom: PocketDom, log: (msg: string) => void, profil
     store: browserStore(),
     streams,
     paint(page) {
-      shown = show(shown, page, profile.menus);
+      shown = show(shown, page, profile);
       painter.draw(shown);
     },
     listen(events) {

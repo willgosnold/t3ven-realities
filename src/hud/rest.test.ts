@@ -4,6 +4,7 @@ import { update, view } from "./loop.ts";
 import { layout, patch, type Page } from "./page.ts";
 import { asking, changed, clock, failed, finished, iso, labels, openFromNow, snapshot, T0, textOf, working } from "./screens/fixtures.ts";
 import { effectKey, initialState, top, type Effect, type Msg, type RestSettings, type State } from "./state.ts";
+import { G2, withMenus, type Menus } from "../surface/profile.ts";
 
 const SEC = 1000;
 const ON: RestSettings = { afterMs: 30 * SEC, count: true };
@@ -246,7 +247,7 @@ describe("peek", () => {
 });
 
 describe("on the glasses", () => {
-  const swap = (a: Page, b: Page, menus: "list" | "text" = "text") => patch(layout(a, menus), layout(b, menus)).kind;
+  const swap = (a: Page, b: Page, menus: Menus = "text") => patch(layout(a, withMenus(G2, menus)), layout(b, withMenus(G2, menus))).kind;
 
   test("resting, peeking and waking on Now are text updates in place", () => {
     const g = glasses([finished("a"), working("w", 5)]);

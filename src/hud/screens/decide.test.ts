@@ -4,6 +4,7 @@ import { update, view } from "../loop.ts";
 import { initialState, type Effect, type Msg, type State } from "../state.ts";
 import type { Question, ShellItem, ThreadShell } from "../../t3/types.ts";
 import { openFromNow } from "./fixtures.ts";
+import { G2 } from "../../surface/profile.ts";
 
 /** Now, whichever card it holds. */
 const HOME = expect.objectContaining({ kind: "home" });
@@ -133,7 +134,7 @@ describe("question card", () => {
     const all = tapLabel(state, "Show all").state;
     expect(view(all).body.kind).toBe("text");
     expect(view(all).body).toMatchObject({ text: expect.stringContaining("Which way?\n- Left: about Left\n- Right: about Right") });
-    expect(layout(view(all), "text").every((c) => c.kind !== "text" || c.content.length <= 999)).toBe(true);
+    expect(layout(view(all), G2).every((c) => c.kind !== "text" || c.content.length <= 999)).toBe(true);
     expect(labels(run(all, tap).state)).toEqual(labels(state));
     expect(labels(run(all, double).state)).toEqual(labels(state));
   });
