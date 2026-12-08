@@ -6,7 +6,7 @@ T-3PO is one long-lived T3 thread that the glasses talk to from the home screen.
 | Call | Does |
 |---|---|
 | `withHudSuffix(text)`, `withoutHudSuffix(text)` | Add `HUD_SUFFIX` to a message from the glasses, or take it off one to show it. |
-| `extractHud(reply)` | `{ hud: string[] \| null, body }`. Lines are cleaned to ASCII. `outcomeFirst` in `src/hud/text.ts` shows `hud.slice(0, HUD_MAX_LINES)` first. |
+| `extractHud(reply)` | `{ hud: string[] \| null, next: string[], body }`. Lines are cleaned to ASCII. `outcomeFirst` in `src/hud/text.ts` shows `hud.slice(0, HUD_MAX_LINES)` first. `next` is the agent's `NEXT:` replies; `agentOptions` in `src/hud/shell.ts` gives them for a thread's latest run, and `replyRows` in `src/hud/screens/quick.ts` orders the menus' reply rows. |
 | `findT3po(threads, name?)` | The live T-3PO thread from the shell, or null. |
 | `ensureT3po(client, { threads, name? })` | Finds T-3PO, or creates, tags and pins it with the standing instructions. Returns `{ threadId, created }`. |
 | `resetT3po(client, { threads, name? })` | Launches a fresh T-3PO on the old one's model, then archives every older one. The phone page's Reset T-3PO. |
@@ -76,6 +76,25 @@ Method: `scripts/t3po-hud-collect.ts` sent glasses-style messages to demo thread
 | Codex GPT-6.1 Terra | 16/16 | 10/10 | 3/3 | 6.6 s easy |
 
 87/87 on the first suffix, so there was no miss to tune against. Zero in 87 bounds the miss rate below 3.4% (95%, rule of three), below 10% per model. All ASCII. The fixtures in `src/t3po/fixtures/` are `extractHud`'s test data.
+
+## NEXT options
+The suffix also asks for up to three `NEXT:` lines under the HUD block: replies the operator would likely send now, in their words, ready to send, never with a name, URL or value they did not give. They become the first rows of the card's menu and of Quick reply (`docs/SPECS.md`, Now and Actions), T-3PO's included, under its `Undo`. The parser is strict: four options, text after them, or an option over 120 characters gives none, and an option holding a placeholder (`<url>`, `[name]`, `...`, a trailing colon) is dropped alone. The HUD block stands either way. A turn that did not come from the glasses has no block; no hidden message is sent to get one.
+
+Measured as the HUD digest was: `t3po-hud-collect.ts` on demo threads, the easy, hard and long sets plus `fail` (a push with no remote, a package that does not exist) and `question` (turns asked to end by asking), two reps (three for long), 37 glasses turns a model. Suffix v3, the one that ships:
+
+| Model | HUD ok | Options present | easy / hard / long / fail / question | Sendable |
+|---|---|---|---|---|
+| Claude Haiku 5.5 | 29/29 | 34/37 | 16/16, 10/10, 2/3, 2/4, 4/4 | 52/63 (83%) |
+| Claude Sonnet 5.5 | 29/29 | 37/37 | 16/16, 10/10, 3/3, 4/4, 4/4 | 77/77 (100%) |
+| Claude Opus 5.5 | 29/29 | 32/37 | 16/16, 8/10, 1/3, 3/4, 4/4 | 70/71 (99%) |
+| Codex GPT-6.1 Terra | 29/29 | 21/37 | 13/16, 2/10, 0/3, 2/4, 4/4 | 25/30 (83%) |
+
+The block parsed on every turn: of 148, 124 had options, 19 no NEXT block (Terra leaves it out after most finished tool work, as allowed), and 5, all fail turns, only placeholders, which the parser dropped. Sendable is a blind judgement: a fresh Claude Opus 5.5 agent read each turn's request, reply and candidate rows, without the model or which source wrote a row, and marked each `yes` only if the operator could tap it as written and the agent would get a clear instruction that fits the moment (brief and verdicts: `docs/shots/next-rows/blind-v3.json`, `judged-v3.json`). By set: easy 98%, hard 89%, long 91%, question 94%, fail 58%. Fail turns stay the weak spot: where the fix needs something only the operator knows, Haiku and Terra still offer "Use a different package"; Sonnet and Opus offer "Skip the push".
+
+The HUD lines did not get worse: 29/29 on every model with v3. The first wording, v2, had two `too wide` lines on Haiku's easy turns, and so did a same-day control run with the old suffix (3 in 24, the same two prompts), so that was the model, not the suffix. Median easy reply on Haiku: 5.1 s with v3, 5.0 s with the old suffix the same day. v2 judged 91% sendable but 38% on fail turns, by inventing remote URLs and package names; v3 added the "never make up" sentence. Runs, rules written before them, voided runs and the decision: [`docs/shots/next-rows/runs.md`](shots/next-rows/runs.md). Fixtures `hud-v2-*` and `hud-v3-*` are the parser's test data.
+
+### T3 Code's suggestion
+On the same turns, T3 Code's suggestion (one extra cached request per completed turn) added nothing on Claude threads: all 41 it made, over v2 and v3, repeated an option the agent had already written, because its suggestion pass reads the reply and picks a `NEXT:` line. The app drops such a repeat. On Codex Terra threads 13 of 18 were not covered, mostly after tool work where Terra wrote no `NEXT:`; judged blind, 6 of those 13 were sendable (46%), against 83% for Terra's own options. Recommendation: turn **Suggest next prompt** off on the server. The menus do not need it: with no suggestion the rows are the agent's replies, the facts rows and Quick reply's phrases, as the tests and journey `next` show.
 
 ## What T-3PO cannot do
 - Speak with the operator's authority. T3 marks every message T-3PO sends as an agent's, and a target thread can refuse it, as the counter did with 2 of 10 queued follow-ups.
