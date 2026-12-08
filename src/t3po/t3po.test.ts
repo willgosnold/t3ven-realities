@@ -104,6 +104,15 @@ test("resetT3po starts a fresh thread and archives every older one", async () =>
   expect(archived.sort()).toEqual(["a", "b"]);
 });
 
+test("resetT3po keeps the model the operator chose for the old T-3PO", async () => {
+  const { client, sent } = fakeClient();
+  const opus = { instanceId: "claudeAgent", model: "claude-opus-5-5", options: [{ id: "effort", value: "low" }] };
+  await resetT3po(client, { threads: [thread("a", { model: opus })] });
+  expect(sent.find((s) => s.tag === "launch")?.payload.modelSelection).toEqual(opus);
+  await resetT3po(client, { threads: [] });
+  expect(sent.filter((s) => s.tag === "launch").at(-1)?.payload.modelSelection).toEqual(T3PO_DEFAULT_MODEL);
+});
+
 describe("setT3poModel", () => {
   const sonnetLow = { instanceId: "claudeAgent", model: "claude-sonnet-5-5", options: [{ id: "effort", value: "low" }] };
   const opusMedium = { instanceId: "claudeAgent", model: "claude-opus-5-5", options: [{ id: "effort", value: "medium" }] };

@@ -65,10 +65,13 @@ export async function ensureT3po(client: T3poClient, place: T3poPlace): Promise<
   return found ? { threadId: found.id, created: false } : { threadId: await launch(client, place), created: true };
 }
 
-/** A fresh T-3PO. Every older one is archived, so a half-finished earlier reset converges too. */
+/**
+ * A fresh T-3PO on the model the old one had. Every older one is archived, so a half-finished
+ * earlier reset converges too.
+ */
 export async function resetT3po(client: T3poClient, place: T3poPlace): Promise<ThreadId> {
   const old = candidates(place.threads, place.name ?? T3PO_NAME);
-  const id = await launch(client, place);
+  const id = await launch(client, { ...place, model: place.model ?? old[0]?.model ?? undefined });
   for (const t of old) await client.dispatch({ type: "thread.archive", commandId: crypto.randomUUID(), threadId: t.id });
   return id;
 }

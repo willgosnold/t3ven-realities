@@ -253,9 +253,9 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
       const was = t3po.current;
       if (was === model || (was && model && JSON.stringify(was) === JSON.stringify(model))) return;
       t3po = { ...t3po, current: model };
+      draw();
       // The first time T-3PO's model is known, read the names to show it by.
       if (was === undefined && !t3po.catalog) void loadModels();
-      else draw();
     },
   };
 }

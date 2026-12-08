@@ -240,7 +240,8 @@ function t3poModelRow(view: T3poView, draft: T3poDraft | null, open: boolean, sa
   );
   const levels = choice?.effort?.levels.map((l) => `<option value="${esc(l.id)}"${l.id === draft.level ? " selected" : ""}>${esc(l.label)}</option>`);
   const wanted = choice ? selectionFor(choice, draft.level, view.current ?? null) : null;
-  const unchanged = !wanted || (!!view.current && sameSelection(wanted, view.current));
+  // Until T3 has said whether T-3PO exists, a save could start a second one.
+  const unchanged = !wanted || view.current === undefined || (!!view.current && sameSelection(wanted, view.current));
   return `
     <form class="row ear" data-t3po-model novalidate>${head}
       <label class="field">
