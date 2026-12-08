@@ -1,0 +1,157 @@
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { startFakeT3, type FakeT3 } from "../scripts/fake-t3.ts";
+import type { Deck } from "./deck.ts";
+import { startGateway, type Gateway } from "./gateway.ts";
+
+const SECRET = "test-secret";
+let fake: FakeT3;
+let gw: Gateway;
+
+const call = (path: string, init: RequestInit & { json?: unknown } = {}, secret = SECRET) =>
+  fetch(gw.url + path, {
+    ...init,
+    headers: { authorization: `Bearer ${secret}`, "content-type": "application/json" },
+    body: init.json === undefined ? undefined : JSON.stringify(init.json),
+  });
+const post = async (path: string, json: unknown = {}) => {
+  const res = await call(path, { method: "POST", json });
+  return { status: res.status, body: (await res.json()) as Record<string, unknown> };
+};
+
+async function until(check: (deck: Deck) => boolean, ms = 5000): Promise<Deck> {
+  const end = Date.now() + ms;
+  for (;;) {
+    const deck = gw.deck();
+    if (check(deck)) return deck;
+    if (Date.now() > end) throw new Error(`deck never matched: ${JSON.stringify(deck)}`);
+    await Bun.sleep(25);
+  }
+}
+const card = (deck: Deck, id: string) => deck.cards.find((c) => c.id === id);
+
+beforeAll(async () => {
+  fake = startFakeT3("all", { speed: 0.02 });
+  await fake.ready;
+  gw = startGateway({ t3: { origin: fake.origin, token: "fake" }, secret: SECRET, only: "", t3poName: "T-3PO", log: () => {} });
+  await until((d) => d.cards.length >= 6 && d.cards.some((c) => c.suggestion));
+});
+afterAll(() => {
+  gw?.stop();
+  fake?.stop();
+});
+
+describe("gateway", () => {
+  test("turns away a request without the secret", async () => {
+    expect((await call("/v1/deck", {}, "wrong")).status).toBe(401);
+    expect((await fetch(gw.url + "/v1/deck")).status).toBe(401);
+  });
+
+  test("serves the deck in the glasses' order with each card's outcome", async () => {
+    const res = await call("/v1/deck");
+    const deck = (await res.json()) as Deck;
+    expect(deck.version).toBe(1);
+    expect(deck.t3).toBe("live");
+    expect(deck.working).toBeGreaterThanOrEqual(1);
+    expect(deck.cards.map((c) => c.kind)).toEqual(["asking", "approval", "failed", "finished", "finished", "finished", "seen"]);
+    expect(card(deck, "fake-question")).toMatchObject({
+      project: "web",
+      title: "which migration first",
+      glyph: "?",
+      lines: ["Squash the two billing migrations into one, or keep them separate?", "- Squash", "- Keep separate"],
+    });
+    expect(card(deck, "fake-approval")?.lines).toEqual(["Waiting for an approval: pnpm db:migrate --env staging"]);
+    expect(card(deck, "fake-failure")?.lines[0]).toStartWith("Failed: pnpm install failed");
+    expect(card(deck, "fake-finished")?.lines).toEqual([
+      "redirect loop fixed.",
+      "The callback kept the old state param.",
+      "12 auth tests pass.",
+      "Ready for review.",
+    ]);
+    expect(card(deck, "fake-suggest")?.suggestion).toBe("commit this");
+    expect(card(deck, "fake-finished")?.suggestion).toBeNull();
+  });
+
+  test("streams a deck event at once and another when a card is settled", async () => {
+    const res = await call("/v1/events");
+    expect(res.headers.get("content-type")).toBe("text/event-stream");
+    const reader = res.body!.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    const next = async (): Promise<Deck> => {
+      for (;;) {
+        const end = buffer.indexOf("\n\n");
+        if (end >= 0) {
+          const block = buffer.slice(0, end);
+          buffer = buffer.slice(end + 2);
+          const data = /^event: deck\ndata: (.*)$/m.exec(block);
+          if (data) return JSON.parse(data[1]!) as Deck;
+          continue;
+        }
+        const { value, done } = await reader.read();
+        if (done) throw new Error("stream ended");
+        buffer += decoder.decode(value);
+      }
+    };
+    expect(card(await next(), "fake-seen")).toBeDefined();
+    expect(await post("/v1/threads/fake-seen/settle")).toEqual({ status: 200, body: { threadId: "fake-seen", result: "settled" } });
+    let deck = await next();
+    while (card(deck, "fake-seen")) deck = await next();
+    expect(card(deck, "fake-seen")).toBeUndefined();
+    await reader.cancel();
+  });
+
+  test("says words to a finished thread, which starts a turn and leaves the deck", async () => {
+    const { status, body } = await post("/v1/threads/fake-finished/say", { text: "add a test for the retry" });
+    expect(status).toBe(200);
+    expect(body.result).toBe("started");
+    await until((d) => !card(d, "fake-finished"));
+  });
+
+  test("answers a question with the option the words name", async () => {
+    const wrong = await post("/v1/threads/fake-failure/answer", { text: "squash" });
+    expect(wrong.status).toBe(409);
+    expect((await post("/v1/threads/fake-question/answer", { text: "Squash." })).body.result).toBe("answered");
+    await until((d) => !card(d, "fake-question"));
+  });
+
+  test("snoozes a card off the deck", async () => {
+    const { body } = await post("/v1/threads/fake-failure/snooze", { hours: 3 });
+    expect(body.result).toBe("snoozed");
+    expect(Date.parse(String(body.until)) - Date.now()).toBeGreaterThan(2.9 * 3_600_000);
+    await until((d) => !card(d, "fake-failure"));
+  });
+
+  test("makes T-3PO on first use and sends it the words", async () => {
+    const first = await post("/v1/t3po/say", { text: "what is a rebase?" });
+    expect(first.status).toBe(200);
+    expect(first.body.created).toBe(true);
+    expect(["steered", "started", "queued"]).toContain(String(first.body.result));
+    const again = await post("/v1/t3po/say", { text: "and a merge?" });
+    expect(again.body).toMatchObject({ created: false, threadId: first.body.threadId });
+  });
+
+  test("rejects empty words and unknown routes", async () => {
+    expect((await post("/v1/threads/fake-suggest/say", { text: "  " })).status).toBe(400);
+    expect((await post("/v1/threads/fake-suggest/launch", { text: "x" })).status).toBe(404);
+  });
+
+  test("routes under a mount path, as Tailscale Serve may leave it", async () => {
+    expect((await call("/t3po/v1/deck")).status).toBe(200);
+  });
+});
+
+describe("gateway fence", () => {
+  test("a dev gateway neither shows nor touches threads outside its tag", async () => {
+    const fenced = startGateway({ t3: { origin: fake.origin, token: "fake" }, secret: SECRET, only: "t3ven demo x", t3poName: "t3ven demo x: T-3PO", log: () => {} });
+    try {
+      const end = Date.now() + 3000;
+      while (fenced.deck().t3 !== "live" && Date.now() < end) await Bun.sleep(25);
+      await Bun.sleep(200);
+      expect(fenced.deck().cards).toEqual([]);
+      const res = await fetch(fenced.url + "/v1/threads/fake-suggest/settle", { method: "POST", headers: { authorization: `Bearer ${SECRET}` } });
+      expect(res.status).toBe(404);
+    } finally {
+      fenced.stop();
+    }
+  });
+});
