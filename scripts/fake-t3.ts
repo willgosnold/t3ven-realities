@@ -5,7 +5,7 @@
 //
 //   bun scripts/fake-t3.ts [scenario] [--port 4999] [--speed 1]
 //
-// Scenarios: question, finished, failure, streaming, approval, all (default).
+// Scenarios: question, finished, failure, streaming, approval, working, all (default).
 // The token is not checked. Commands from the client drive the threads: answer the question,
 // steer or queue a message, stop, approve, settle, archive, visit, mark unread, launch.
 
@@ -66,13 +66,14 @@ export interface FakeT3 {
   stop(): void;
 }
 
-export function startFakeT3(scenario = "all", opts: { port?: number; speed?: number } = {}): FakeT3 {
+export function startFakeT3(scenario = "all", opts: { port?: number; speed?: number; epoch?: number } = {}): FakeT3 {
   const speed = opts.speed ?? 1;
   const threads = new Map<string, Thread>();
   const shellSubs = new Set<Sub>();
   let seq = 1000;
-  // A clock that moves one second per event, so timestamps do not depend on wall time.
-  let tick = Date.parse("2026-12-07T10:00:00.000Z");
+  // A clock that moves one second per event, so timestamps do not depend on wall time. The CLI
+  // starts it at the wall time, so an app's own clock agrees with it about elapsed time.
+  let tick = opts.epoch ?? Date.parse("2026-12-07T10:00:00.000Z");
   const now = () => new Date((tick += 1000)).toISOString();
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms * speed));
 
@@ -352,6 +353,16 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
       });
       await settle();
     },
+    async working() {
+      const t = newThread("fake-working", "proj-infra", "rotate staging certs");
+      tick -= 20 * 60_000; // The run began twenty minutes before the fake booted.
+      void startRun(t, "Rotate the staging TLS certificates.", async (turn) => {
+        for (let i = 0; i < 240; i++) await turn.tool(...run(`kubectl rollout status deploy/edge-${i % 8}`), 15_000);
+        await turn.say("HUD: staging certs rotated.");
+      });
+      tick += 20 * 60_000;
+      await settle();
+    },
   };
 
   /** Lets boot scripts run up to the point where they wait. */
@@ -535,7 +546,7 @@ if (import.meta.main) {
     return i >= 0 ? args[i + 1] : undefined;
   };
   const scenario = args.find((a, i) => !a.startsWith("--") && !args[i - 1]?.startsWith("--")) ?? "all";
-  const fake = startFakeT3(scenario, { port: Number(flag("port") ?? 0), speed: Number(flag("speed") ?? 1) });
+  const fake = startFakeT3(scenario, { port: Number(flag("port") ?? 0), speed: Number(flag("speed") ?? 1), epoch: Date.now() });
   await fake.ready;
   console.log(`fake T3 (${scenario}) on ${fake.origin}`);
 }
