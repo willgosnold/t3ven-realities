@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { ACTIVITY_LIMIT, applyThreadItems, deliveryOf, emptyFeed } from "./feed.ts";
 import { decodeBoundedSnapshot, decodeThreadItem } from "./thread-decode.ts";
 import type { ThreadFeed } from "./types.ts";
+import { withHudSuffix } from "../t3po/hud.ts";
 
 // Wire values shaped like `orchestration.subscribeThread` output from a live 0.1.15 server.
 const T = "thread-1";
@@ -85,7 +86,7 @@ describe("the operator's messages", () => {
     let f = feedOf([snapshot({ runs: [run("r1", 1, "running", "m0")], items: [userItem("u0", 1, "m0", "fix the bug", "turn_start"), tool("c1", 2, { type: "command_execution", input: "ls" })] })]);
     expect(deliveryOf(f, "m0")).toBe("started");
     expect(deliveryOf(f, "m1")).toBeNull();
-    f = feedOf([event("turn-item.updated", userItem("u1", 3, "m1", "also add a test", "steer"))], f);
+    f = feedOf([event("turn-item.updated", userItem("u1", 3, "m1", withHudSuffix("also add a test"), "steer"))], f);
     expect(f.activity.map((a) => a.label)).toEqual(["You: fix the bug", "Run: ls", "You: also add a test"]);
     expect(deliveryOf(f, "m1")).toBe("steered");
   });

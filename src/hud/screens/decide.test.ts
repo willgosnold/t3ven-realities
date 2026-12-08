@@ -232,7 +232,7 @@ describe("actions", () => {
     expect(labels(quick)).toEqual(["Continue", "Run the tests", "Commit it", "Explain briefly", "Stop and summarize"]);
     expect(view(quick).strip?.aside).toBe("steer ->");
     const out = tapLabel(quick, "Run the tests");
-    expect(of(out.effects, "t3.send")).toEqual([{ type: "t3.send", threadId: "a", text: "Run the tests" }]);
+    expect(of(out.effects, "say")).toEqual([{ type: "say", to: { kind: "thread", threadId: "a" }, text: "Run the tests" }]);
     expect(out.state.nav.at(-1)).toEqual({ kind: "thread", threadId: "a" });
     expect(view(out.state).strip?.aside).toBe("Sent");
     expect(view(tapLabel(onActions(thread("a")), "Quick reply").state).strip?.aside).toBe("->");

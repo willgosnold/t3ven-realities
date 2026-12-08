@@ -1,0 +1,92 @@
+import { expect, test } from "bun:test";
+import type { EvenAppBridge } from "@evenrealities/even_hub_sdk";
+import type { Destination, Msg } from "../hud/state.ts";
+import type { T3Client } from "../t3/client.ts";
+import type { SendMessageInput, T3Request } from "../t3/commands.ts";
+import type { Delivery, ThreadShell } from "../t3/types.ts";
+import { HUD_SUFFIX } from "../t3po/hud.ts";
+import { createDrivers, run } from "./drivers.ts";
+import type { Streams } from "./events.ts";
+
+const t3po = (id: string): ThreadShell => ({
+  id, projectId: "scratch", title: "T-3PO", status: "idle", pendingRuntimeRequest: null, lastError: null,
+  updatedAt: "2026-12-01T00:00:00.000Z", settledAt: null, settledOverride: null, archivedAt: null, parentThreadId: null, tags: ["T-3PO"],
+});
+
+/** Runs one `say` against a client that records what reaches T3, and returns that and the msgs dispatched back. */
+async function say(to: Destination, text: string, opts: { threads?: ThreadShell[]; delivery?: Delivery; fail?: boolean } = {}) {
+  const sent: SendMessageInput[] = [];
+  const runs: T3Request[] = [];
+  const launched: Record<string, unknown>[] = [];
+  const msgs: Msg[] = [];
+  const client = {
+    async sendMessage(input: SendMessageInput) {
+      if (opts.fail) throw new Error("offline");
+      sent.push(input);
+      return { messageId: "m1", delivery: opts.delivery ?? "started" };
+    },
+    async run(request: T3Request) {
+      runs.push(request);
+      return {};
+    },
+    async ensureScratch() {
+      return "scratch";
+    },
+    async launchThread(payload: Record<string, unknown>) {
+      launched.push(payload);
+      return { threadId: "t3po-new" };
+    },
+    async dispatch() {
+      return {};
+    },
+  } as unknown as T3Client;
+  const drivers = createDrivers({
+    bridge: {} as EvenAppBridge,
+    client,
+    dispatch: (msg) => msgs.push(msg),
+    ear: null,
+    log: () => {},
+    streams: {} as Streams,
+    threads: () => opts.threads ?? [],
+    t3poName: "T-3PO",
+  });
+  run(drivers, { type: "say", to, text });
+  await new Promise((r) => setTimeout(r, 10));
+  return { sent, runs, launched, msgs };
+}
+
+const notices = (msgs: Msg[]) => msgs.flatMap((m) => (m.type === "notice" ? [m.text] : []));
+
+test("to a thread: the words with the HUD suffix, in auto mode, and the strip says how it landed", async () => {
+  const out = await say({ kind: "thread", threadId: "a" }, "Run the tests", { delivery: "steered" });
+  expect(out.sent).toEqual([{ threadId: "a", text: `Run the tests${HUD_SUFFIX}`, mode: "auto" }]);
+  expect(notices(out.msgs)).toEqual(["Steered"]);
+});
+
+test("to T-3PO when it exists: straight to that thread", async () => {
+  const out = await say({ kind: "t3po" }, "what is a rebase?", { threads: [t3po("t3po-1")], delivery: "started" });
+  expect(out.launched).toEqual([]);
+  expect(out.sent).toEqual([{ threadId: "t3po-1", text: `what is a rebase?${HUD_SUFFIX}`, mode: "auto" }]);
+  expect(notices(out.msgs)).toEqual(["Started"]);
+});
+
+test("to T-3PO when there is none: creates it, then queues the words behind its first turn", async () => {
+  const out = await say({ kind: "t3po" }, "what is a rebase?", { delivery: "queued" });
+  expect(out.launched).toHaveLength(1);
+  expect(out.launched[0]).toMatchObject({ projectId: "scratch", title: "T-3PO" });
+  expect(out.sent).toEqual([{ threadId: "t3po-new", text: `what is a rebase?${HUD_SUFFIX}`, mode: "queue" }]);
+  expect(notices(out.msgs)).toEqual(["Queued"]);
+});
+
+test("to a question: the words are the answer, as they were said", async () => {
+  const out = await say({ kind: "answer", threadId: "a", requestId: "q1", questionId: "which" }, "keep them separate");
+  expect(out.sent).toEqual([]);
+  expect(out.runs.map((r) => r.payload)).toEqual([
+    expect.objectContaining({ type: "runtime-request.respond", threadId: "a", requestId: "q1", answers: { which: "keep them separate" } }),
+  ]);
+});
+
+test("a send that fails says so in the strip", async () => {
+  const out = await say({ kind: "thread", threadId: "a" }, "Continue", { fail: true });
+  expect(notices(out.msgs)).toEqual(["Send failed"]);
+});

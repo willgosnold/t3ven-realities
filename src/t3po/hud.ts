@@ -12,6 +12,9 @@ HUD:
 
 export const withHudSuffix = (text: string): string => text.trimEnd() + HUD_SUFFIX;
 
+/** The words the operator said, without the suffix the glasses added. */
+export const withoutHudSuffix = (text: string): string => (text.endsWith(HUD_SUFFIX) ? text.slice(0, -HUD_SUFFIX.length) : text);
+
 export interface HudSplit {
   /** The block's lines, cleaned for the hardware font. Null when the reply has no block. */
   hud: string[] | null;

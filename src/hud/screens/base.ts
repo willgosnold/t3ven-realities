@@ -10,7 +10,7 @@ export const base: ScreenModule<Base> = {
     body: {
       kind: "list",
       items: [
-        { label: "Talk to T-3PO", target: { kind: "talk", to: { kind: "concierge" } } },
+        { label: "Talk to T-3PO", target: { kind: "talk", to: { kind: "t3po" } } },
         { label: "Working", target: { kind: "working" } },
       ],
     },

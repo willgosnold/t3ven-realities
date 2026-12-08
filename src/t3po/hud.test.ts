@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
-import { HUD_SUFFIX, extractHud, withHudSuffix } from "./hud.ts";
+import { HUD_SUFFIX, extractHud, withHudSuffix, withoutHudSuffix } from "./hud.ts";
 
 describe("extractHud on the shapes models write", () => {
   const cases: [string, string, string[], string][] = [
@@ -40,9 +40,11 @@ describe("extractHud on the shapes models write", () => {
   });
 });
 
-test("withHudSuffix appends the suffix once to the spoken text", () => {
+test("withHudSuffix appends the suffix once to the spoken text, and withoutHudSuffix takes it off", () => {
   expect(withHudSuffix("fix the build  ")).toBe(`fix the build${HUD_SUFFIX}`);
   expect(HUD_SUFFIX).toMatch(/^[\x00-\x7f]*$/);
+  expect(withoutHudSuffix(withHudSuffix("fix the build"))).toBe("fix the build");
+  expect(withoutHudSuffix("typed at the desk")).toBe("typed at the desk");
 });
 
 interface Sample { model: string; turn: number; status: string; reply: string }

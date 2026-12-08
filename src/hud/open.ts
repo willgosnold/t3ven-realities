@@ -2,8 +2,8 @@
 // routing lives in one place and screens never decide it by hand.
 import type { RuntimeRequestId, ThreadId, ThreadShell } from "../t3/types.ts";
 import { notify } from "./notice.ts";
-import { activeThreads, pendingApproval } from "./shell.ts";
-import { pop, push, replace, type Effect, type Screen, type State, type Step, type TalkTo, top } from "./state.ts";
+import { activeThreads, pendingApproval, threadName } from "./shell.ts";
+import { pop, push, replace, top, type Destination, type Effect, type Screen, type State, type Step } from "./state.ts";
 
 /** The question the thread is asking, unless it was answered here or found gone. */
 function asking(state: State, t: ThreadShell): RuntimeRequestId | null {
@@ -62,6 +62,13 @@ export function putAway(state: State, threadId: ThreadId, effect: Effect, word: 
 }
 
 /** The operator taps `Talk` or `Say it`. The voice screen will take it from here; until then it says so. */
-export function talk(state: State, _to: TalkTo): Step {
+export function talk(state: State, _to: Destination): Step {
   return notify({ state, effects: [] }, "No voice yet");
+}
+
+/** Where the words will go, as a screen names it: `web: refactor billing`, or `T-3PO`. */
+export function destinationLabel(state: State, to: Destination): string {
+  if (to.kind === "t3po") return "T-3PO";
+  const t = state.shell.threads.get(to.threadId);
+  return t ? threadName(state.shell, t) : "a closed thread";
 }

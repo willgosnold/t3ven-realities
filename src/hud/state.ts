@@ -43,17 +43,17 @@ export type Target =
   | { kind: "quick"; threadId: ThreadId; text: string }
   | { kind: "showAll"; requestId: RuntimeRequestId }
   | { kind: "snooze"; threadId: ThreadId; until: SnoozeFor }
-  | { kind: "talk"; to: TalkTo }
+  | { kind: "talk"; to: Destination }
   | { kind: "thread"; threadId: ThreadId }
   | { kind: "working" };
 
 /** The snooze choices, resolved to a time when tapped. */
 export type SnoozeFor = "1h" | "3h" | "tomorrow";
 
-/** Where spoken words go: T-3PO, a message to a thread, or a free-text answer to a question. */
-export type TalkTo =
+/** Where words from the glasses go: a free-text answer to a question, T-3PO, or a message to a thread. */
+export type Destination =
   | { kind: "answer"; threadId: ThreadId; requestId: RuntimeRequestId; questionId: string }
-  | { kind: "concierge" }
+  | { kind: "t3po" }
   | { kind: "thread"; threadId: ThreadId };
 
 /** Which input surface a gesture came from, when the event says. */
@@ -89,13 +89,14 @@ export type Effect =
   /** A `clock` msg now and then while wanted. */
   | { type: "clock" }
   | { type: "notice.expire"; id: number; ms: number }
+  /** Words to a destination. The driver asks a thread or T-3PO for a HUD block and reports the delivery in the strip. */
+  | { type: "say"; to: Destination; text: string }
   | { type: "t3.answer"; threadId: ThreadId; requestId: RuntimeRequestId; answers: Record<string, string | string[]> }
   | { type: "t3.fetchQuestion"; threadId: ThreadId; requestId: RuntimeRequestId }
   | { type: "t3.interrupt"; threadId: ThreadId }
   /** A `t3.read` msg with one bounded read of the thread. */
   | { type: "t3.read"; threadId: ThreadId; stop: string }
   | { type: "t3.respond"; threadId: ThreadId; requestId: RuntimeRequestId; decision: ApprovalDecision }
-  | { type: "t3.send"; threadId: ThreadId; text: string }
   | { type: "t3.settle"; threadId: ThreadId }
   | { type: "t3.snooze"; threadId: ThreadId; until: string }
   /** A `t3.thread` msg with the thread's feed on every change while wanted. */

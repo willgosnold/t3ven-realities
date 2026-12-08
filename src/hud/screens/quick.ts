@@ -20,7 +20,7 @@ export const quick: ScreenModule<Quick> = {
 
   update(state, s, msg) {
     if (msg.type !== "tap" || msg.target?.kind !== "quick" || msg.target.threadId !== s.threadId) return;
-    const effect = { type: "t3.send" as const, threadId: s.threadId, text: msg.target.text };
+    const effect = { type: "say" as const, to: { kind: "thread" as const, threadId: s.threadId }, text: msg.target.text };
     return notify({ state: backToThread(state, s.threadId), effects: [effect] }, "Sent");
   },
 
