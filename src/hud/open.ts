@@ -15,15 +15,23 @@ function asking(state: State, t: ThreadShell): RuntimeRequestId | null {
 const card = (threadId: ThreadId, requestId: RuntimeRequestId): Screen =>
   ({ kind: "question", threadId, requestId, picked: [], full: false });
 
-/** Opening a thread clears its unseen mark in T3 Code too. */
-const visit = (t: ThreadShell): Effect => ({ type: "t3.visit", threadId: t.id, at: t.updatedAt });
+const RUNNING: ReadonlySet<string> = new Set(["preparing", "queued", "starting", "running"]);
+
+/**
+ * What a screen showing the thread wants so T3 Code counts it as seen, as T3 Code's own client
+ * does for the thread on screen: a visit while it is unseen or was never visited. Opening it
+ * clears its mark, and so does a run that ends while it is on screen. Never mid-run, when its
+ * `updatedAt` moves every second.
+ */
+export const seeing = (t: ThreadShell): Effect[] =>
+  !RUNNING.has(t.status) && (t.unseen || !t.lastVisitedAt) ? [{ type: "t3.visit", threadId: t.id, at: t.updatedAt }] : [];
 
 /** The operator opens a thread from a list: its question if it is asking, else the Thread. */
 export function openThread(state: State, threadId: ThreadId): Step | void {
   const t = state.shell.threads.get(threadId);
   if (!t) return;
   const requestId = asking(state, t);
-  return { state: push(state, requestId ? card(threadId, requestId) : { kind: "thread", threadId }), effects: [visit(t)] };
+  return { state: push(state, requestId ? card(threadId, requestId) : { kind: "thread", threadId }), effects: [] };
 }
 
 /** The operator taps while a thread is on screen: what is pending, or else Actions. */
@@ -44,7 +52,7 @@ export function tapThread(state: State, threadId: ThreadId): Step | void {
 export function nextQuestion(state: State, answered: ThreadId): Step {
   const next = activeThreads(state.shell).find((t) => t.id !== answered && asking(state, t));
   return next
-    ? { state: replace(state, card(next.id, asking(state, next)!)), effects: [visit(next)] }
+    ? { state: replace(state, card(next.id, asking(state, next)!)), effects: [] }
     : { state: pop(state), effects: [] };
 }
 

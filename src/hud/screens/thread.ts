@@ -4,7 +4,7 @@
 import type { ActivityState, ThreadFeed, ThreadId, ThreadShell, ThreadStatus } from "../../t3/types.ts";
 import { BODY, MAX_TEXT_BYTES } from "../page.ts";
 import { attention, runStart, threadName, type Shell } from "../shell.ts";
-import { tapThread } from "../open.ts";
+import { seeing, tapThread } from "../open.ts";
 import { replace, type Effect, type Screen, type ScreenModule, type State } from "../state.ts";
 import { asciiLine, asciiOnly, fitWidth, outcomeFirst, paginate, stripMarkdown, wrap } from "../text.ts";
 
@@ -104,8 +104,9 @@ export const thread: ScreenModule<Thread> = {
   talksTo: (_state, s) => ({ kind: "thread", threadId: s.threadId }),
 
   wants(state, s) {
+    const t = state.shell.threads.get(s.threadId)!;
     const watch: Effect = { type: "t3.subscribeThread", threadId: s.threadId };
-    return working(state.shell.threads.get(s.threadId)!) ? [watch, { type: "clock" }] : [watch];
+    return [watch, ...(working(t) ? [{ type: "clock" } as const] : []), ...seeing(t)];
   },
 };
 
