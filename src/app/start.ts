@@ -133,7 +133,8 @@ export async function startApp(): Promise<App> {
     reset(pairText) {
       // End what the old screens kept running, such as thread subscriptions and the clock.
       for (const effect of state.issued.values()) run(drivers, { type: "cancel", effect });
-      state = pairText === null ? initialState() : { ...initialState(), nav: [{ kind: "pair", text: pairText }] };
+      const fresh = { ...initialState(), phrases: state.phrases };
+      state = pairText === null ? fresh : { ...fresh, nav: [{ kind: "pair", text: pairText }] };
       paint();
     },
   });
@@ -148,6 +149,7 @@ export async function startApp(): Promise<App> {
       return link.client;
     },
     dispatch,
+    learn: (sent) => phone?.phrases.learn(sent),
     get ear() {
       return phone?.ear() ?? null;
     },
@@ -188,6 +190,7 @@ export async function startApp(): Promise<App> {
     store,
     dev,
     onState: (s) => link.follow(s),
+    onPhrases: (phrases) => dispatch({ type: "phrases", phrases }),
     async resetT3po() {
       if (!link.client) throw new Error("not paired");
       await resetT3po(link.client, { threads: state.shell.threads.values(), name: t3poName });
