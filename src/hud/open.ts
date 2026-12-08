@@ -55,6 +55,12 @@ export function backToThread(state: State, threadId: ThreadId): State {
   return next;
 }
 
+/** Settle or snooze from here: the card leaves the deck at once, before T3 confirms, and the strip says `word`. */
+export function putAway(state: State, threadId: ThreadId, effect: Effect, word: string): Step {
+  const home: State = { ...state, nav: [state.nav[0]], away: new Set(state.away).add(threadId) };
+  return notify({ state: home, effects: [effect] }, word);
+}
+
 /** The operator taps `Talk` or `Say it`. The voice screen will take it from here; until then it says so. */
 export function talk(state: State, _to: TalkTo): Step {
   return notify({ state, effects: [] }, "No voice yet");

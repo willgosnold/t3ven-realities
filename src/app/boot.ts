@@ -2,7 +2,7 @@
 // the phone shows, and the screen stack kept across cold starts.
 import type { Session } from "../config/session.ts";
 import { screens } from "../hud/screens/index.ts";
-import { attentionCounts } from "../hud/shell.ts";
+import { deck } from "../hud/shell.ts";
 import type { Screen, State } from "../hud/state.ts";
 import { activeSession, glassesText, type Live, type PhoneState } from "../phone/state.ts";
 
@@ -47,13 +47,9 @@ export function createLink<C extends { close(): void }>(deps: LinkDeps<C>): Link
   };
 }
 
-/** What the phone page shows: the connection, and once the shell has arrived, how many threads the home strip counts as news. */
+/** What the phone page shows: the connection, and once the shell has arrived, how many cards wait on Now. */
 export function liveStatus(state: State): Live {
-  if (state.shell.sequence < 0) return { connection: state.connection, needsYou: null };
-  const needsYou = attentionCounts(state.shell)
-    .filter((c) => c.class.news)
-    .reduce((sum, c) => sum + c.count, 0);
-  return { connection: state.connection, needsYou };
+  return { connection: state.connection, needsYou: state.shell.sequence < 0 ? null : deck(state).length };
 }
 
 export const NAV_KEY = "t3ven.nav.v1";

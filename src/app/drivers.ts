@@ -3,7 +3,7 @@ import type { EvenAppBridge } from "@evenrealities/even_hub_sdk";
 import type { Ear } from "../config/ear.ts";
 import { effectKey, type Effect, type Msg } from "../hud/state.ts";
 import type { T3Client } from "../t3/client.ts";
-import { answerQuestion, interrupt, markVisited, settleThread } from "../t3/commands.ts";
+import { answerQuestion, interrupt, markVisited, settleThread, snoozeThread } from "../t3/commands.ts";
 import type { Delivery, Question, RuntimeRequestId, ThreadFeed, ThreadId } from "../t3/types.ts";
 import type { Streams } from "./events.ts";
 
@@ -44,6 +44,11 @@ export function createDrivers(ctx: DriverContext): Drivers {
     ctx.log(`${text}: ${String(err)}`);
     ctx.dispatch({ type: "notice", text });
   };
+  /** A settle or snooze that failed brings its card back and says so. */
+  const putBack = (threadId: ThreadId, text: string) => (err: unknown) => {
+    ctx.dispatch({ type: "away.undo", threadId });
+    failed(text)(err);
+  };
   const fetchQuestion = (threadId: ThreadId, requestId: RuntimeRequestId) =>
     ctx.client
       .readThread(threadId)
@@ -72,6 +77,11 @@ export function createDrivers(ctx: DriverContext): Drivers {
     },
     "t3.fetchQuestion": (e) => void fetchQuestion(e.threadId, e.requestId),
     "t3.interrupt": (e) => void ctx.client.run(interrupt(e.threadId)).catch(failed("Stop failed")),
+    "t3.read": (e) =>
+      void ctx.client
+        .readThread(e.threadId)
+        .then((feed) => ctx.dispatch({ type: "t3.read", threadId: e.threadId, stop: e.stop, feed }))
+        .catch(failed("Load failed")),
     "t3.respond": (e) => {
       ctx.client
         .dispatch({ type: "runtime-request.respond", commandId: crypto.randomUUID(), threadId: e.threadId, requestId: e.requestId, decision: e.decision })
@@ -83,7 +93,8 @@ export function createDrivers(ctx: DriverContext): Drivers {
         .then(({ delivery }) => delivery !== "unknown" && ctx.dispatch({ type: "notice", text: DELIVERED[delivery] }))
         .catch(failed("Send failed"));
     },
-    "t3.settle": (e) => void ctx.client.run(settleThread(e.threadId)).catch(failed("Settle failed")),
+    "t3.settle": (e) => void ctx.client.run(settleThread(e.threadId)).catch(putBack(e.threadId, "Settle failed")),
+    "t3.snooze": (e) => void ctx.client.run(snoozeThread(e.threadId, e.until)).catch(putBack(e.threadId, "Snooze failed")),
     "t3.subscribeThread": (e) => keep(e, ctx.client.subscribeThread(e.threadId, (feed) => ctx.dispatch({ type: "t3.thread", feed }))),
     "t3.visit": (e) => void ctx.client.run(markVisited(e.threadId, e.at)).catch((err) => ctx.log(`visit failed: ${String(err)}`)),
   };

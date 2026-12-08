@@ -11,7 +11,8 @@ Drivers at the edge run the effects and report results back as more msgs.
   `Target`, `Msg`, `Effect` and the stack helpers `push`, `pop` and `replace`. `loop.ts` holds
   `update` and `view`. `page.ts` holds `Page`, `layout` (which enforces ASCII, 20 rows of 63
   bytes, 999 bytes of text) and `patch`. `shell.ts` holds the T3 shell and the `ATTENTION`
-  table: glyphs, sort order and strip counts in one place. A new glyph is a new row.
+  table: glyphs and the order of Now's deck in one place, and `deck`, the cards Now shows and
+  the phone counts. A new glyph is a new row.
 - `src/app/` is the edge. `events.ts` turns glasses events into msgs and sends mic and IMU
   frames to the `Streams` ports. `render.ts` paints. `drivers.ts` runs effects. `bridge.ts`
   queues every bridge call, storage included, with a deadline. `boot.ts` keeps one T3 client on

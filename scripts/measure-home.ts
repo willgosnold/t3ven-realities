@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// How often does the Now list rebuild? Records the shell stream read-only, then replays it
+// How often does Now rebuild? Records the shell stream read-only, then replays it
 // through the real update, view, layout and patch, painting as src/app/start.ts does (data at
 // most every 300 ms) and ticking the clock every 10 s while a screen wants it, as the clock
 // driver does. Counts what each paint would send.
@@ -64,6 +64,8 @@ const schedule = (e: Effect, now: number) => {
 const rowsOf = (cs: Container[] | null) => (cs?.find((c) => c.kind === "list") as { items: string[] } | undefined)?.items ?? [];
 /** The kind of change, without titles: rows added or dropped, a reorder, or a label that changed in place. */
 function reason(prev: Container[] | null, next: Container[]): string {
+  const kinds = (cs: Container[] | null) => cs?.map((c) => `${c.name}:${c.kind}`).join(",") ?? "nothing";
+  if (kinds(prev) !== kinds(next)) return `${kinds(prev)} -> ${kinds(next)}`;
   const a = rowsOf(prev);
   const b = rowsOf(next);
   if (a.length !== b.length) return `rows ${a.length} -> ${b.length}`;
@@ -111,9 +113,9 @@ for (;;) {
 }
 
 const minutes = (end - start) / 60_000;
-const working = view(state).body;
+
 console.log(`${minutes.toFixed(1)} min, ${frames.length} shell frames (${(frames.length / minutes).toFixed(1)}/min)`);
 console.log(`paints: ${counts.rebuild} rebuild, ${counts.upgrade} text upgrade, ${counts.none} no change`);
 console.log(`rebuilds per minute: ${(counts.rebuild / minutes).toFixed(2)}`);
 console.log(`rebuild times (s): ${rebuildTimes.map((t) => ((t - start) / 1000).toFixed(0)).join(" ")}`);
-console.log(`rows at the end: ${working.kind === "list" ? working.items.length : 0}, strip: ${view(state).strip?.text}`);
+console.log(`strip at the end: ${view(state).strip?.text}`);

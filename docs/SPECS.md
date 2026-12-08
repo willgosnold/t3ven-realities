@@ -95,8 +95,8 @@ a time. Working threads are not here.
 
 - Hold starts it from any screen. The strip always shows where the words will go.
 - There is always a tap path too, because a plain hold may not reach apps on real glasses:
-  `Talk` is the first row of Actions, and tapping T-3PO's row on Now starts listening, unless
-  T-3PO has something unseen, in which case the tap opens it.
+  `Talk` is the first row of Actions and of a card's menu on Now, and `Talk to T-3PO` is the
+  first row of the base card's menu.
 - Words appear while the operator speaks. Recording ends on release, on a tap, or after about
   two seconds of silence, whichever comes first, and never runs past a minute. It never depends
   on the release event alone, which can go missing.

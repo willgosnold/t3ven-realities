@@ -55,7 +55,7 @@ has not seen, `x` failed, `>` working, `!` waiting for an approval (rare), two s
 
 ## Screens
 
-- **Now** (home). Attention-sorted threads and a one-line status strip.
+- **Now** (home). The threads waiting for the operator, one card at a time, and a count.
 - **Thread**. Live ticker of what the agent is doing, then its latest reply, outcome first.
 - **Decision**. An agent's question with its choices. Approvals get a plain list.
 - **Reader**. A long reply, paged.
