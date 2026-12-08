@@ -93,6 +93,15 @@ function saveSettings(file: string, settings: Required<DigestSettings>) {
   chmodSync(file, 0o600);
 }
 
+/** The settings after a `PUT`: a model, an effort, or both, each one sent known. */
+function changed(now: Required<DigestSettings>, raw: unknown): Required<DigestSettings> {
+  const body = (raw ?? {}) as { model?: unknown; effort?: unknown };
+  if (body.model === undefined && body.effort === undefined) throw new HttpError(400, "send a model, an effort, or both");
+  if (body.model !== undefined && !DIGEST_MODELS.includes(body.model as DigestModel)) throw new HttpError(400, `model is one of ${DIGEST_MODELS.join(", ")}`);
+  if (body.effort !== undefined && !DIGEST_EFFORTS.includes(body.effort as DigestEffort)) throw new HttpError(400, `effort is one of ${DIGEST_EFFORTS.join(", ")}`);
+  return { model: (body.model as DigestModel | undefined) ?? now.model, effort: (body.effort as DigestEffort | undefined) ?? now.effort };
+}
+
 /** T3's own answer to "may this token read threads?": a live session with the read scope. */
 export function t3TokenCheck(origin: string): (token: string) => Promise<boolean> {
   return async (token) => {
@@ -299,13 +308,7 @@ export function startDigest(opts: DigestOptions): DigestService {
         const settings = () => json({ model, effort, models: DIGEST_MODELS, efforts: DIGEST_EFFORTS });
         if (path === "/v1/settings" && req.method === "GET") return settings();
         if (path === "/v1/settings" && req.method === "PUT") {
-          // Either or both; one that is sent must be known.
-          const body = ((await req.json().catch(() => null)) ?? {}) as { model?: unknown; effort?: unknown };
-          if (body.model === undefined && body.effort === undefined) throw new HttpError(400, "send a model, an effort, or both");
-          if (body.model !== undefined && !DIGEST_MODELS.includes(body.model as DigestModel)) throw new HttpError(400, `model is one of ${DIGEST_MODELS.join(", ")}`);
-          if (body.effort !== undefined && !DIGEST_EFFORTS.includes(body.effort as DigestEffort)) throw new HttpError(400, `effort is one of ${DIGEST_EFFORTS.join(", ")}`);
-          model = (body.model as DigestModel | undefined) ?? model;
-          effort = (body.effort as DigestEffort | undefined) ?? effort;
+          ({ model, effort } = changed({ model, effort }, await req.json().catch(() => null)));
           saveSettings(opts.settingsFile, { model, effort });
           log({ event: "settings", model, effort });
           scan();
