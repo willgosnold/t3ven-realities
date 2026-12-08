@@ -20,7 +20,9 @@ import { openPhraseBook, type PhraseBook } from "./phrases.ts";
 import type { RestSettings } from "../hud/state.ts";
 import { loadRest, saveRest } from "./rest.ts";
 import { loadVoice, saveVoice, type VoiceSettings } from "./voice.ts";
-import { mountPhonePage, type EarNote } from "./page.ts";
+import { mountPhonePage, type EarNote, type T3poView } from "./page.ts";
+import type { ModelChoice } from "../t3/models.ts";
+import type { ModelSelection } from "../t3/types.ts";
 import { activeSession, type Live, type PhoneState } from "./state.ts";
 
 export interface PhoneOptions {
@@ -36,6 +38,12 @@ export interface PhoneOptions {
   onState?(state: PhoneState): void;
   /** Starts T-3PO fresh on the paired server. Rejects when that failed. */
   resetT3po?(): Promise<void>;
+  /** The models the paired server offers, as T3 Code's picker lists them. */
+  listModels?(): Promise<ModelChoice[]>;
+  /** Puts T-3PO's thread on this model from its next turn. Rejects when T3 refused. */
+  setT3poModel?(model: ModelSelection): Promise<void>;
+  /** What a new T-3PO starts on. */
+  t3poDefault?: ModelSelection;
   /** The operator's phrases, on load and on every change, for Quick reply. */
   onPhrases?(phrases: Phrases): void;
   /** The rest settings, once at launch and on every change. */
@@ -56,6 +64,8 @@ export interface PhoneApp {
   earProblem(problem: VoiceProblem | null): void;
   /** Quick reply's phrases, which the page shows and lets the operator prune. */
   readonly phrases: PhraseBook;
+  /** The model T-3PO's thread has, read from the shell; null when there is no T-3PO. */
+  t3poModel(model: ModelSelection | null): void;
 }
 
 const CONNECTING: Live = { connection: "connecting", needsYou: null };
@@ -72,6 +82,8 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
   opts.onRest?.(rest);
   let note: EarNote | null = null;
   let phrases: Phrases = NO_PHRASES;
+  let t3po: T3poView = { current: undefined, fallback: opts.t3poDefault ?? { instanceId: "", model: "" }, catalog: null, catalogFailed: false };
+  let modelsAsked = 0;
   const currentEar = () => earFor(ear, activeSession(state)?.origin ?? null) ?? opts.dev?.ear ?? null;
 
   const page = mountPhonePage(opts.root, {
@@ -97,6 +109,8 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
     },
     clearEar: () => setEar(null),
     resetT3po: () => opts.resetT3po?.() ?? Promise.reject(new Error("no T3 connection")),
+    loadModels: () => void loadModels(),
+    setT3poModel: (model) => opts.setT3poModel?.(model) ?? Promise.reject(new Error("no T3 connection")),
     testEar: () => void testEar(),
     setAutoSend(on) {
       voice = { ...voice, autoSend: on };
@@ -113,12 +127,24 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
     setLearning: (on) => book.setLearning(on),
   });
 
-  const draw = () => page.render(state, now(), ear, { ...voice, note }, rest, phrases);
+  const draw = () => page.render(state, now(), ear, { ...voice, note }, rest, phrases, t3po);
   const book = await openPhraseBook(opts.store, (next) => {
     phrases = next;
     opts.onPhrases?.(next);
     draw();
   });
+
+  /** Reads the server's models for the T-3PO row. Only the latest read lands. */
+  async function loadModels() {
+    if (!opts.listModels) return;
+    const asked = ++modelsAsked;
+    t3po = { ...t3po, catalogFailed: false };
+    draw();
+    const catalog = await opts.listModels().catch(() => null);
+    if (asked !== modelsAsked) return;
+    t3po = catalog ? { ...t3po, catalog } : { ...t3po, catalogFailed: true };
+    draw();
+  }
 
   async function testEar() {
     const target = currentEar();
@@ -223,5 +249,13 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
       setNote(problem && { kind: "problem", problem });
     },
     phrases: book,
+    t3poModel(model) {
+      const was = t3po.current;
+      if (was === model || (was && model && JSON.stringify(was) === JSON.stringify(model))) return;
+      t3po = { ...t3po, current: model };
+      draw();
+      // The first time T-3PO's model is known, read the names to show it by.
+      if (was === undefined && !t3po.catalog) void loadModels();
+    },
   };
 }

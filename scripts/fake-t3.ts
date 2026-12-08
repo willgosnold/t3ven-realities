@@ -50,6 +50,8 @@ interface Thread {
   createdAt: string;
   /** The thread whose agent launched this one: T3's `senderThreadId` on its first message. */
   launchedBy: string | null;
+  /** The model its next turn runs on, as the shell sends it. */
+  modelSelection: Json;
 }
 
 /** What a scripted turn does, one step at a time. */
@@ -73,6 +75,24 @@ const PROJECTS = [
 ];
 /** T3's "No project", which the fake makes on the first `projects.ensureScratch`, as T3 does. */
 const SCRATCH = { id: "proj-scratch", title: "No project", workspaceRoot: "/fake/scratch" };
+
+const levels = (id: string, def: string, ids: string[]) => ({
+  id, label: "Reasoning", type: "select", options: ids.map((l) => ({ id: l, label: l[0]!.toUpperCase() + l.slice(1), ...(l === def ? { isDefault: true } : {}) })),
+});
+const CLAUDE_LEVELS = ["low", "medium", "high", "max"];
+/** The server's providers as the config stream sends them: a legacy model and a disabled provider, which pickers hide. */
+const PROVIDERS = [
+  { instanceId: "claudeAgent", driver: "claudeAgent", displayName: "Claude", enabled: true, installed: true, status: "ready", models: [
+    { slug: "claude-opus-5-5", name: "Claude Opus 5.5", isCustom: false, isDefault: true, capabilities: { optionDescriptors: [levels("effort", "medium", CLAUDE_LEVELS), { id: "fastMode", label: "Fast Mode", type: "boolean" }] } },
+    { slug: "claude-sonnet-5-5", name: "Claude Sonnet 5.5", isCustom: false, capabilities: { optionDescriptors: [levels("effort", "high", CLAUDE_LEVELS)] } },
+    { slug: "claude-haiku-5-5", name: "Claude Haiku 5.5", isCustom: false, capabilities: { optionDescriptors: [levels("effort", "medium", CLAUDE_LEVELS)] } },
+    { slug: "claude-opus-4-8", name: "Claude Opus 4.8", isCustom: false, isLegacy: true, capabilities: { optionDescriptors: [levels("effort", "high", CLAUDE_LEVELS)] } },
+  ] },
+  { instanceId: "codex", driver: "codex", displayName: "Codex", enabled: true, installed: true, status: "ready", models: [
+    { slug: "gpt-6.1-terra", name: "GPT-6.1 Terra", isCustom: false, capabilities: { optionDescriptors: [levels("reasoningEffort", "low", ["low", "medium", "high"])] } },
+  ] },
+  { instanceId: "cursor", driver: "cursor", displayName: "Cursor", enabled: false, installed: false, status: "disabled", models: [] },
+];
 
 class Stopped extends Error {}
 class Steered extends Error {}
@@ -130,6 +150,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
       snoozedAt: t.snoozedAt,
       archivedAt: t.archivedAt,
       tags: t.tags,
+      modelSelection: t.modelSelection,
       pullRequests: t.pullRequests,
       branchPullRequest: null,
       lineage: { parentThreadId: null },
@@ -316,7 +337,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
     const t: Thread = {
       id, projectId, title, runs: [], messages: [], requests: [], items: [], lastVisitedAt: null, settledAt: null,
       snoozedUntil: null, snoozedAt: null, archivedAt: null, lastError: null, updatedAt: now(), tags: [], pinned: false, subs: new Set(), suggestion: null, suggestionSubs: new Set(), generation: 0, steer: null, replies: new Map(), pullRequests: [],
-      createdAt: now(), launchedBy: null,
+      createdAt: now(), launchedBy: null, modelSelection: { instanceId: "claudeAgent", model: "claude-haiku-5-5" },
     };
     threads.set(id, t);
     return t;
@@ -500,7 +521,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
     const t = threads.get(String(c.threadId));
     if (!t) throw new Error(`unknown thread ${String(c.threadId)}`);
     // One line per command, for scripts/verify.ts to prove side effects.
-    const detail = c.text ?? c.answers ?? c.decision ?? c.snoozedUntil;
+    const detail = c.text ?? c.answers ?? c.decision ?? c.snoozedUntil ?? c.modelSelection;
     console.log(`[fake-t3] command ${String(c.type)} on ${t.title}${detail === undefined ? "" : `: ${JSON.stringify(detail)}`}`);
     switch (c.type) {
       case "message.dispatch": {
@@ -555,6 +576,11 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
       case "thread.pin":
         t.pinned = true;
         break;
+      case "thread.model-selection.set":
+      case "provider.switch":
+        t.modelSelection = c.modelSelection as Json;
+        shellChanged(t);
+        break;
       case "thread.tag.set":
         t.tags = c.tagged ? [...new Set([...t.tags, String(c.tag)])] : t.tags.filter((x) => x !== c.tag);
         shellChanged(t);
@@ -577,7 +603,8 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
 
   function launch(p: Json): Json {
     const t = newThread(`fake-launched-${threads.size + 1}`, String(p.projectId), String(p.title));
-    console.log(`[fake-t3] launch ${t.title} in ${String(p.projectId)}`);
+    if (p.modelSelection) t.modelSelection = p.modelSelection as Json;
+    console.log(`[fake-t3] launch ${t.title} in ${String(p.projectId)} on ${JSON.stringify(t.modelSelection)}`);
     shellChanged(t);
     void startRun(t, String((p.initialMessage as Json | undefined)?.text ?? ""), scriptFor(t));
     return { threadId: t.id, resumed: false, sequence: seq };
@@ -636,6 +663,12 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
           for (const s of shellSubs) send(s, [{ kind: "project.updated", sequence: ++seq, project: SCRATCH }]);
         }
         return exit(ws, requestId, { value: { projectId: SCRATCH.id } });
+      }
+      case "subscribeServerConfig": {
+        // What T3 Code's model picker reads: one snapshot, then nothing until something changes.
+        streams.set(requestId, { sub, set: new Set([sub]) });
+        send(sub, [{ version: 1, type: "snapshot", config: { providers: PROVIDERS } }]);
+        return;
       }
       case "orchestration.getArchivedShellSnapshot":
         return exit(ws, requestId, { value: { snapshotSequence: seq, projects, threads: [...threads.values()].filter((t) => t.archivedAt).map(shellRow) } });

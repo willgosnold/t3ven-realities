@@ -210,7 +210,8 @@ the title and project in a `HUD:` block, and end its turn at once. It never wait
 Now shows the thread when it stops. It asks only when nothing points to a project. It relays
 steers, queues "when it's done" follow-ups behind a running turn, and answers "what's running?"
 in five lines. The app finds it or creates it on first use. Speaking on Now goes to T-3PO, so
-there is no project picker on the glasses. Resetting T-3PO is a button on the phone page.
+there is no project picker on the glasses. Resetting T-3PO is a button on the phone page, and its
+model and reasoning level are a setting there, kept on the T-3PO thread itself.
 
 - Undo: when T-3PO's latest run launched a thread that is still working, `Undo` is the first row
   of its card's menu. Once that thread stops, the row goes: finished work is a card of its own,

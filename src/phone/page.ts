@@ -7,6 +7,8 @@ import { learned, NO_PHRASES, type Phrases } from "../hud/phrases.ts";
 import { PROBLEM_PHONE, type VoiceProblem } from "../voice/problems.ts";
 import { hostOf, type PhoneState } from "./state.ts";
 import { REST } from "../hud/rest.ts";
+import { choiceOf, describeModel, effortOf, levelFor, sameSelection, selectionFor, type ModelChoice } from "../t3/models.ts";
+import type { ModelSelection } from "../t3/types.ts";
 import type { RestSettings } from "../hud/state.ts";
 import { restLabel } from "./rest.ts";
 import type { VoiceSettings } from "./voice.ts";
@@ -20,6 +22,28 @@ export interface VoiceView extends VoiceSettings {
 
 const NO_VOICE: VoiceView = { autoSend: false, note: null };
 
+/** What the T-3PO model row shows. The thread is the source of truth; this phone keeps no copy. */
+export interface T3poView {
+  /** The model T-3PO's thread runs its next turn on. Null: there is no T-3PO yet. Undefined: T3 has not said. */
+  current: ModelSelection | null | undefined;
+  /** What a new T-3PO starts on. */
+  fallback: ModelSelection;
+  /** The server's models, or null until they are read. */
+  catalog: ModelChoice[] | null;
+  /** The last read of the models failed. */
+  catalogFailed: boolean;
+}
+
+const NO_T3PO: T3poView = { current: undefined, fallback: { instanceId: "", model: "" }, catalog: null, catalogFailed: false };
+
+/** The picker's choice before it is saved. `key` is `instanceId/model`. */
+interface T3poDraft {
+  key: string;
+  level: string | null;
+}
+
+const keyOf = (c: { instanceId: string; model: string }) => `${c.instanceId}/${c.model}`;
+
 export interface PageHandlers {
   pair(address: string, code: string): void;
   /** Back to the form, keeping the address. From an error, an ended session, or the renew warning. */
@@ -32,6 +56,10 @@ export interface PageHandlers {
   clearEar(): void;
   /** Starts T-3PO fresh and archives the old one. Rejects when that failed. */
   resetT3po(): Promise<void>;
+  /** The T-3PO model picker opened: read the server's models again. */
+  loadModels(): void;
+  /** Puts T-3PO on this model from its next turn. Rejects when T3 refused. */
+  setT3poModel(model: ModelSelection): Promise<void>;
   testEar(): void;
   setAutoSend(on: boolean): void;
   setRest(change: Partial<RestSettings>): void;
@@ -44,7 +72,7 @@ export interface PageHandlers {
 export type Field = "address" | "code" | "ear-address" | "ear-secret";
 
 export interface PhonePage {
-  render(state: PhoneState, now: number, ear?: EarSetting | null, voice?: VoiceView, rest?: RestSettings, phrases?: Phrases): void;
+  render(state: PhoneState, now: number, ear?: EarSetting | null, voice?: VoiceView, rest?: RestSettings, phrases?: Phrases, t3po?: T3poView): void;
   /** Marks a form field with a plain reason, without leaving the form. */
   fieldError(field: Field, reason: string): void;
 }
@@ -179,6 +207,59 @@ function restRows(rest: RestSettings): string {
       </label>`;
 }
 
+/** The model T-3PO runs, read back from its thread, and the picker that changes it. */
+function t3poModelRow(view: T3poView, draft: T3poDraft | null, open: boolean, saving: boolean, failed: boolean): string {
+  const catalog = view.catalog ?? [];
+  const now =
+    view.current === undefined ? "Waiting for T3" : view.current === null ? `No T-3PO yet. It starts on ${esc(describeModel(view.fallback, catalog))}.` : esc(describeModel(view.current, catalog));
+  const failure = failed ? `<p class="ear-line bad" role="status">T3 did not switch the model. T-3PO stays on what it had.</p>` : "";
+  if (!open) {
+    return `
+      <div class="row" data-slot="t3po-model">
+        <div><div class="row-title">T-3PO model</div><div class="row-sub">${now}</div></div>
+        <button class="chip" data-action="t3po-model-edit">Change</button>
+      </div>${failure}`;
+  }
+  const lead =
+    view.current === undefined
+      ? "Waiting for T3 to say which model T-3PO has."
+      : view.current === null
+        ? "No T-3PO yet. Saving starts it on the model you pick."
+        : `Now: ${now}. A change applies from T-3PO's next turn, and its conversation carries over.`;
+  const head = `
+      <div class="row-title">T-3PO model</div>
+      <p class="row-sub">${lead}</p>`;
+  const cancel = `<button class="quiet" type="button" data-action="t3po-model-cancel">Cancel</button>`;
+  if (!view.catalog || !draft) {
+    const body = view.catalogFailed
+      ? `<p class="ear-line bad" role="status">Could not read the models from T3.</p><button class="quiet" type="button" data-action="t3po-model-retry">Try again</button>`
+      : `<p class="meta" role="status">Reading the models T3 offers...</p>`;
+    return `<div class="row ear" data-slot="t3po-model">${head}${body}${cancel}</div>`;
+  }
+  const choice = catalog.find((c) => keyOf(c) === draft.key);
+  const groups = [...new Set(catalog.map((c) => c.provider))].map(
+    (provider) =>
+      `<optgroup label="${esc(provider)}">${catalog
+        .filter((c) => c.provider === provider)
+        .map((c) => `<option value="${esc(keyOf(c))}"${keyOf(c) === draft.key ? " selected" : ""}>${esc(c.name)}</option>`)
+        .join("")}</optgroup>`,
+  );
+  const levels = choice?.effort?.levels.map((l) => `<option value="${esc(l.id)}"${l.id === draft.level ? " selected" : ""}>${esc(l.label)}</option>`);
+  const wanted = choice ? selectionFor(choice, draft.level, view.current ?? null) : null;
+  // Until T3 has said whether T-3PO exists, a save could start a second one.
+  const unchanged = !wanted || view.current === undefined || (!!view.current && sameSelection(wanted, view.current));
+  return `
+    <form class="row ear" data-t3po-model novalidate>${head}
+      <label class="field">
+        <span>Model</span>
+        <select name="t3po-model" data-action="t3po-model">${groups.join("")}</select>
+      </label>
+      ${levels ? `<label class="field"><span>Reasoning</span><select name="t3po-effort" data-action="t3po-effort">${levels.join("")}</select></label>` : ""}
+      <button class="primary" type="submit"${unchanged || saving ? " disabled" : ""}>${saving ? "Switching..." : view.current === null ? "Start T-3PO on it" : "Use this model"}</button>
+      ${cancel}
+    </form>`;
+}
+
 /** Quick reply's learned phrases: the switch, and each phrase with a way to remove it. */
 function phrasesCard(phrases: Phrases): string {
   const list = learned(phrases);
@@ -201,7 +282,7 @@ function phrasesCard(phrases: Phrases): string {
     </section>`;
 }
 
-function paired(state: Extract<PhoneState, { kind: "paired" }>, now: number, ear: EarSetting | null, earOpen: boolean, voice: VoiceView, rest: RestSettings, phrases: Phrases): Part[] {
+function paired(state: Extract<PhoneState, { kind: "paired" }>, now: number, ear: EarSetting | null, earOpen: boolean, voice: VoiceView, rest: RestSettings, phrases: Phrases, t3po: string): Part[] {
   const { session, live } = state;
   const clock = sessionClock(session, now);
   const needs =
@@ -235,6 +316,7 @@ function paired(state: Extract<PhoneState, { kind: "paired" }>, now: number, ear
       ${earRow(state, ear, earOpen, voice.note)}
       ${autoSendRow(voice.autoSend)}
       ${restRows(rest)}
+      ${t3po}
       <div class="row" data-slot="reset-t3po">
         <div><div class="row-title">Reset T-3PO</div><div class="row-sub">Start the concierge thread fresh and archive the old one</div></div>
         <button class="chip" data-action="reset-t3po">Reset</button>
@@ -249,8 +331,8 @@ function paired(state: Extract<PhoneState, { kind: "paired" }>, now: number, ear
   ];
 }
 
-function body(state: PhoneState, now: number, ear: EarSetting | null, earOpen: boolean, voice: VoiceView, rest: RestSettings, phrases: Phrases): Part[] {
-  if (state.kind === "paired") return paired(state, now, ear, earOpen, voice, rest, phrases);
+function body(state: PhoneState, now: number, ear: EarSetting | null, earOpen: boolean, voice: VoiceView, rest: RestSettings, phrases: Phrases, t3po: string): Part[] {
+  if (state.kind === "paired") return paired(state, now, ear, earOpen, voice, rest, phrases, t3po);
   return [[state.kind, single(state)]];
 }
 
@@ -298,7 +380,13 @@ const CONFIRM: Record<string, string> = { forget: "Tap again to forget", "reset-
 export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): PhonePage {
   let armed: { button: HTMLElement; label: string; timer: ReturnType<typeof setTimeout> } | null = null;
   let earOpen = false;
-  let last: { state: PhoneState; now: number; ear: EarSetting | null; voice: VoiceView; rest: RestSettings; phrases: Phrases } | null = null;
+  let t3poOpen = false;
+  let t3poDraft: T3poDraft | null = null;
+  let t3poSaving = false;
+  let t3poFailed = false;
+  /** The picker just opened: bring it into view once its fields are drawn. */
+  let t3poReveal = false;
+  let last: { state: PhoneState; now: number; ear: EarSetting | null; voice: VoiceView; rest: RestSettings; phrases: Phrases; t3po: T3poView } | null = null;
   const shown = new Map<string, string>();
 
   root.classList.add("phone");
@@ -309,13 +397,20 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
   function draw() {
     if (!last) return;
     const { state } = last;
-    if (state.kind !== "paired") earOpen = false;
+    if (state.kind !== "paired") earOpen = t3poOpen = false;
+    const { t3po } = last;
+    // The picker starts on what T-3PO has, once the models are in.
+    if (t3poOpen && !t3poDraft && t3po.catalog?.length) {
+      const has = t3po.current ?? t3po.fallback;
+      const choice = choiceOf(t3po.catalog, has) ?? t3po.catalog[0]!;
+      t3poDraft = { key: keyOf(choice), level: choice === choiceOf(t3po.catalog, has) ? effortOf(has, choice) : levelFor(choice, null) };
+    }
     const pill = state.kind === "paired" ? state.live.connection : state.kind !== "ended" && state.keep ? "kept" : state.kind;
     const [tone, text] = PILL[pill] ?? PILL.unpaired!;
     top.innerHTML = `
       <div class="brand">T3ven <span>Realities</span></div>
       <div class="pill ${tone}"><i></i>${text}</div>`;
-    const parts = body(state, last.now, last.ear, earOpen, last.voice, last.rest, last.phrases);
+    const parts = body(state, last.now, last.ear, earOpen, last.voice, last.rest, last.phrases, t3poModelRow(t3po, t3poDraft, t3poOpen, t3poSaving, t3poFailed));
     const sections = [...main.children] as HTMLElement[];
     if (sections.length !== parts.length || parts.some(([key], i) => sections[i]!.dataset.part !== key)) {
       shown.clear();
@@ -326,6 +421,11 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
       shown.set(key, html);
       (main.children[i] as HTMLElement).innerHTML = html;
     });
+    const picker = t3poReveal ? main.querySelector("form[data-t3po-model]") : null;
+    if (picker) {
+      t3poReveal = false;
+      picker.scrollIntoView({ block: "nearest" });
+    }
   }
 
   function disarm() {
@@ -343,6 +443,9 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
     if (formEl.matches("form[data-form]")) {
       e.preventDefault();
       handlers.pair(field("address"), field("code"));
+    } else if (formEl.matches("form[data-t3po-model]")) {
+      e.preventDefault();
+      void saveT3poModel();
     } else if (formEl.matches("form[data-ear]")) {
       e.preventDefault();
       if (!handlers.saveEar(field("ear-address"), field("ear-secret"))) return;
@@ -356,6 +459,15 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
     if (input.dataset.action === "rest-after") handlers.setRest({ afterMs: input.value === "never" ? null : Number(input.value) });
     if (input.dataset.action === "rest-count") handlers.setRest({ count: input.checked });
     if (input.dataset.action === "learn") handlers.setLearning(input.checked);
+    if (input.dataset.action === "t3po-model" && t3poDraft) {
+      const choice = last?.t3po.catalog?.find((c) => keyOf(c) === input.value);
+      if (choice) t3poDraft = { key: input.value, level: levelFor(choice, t3poDraft.level) };
+      draw();
+    }
+    if (input.dataset.action === "t3po-effort" && t3poDraft) {
+      t3poDraft = { ...t3poDraft, level: input.value };
+      draw();
+    }
   });
   root.addEventListener("click", (e) => {
     const button = (e.target as HTMLElement).closest("[data-action]") as HTMLButtonElement | null;
@@ -370,6 +482,18 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
       return;
     }
     if (action === "ear-test") return handlers.testEar();
+    if (action === "t3po-model-edit" || action === "t3po-model-retry") {
+      t3poOpen = true;
+      t3poReveal = true;
+      t3poDraft = null;
+      t3poFailed = false;
+      handlers.loadModels();
+      return draw();
+    }
+    if (action === "t3po-model-cancel") {
+      t3poOpen = false;
+      return draw();
+    }
     if (action === "phrase-remove") return handlers.removePhrase(button.dataset.key ?? "");
     if (action === "ear-clear") {
       earOpen = false;
@@ -388,6 +512,20 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
     button.classList.add("armed");
   });
 
+  /** Sends the draft. The row then shows what T3 reports back for the thread, not the draft. */
+  async function saveT3poModel() {
+    const t3po = last?.t3po;
+    const choice = t3po?.catalog?.find((c) => keyOf(c) === t3poDraft?.key);
+    if (!t3po || !choice || !t3poDraft || t3poSaving) return;
+    t3poSaving = true;
+    draw();
+    const ok = await handlers.setT3poModel(selectionFor(choice, t3poDraft.level, t3po.current ?? null)).then(() => true, () => false);
+    t3poSaving = false;
+    t3poFailed = !ok;
+    if (ok) t3poOpen = false;
+    draw();
+  }
+
   /** The button says what is happening, then how it went, then goes back to its label. */
   async function reset(button: HTMLButtonElement) {
     const label = button.textContent ?? "";
@@ -402,8 +540,8 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
   }
 
   return {
-    render(state, now, ear = null, voice = NO_VOICE, rest = REST.defaults, phrases = NO_PHRASES) {
-      last = { state, now, ear, voice, rest, phrases };
+    render(state, now, ear = null, voice = NO_VOICE, rest = REST.defaults, phrases = NO_PHRASES, t3po = NO_T3PO) {
+      last = { state, now, ear, voice, rest, phrases, t3po };
       draw();
     },
     fieldError(field, reason) {

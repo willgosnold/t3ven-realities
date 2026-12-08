@@ -114,3 +114,14 @@ describe("the thread's pull request, as T3 Code's sidebar picks it", () => {
     expect(prOf({ pullRequests: [{ number: "12" }, link(0, {})] })).toBeNull();
   });
 });
+
+describe("thread model", () => {
+  test("reads the thread's model selection in either options form", () => {
+    const base = { id: "t", projectId: "p", title: "x", status: "idle", updatedAt: "2026-12-01T00:00:00.000Z" };
+    expect(decodeThread({ ...base, modelSelection: { instanceId: "claudeAgent", model: "claude-opus-5-5", options: [{ id: "effort", value: "low" }] } })?.model)
+      .toEqual({ instanceId: "claudeAgent", model: "claude-opus-5-5", options: [{ id: "effort", value: "low" }] });
+    expect(decodeThread({ ...base, modelSelection: { provider: "codex", model: "gpt-6.1-terra", options: { reasoningEffort: "high", n: 3 } } })?.model)
+      .toEqual({ instanceId: "codex", model: "gpt-6.1-terra", options: [{ id: "reasoningEffort", value: "high" }] });
+    expect(decodeThread(base)?.model).toBeNull();
+  });
+});

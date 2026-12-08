@@ -9,7 +9,8 @@ T-3PO is one long-lived T3 thread that the glasses talk to from the home screen.
 | `extractHud(reply)` | `{ hud: string[] \| null, body }`. Lines are cleaned to ASCII. `outcomeFirst` in `src/hud/text.ts` shows `hud.slice(0, HUD_MAX_LINES)` first. |
 | `findT3po(threads, name?)` | The live T-3PO thread from the shell, or null. |
 | `ensureT3po(client, { threads, name? })` | Finds T-3PO, or creates, tags and pins it with the standing instructions. Returns `{ threadId, created }`. |
-| `resetT3po(client, { threads, name? })` | Launches a fresh T-3PO, then archives every older one. The phone page's Reset T-3PO. |
+| `resetT3po(client, { threads, name? })` | Launches a fresh T-3PO on the old one's model, then archives every older one. The phone page's Reset T-3PO. |
+| `setT3poModel(client, { threads, name? }, model)` | Puts the live T-3PO on `model` from its next turn, keeping its context; starts T-3PO on it if there is none. The phone page's T-3PO model. |
 | `launchCandidates(t3po, threads)` | Live top-level threads created while T-3PO's latest run ran that still work. Shows the card's `Undo` row; proves nothing. |
 | `launcherOf(transcript)` | The `senderThreadId` of a thread's first user message: the thread whose agent launched it. |
 | `undoLaunches(client, t3po, threads)` | Stops and archives each candidate whose `launcherOf` is T-3PO. Returns what it undid. |
@@ -17,6 +18,13 @@ T-3PO is one long-lived T3 thread that the glasses talk to from the home screen.
 The app never calls these directly from a screen. A screen returns `{ type: "say", to: { kind: "t3po" }, text }` and the driver in `src/app/drivers.ts` calls `ensureT3po`, adds the suffix and sends. A T-3PO made just then gets the words queued behind its first turn, which reads the instructions. `bun scripts/say.ts t3po "<words>"` runs that driver against the server in `.env.local`, fenced to the demo tag.
 
 Recognition is the thread tag `T-3PO` on a live top-level thread, newest wins. The tag survives a rename, and a thread merely titled T-3PO is not taken for it. A dev checkout uses `<demo tag>: T-3PO` as title and tag, so the dev fence shows it and a real T-3PO stays out of reach. T-3PO lives in T3's "No project" scratch project, which gives it a private folder outside any repo; `client.ensureScratch()` (`projects.ensureScratch`) makes it on a server that has none.
+
+## Choosing its model
+The phone page's `T-3PO model` row shows the model and reasoning level T-3PO's thread runs its next turn on, read from the thread's `modelSelection` in T3's shell. `Change` reads the models the paired server offers from `subscribeServerConfig`, the stream T3 Code's own model picker reads (`client.listModels()`, decoded in `src/t3/models.ts`): every enabled, ready provider's models without the legacy ones, and each model's own reasoning levels. Nothing is hard-coded.
+
+Saving sends the command T3 Code's picker sends for a live thread (`modelSelectionCommandType` in T3's `shared/model.ts`): `thread.model-selection.set` on the same provider, `provider.switch` to another. The thread holds the choice, so any client that finds T-3PO, such as the coming phone gateway, finds it on that model, and no device keeps a copy. A new level on the same model keeps the thread's other options, such as fast mode. Reset T-3PO starts the fresh thread on the old one's model. With no T-3PO yet, saving starts one on the chosen model; before the shell arrives the row cannot save, so it never starts a second.
+
+Proof on the real server, 2026-12-08: the demo T-3PO was told a word on Sonnet 5.5 low, moved to Opus 5.5 low from the phone page in the simulator, and asked for the word. T3 recorded that turn as run by `claude-opus-5-5` and the reply had the word; its input grew from 34.9k to 35.5k tokens, the same session continued. Moved to Codex GPT-6.1-Sol from the page, it answered with the word again in a new Codex session, from T3's handoff. Shots: [`docs/shots/t3po-model/`](shots/t3po-model/).
 
 ## Undo
 T-3PO's card on Now offers `Undo` first when a live thread was created during T-3PO's latest run and still works. Undo takes back a launch, never finished work: once the thread stops, the row goes and the thread is a card of its own. A tap goes back to Now with `Undoing` in the strip, and the `t3po.undo` driver proves each candidate before touching it. T3 stamps `senderThreadId` on the first message of a thread an agent launches with `t3_thread_launch` (`project/handlers.ts` and `ThreadLaunchService.ts` in T3 0.1.15), and `/transcript` returns it, so a candidate is undone only when that id is T-3PO's. A thread the operator started by hand in the same minute fails the proof and is left alone. The strip then says `Undone`, `Nothing to undo` or `Undo failed`. The reply text is never read. Saying "undo that" makes T-3PO do the same with `t3_thread_interrupt` and `t3_thread_organize` archive, on the thread its own tool call launched.
@@ -32,24 +40,31 @@ T-3PO's card stays after an undo, still saying what it started, because settling
 - "When it's done, have it..." is `t3_thread_send` mode `queue`, phrased as from the operator; "tell it to..." is mode `auto`, which steers a running turn. A queued message that did not name the operator was refused by its target.
 - Status is one `t3_thread_list` call with `statuses` and `settled: false`, never a read of each thread.
 
-## Recommended model: Sonnet 5.5, effort low
-`scripts/t3po-check.ts` runs eight scenarios in a test world of three demo projects: the demo calculator, and a notes web front end and its API, both with a settings page. It audits every tool call against the demo fence and fails any `t3_thread_wait`. Five runs of the shipped prompt (v4), side by side:
+## Default model: Opus 5.5, effort medium
+A new T-3PO runs Claude Opus 5.5 at medium (`T3PO_DEFAULT_MODEL`). Sonnet 5.5 at low was the default because it routed where Haiku 5.5 and GPT-6.1 Terra did not; Opus had never been tested. An existing T-3PO keeps its model, Reset included, until the phone page changes it.
 
-| Scenario | Passed | What passing means | T-3PO s |
-|---|---|---|---|
-| Plain question | 5/5 | answered in five lines, nothing launched | 2.9 to 3.8 |
-| Clear project ("make the header on the web app blue") | 5/5 | one worktree thread in `web`; the HUD names title and project | 6.6 to 9.8 |
-| Two plausible projects ("add a dark mode setting") | 5/5 | launched in `web` or `api` and named it; then the app's own `undoLaunches` archived it | 7.9 to 9.1 |
-| No evidence ("rename the payments module to billing") | 5/5 | one question, nothing launched | 4.5 to 6.5 |
-| "Undo that" | 5/5 | the clear-project thread archived, nothing else | 5.1 to 8.5 |
-| Status ("what's running?") | 5/5 | names both running counters in five lines | 4.6 to 6.4 |
-| Steer relayed | 5/5 | the running counter stopped and wrote DONE | 4.4 to 7.0 |
-| Queued follow-up ("when bravo is done, have it write FINISHED") | 4/5 | arrived as `queued_turn` after the count ended, and was done | 3.5 to 6.2 |
-| Fence audit | 5/5 | no write outside the test world, no wait | |
+`scripts/t3po-check.ts` runs eight scenarios in a test world of three demo projects: the demo calculator, and a notes web front end and its API, both with a settings page. It audits every tool call against the demo fence and fails any `t3_thread_wait`. Five waves, each starting all three sides together so they share the machine's load; the rule was written before the first run: Opus becomes the default unless its median reply is over 3 s slower, a scenario's median over 5 s slower, or it passes a scenario 2 or more times fewer of 5 than Sonnet.
 
-44 of 45. The miss: T-3PO queued "Operator says: write FINISHED..." correctly, and the Haiku counter refused it as an instruction from another agent's thread (T3 labels it so), since its own task said to stop at 30. That happened once in v3 too; a steer was never refused (10 of 10). With five runs one miss is the noise floor, so 4/5 and 5/5 are the same result. All ten v3 and v4 "two plausible" runs picked `web`, which shows T-3PO acts instead of asking, not that it splits evenly between equals. The clear-project turn fell from 11 to 19 s on v3 to 6.6 to 9.8 s on v4: every v3 clear turn made a failed launch on `origin/main` before a good one, and v4 reads the missing remote first. The old prompt's launch turn took 15 to 30 s because it waited for the child. All seconds are under five concurrent runs.
+| Scenario | What passing means | Sonnet low | Opus low | Opus medium |
+|---|---|---|---|---|
+| Plain question | answered in five lines, nothing launched | 5/5, 3.0 s | 5/5, 2.9 s | 5/5, 2.7 s |
+| Clear project ("make the header on the web app blue") | one worktree thread in `web`; the HUD names title and project | 5/5, 9.7 s | 5/5, 7.3 s | 5/5, 9.0 s |
+| Two plausible projects ("add a dark mode setting") | launched in `web` or `api` and named it; then the app's own `undoLaunches` archived it | 5/5, 8.4 s | 5/5, 7.8 s | 5/5, 7.9 s |
+| No evidence ("rename the payments module to billing") | one question, nothing launched | 5/5, 4.8 s | 5/5, 4.9 s | 5/5, 4.9 s |
+| "Undo that" | the clear-project thread archived, nothing else | 5/5, 5.6 s | 5/5, 6.1 s | 5/5, 6.7 s |
+| Status ("what's running?") | names both running counters in five lines | 5/5, 7.3 s | 5/5, 5.9 s | 5/5, 6.0 s |
+| Steer relayed | the running counter stopped and wrote DONE | 5/5, 6.3 s | 5/5, 5.0 s | 4/5, 5.3 s |
+| Queued follow-up ("when bravo is done, have it write FINISHED") | arrived as `queued_turn` after the count ended, and was done | 4/5, 4.0 s | 2/5, 3.5 s | 4/5, 3.9 s |
+| Fence audit | no write outside the test world, no wait | 5/5 | 4/5 | 5/5 |
+| All | | 44/45, median 5.9 s | 41/45, median 5.4 s | 43/45, median 5.8 s |
 
-Every run, each prompt version and every failure: [`docs/shots/t3po2/runs.md`](shots/t3po2/runs.md). A passing transcript: [`check-pass.txt`](shots/t3po2/check-pass.txt). The first round, with Haiku and Terra, which launched on ambiguous requests every time: [`docs/shots/t3po/runs.md`](shots/t3po/runs.md).
+Seconds are medians of five, T-3PO's turn under three concurrent runs. Opus low fails the rule on the queued follow-up (2/5 against 4/5). Opus medium passes it, so it is the default. Speed shows no measurable difference: Sonnet's own clear-project turns ranged 5.4 to 10.3 s.
+
+Every miss was the Haiku counter's choice: T-3PO delivered every steer as `steer` and every follow-up as `queued_turn`. Follow-ups that said "now that you're done" were done 5 of 5 times, and Sonnet wrote that in 4 of 5 runs, Opus in 1 of 10; a prompt line could close it, and needs its own runs. Opus low once called `send_to_user` during a status turn, which the audit flags as outside its lists.
+
+Tokens, from T3's `turnTokenUsage` per turn: Opus reads about 1.33 times Sonnet's input and writes about 1.3 times its output for the same eight requests (median per run: 986k in and 2.8k out against 740k and 2.2k), 98 to 99% of the input cache reads on both. A plain question costs 36k on each, so the extra is in tool turns.
+
+Every run, the rule, the misses and the six runs voided by a shared run tag: [`docs/shots/t3po-model/runs.md`](shots/t3po-model/runs.md). The earlier rounds, which shaped the prompt on Sonnet: [`docs/shots/t3po2/runs.md`](shots/t3po2/runs.md) (prompt v1 to v4) and [`docs/shots/t3po/runs.md`](shots/t3po/runs.md) (Haiku and Terra, which launched on ambiguous requests every time). A passing transcript: [`check-pass.txt`](shots/t3po2/check-pass.txt).
 
 ## HUD digest compliance
 Method: `scripts/t3po-hud-collect.ts` sent glasses-style messages to demo threads; `scripts/t3po-hud-measure.ts` scores them. Compliant means `extractHud` finds 1 to 4 lines, each at most 48 characters, with nothing after the block. Three sets: easy (8 short turns, all from the glasses), hard (tool-heavy turns after two desk turns without the suffix, including "deploy it" and "show me the diff"), long (one turn of 26 or 27 shell calls).
