@@ -1,7 +1,9 @@
 // The lexicon: the operator's own words, kept on bob beside the ear, each with the spellings the
 // recogniser writes for it. The miner (scripts/lexicon.ts) ranks them into one file; the
 // operator's pins, removals and additions live in another and apply when the lexicon is read, so
-// a rebuild never brings back a word the operator removed. `forTake` merges the lexicon with a
+// a rebuild never brings back a word the operator removed. What the recogniser made of each word
+// in the operator's own recorded voice applies when the lexicon is read too, and outranks what
+// synthetic voices suggested (ear/learn.ts). `forTake` merges the lexicon with a
 // session's vocabulary into the `{term, aliases}` form both our ear and T3 Code's engine take.
 // docs/EAR.md has the method and the numbers.
 
@@ -19,6 +21,21 @@ export type Source = "t3" | "added" | "corrections" | "messages" | "people" | "p
 
 export const SOURCES: readonly Source[] = ["t3", "added", "corrections", "messages", "people", "projects"];
 
+/** What the recogniser, with no hints, made of a word in the operator's own recordings. */
+export interface Voice {
+  /** Mentions it wrote right, of all it could tell apart. */
+  readonly right: number;
+  readonly of: number;
+  /** What it wrote instead, most often first. */
+  readonly heard: readonly string[];
+}
+
+/** A word's voice evidence, and the spellings from it that are safe to snap. */
+export interface Learned {
+  readonly voice: Voice;
+  readonly aliases: readonly string[];
+}
+
 export interface Entry extends Word {
   readonly sources: readonly Source[];
   /** Operator messages that use it. */
@@ -27,6 +44,8 @@ export interface Entry extends Word {
   readonly lastSeen: string | null;
   /** What the recogniser made of it in synthetic speech, or null when it was not tried. */
   readonly heard: { readonly right: number; readonly of: number } | null;
+  /** What it made of it in the operator's own voice, or null when no recording says. */
+  readonly voice: Voice | null;
   /** Times the correction pass changed a word into it in real use. */
   readonly corrected: number;
   readonly pinned: boolean;
@@ -36,6 +55,8 @@ export interface Entry extends Word {
 export interface Lexicon {
   readonly builtAt: string | null;
   readonly entries: readonly Entry[];
+  /** Words the synthetic voices all got right: no slot, unless the operator's voice gets one wrong. */
+  readonly fine: readonly Entry[];
 }
 
 /** The operator's own changes, by term, kept apart from what the miner writes. */
@@ -52,7 +73,10 @@ export type Edit =
 /** What the Words page shows. */
 export interface Shown {
   readonly builtAt: string | null;
+  /** The words the ear listens for, best first. */
   readonly entries: readonly Entry[];
+  /** Words the operator's voice gets right: they give up their slot. */
+  readonly confirmed: readonly Entry[];
   readonly removed: readonly string[];
 }
 
@@ -69,7 +93,7 @@ export const EAR_LIMITS: Limits = { terms: 200, length: 80, aliases: 8 };
 export const T3_LIMITS: Limits = { terms: 100, length: 50, aliases: 8 };
 
 export const NO_EDITS: Edits = { pinned: [], removed: [], added: [] };
-export const EMPTY: Lexicon = { builtAt: null, entries: [] };
+export const EMPTY: Lexicon = { builtAt: null, entries: [], fine: [] };
 
 /** One key per spelling, as T3 Code compares them: trimmed, NFC, lowercase. */
 export const keyOf = (s: string) => s.trim().normalize("NFC").toLowerCase();
@@ -78,6 +102,9 @@ const sound = (s: string) => keyOf(s).replace(/[^\p{L}\p{N}]+/gu, "");
 
 /** Kept whatever the limits: the operator's own words. */
 export const kept = (e: Entry) => e.pinned || e.sources.includes("t3") || e.sources.includes("added");
+
+/** Words that hold a slot on the synthetic voices' word alone: no recording, no correction, not the operator's own. */
+export const guessed = (entries: readonly Entry[]) => entries.filter((e) => !e.voice && !e.corrected && !kept(e)).length;
 
 const str = (v: unknown, max = 80): string | null => (typeof v === "string" && v.trim() && v.length <= max ? v.trim() : null);
 const strs = (v: unknown, max = 80): string[] => (Array.isArray(v) ? v.map((x) => str(x, max)).filter((x): x is string => x !== null) : []);
@@ -89,6 +116,7 @@ function decodeEntry(v: unknown): Entry | null {
   const term = str(o.term);
   if (!term) return null;
   const h = o.heard as Record<string, unknown> | null | undefined;
+  const said = o.voice as Record<string, unknown> | null | undefined;
   return {
     term,
     aliases: strs(o.aliases).slice(0, EAR_LIMITS.aliases),
@@ -96,21 +124,23 @@ function decodeEntry(v: unknown): Entry | null {
     said: num(o.said),
     lastSeen: str(o.lastSeen, 40),
     heard: h && typeof h === "object" ? { right: num(h.right), of: num(h.of) } : null,
+    voice: said && typeof said === "object" && num(said.of) > 0 ? { right: num(said.right), of: num(said.of), heard: strs(said.heard).slice(0, EAR_LIMITS.aliases) } : null,
     corrected: num(o.corrected),
     pinned: o.pinned === true,
   };
 }
 
 /** The miner's file, or the ear's answer, decoded. Anything malformed is dropped, never thrown. */
+const entriesOf = (v: unknown) => (Array.isArray(v) ? v.map(decodeEntry).filter((e): e is Entry => e !== null) : []);
+
 export function decodeLexicon(v: unknown): Lexicon {
   const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
-  const entries = Array.isArray(o.entries) ? o.entries.map(decodeEntry).filter((e): e is Entry => e !== null) : [];
-  return { builtAt: str(o.builtAt, 40), entries };
+  return { builtAt: str(o.builtAt, 40), entries: entriesOf(o.entries), fine: entriesOf(o.fine) };
 }
 
 export function decodeShown(v: unknown): Shown {
   const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
-  return { ...decodeLexicon(v), removed: strs(o.removed) };
+  return { builtAt: str(o.builtAt, 40), entries: entriesOf(o.entries), confirmed: entriesOf(o.confirmed), removed: strs(o.removed) };
 }
 
 const decodeWord = (v: unknown): Word | null => {
@@ -152,18 +182,25 @@ export function applyEdit(edits: Edits, edit: Edit): Edits {
   }
 }
 
-/** The lexicon as the operator left it: removals gone for good, additions and pins first. */
-export function effective(lexicon: Lexicon, edits: Edits): Shown {
+/**
+ * The lexicon as the operator left it, and as their voice says: removals gone for good, additions
+ * and pins first, then words the voice gets wrong, then the synthetic voices' guesses. A word the
+ * voice gets right every time gives up its slot unless the operator keeps it or a real correction
+ * says otherwise. A word the voice gets wrong takes a slot even if the synthetic voices got it
+ * right, and what the voice wrote replaces what they wrote.
+ */
+export function effective(lexicon: Lexicon, edits: Edits, learned: ReadonlyMap<string, Learned> = new Map()): Shown {
   const removed = new Set(edits.removed.map(keyOf));
   const pinned = new Set(edits.pinned.map(keyOf));
   const added = new Map(edits.added.map((w) => [keyOf(w.term), w]));
-  const entries: Entry[] = [];
-  for (const e of lexicon.entries) {
+  const mined = [...lexicon.entries, ...lexicon.fine.filter((e) => learned.has(keyOf(e.term)) || added.has(keyOf(e.term)) || pinned.has(keyOf(e.term)))];
+  const fromMiner: Entry[] = [];
+  for (const e of mined) {
     const k = keyOf(e.term);
     if (removed.has(k)) continue;
     const a = added.get(k);
     added.delete(k);
-    entries.push({
+    fromMiner.push({
       ...e,
       aliases: a ? [...new Set([...a.aliases, ...e.aliases])] : e.aliases,
       sources: a && !e.sources.includes("added") ? ["added", ...e.sources] : e.sources,
@@ -172,9 +209,18 @@ export function effective(lexicon: Lexicon, edits: Edits): Shown {
   }
   const fresh: Entry[] = [...added.values()]
     .filter((w) => !removed.has(keyOf(w.term)))
-    .map((w) => ({ term: w.term, aliases: w.aliases, sources: ["added"], said: 0, lastSeen: null, heard: null, corrected: 0, pinned: pinned.has(keyOf(w.term)) }));
-  const all = [...fresh, ...entries];
-  return { builtAt: lexicon.builtAt, entries: [...all.filter(kept), ...all.filter((e) => !kept(e))], removed: edits.removed };
+    .map((w) => ({ term: w.term, aliases: w.aliases, sources: ["added"], said: 0, lastSeen: null, heard: null, voice: null, corrected: 0, pinned: pinned.has(keyOf(w.term)) }));
+  const own: Entry[] = [], wrong: Entry[] = [], rest: Entry[] = [], confirmed: Entry[] = [];
+  for (const e of [...fresh, ...fromMiner]) {
+    const l = learned.get(keyOf(e.term));
+    const real = !!l && l.voice.right < l.voice.of;
+    const entry = l ? { ...e, voice: l.voice, aliases: real ? [...new Set([...l.aliases, ...(kept(e) || e.corrected ? e.aliases : [])])] : e.aliases } : e;
+    if (kept(entry)) own.push(entry);
+    else if (real || entry.corrected) wrong.push(entry);
+    else if (l) confirmed.push(entry);
+    else rest.push(entry);
+  }
+  return { builtAt: lexicon.builtAt, entries: [...own, ...wrong, ...rest], confirmed, removed: edits.removed };
 }
 
 /**

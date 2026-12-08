@@ -8,8 +8,11 @@ import { wavPcm16 } from "../src/voice/wav.ts";
 export const MAX_RECORDING_SECONDS = 30;
 export const MAX_TEXT_LENGTH = 300;
 
+/** The recorder's rounds: its 40 public sentences, and sentences made of the operator's own words (ear/round.ts). */
+export type RoundName = "operator" | "words";
+
 /** Saves one recording and returns its name. Throws on anything but 16 kHz 16-bit mono WAV of sane length. */
-export function saveRecording(dir: string, recording: { id: string; text: string; wav: Uint8Array }, now = Date.now()): string {
+export function saveRecording(dir: string, recording: { id: string; text: string; wav: Uint8Array; set?: RoundName }, now = Date.now()): string {
   const text = recording.text.trim();
   if (!text || text.length > MAX_TEXT_LENGTH) throw new Error("text must be 1 to 300 characters");
   const seconds = wavPcm16(recording.wav).byteLength / 32000;
@@ -19,6 +22,6 @@ export function saveRecording(dir: string, recording: { id: string; text: string
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   chmodSync(dir, 0o700);
   writeFileSync(join(dir, `${name}.wav`), recording.wav, { mode: 0o600 });
-  writeFileSync(join(dir, `${name}.json`), JSON.stringify({ id, text, set: "operator", seconds, recordedAt: new Date(now).toISOString() }) + "\n", { mode: 0o600 });
+  writeFileSync(join(dir, `${name}.json`), JSON.stringify({ id, text, set: recording.set ?? "operator", seconds, recordedAt: new Date(now).toISOString() }) + "\n", { mode: 0o600 });
   return name;
 }

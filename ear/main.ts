@@ -11,11 +11,14 @@
 // --host 0.0.0.0 or a tailnet address exposes it beyond this machine. The secret is EAR_SECRET,
 // or a random one the ear keeps in its cache directory. The recorder page is at /record, and
 // recordings land in ~/.local/share/t3ven-ear/corpus. The lexicon (scripts/lexicon.ts writes it)
-// is read from the same directory and served at /lexicon.
+// is read from the same directory and served at /lexicon. Each recording teaches it as it lands,
+// and on start the ear learns from any recording it has not yet heard (ear/learn.ts).
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { FINALS, sherpaEngine } from "./engine.ts";
+import { english } from "./english.ts";
+import { learnCorpus } from "./learn.ts";
 import { lexiconStore } from "./lexicon.ts";
 import { cacheDir, dataDir } from "./models.ts";
 import { recordPage } from "./recordPage.ts";
@@ -47,8 +50,18 @@ const engine = await sherpaEngine({ engine: running, threads: Number(values.thre
 const bin = values["no-revise"] ? null : claudeBin();
 const reviser = switchableReviser(bin, stored.correction);
 const settings = earSettings({ file: settingsFile, reviser, running, installed: installed.includes(running) ? installed : [...installed, running] });
-const server = serveEar({ hostname: values.host, port: Number(values.port), secret, engine, reviser, settings, corpusDir: join(dataDir(), "corpus"), recordPage: await recordPage(), lexicon: lexiconStore(dataDir()), trust: loadTrust() });
+const words = await english().catch((e: unknown) => {
+  console.error(`ear: no English word list, so the voice teaches no aliases: ${e instanceof Error ? e.message : String(e)}`);
+  return null;
+});
+const corpusDir = join(dataDir(), "corpus");
+const lexicon = lexiconStore(dataDir(), { engine: running, english: words });
+const server = serveEar({ hostname: values.host, port: Number(values.port), secret, engine, reviser, settings, corpusDir, recordPage: await recordPage(), lexicon, trust: loadTrust() });
 console.log(`ear: listening on ws://${server.hostname}:${server.port} with ${running}, recorder at http://${server.hostname}:${server.port}/record`);
 const c = reviser.current();
 console.log(`ear: corrections ${!bin ? (values["no-revise"] ? "off (--no-revise)" : "off, no claude CLI (set CLAUDE_BIN)") : c.model === "off" ? "off (settings)" : `by ${CLAUDE_MODEL_IDS[c.model]} at ${c.effort} effort through ${bin}`}; settings in ${settingsFile}`);
 console.log(`ear: secret ${process.env.EAR_SECRET ? "from EAR_SECRET" : `in ${secretFile()}`}`);
+learnCorpus(corpusDir, lexicon, (samples) => engine.final(samples, [])).then(
+  (n) => console.log(`ear: learned from ${n} recordings of your voice`),
+  (e: unknown) => console.error(`ear: could not learn from the recordings: ${e instanceof Error ? e.message : String(e)}`),
+);

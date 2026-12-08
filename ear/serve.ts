@@ -2,14 +2,18 @@
 // It answers on any path, so it works behind a reverse proxy that mounts it under a prefix
 // (Tailscale Serve --set-path /ear) whether or not the proxy strips the prefix. Plain HTTP routes
 // sit beside it: GET .../record, the recorder page; POST .../corpus, one recording with its text;
-// GET and PUT .../settings, the ear's models; and GET and POST .../lexicon, the operator's words
-// and one change to them from the Words page. All but the page take the same secret as a socket,
+// GET and PUT .../settings, the ear's models; GET and POST .../lexicon, the operator's words and
+// one change to them from the Words page; and GET .../round, the recorder's next round made of
+// those words. A recording teaches the lexicon as it lands: the engine writes it out with no hints
+// and the store keeps that (ear/learn.ts). All but the page take the same secret as a socket,
 // or none from the operator over the tailnet (tailnet/trust.ts); GET .../whoami says which.
 import { timingSafeEqual } from "node:crypto";
 import type { Server, ServerWebSocket } from "bun";
 import { CLOSE_UNAUTHORIZED, REVISE_WITHIN_MS, SAMPLE_RATE, decodeClientMessage, type ServerMessage } from "../src/voice/protocol.ts";
-import { decodeEdit, EAR_LIMITS, forTake, type Word } from "../src/voice/lexicon.ts";
+import { decodeEdit, EAR_LIMITS, forTake, guessed, keyOf, type Word } from "../src/voice/lexicon.ts";
 import { saveRecording } from "./corpus.ts";
+import { samplesOf } from "./learn.ts";
+import { roundOf } from "./round.ts";
 import { asWords, near } from "./hints.ts";
 import type { LexiconStore } from "./lexicon.ts";
 import type { Reviser } from "./revise.ts";
@@ -202,11 +206,36 @@ export function serveEar({ hostname, port, secret, engine, reviser, partialEvery
       const form = await req.formData();
       const audio = form.get("audio");
       if (!(audio instanceof Blob)) return reply(400, { error: "no audio" });
-      const name = saveRecording(corpusDir!, { id: String(form.get("id") ?? ""), text: String(form.get("text") ?? ""), wav: new Uint8Array(await audio.arrayBuffer()) });
-      return reply(200, { saved: name });
+      const wav = new Uint8Array(await audio.arrayBuffer());
+      const text = String(form.get("text") ?? "");
+      const name = saveRecording(corpusDir!, { id: String(form.get("id") ?? ""), text, wav, set: form.get("round") === "words" ? "words" : "operator" });
+      return reply(200, { saved: name, ...(await teach(name, text.trim(), wav)) });
     } catch (e) {
       return reply(400, { error: e instanceof Error ? e.message : String(e) });
     }
+  }
+
+  /** What a saved recording taught the lexicon: the words it heard right and wrong, and how many are still guesses. */
+  async function teach(name: string, text: string, wav: Uint8Array) {
+    if (!lexicon) return {};
+    try {
+      const lesson = lexicon.heard(name, text, await engine.final(samplesOf(wav), []));
+      const terms = (right: boolean) => [...new Map(lesson.mentions.filter((m) => m.right === right).map((m) => [keyOf(m.term), m.term])).values()];
+      const wrong = terms(false);
+      return { right: terms(true).filter((t) => !wrong.includes(t)), wrong, guessed: lesson.guessed };
+    } catch (e) {
+      console.error(`ear: could not learn from a recording: ${e instanceof Error ? e.message : String(e)}`);
+      return {};
+    }
+  }
+
+  /** The recorder's next round of the operator's own words. */
+  function round(req: Request): Response {
+    const reply = (status: number, body: object) => Response.json(body, { status, headers: { ...CORS, "cache-control": "no-store" } });
+    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+    if (!allowed(req)) return reply(401, { error: "unauthorized" });
+    const shown = lexicon!.shown();
+    return reply(200, { sentences: roundOf(shown), guessed: guessed(shown.entries) });
   }
 
   /** The operator's words: GET reads them, POST makes one change. */
@@ -250,6 +279,7 @@ export function serveEar({ hostname, port, secret, engine, reviser, partialEvery
       if (recordPage && req.method === "GET" && path.endsWith("/record")) return new Response(recordPage, { headers: { "content-type": "text/html; charset=utf-8" } });
       if (corpusDir && path.endsWith("/corpus")) return record(req);
       if (lexicon && path.endsWith("/lexicon")) return words(req);
+      if (lexicon && corpusDir && path.endsWith("/round")) return round(req);
       if (settings && path.endsWith("/settings")) return settingsRoute(req, settings);
       if (path.endsWith("/whoami")) return who.kind === "operator" ? Response.json({ login: who.login }, { headers: CORS }) : Response.json({ error: "not the operator on the tailnet" }, { status: 401, headers: CORS });
       return new Response("t3ven ear: connect with a WebSocket\n");
