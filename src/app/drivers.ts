@@ -109,6 +109,8 @@ export function createDrivers(ctx: DriverContext): Drivers {
     },
     "t3.settle": (e) => void ctx.client.run(settleThread(e.threadId)).catch(putBack(e.threadId, "Settle failed")),
     "t3.snooze": (e) => void ctx.client.run(snoozeThread(e.threadId, e.until)).catch(putBack(e.threadId, "Snooze failed")),
+    "t3.subscribeSuggestion": (e) =>
+      keep(e, ctx.client.subscribeSuggestion(e.threadId, (suggestion) => ctx.dispatch({ type: "t3.suggestion", threadId: e.threadId, suggestion }))),
     "t3.subscribeThread": (e) => keep(e, ctx.client.subscribeThread(e.threadId, (feed) => ctx.dispatch({ type: "t3.thread", feed }))),
     "t3.visit": (e) => void ctx.client.run(markVisited(e.threadId, e.at)).catch((err) => ctx.log(`visit failed: ${String(err)}`)),
   };

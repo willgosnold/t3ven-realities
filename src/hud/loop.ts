@@ -57,6 +57,8 @@ function slices(state: State, msg: Msg): State {
       const away = new Set([...state.away].filter((id) => { const t = shell.threads.get(id); return t && waits(t, state.now); }));
       return { ...state, away, shell, runStarts: trackRunStarts(state.shell, shell, state.runStarts) };
     }
+    case "t3.suggestion":
+      return { ...state, suggestions: new Map(state.suggestions).set(msg.threadId, msg.suggestion) };
     case "t3.thread":
       return { ...state, feeds: new Map(state.feeds).set(msg.feed.threadId, msg.feed) };
     default:

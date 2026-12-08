@@ -5,6 +5,7 @@ import { BODY, MAX_TEXT_BYTES, type Page } from "../page.ts";
 import { attention, deck, shortProject, stoppedAt, workingThreads } from "../shell.ts";
 import { push, replace, type Effect, type Screen, type ScreenModule, type State, type Step } from "../state.ts";
 import { asciiLine, paginate, spread } from "../text.ts";
+import { wantSuggestion } from "./quick.ts";
 import { replyText } from "./thread.ts";
 
 type Home = Extract<Screen, { kind: "home" }>;
@@ -104,6 +105,7 @@ export const home: ScreenModule<Home> = {
     const t = cards[index];
     const read: Effect[] =
       t && state.connection === "live" && state.reads.get(t.id) !== stoppedAt(t) ? [{ type: "t3.read", threadId: t.id, stop: stoppedAt(t) }] : [];
-    return [{ type: "clock" }, ...read];
+    // The card's suggestion is in hand before its menu opens, so the menu never grows a row late.
+    return [{ type: "clock" }, ...read, ...(t ? [wantSuggestion(t.id)] : [])];
   },
 };
