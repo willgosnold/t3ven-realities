@@ -10,10 +10,47 @@
 // threads: answer the question, steer or queue a message, stop, approve, settle, snooze, archive,
 // visit, mark unread, launch. Each logs one `[fake-t3]` line, which scripts/verify.ts reads.
 // T-3PO, asked to start something, launches a long thread in web, which its Undo can take back.
+// T3's speech (/ws/voice and the cleanup request) is scripted too: it hears no words, only that
+// the mic is loud, and writes VOICE_SAID a word for every 250 ms of loud audio.
 import { withoutHudSuffix } from "../src/t3po/hud.ts";
 import { T3PO_INSTRUCTIONS } from "../src/t3po/prompt.ts";
 
 type Json = Record<string, unknown>;
+
+/** What the fake's speech writes for any speech, and what its cleanup makes of it. */
+export const VOICE_SAID = "run the tests again and commit if they pass";
+export const VOICE_CLEANED = "Run the tests again and commit if they pass.";
+
+interface VoiceTake {
+  loudMs: number;
+  started: boolean;
+}
+
+/** T3's /ws/voice, scripted: `ready`, an update per audio frame, `finished` on finish. */
+function voiceMessage(ws: Ws, take: VoiceTake, msg: string | Buffer) {
+  const said = () => VOICE_SAID.split(" ").slice(0, Math.floor(take.loudMs / 250)).join(" ");
+  if (typeof msg !== "string") {
+    const pcm = new Float32Array(new Uint8Array(msg).buffer);
+    const rms = Math.sqrt(pcm.reduce((a, x) => a + x * x, 0) / Math.max(1, pcm.length));
+    if (rms > 0.01) take.loudMs += (pcm.length / 16_000) * 1000;
+    ws.send(JSON.stringify({ type: "update", revision: 0, text: said() ? { committed: said(), tentative: "" } : null }));
+    return;
+  }
+  const m = JSON.parse(msg) as { type?: string; options?: { speechCustomWords?: unknown[] } };
+  if (m.type === "start" && !take.started) {
+    take.started = true;
+    console.log(`[fake-t3] voice start with ${m.options?.speechCustomWords?.length ?? 0} custom words`);
+    ws.send(JSON.stringify({ type: "ready" }));
+  } else if (m.type === "finish" && take.started) {
+    const text = take.loudMs > 0 ? VOICE_SAID : "";
+    console.log(`[fake-t3] voice finished: "${text}"`);
+    ws.send(JSON.stringify({ type: "finished", text }));
+    ws.close(1000);
+  } else {
+    ws.send(JSON.stringify({ type: "error", message: "Live transcription failed. Please try recording again." }));
+    ws.close(1008);
+  }
+}
 type Ws = import("bun").ServerWebSocket<unknown>;
 
 interface Sub {
@@ -720,14 +757,27 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
   };
   const json = (body: unknown, status = 200) => Response.json(body, { status, headers: CORS });
 
-  const server = Bun.serve({
+  const server = Bun.serve<{ voice?: VoiceTake }>({
     port: opts.port ?? 0,
     hostname: "127.0.0.1",
     fetch(req, srv) {
       const url = new URL(req.url);
       if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
       if (url.pathname === "/api/auth/websocket-ticket/rpc") return json({ ticket: "fake-ticket" });
-      if (url.pathname === "/ws") return srv.upgrade(req) ? undefined : new Response("upgrade failed", { status: 400 });
+      if (url.pathname === "/ws") return srv.upgrade(req, { data: {} }) ? undefined : new Response("upgrade failed", { status: 400 });
+      if (url.pathname === "/api/auth/websocket-ticket/media") return json({ ticket: "fake-media-ticket" });
+      if (url.pathname === "/ws/voice") {
+        const voice: VoiceTake = { loudMs: 0, started: false };
+        return srv.upgrade(req, { data: { voice } }) ? undefined : new Response("upgrade failed", { status: 400 });
+      }
+      if (url.pathname === "/api/voice/post-process" && req.method === "POST") {
+        // T3's cleanup takes a moment, so the raw final shows before the cleaned one replaces it.
+        return req.json().then(async (body: { transcript?: string }) => {
+          console.log(`[fake-t3] voice cleanup: "${body.transcript}"`);
+          await sleep(800);
+          return json({ text: body.transcript === VOICE_SAID ? VOICE_CLEANED : body.transcript });
+        });
+      }
       // Any token is a live session that ends in 30 days, as a paired one does.
       if (url.pathname === "/api/auth/session") return json({ authenticated: true, sessionId: "fake-session", expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString() });
       if (url.pathname === "/api/projects") return json({ projects });
@@ -756,6 +806,8 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
     },
     websocket: {
       message(ws, msg) {
+        const voice = ws.data.voice;
+        if (voice) return voiceMessage(ws, voice, msg);
         const parsed: unknown = JSON.parse(String(msg));
         for (const f of (Array.isArray(parsed) ? parsed : [parsed]) as Json[]) {
           if (f._tag === "Request") onRequest(ws, f);
