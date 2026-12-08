@@ -162,6 +162,8 @@ input { font: inherit; width: 100%; padding: 12px; border-radius: 12px; border: 
   /** What this "Your words" round taught, by word: heard right, heard wrong. */
   let taught = new Map<string, { right: boolean; wrong: boolean }>();
   let guessed: number | null = null;
+  /** How many words the ear listens for, so an empty round can say why it is empty. */
+  let listening = 0;
   let note = "";
   let mic: Awaited<ReturnType<typeof openMic>> | null = null;
   let recording = false;
@@ -198,7 +200,7 @@ input { font: inherit; width: 100%; padding: 12px; border-radius: 12px; border: 
     const total = lines?.length ?? 0;
     const done = lines !== null && index >= total;
     if (lines === null) progress.textContent = note || "Asking the ear for your words...";
-    else if (round === "words" && !total) progress.textContent = "No words to record yet. The lexicon builds on bob each night.";
+    else if (round === "words" && !total) progress.textContent = listening ? "Nothing left to record: your voice has got every one of your words right." : "No words to record yet. The lexicon builds on bob each night.";
     else if (done) progress.textContent = round === "words" ? `Round done: ${total} sentences of your words.` : `All ${total} recorded. Thank you.`;
     else progress.textContent = `Sentence ${index + 1} of ${total}. ${round === "words" ? "Your own words." : "Say it the way you would to T3."}`;
     const showSummary = round === "words" && done && total > 0;
@@ -218,10 +220,11 @@ input { font: inherit; width: 100%; padding: 12px; border-radius: 12px; border: 
     render();
     try {
       const res = await fetch(new URL("round", earBase()), { headers: auth() });
-      const body = (await res.json().catch(() => ({}))) as { sentences?: Line[]; guessed?: number; error?: string };
+      const body = (await res.json().catch(() => ({}))) as { sentences?: Line[]; guessed?: number; words?: number; error?: string };
       if (!res.ok) throw new Error(res.status === 401 ? "paste the ear secret first" : (body.error ?? `HTTP ${res.status}`));
       lines = (body.sentences ?? []).filter((l) => typeof l?.id === "string" && typeof l?.text === "string");
       guessed = typeof body.guessed === "number" ? body.guessed : null;
+      listening = typeof body.words === "number" ? body.words : 0;
     } catch (e) {
       note = `Could not get your words: ${e instanceof Error ? e.message : String(e)}`;
       status.dataset.bad = "1";

@@ -1,8 +1,9 @@
 // The lexicon's files beside the ear's data, owner-only. One writer each, so no two ever write
-// the same file: the miner writes lexicon.json, the Words page writes lexicon-edits.json through
-// the ear, the ear appends what its corrections changed to corrections.jsonl, and it keeps what
-// the recogniser wrote for each of the operator's recordings in voice.json (ear/learn.ts). The
-// ear reads them again whenever they change on disk.
+// the same file: the miner writes lexicon.json and lexicon-sentences.json (the operator's own
+// sentences, for the recorder's round), the Words page writes lexicon-edits.json through the
+// ear, the ear appends what its corrections changed to corrections.jsonl, and it keeps what the
+// recogniser wrote for each of the operator's recordings in voice.json (ear/learn.ts). The ear
+// reads them again whenever they change on disk.
 import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { applyEdit, decodeEdits, decodeLexicon, effective, EMPTY, guessed, NO_EDITS, type Edit, type Edits, type Learned, type Lexicon, type Shown } from "../src/voice/lexicon.ts";
@@ -15,6 +16,7 @@ export const lexiconFiles = (dir: string) => ({
   edits: join(dir, "lexicon-edits.json"),
   corrections: join(dir, "corrections.jsonl"),
   voice: join(dir, "voice.json"),
+  sentences: join(dir, "lexicon-sentences.json"),
 });
 
 /** What the recogniser wrote, with no hints, for each of the operator's recordings, by name. */
@@ -32,6 +34,11 @@ function decodeVoice(v: unknown): VoiceFile {
     if (typeof o.text === "string" && typeof o.heard === "string" && typeof o.engine === "string") recordings[name] = { text: o.text, heard: o.heard, engine: o.engine };
   }
   return { recordings };
+}
+
+function decodeSentences(v: unknown): Map<string, string> {
+  const all = ((v && typeof v === "object" ? (v as Record<string, unknown>).sentences : null) ?? {}) as Record<string, unknown>;
+  return new Map(Object.entries(all).filter((kv): kv is [string, string] => typeof kv[1] === "string" && kv[1].length < 300));
 }
 
 /** Writes a private file whole: a reader never sees half of it. */
@@ -104,6 +111,8 @@ export interface Lesson {
 export interface LexiconStore {
   /** The lexicon as the operator left it and as their voice says. */
   shown(): Shown;
+  /** One sentence of the operator's own for each word they wrote, by `keyOf` the word. */
+  sentences(): ReadonlyMap<string, string>;
   /** Applies one change from the Words page and returns the result. */
   edit(edit: Edit): Shown;
   /** Notes the words a correction changed. */
@@ -126,6 +135,7 @@ export function lexiconStore(dir: string, { engine = "parakeet", english = null 
   const lexicon = cached<Lexicon>(files.lexicon, decodeLexicon, EMPTY);
   const edits = cached<Edits>(files.edits, decodeEdits, NO_EDITS);
   const voice = cached<VoiceFile>(files.voice, decodeVoice, NO_VOICE);
+  const sentences = cached<ReadonlyMap<string, string>>(files.sentences, decodeSentences, new Map());
   const terms = (l: Lexicon, e: Edits) => [...l.entries, ...l.fine, ...e.added].map((w) => w.term);
   // Worked out again only when one of the three files changed: every take reads it.
   let memo: { l: Lexicon; e: Edits; v: VoiceFile; shown: Shown } | null = null;
@@ -140,6 +150,7 @@ export function lexiconStore(dir: string, { engine = "parakeet", english = null 
   };
   return {
     shown,
+    sentences,
     edit(change) {
       writePrivate(files.edits, JSON.stringify(applyEdit(edits(), change), null, 1) + "\n");
       return shown();

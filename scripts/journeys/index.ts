@@ -33,7 +33,7 @@ import { wake } from "./wake.ts";
 import { wakeDoor } from "./wake-door.ts";
 import { wakePocket } from "./wake-pocket.ts";
 import { words } from "./words.ts";
-import { wordsRound } from "./words-round.ts";
+import { wordsRound, wordsRoundDone } from "./words-round.ts";
 
 export const JOURNEYS: Record<string, Journey> = {
   actions,
@@ -76,4 +76,5 @@ export const JOURNEYS: Record<string, Journey> = {
   "wake-pocket": wakePocket,
   words,
   "words-round": wordsRound,
+  "words-round-done": wordsRoundDone,
 };

@@ -16,10 +16,14 @@ export interface Word {
 /**
  * Where a word came from. `t3`: the operator's custom words in T3 Code. `added`: added on the
  * Words page. `corrections`: the ear's correction pass changed a word into it in real use.
+ * `messages`: the operator wrote it. `people`: someone in a repository the operator commits to.
+ * `projects`: the name of a T3 project or its repository. `branches`, `dependencies` and
+ * `machines` (hosts and services): a file names it, which says nothing about who says it.
+ * Lexicons built before the last three existed filed all of them under `projects`.
  */
-export type Source = "t3" | "added" | "corrections" | "messages" | "people" | "projects";
+export type Source = "t3" | "added" | "corrections" | "messages" | "people" | "projects" | "branches" | "dependencies" | "machines";
 
-export const SOURCES: readonly Source[] = ["t3", "added", "corrections", "messages", "people", "projects"];
+export const SOURCES: readonly Source[] = ["t3", "added", "corrections", "messages", "people", "projects", "branches", "dependencies", "machines"];
 
 /** What the recogniser, with no hints, made of a word in the operator's own recordings. */
 export interface Voice {
@@ -55,7 +59,10 @@ export interface Entry extends Word {
 export interface Lexicon {
   readonly builtAt: string | null;
   readonly entries: readonly Entry[];
-  /** Words the synthetic voices all got right: no slot, unless the operator's voice gets one wrong. */
+  /**
+   * No slot unless the operator's voice gets one wrong: words the synthetic voices all got right,
+   * and words only a branch, a dependency or a machine names.
+   */
   readonly fine: readonly Entry[];
 }
 
@@ -101,7 +108,21 @@ export const keyOf = (s: string) => s.trim().normalize("NFC").toLowerCase();
 const sound = (s: string) => keyOf(s).replace(/[^\p{L}\p{N}]+/gu, "");
 
 /** Kept whatever the limits: the operator's own words. */
-export const kept = (e: Entry) => e.pinned || e.sources.includes("t3") || e.sources.includes("added");
+export const kept = (e: Pick<Entry, "pinned" | "sources">) => e.pinned || e.sources.includes("t3") || e.sources.includes("added");
+
+/**
+ * What says the operator says a word. `uses`: they wrote it, added, pinned or corrected to it, it
+ * is one of their T3 words, or their recorded voice got it wrong. `name`: it names one of their
+ * projects or repositories, or someone they commit beside: they address those by name. `none`:
+ * only a file names it. `uses` outranks `name`, and `none` earns no slot and no round sentence.
+ */
+export type Evidence = "uses" | "name" | "none";
+
+export function evidenceOf(e: Pick<Entry, "pinned" | "sources" | "said" | "corrected" | "voice">): Evidence {
+  if (kept(e) || e.said > 0 || e.corrected > 0 || (e.voice && e.voice.right < e.voice.of)) return "uses";
+  if (e.sources.includes("projects") || e.sources.includes("people")) return "name";
+  return "none";
+}
 
 /** Words that hold a slot on the synthetic voices' word alone: no recording, no correction, not the operator's own. */
 export const guessed = (entries: readonly Entry[]) => entries.filter((e) => !e.voice && !e.corrected && !kept(e)).length;
@@ -184,7 +205,8 @@ export function applyEdit(edits: Edits, edit: Edit): Edits {
 
 /**
  * The lexicon as the operator left it, and as their voice says: removals gone for good, additions
- * and pins first, then words the voice gets wrong, then the synthetic voices' guesses. A word the
+ * and pins first, then words the voice gets wrong, then the synthetic voices' guesses, the words
+ * the operator uses before the names (`evidenceOf`); a word with no evidence gets no slot. A word the
  * voice gets right every time gives up its slot unless the operator keeps it or a real correction
  * says otherwise. A word the voice gets wrong takes a slot even if the synthetic voices got it
  * right, and what the voice wrote replaces what they wrote.
@@ -218,9 +240,11 @@ export function effective(lexicon: Lexicon, edits: Edits, learned: ReadonlyMap<s
     if (kept(entry)) own.push(entry);
     else if (real || entry.corrected) wrong.push(entry);
     else if (l) confirmed.push(entry);
-    else rest.push(entry);
+    else if (evidenceOf(entry) !== "none") rest.push(entry);
   }
-  return { builtAt: lexicon.builtAt, entries: [...own, ...wrong, ...rest], confirmed, removed: edits.removed };
+  // Every word the operator uses outranks every name, whatever order the file has them in.
+  const names = rest.filter((e) => evidenceOf(e) === "name");
+  return { builtAt: lexicon.builtAt, entries: [...own, ...wrong, ...rest.filter((e) => evidenceOf(e) === "uses"), ...names], confirmed, removed: edits.removed };
 }
 
 /**
