@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { view } from "../loop.ts";
-import { layout, patch } from "../page.ts";
+import { BODY, layout, patch } from "../page.ts";
+import { wrap } from "../text.ts";
 import { top, type Msg, type State } from "../state.ts";
 import type { Question, ThreadShell } from "../../t3/types.ts";
 import {
@@ -110,6 +111,26 @@ describe("Now: a card", () => {
     };
     const state = run(live([t]), { type: "t3.question", requestId: "q-a", questions: [q] }).state;
     expect(textOf(view(state)).split("\n").slice(2)).toEqual(["Squash the migrations?", "- Squash", "- Keep"]);
+  });
+
+  test("a title too long for its line wraps onto a second, and the outcome gives up a line", () => {
+    const t = finished("long", { projectId: "remnant", title: "fix the oauth redirect loop in the callback handler and add a regression test" });
+    const hud = "HUD:\nRedirect loop fixed.\nThe callback kept the old state param.\n12 auth tests pass.\nReady for review.";
+    const lines = textOf(view(run(live([t]), read(t, hud)).state)).split("\n");
+    expect(lines[0]).toMatch(/^\+ remnant: fix the oauth redirect loop in the callback\s+\d+[mhd]$/);
+    expect(lines[1]).toBe("handler and add a regression test");
+    expect(lines.slice(2)).toEqual(["", "Redirect loop fixed.", "The callback kept the old state param.", "12 auth tests pass.", "Ready for review."]);
+    expect(lines.every((l) => wrap(l, BODY.width).length === 1)).toBe(true);
+    const longer = finished("long", { title: `${t.title} on both the web and the mobile clients, then ship it` });
+    expect(textOf(view(run(live([longer]), read(longer, hud)).state)).split("\n")[1]).toEndWith("...");
+  });
+
+  test("a reply under a two-line title is cut to what fits", () => {
+    const t = finished("long", { title: "fix the oauth redirect loop in the callback handler and add a regression test" });
+    const state = run(live([t]), read(t, Array.from({ length: 30 }, (_, i) => `line ${i}`).join("\n"))).state;
+    const lines = textOf(view(state)).split("\n");
+    expect(lines).toHaveLength(9);
+    expect(lines.at(-1)).toBe("line 5");
   });
 
   test("a long reply is cut to what fits under the title", () => {
