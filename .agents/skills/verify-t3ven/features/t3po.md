@@ -28,15 +28,17 @@ Preconditions:
 - **Talk.** Base card `click`, choose `Talk to T-3PO`. The strip reads `-> T-3PO`.
 - **Speak.** The journey plays `ear/fixtures/new-thread-oauth.wav`. The page reads `Tap sends. Double tap cancels.`.
 - **Send.** `click`. The server logs `launch T-3PO in proj-scratch`, `thread.pin on T-3PO`, and `message.dispatch on T-3PO: "Start a new thread ...`.
-- **Its card.** `double_click`. Now shows `1/1  done` and `T-3PO` with `You asked: Start a new thread ...`.
-- **Undo.** (`t3po-undo`) Tap T-3PO's card. The menu should lead with `Undo`; choosing it should say `Undoing`, then the server logs `thread.archive`.
-- **Proof.** `t3po`: `01-confirm-to-t3po`, `02-t3po-card`.
+- **It launches.** The fake's T-3PO logs `launch fix the oauth redirect in proj-web by T-3PO`, as its `t3_thread_launch` would.
+- **Its card.** `double_click`. Now shows `1/1  done` and `T-3PO` with `Started: fix the oauth redirect` / `in web`.
+- **Undo row.** (`t3po-undo`) Tap T-3PO's card. The menu is `Undo`, `Open`, `Talk`, `Snooze`, `Settle`.
+- **Undo.** Choose `Undo`. A page says `Undoing`, the server logs `thread.stop` and `thread.archive on fix the oauth redirect`, then `Undone`.
+- **Proof.** `t3po`: `01-confirm-to-t3po`, `02-t3po-card`; `t3po-undo`: `01-undo-row`, `02-undone`.
 
 ## Gotchas
 
-- `t3po-undo` fails on the fake: the fake's T-3PO replies but never launches a thread, and the
-  fake serves no `/transcript`, which the undo driver reads for `senderThreadId`. Undo's proof is
-  live: `bun scripts/t3po-check.ts` and `docs/shots/t3po2/`. Teaching the fake both is owed.
-- What T-3PO does with the words (pick a project, launch, relay) is the model's work, checked
-  live by `scripts/t3po-check.ts`, not here.
+- The fake's T-3PO launches only when the words contain "new thread" or "start". Its child's
+  `/transcript` stamps `senderThreadId` with T-3PO's id, which the undo driver checks before
+  touching a thread.
+- What the real T-3PO does with the words (pick a project, launch, relay, undo by voice) is the
+  model's work, checked live by `scripts/t3po-check.ts` (`docs/T3PO.md`), not here.
 - Words to T-3PO always wait for a tap, even with `Send without confirming` on.

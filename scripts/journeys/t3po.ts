@@ -19,7 +19,8 @@ export const t3po: Journey = {
     await j.server(/message\.dispatch on T-3PO: "Start a new thread/);
     await j.saw(/Started|Sent/);
     await j.press("double_click");
-    await j.see(/^1\/1 +done[\s\S]*T-3PO[\s\S]*You asked: Start a new thread/, 20_000);
+    await j.server(/launch fix the oauth redirect in proj-web by T-3PO/);
+    await j.see(/^1\/1 +done[\s\S]*T-3PO[\s\S]*Started: fix the oauth redirect\nin web/, 20_000);
     await j.shot("t3po-card");
   },
 };
