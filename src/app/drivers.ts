@@ -7,6 +7,7 @@ import { answerQuestion, interrupt, markVisited, respondToApproval, settleThread
 import type { Delivery, Question, RuntimeRequestId, ThreadFeed, ThreadId, ThreadShell } from "../t3/types.ts";
 import { withHudSuffix } from "../t3po/hud.ts";
 import { ensureT3po } from "../t3po/t3po.ts";
+import { undoLaunches } from "../t3po/undo.ts";
 import type { Transcriber } from "../voice/transcriber.ts";
 import type { Streams } from "../surface/surface.ts";
 import { voiceDrivers } from "./voice.ts";
@@ -131,6 +132,13 @@ export function createDrivers(ctx: DriverContext): Drivers {
     "t3.subscribeThread": (e) => keep(e, ctx.client.subscribeThread(e.threadId, (feed) => ctx.dispatch({ type: "t3.thread", feed }))),
     ...voiceDrivers(ctx, keep),
     "t3.visit": (e) => void ctx.client.run(markVisited(e.threadId, e.at)).catch((err) => ctx.log(`visit failed: ${String(err)}`)),
+    "t3po.undo": (e) => {
+      const t3po = [...ctx.threads()].find((t) => t.id === e.threadId);
+      if (!t3po) return ctx.dispatch({ type: "notice", text: "Nothing to undo" });
+      void undoLaunches(ctx.client, t3po, ctx.threads())
+        .then((ids) => ctx.dispatch({ type: "notice", text: ids.length ? "Undone" : "Nothing to undo" }))
+        .catch(failed("Undo failed"));
+    },
   };
 }
 
