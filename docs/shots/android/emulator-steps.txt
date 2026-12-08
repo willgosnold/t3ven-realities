@@ -1,0 +1,58 @@
+[09:19:20] ok    gateway answers (401 without the secret)
+[09:19:20] pair link: t3po://pair?gateway=http%3A%2F%2F10.0.2.2%3A18793&secret=<redacted>
+[09:19:21] ok    APK installs
+[09:19:28] ok    the notification permission prompt shows
+[09:19:28] shot  01-permission-prompt.png
+[09:19:30] ok    allow notifications
+[09:19:33] ok    settings say the gateway is connected
+[09:19:34] shot  02-paired.png
+[09:19:34] ok    card notifications posted
+[09:19:34] cards posted: 9
+[09:19:52] ok    a card arrives when a working thread finishes (refactor billing)
+[09:19:54] shot  03-shade.png
+[09:20:03] ok    expand the question card
+[09:20:06] ok    the question card offers Answer
+[09:20:06] shot  04-question-expanded.png
+[09:20:08] ok    press Settle on the question card
+[09:20:09] ok    the gateway settled it
+[09:20:09] ok    the settled card leaves the phone
+[09:20:10] shot  05-settled.png
+[09:20:16] ok    expand a finished card with a suggestion
+[09:20:17] shot  05b-suggestion-expanded.png
+[09:20:20] ok    press Reply on a card
+[09:20:23] shot  06-reply-typed.png
+[09:20:25] ok    send the inline reply
+[09:20:26] ok    the gateway sent it to the thread
+[09:20:28] shot  07-reply-sent.png
+[09:20:28] ok    the launcher shortcut is published
+[09:20:31] ok    the sheet opens for T-3PO
+[09:20:33] ok    the sheet listens or says plainly why it cannot
+[09:20:41] sheet status: No speech recogniser on this phone. Type, then tap Send.
+[09:20:41] shot  08-talk-sheet.png
+[09:20:43] ok    type on the sheet
+[09:20:47] ok    tap Send
+[09:20:48] ok    the gateway sent it to T-3PO
+[09:20:48] shot  09-talk-sent.png
+[09:20:50] ok    T-3PO can hold the assistant role
+[09:20:50] assistant role holders: dev.t3ven.t3po
+[09:20:50] ok    the ASSIST intent opens the talk sheet
+[09:20:51] shot  10-assist-intent.png
+[09:20:52] assistant setting: dev.t3ven.t3po/.TalkActivity
+[09:20:57] ok    long-press power opens the talk sheet
+[09:20:58] shot  10-long-press-power.png
+[09:21:00] ok    the Quick Settings tile opens the talk sheet
+[09:21:00] shot  11-tile.png
+[09:21:07] note  a chooser came first; picking T-3PO in it
+[09:21:16] ok    the share sheet lists T-3PO and the waiting threads
+[09:21:16] ok    T-3PO is listed once
+[09:21:16] shot  12-share-targets.png
+[09:21:18] ok    share to T-3PO
+[09:21:21] ok    the talk sheet holds the shared text
+[09:21:21] shot  13-share-confirm.png
+[09:21:23] ok    tap Send
+[09:21:24] ok    the gateway sent the share to T-3PO
+[09:21:55] ok    after a reboot the stream comes back and posts the cards
+[09:21:57] shot  14-after-reboot.png
+[09:22:03] shot  15-pocket-webview.png
+[09:22:04] ok    no crash in the app
+[09:22:04] done, 0 failed
