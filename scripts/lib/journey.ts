@@ -20,6 +20,13 @@ export interface Journey {
   query?: string;
   /** Starts the ear and the simulator's mic. Only these journeys may hold in the simulator. */
   ear?: boolean;
+  /**
+   * Pocket only: the page to open instead of the journey page, such as `@ear/record`, the page the
+   * ear serves. It has no hand, so the journey reads and clicks it with `j.evaluate`.
+   */
+  path?: string;
+  /** Pocket only: a WAV that Chromium's fake mic plays once, from when the page opens the mic. */
+  wav?: string;
   run(j: Driver): Promise<void>;
 }
 
@@ -35,6 +42,8 @@ export interface Rig {
   fakeLog: string;
   /** Whether a hold is safe: the simulator hangs for good on one without its mic feeder. */
   canHold: boolean;
+  /** Pocket only: runs `js` in the page and returns its value as JSON. */
+  evaluate?(js: string): Promise<string>;
 }
 
 type Shown = { id: number; name: string; capture: boolean } & ({ kind: "text"; text: string } | { kind: "list"; items: string[] });
@@ -214,6 +223,13 @@ export class Driver {
   async togglePhone(label: string): Promise<void> {
     this.note(`> phone: toggle "${label}"`);
     await this.phoneOp("toggle", { label });
+  }
+
+  /** Runs `js` in a pocket page that has no hand, such as the ear's recorder, and returns its JSON value. */
+  async evaluate(js: string, what: string): Promise<string> {
+    if (!this.rig.evaluate) throw new Error("evaluate needs a pocket journey");
+    this.note(`> page: ${what}`);
+    return this.rig.evaluate(js);
   }
 
   /** Loads the app's page again, as a wake after the phone killed it does: a cold start. */

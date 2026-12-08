@@ -3,7 +3,7 @@
 // protocol, so pocket is proved in a real browser with no new dependency. State lives in .pocket/
 // (gitignored). Chromium's headless shell comes from Playwright's cache (~/.cache/ms-playwright) or $CHROME.
 //
-//   bun scripts/pocket.ts up [--fake <scenario>] [--ear] [--wav <file>] [--size 412x915] [--path /pocket.html]
+//   bun scripts/pocket.ts up [--fake <scenario>] [--ear] [--wav <file>] [--size 412x915] [--path /pocket.html | @ear/record]
 //   bun scripts/pocket.ts input tap double next previous hold=1500 talk=3000 type="words" key=Enter sleep=500
 //   bun scripts/pocket.ts shot docs/shots/pocket/01-now.png [--hud]
 //   bun scripts/pocket.ts console | eval '<js>' | status | down
@@ -24,6 +24,8 @@ interface State {
   cdpPort: number;
   pids: number[];
   logCursor: number;
+  /** The ear --ear started, and the secret it takes. */
+  ear?: { origin: string; secret: string };
 }
 
 const dir = join(repoRoot, ".pocket");
@@ -131,18 +133,25 @@ async function up() {
     await waitFor("fake T3", () => fetch(`${origin}/api/projects`).then((r) => r.ok));
     env = { ...env, VITE_T3_ORIGIN: origin, VITE_T3_TOKEN: "fake" };
   }
+  let ear: State["ear"];
   if (flag("ear")) {
     const port = await freePort();
     const secret = crypto.randomUUID();
-    spawned(detached("ear", "bun", [join(repoRoot, "ear/main.ts"), "--port", String(port)], { ...process.env, EAR_SECRET: secret }));
+    // Its recordings go to .pocket/, never to the operator's corpus.
+    spawned(detached("ear", "bun", [join(repoRoot, "ear/main.ts"), "--port", String(port)], { ...process.env, EAR_SECRET: secret, EAR_DATA: join(dir, "ear-data") }));
     await waitFor("the ear", () => fetch(`http://127.0.0.1:${port}/`).then((r) => r.ok), 120_000);
     env = { ...env, VITE_EAR_URL: `ws://127.0.0.1:${port}`, VITE_EAR_SECRET: secret };
+    ear = { origin: `http://127.0.0.1:${port}`, secret };
   }
   const vitePort = await freePort();
   // Vite allows one dev server per project unless told otherwise; this one runs beside sim.ts's.
   spawned(detached("vite", "bun", ["x", "vite", "--host", "127.0.0.1", "--port", String(vitePort), "--strictPort", "--bypass-lock"], env));
-  const url = `http://127.0.0.1:${vitePort}${option("path") ?? "/pocket.html"}`;
-  await waitFor("vite", () => fetch(url).then((r) => r.ok));
+  // `@ear/<path>` is a page the ear serves itself, such as its recorder.
+  const path = option("path") ?? "/pocket.html";
+  if (path.startsWith("@ear/") && !ear) throw new Error(`${path} needs --ear`);
+  const url = path.startsWith("@ear/") ? `${ear!.origin}/${path.slice(5)}` : `http://127.0.0.1:${vitePort}${path}`;
+  await waitFor("vite", () => fetch(`http://127.0.0.1:${vitePort}/pocket.html`).then((r) => r.ok));
+  await waitFor("the page", () => fetch(url).then((r) => r.ok));
 
   const cdpPort = await freePort();
   const [w, h] = (option("size") ?? "412x915").split("x").map(Number);
@@ -155,14 +164,16 @@ async function up() {
     url,
   ];
   spawned(detached("chrome", chrome(), args));
-  const state: State = { url, cdpPort, pids, logCursor: 0 };
+  const state: State = { url, cdpPort, pids, logCursor: 0, ...(ear && { ear }) };
   writeFileSync(stateFile, JSON.stringify(state, null, 2));
   await waitFor("Chromium", () => fetch(`http://127.0.0.1:${cdpPort}/json/list`).then((r) => r.ok));
-  // Vite's first dependency pass can take half a minute. The phone page mounts once the app runs.
-  await waitFor("the app", async () => {
+  // Vite's first dependency pass can take half a minute. The phone page mounts once the app runs;
+  // a page of the ear's has no phone page, only a body.
+  const ready = path.startsWith("@ear/") ? `document.body.childElementCount > 0` : `!!document.querySelector("#phone .top")`;
+  await waitFor("the page", async () => {
     const p = await page(state);
     try {
-      return await p.evaluate<boolean>(`!!document.querySelector("#phone .top")`);
+      return await p.evaluate<boolean>(ready);
     } finally {
       p.close();
     }

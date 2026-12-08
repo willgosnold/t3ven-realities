@@ -159,13 +159,14 @@ function pocketRig(): Rig {
     },
     fakeLog: join(POCKET_DIR, "fake.log"),
     canHold: true,
+    evaluate: async (js) => pocket("eval", js),
   };
 }
 
 /** Starts the journey's surface on the fake T3 and returns its rig. */
 async function launch(journey: Journey, query: string): Promise<Rig> {
   if (journey.surface === "pocket") {
-    pocket("up", "--fake", journey.scenario, "--path", `/dev/pocket-journey.html?${query}`);
+    pocket("up", "--fake", journey.scenario, "--path", journey.path ?? `/dev/pocket-journey.html?${query}`, ...(journey.ear ? ["--ear"] : []), ...(journey.wav ? ["--wav", journey.wav] : []));
     return pocketRig();
   }
   let env: NodeJS.ProcessEnv = { ...process.env };
@@ -235,7 +236,8 @@ async function runOne(name: string, out: string): Promise<{ ok: boolean; ms: num
     const query = [`ctl=${server.port}`, journey.query, menus && `menus=${menus}`].filter(Boolean).join("&");
     const rig = await launch(journey, query);
     const end = Date.now() + 30_000;
-    while (!glasses.page?.containers.some((c) => c.capture)) {
+    // A page of its own, such as the ear's recorder, reports no paints.
+    while (!journey.path && !glasses.page?.containers.some((c) => c.capture)) {
       if (Date.now() > end) throw new Error(`the app never painted a page that takes input; run \`bun scripts/${onPocket ? "pocket" : "sim"}.ts console\``);
       await sleep(100);
     }
