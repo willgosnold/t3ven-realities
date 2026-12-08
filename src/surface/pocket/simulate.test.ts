@@ -1,20 +1,24 @@
 import { expect, test } from "bun:test";
-import { G2, gesturesOf, withHardware } from "../profile.ts";
+import { G2, POCKET } from "../profile.ts";
 import { press, show } from "./shown.ts";
 import { decodeSimulate, delayOf, NO_SIMULATE, simulatedGestures, survives } from "./simulate.ts";
 
-const holding = withHardware(G2, { ...G2.hardware, hold: true });
-const card = show(null, { body: { kind: "text", text: "card" } }, holding);
+const card = show(null, { body: { kind: "text", text: "card" } }, POCKET);
 
-test("dropping holds keeps the pad's holds from the app, even when the app expects them", () => {
-  const gestures = (dropHolds: boolean) => simulatedGestures(gesturesOf(holding), { ...NO_SIMULATE, dropHolds });
+test("dropping holds keeps the pad's holds from the app", () => {
+  const gestures = (dropHolds: boolean) => simulatedGestures(POCKET.gestures, { ...NO_SIMULATE, dropHolds });
   expect(press(card, "hold.start", gestures(false)).msg).toEqual({ type: "hold.start" });
   expect(press(card, "hold.start", gestures(true)).msg).toBeNull();
   expect(press(card, "tap", gestures(true)).msg).toEqual({ type: "tap", target: null });
 });
 
-test("the app's own hold answer drops holds the same way, with no simulation on", () => {
-  expect(press(card, "hold.start", gesturesOf(G2)).msg).toBeNull();
+test("with nothing simulated a hold reaches the app, whatever the hold answer says", () => {
+  const unanswered = { ...POCKET, hardware: { ...POCKET.hardware, hold: false } };
+  expect(press(show(null, { body: { kind: "text", text: "card" } }, unanswered), "hold.start", simulatedGestures(G2.gestures, NO_SIMULATE)).msg).toEqual({ type: "hold.start" });
+});
+
+test("pocket starts with every answer true: a browser we control is no guess", () => {
+  expect(Object.values(POCKET.hardware).every(Boolean)).toBe(true);
 });
 
 test("dropping releases lets a hold start and loses its end", () => {

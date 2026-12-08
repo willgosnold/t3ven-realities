@@ -55,7 +55,7 @@ Preconditions:
   after a run and keep only what you meant to change.
 - `pocket-proof.sh` asserts nothing but its own exit: open the shots and read them. The
   `pocket` journey asserts.
-- Every Hardware switch starts off in pocket too, so a held pad does nothing until `Hold
-  reaches the app` is on. The mic button talks either way.
+- Pocket's Hardware switches start all true and are its own; a check run in pocket never touches
+  the glasses' switches. Simulate is the way to make pocket worse.
 - Pocket state lives in `.pocket/`, apart from the simulator's `.sim/`; `pocket.ts down` stops it.
 - `--live` adds a demo question on the real server, fenced to the demo tag, and cleans it up.

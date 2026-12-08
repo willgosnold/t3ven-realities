@@ -22,8 +22,9 @@ Drivers at the edge run the effects and report results back as more msgs.
   device's numbers and its `Hardware` answers as data. The kernel keeps the device with the
   phone's answers in `State.profile`; a `hardware` msg replaces them, so a switch changes the next
   page with no reload. `activeProfile(state)` is that profile, except under the first-day check,
-  which paints with every answer on so it can see what the device really delivers. A surface
-  sends only the gestures `gesturesOf(profile)` allows: no holds while the hold answer is off. `even/` drives the glasses:
+  which paints with every answer on so it can see what the device really delivers. Answers never
+  gate input: every gesture that arrives reaches the loop. Each surface's profile starts with
+  its own answers, and the phone stores them per surface. `even/` drives the glasses:
   `events.ts` turns glasses events into msgs, `render.ts` paints with `patch`, and `bridge.ts`
   queues every bridge call, storage included, with a deadline. `pocket/` draws the same
   containers on a canvas in any browser, and turns a touch pad, keys, a mic button and a text

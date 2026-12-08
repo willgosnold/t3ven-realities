@@ -12,8 +12,8 @@ import type { ModelSelection } from "../t3/types.ts";
 import type { RestSettings } from "../hud/state.ts";
 import { restLabel } from "./rest.ts";
 import type { VoiceSettings } from "./voice.ts";
-import { NO_CHECK, reportOf, summaryOf, SWITCH_ORDER, SWITCHES, type HardwareSettings } from "./hardware.ts";
-import type { HardwareKey } from "../surface/profile.ts";
+import { reportOf, unchecked, summaryOf, SWITCH_ORDER, SWITCHES, type HardwareSettings } from "./hardware.ts";
+import { G2, type HardwareKey } from "../surface/profile.ts";
 
 /** The line under the ear setting: a test running or its answer, or why talking last failed. */
 export type EarNote = { kind: "testing" } | { kind: "ok"; ms: number } | { kind: "problem"; problem: VoiceProblem };
@@ -290,7 +290,7 @@ function hardwareCard(h: HardwareSettings): string {
   return `
     <section class="card settings" aria-label="Hardware">
       <h2>Hardware</h2>
-      <p class="meta">Guesses about the glasses, each a switch. Off is the safe answer. The first-day check finds the truth with the glasses on and sets them.</p>
+      <p class="meta">Guesses about this device, each a switch, kept apart from any other device's. The first-day check finds the truth and sets them.</p>
       <div class="row" data-slot="check">
         <div><div class="row-title">First-day check</div><div class="row-sub">About a minute on the glasses: one step per guess.</div></div>
         <button class="chip" data-action="check-run">Run the check</button>
@@ -594,7 +594,7 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
   }
 
   return {
-    render(state, now, ear = null, voice = NO_VOICE, rest = REST.defaults, phrases = NO_PHRASES, t3po = NO_T3PO, hardware = NO_CHECK) {
+    render(state, now, ear = null, voice = NO_VOICE, rest = REST.defaults, phrases = NO_PHRASES, t3po = NO_T3PO, hardware = unchecked(G2.hardware)) {
       last = { state, now, ear, voice, rest, phrases, t3po, hardware };
       draw();
     },

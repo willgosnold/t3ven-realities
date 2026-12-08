@@ -1,7 +1,7 @@
 // The first-day check, as data: its steps in order, what each finds, the numbers it judges
 // timings by, and the table the operator pastes into an issue. The screen is ./screens/check.ts.
 // Pure.
-import { DEFAULT_HARDWARE, type Hardware, type HardwareKey } from "../surface/profile.ts";
+import type { Hardware, HardwareKey } from "../surface/profile.ts";
 
 /** A step of the check. `intro` and `done` frame the six that each answer one guess. */
 export type CheckStep = "intro" | "hold" | "release" | "rebuild" | "update" | "glyphs" | "levels" | "done";
@@ -60,8 +60,8 @@ export function timed(samples: readonly number[], fastMs: number, what: string):
   return { value: m <= fastMs, how: `median ${m} ms over ${samples.length} ${what}s, quick is ${fastMs} ms or less` };
 }
 
-/** The switches a finished check sets. A guess it could not test keeps the pessimistic default. */
-export function verdict(found: Findings, fallback: Hardware = DEFAULT_HARDWARE): Hardware {
+/** The switches a finished check sets. A guess it could not test keeps the answer it had. */
+export function verdict(found: Findings, fallback: Hardware): Hardware {
   const pick = (k: HardwareKey) => found[k]?.value ?? fallback[k];
   return { glyphs: pick("glyphs"), hold: pick("hold"), levels: pick("levels"), rebuild: pick("rebuild"), release: pick("release"), update: pick("update") };
 }

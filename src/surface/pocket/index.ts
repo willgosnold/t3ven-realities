@@ -4,7 +4,7 @@
 import { browserStore } from "../../config/session.ts";
 import { patch, type Container, type Page } from "../../hud/page.ts";
 import type { Msg } from "../../hud/state.ts";
-import { G2, gesturesOf, type Profile } from "../profile.ts";
+import { POCKET, type Profile } from "../profile.ts";
 import { createStreams, type Painted, type Surface } from "../surface.ts";
 import { browserMic } from "./mic.ts";
 import { idlePad, padStep, PAD_TIMING, type PadEvent, type PadGesture } from "./pad.ts";
@@ -34,13 +34,11 @@ export interface Pocket extends Surface {
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** `landed` hears each page as it lands on the canvas, for the journey page. */
-export function pocketSurface(dom: PocketDom, log: (msg: string) => void, device: Profile = G2, landed?: (boxes: Container[], call: Painted["call"]) => void): Pocket {
+export function pocketSurface(dom: PocketDom, log: (msg: string) => void, device: Profile = POCKET, landed?: (boxes: Container[], call: Painted["call"]) => void): Pocket {
   const streams = createStreams();
   const painter = createPainter(dom.screen, device);
   const mic = browserMic((frame) => streams.audio.emit(frame), log);
   let shown: Shown | null = null;
-  /** The profile of the last page painted. Its hardware answers say which gestures reach the app. */
-  let profile = device;
   let sim = NO_SIMULATE;
   let send: (msg: Msg) => void = () => {};
   let painted: (p: Painted) => void = () => {};
@@ -58,7 +56,7 @@ export function pocketSurface(dom: PocketDom, log: (msg: string) => void, device
   function gesture(g: PadGesture) {
     flash(g);
     if (!survives(g, sim)) return;
-    const step = press(shown, g, simulatedGestures(gesturesOf(profile), sim));
+    const step = press(shown, g, simulatedGestures(device.gestures, sim));
     if (step.shown !== shown) {
       shown = step.shown;
       painter.draw(shown);
@@ -104,7 +102,7 @@ export function pocketSurface(dom: PocketDom, log: (msg: string) => void, device
     });
   }
 
-  /** The mic button talks whatever the profile or the simulation says about holds: it is the phone's own button. */
+  /** The mic button talks whatever the simulation drops: it is the phone's own button. */
   function listenTalk() {
     let downAt = 0;
     dom.talk.addEventListener("pointerdown", (e) => {
@@ -112,11 +110,11 @@ export function pocketSurface(dom: PocketDom, log: (msg: string) => void, device
       dom.talk.setPointerCapture(e.pointerId);
       downAt = e.timeStamp;
       flash("hold.start");
-      send({ type: "hold.start", source: "phone" });
+      send({ type: "hold.start" });
     });
     const release = (e: PointerEvent) => {
       delete dom.pad.dataset.gesture;
-      if (e.timeStamp - downAt >= PAD_TIMING.holdMs) send({ type: "hold.end", source: "phone" });
+      if (e.timeStamp - downAt >= PAD_TIMING.holdMs) send({ type: "hold.end" });
     };
     dom.talk.addEventListener("pointerup", release);
     dom.talk.addEventListener("pointercancel", release);
@@ -169,7 +167,6 @@ export function pocketSurface(dom: PocketDom, log: (msg: string) => void, device
     store: browserStore(),
     streams,
     paint(page, active) {
-      profile = active;
       painting = painting.then(() => land(page, active)).catch((e) => log(`paint failed: ${String(e)}`));
     },
     simulate(next) {

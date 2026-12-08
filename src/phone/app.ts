@@ -21,7 +21,7 @@ import type { RestSettings } from "../hud/state.ts";
 import { loadRest, saveRest } from "./rest.ts";
 import { afterCheck, loadHardware, saveHardware, type CheckRun, type HardwareSettings } from "./hardware.ts";
 import type { Findings } from "../hud/check.ts";
-import type { Hardware } from "../surface/profile.ts";
+import { G2, type Hardware } from "../surface/profile.ts";
 import type { SurfaceKind } from "../surface/surface.ts";
 import { loadVoice, saveVoice, type VoiceSettings } from "./voice.ts";
 import { mountPhonePage, type EarNote, type T3poView } from "./page.ts";
@@ -52,6 +52,8 @@ export interface PhoneOptions {
   onPhrases?(phrases: Phrases): void;
   /** The rest settings, once at launch and on every change. */
   onRest?(settings: RestSettings): void;
+  /** The surface the app runs on and the answers its profile starts with. Its answers are its own. */
+  readonly device?: { readonly kind: SurfaceKind; readonly hardware: Hardware };
   /** The hardware answers, once at launch and on every change. */
   onHardware?(hardware: Hardware): void;
   /** Starts the first-day check on the glasses. */
@@ -74,8 +76,8 @@ export interface PhoneApp {
   readonly phrases: PhraseBook;
   /** The model T-3PO's thread has, read from the shell; null when there is no T-3PO. */
   t3poModel(model: ModelSelection | null): void;
-  /** The first-day check finished on `surface`: its answers become the switches, and its table shows. */
-  checkDone(found: Findings, surface: SurfaceKind): void;
+  /** The first-day check finished on this surface: its answers become the switches, and its table shows. */
+  checkDone(found: Findings): void;
 }
 
 const CONNECTING: Live = { connection: "connecting", needsYou: null };
@@ -90,11 +92,12 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
   let voice: VoiceSettings = await loadVoice(opts.store);
   let rest: RestSettings = await loadRest(opts.store);
   opts.onRest?.(rest);
-  let hardware: HardwareSettings = await loadHardware(opts.store);
+  const device = opts.device ?? { kind: "glasses" as const, hardware: G2.hardware };
+  let hardware: HardwareSettings = await loadHardware(opts.store, device.kind, device.hardware);
   opts.onHardware?.(hardware.hardware);
   const setHardware = (next: HardwareSettings) => {
     hardware = next;
-    saveHardware(opts.store, hardware).catch((e) => console.warn(`[t3ven] could not store the hardware answers: ${e}`));
+    saveHardware(opts.store, device.kind, hardware).catch((e) => console.warn(`[t3ven] could not store the hardware answers: ${e}`));
     opts.onHardware?.(hardware.hardware);
     draw();
   };
@@ -269,8 +272,8 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
       setNote(problem && { kind: "problem", problem });
     },
     phrases: book,
-    checkDone(found, surface) {
-      const run: CheckRun = { at: now(), surface, found };
+    checkDone(found) {
+      const run: CheckRun = { at: now(), surface: device.kind, found };
       setHardware(afterCheck(run, hardware.hardware));
     },
     t3poModel(model) {

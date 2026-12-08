@@ -1,7 +1,8 @@
 # First-day check and the hardware switches
 
 Every guess about the glasses the code can act on is a switch on the phone page's Hardware card,
-off (pessimistic) until the operator answers. The first-day check, started from that card, walks
+starting from the surface's own answers (the G2 pessimistic where that matters, pocket all true)
+and stored per surface. The first-day check, started from that card, walks
 the glasses through one step per guess, finds the answers and sets the switches, and the phone
 shows a table to paste into an issue. Pocket's Settings also has a Simulate group that makes
 pocket behave like the bad case of a guess.
@@ -37,7 +38,7 @@ Preconditions:
 
 ## Gotchas
 
-- Bridge storage does not survive a simulator restart, so each run starts every switch off.
+- Bridge storage does not survive a simulator restart, so each run starts on the G2's own answers.
 - Pocket's hold is press and release in one (`pocket.ts input hold=1200`), so its
   `long_press_release` does nothing; with Drop releases on, the release step waits its 3 s.
 - The simulator draws accents and dims level 2, so its answers are yes. Real glasses may differ:

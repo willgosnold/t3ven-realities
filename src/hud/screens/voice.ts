@@ -36,14 +36,14 @@ const tail = (g: Grid, words: string) => wrap(fold(words, g.glyphs), g.body.widt
 const head = (g: Grid, text: string) => paginate(fold(text, g.glyphs), g.body.width, g.body.hinted, g.maxText)[0]!;
 
 /**
- * The words on the page, and the gestures under them. A take started by a hold ends when the
- * operator lets go, when the release is known to arrive. Otherwise the hint asks for a tap.
+ * The words on the page, and the gestures under them. A held take asks the operator to let go
+ * only when releases are known to arrive; a tap ends any take either way.
  */
-function face(g: Grid, take: Take): { text: string; hint: string } {
+function face(g: Grid, take: Take, release: boolean): { text: string; hint: string } {
   const phase = take.phase;
   switch (phase.kind) {
     case "listening":
-      return { text: phase.words ? tail(g, phase.words) : "Listening...", hint: take.endsOnRelease ? "Let go when done. Double tap cancels." : "Tap when done. Double tap cancels." };
+      return { text: phase.words ? tail(g, phase.words) : "Listening...", hint: take.held && release ? "Let go when done. Double tap cancels." : "Tap when done. Double tap cancels." };
     case "ending":
       return { text: tail(g, phase.words) || "...", hint: "Double tap cancels." };
     case "heard":
@@ -121,8 +121,7 @@ function gesture(state: State, take: Take, msg: Msg): Step {
   const nothing = { state, effects: [] };
   switch (phase.kind) {
     case "listening":
-      // A release ends the take only when it is known to arrive; otherwise a stray one could cut it.
-      if (msg.type === "tap" || (msg.type === "hold.end" && take.endsOnRelease)) return end(state, take, phase.words);
+      if (msg.type === "tap" || (msg.type === "hold.end" && take.held)) return end(state, take, phase.words);
       if (msg.type === "double" || msg.type === "app.hidden") return close(state, "Cancelled");
       return nothing;
     case "ending":
@@ -145,7 +144,7 @@ function gesture(state: State, take: Take, msg: Msg): Step {
 export const voice: ScreenModule<Voice> = {
   view(state) {
     const take = state.voice!;
-    const { text, hint } = face(grid(state.profile), take);
+    const { text, hint } = face(grid(state.profile), take, state.profile.hardware.release);
     return { strip: { text: `${arrow(state, take.to)} ${destinationLabel(state, take.to)}`, aside: MIC[take.phase.kind] }, body: { kind: "text", text }, hint };
   },
 

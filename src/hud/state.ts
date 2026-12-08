@@ -81,8 +81,8 @@ export interface Take {
   hints: readonly string[];
   /** The destination thread's last lines, which help the ear correct the final. Absent: none. */
   context?: readonly string[];
-  /** Letting go ends it: a hold started it, and its release is known to arrive. */
-  endsOnRelease?: boolean;
+  /** A hold started it, so its release, whenever one arrives, ends it. */
+  held?: boolean;
   phase: TakePhase;
 }
 
@@ -97,8 +97,8 @@ export type TakePhase =
   | { kind: "empty" }
   | { kind: "failed"; problem: VoiceProblem };
 
-/** Which input surface a gesture came from, when the event says. `phone`: pocket's own mic button. */
-export type Source = "left" | "phone" | "right" | "ring";
+/** Which input surface a gesture came from, when the event says. */
+export type Source = "left" | "right" | "ring";
 
 export type Msg =
   /** The page or the glasses app went to the background. Recording stops. */

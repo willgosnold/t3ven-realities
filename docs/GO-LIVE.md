@@ -12,10 +12,10 @@ show. On bob, do steps 1 and 2 below, then mount it beside T3, tailnet only:
 
 With Tailscale on, Chrome opens `https://bob.tail3b824a.ts.net/t3ven/pocket.html`. On the Pixel,
 Chrome's menu > Add to home screen makes it an app without the browser bar. Settings, on the pad,
-is the phone page: pair there (step 10) and set up the ear (step 11). Its Hardware card starts
-every guess about the glasses pessimistic, so pocket behaves as the glasses will at worst: turn
-on `Hold reaches the app` to talk with a held pad. Its Simulate group makes pocket worse still,
-to feel a fallback before the glasses arrive. The pad takes tap, double tap, swipe and hold; a laptop's arrows, Enter, Escape and a held Space do the same. Words typed or
+is the phone page: pair there (step 10) and set up the ear (step 11). Its Hardware card holds
+pocket's own answers, all true, since a browser is no guess; the glasses keep theirs apart. Its
+Simulate group makes pocket behave like the bad case of a guess, to feel a fallback before the
+glasses arrive. The pad takes tap, double tap, swipe and hold; a laptop's arrows, Enter, Escape and a held Space do the same. Words typed or
 dictated into the field (Wispr Flow works there) wait on the confirm page like spoken ones.
 
 ## On bob, once

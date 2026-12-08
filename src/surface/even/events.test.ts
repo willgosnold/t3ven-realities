@@ -9,9 +9,7 @@ import {
 } from "@evenrealities/even_hub_sdk";
 import type { Page } from "../../hud/page.ts";
 import { createStreams, type Imu } from "../surface.ts";
-import { allowed, route } from "./events.ts";
-import { G2, gesturesOf, withHardware } from "../profile.ts";
-import type { Msg } from "../../hud/state.ts";
+import { route } from "./events.ts";
 
 const shown: Page = {
   body: {
@@ -68,12 +66,3 @@ describe("route", () => {
   });
 });
 
-test("with the hold answer off, holds never reach the app and every other gesture still does", () => {
-  const on = withHardware(G2, { ...G2.hardware, hold: true });
-  const off = withHardware(G2, { ...G2.hardware, hold: false });
-  for (const msg of [{ type: "hold.start" }, { type: "hold.end" }] as Msg[]) {
-    expect(allowed(msg, gesturesOf(on))).toBe(true);
-    expect(allowed(msg, gesturesOf(off))).toBe(false);
-  }
-  for (const msg of [{ type: "tap", target: null }, { type: "double" }, { type: "scroll", edge: "bottom" }] as Msg[]) expect(allowed(msg, gesturesOf(off))).toBe(true);
-});

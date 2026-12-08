@@ -11,8 +11,8 @@ Rules for a row:
 - **Day one** is how the operator finds the truth in under a minute with the glasses on.
 - Keep rows alphabetical by name. Add yours in the same PR as the code that depends on it.
 - A guess code can act on is a **switch**: a field of `Hardware` in `src/surface/profile.ts`,
-  off (pessimistic) by default, set on the phone page's Hardware card or by the first-day check.
-  The Switches table below says which rows have one, and why the others need none.
+  set on the phone page's Hardware card or by the first-day check. Each surface's profile starts
+  with its own answers. The Switches table below says which rows have one, and why the others need none.
 
 | Assumption | Default we build on | If wrong | Fallback that already works | Day one check |
 |---|---|---|---|---|
@@ -29,10 +29,10 @@ Rules for a row:
 | Long lists scroll to keep the highlight in view | Pocket shows the rows that fit and scrolls one row at a time past the bottom | Pocket pages a long list differently from the glasses | The simulator | Open Working with more than five threads, scroll to the end |
 | Notifications arrive while locked | Even Hub polls our notifier every 60 s or less | Alerts come late or never | ntfy on the phone, or the Android companion | Lock the phone, finish a demo thread |
 | Page survives a phone lock | It does not. Every wake is a cold start | Nothing breaks. We restore more often than needed | Cold-start restore | Open a busy thread, lock 5 min, unlock |
-| Plain hold reaches the app | No: holds are dropped, and every talk has a tap row | Holds stay unused | `Talk` rows on every screen | The first-day check asks for a hold |
+| Plain hold reaches the app | Yes: a hold talks, and every talk also has a tap row | Hold opens the system menu and nothing reaches the app | `Talk` rows on every screen | The first-day check asks for a hold |
 | Pocket text is as wide as on the glasses | Pocket and layout wrap with the pretext advance table, an upper bound. Simulator 0.9.5 draws lines 4 to 12% narrower (measured on screenshots) | Pocket breaks a line a word earlier than the glasses | Nothing to fix: layout never overflows either way | Put pocket and the glasses on the same card, compare line ends |
 | Rebuild is slow and flickers | Yes: a rebuild that only data asked for waits 2 s after the last paint. Menus are rebuilds; card moves are text updates | Menus redraw late when data moves | Text-page menus (branch `feat/text-menus`) read the same switch | The first-day check times six rebuilds |
-| Release event can go missing | Yes: a tap or 2 s of silence ends recording, and a release is ignored | Letting go does not end a recording | Silence and tap end it | The first-day check waits 3 s for the release after the hold |
+| Release event can go missing | No: letting go ends a held take; a tap or 2 s of silence also do | The hint says `Let go` and the take ends on silence instead | Silence and tap end it | The first-day check waits 3 s for the release after the hold |
 | Ring and temples send the same gestures | One grammar for both | Ring-only or temple-only gestures | Each `Msg` carries its source | Repeat tap, double, hold, scroll on each |
 | Tailnet HTTPS origin is allowed in a packaged build | `https://bob.tail3b824a.ts.net` is whitelisted | The app cannot reach T3 from the Even app | Pocket surface in the phone browser | Pair on the phone page |
 | Text brightness steps show | No: every line at `textColor` 4 | The strip and hints do not look dim | Position alone tells the bands apart | The first-day check asks whether its dim lines look dimmer |
@@ -40,19 +40,27 @@ Rules for a row:
 
 ## Switches
 
-The phone page's Hardware card holds one switch per guess the code can act on. Off is the
-pessimistic answer and the default. The first-day check (`src/hud/screens/check.ts`), started
-from that card, finds each answer with the glasses on and sets it. Pocket's Settings has a
-separate Simulate group that makes pocket behave like the bad case, to feel each fallback.
+The phone page's Hardware card holds one switch per guess the code can act on. The first-day
+check (`src/hud/screens/check.ts`), started from that card, finds each answer and sets it.
 
-| Row | Switch | Off | On |
-|---|---|---|---|
-| Font has only ASCII | `glyphs` | Text folds to ASCII | Accents and curly quotes kept; byte caps count UTF-8 |
-| Plain hold reaches the app | `hold` | The surface drops holds; talk by rows | A hold talks |
-| Rebuild is slow and flickers | `rebuild` | A data-driven rebuild waits 2 s and coalesces | Every data paint at 0.3 s |
-| Release event can go missing | `release` | Tap or silence ends a recording | Letting go ends one a hold started |
-| Text brightness steps show | `levels` | One level everywhere | Strip and hint at 2, body at 4 |
-| Text update takes about 59 ms | `update` | Data paints once a second | Every 0.3 s |
+- **Answers never gate input.** A hold that reaches the app always talks, and a release that
+  arrives always ends a held take. `hold` and `release` say what the copy may promise.
+- **Each surface starts with its own answers.** The G2 starts pessimistic where a wrong
+  optimistic guess costs something (`glyphs`, `levels`, `rebuild`, `update`) and true for `hold`
+  and `release`, whose absence costs nothing. Pocket starts all true: its answers are facts.
+- **Each surface stores its own** under `t3ven.hardware.<glasses|pocket>.v1`: the glasses in the
+  Even app's bridge storage, pocket in the browser's. A check on one never sets the other.
+- Pocket's Settings has a separate Simulate group that makes pocket behave like the bad case at
+  its edge (dropped holds or releases, late rebuilds and updates), to feel each fallback.
+
+| Row | Switch | G2 starts | Off | On |
+|---|---|---|---|---|
+| Font has only ASCII | `glyphs` | off | Text folds to ASCII | Accents and curly quotes kept; byte caps count UTF-8 |
+| Plain hold reaches the app | `hold` | on | The check found holds do not arrive; talk by rows | A hold talks |
+| Rebuild is slow and flickers | `rebuild` | off | A data-driven rebuild waits 2 s and coalesces; a tap never waits | Every data paint at 0.3 s |
+| Release event can go missing | `release` | on | The hint says `Tap when done` | The hint says `Let go when done` |
+| Text brightness steps show | `levels` | off | One level everywhere | Strip and hint at 2, body at 4 |
+| Text update takes about 59 ms | `update` | off | Data paints once a second | Every 0.3 s |
 
 The other rows need no switch:
 

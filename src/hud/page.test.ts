@@ -3,7 +3,7 @@ import { G2, withHardware } from "../surface/profile.ts";
 const SCREEN_H = G2.screen.h;
 const LEVELS = withHardware(G2, { ...G2.hardware, levels: true });
 import { describe, expect, test } from "bun:test";
-import { layout, PACE, paceMs, patch, type Container, type Page, type TextBox } from "./page.ts";
+import { layout, PACE, paceMs, paintWait, patch, type Container, type Page, type TextBox } from "./page.ts";
 import { textWidth } from "./text.ts";
 
 const rows = (n: number) => Array.from({ length: n }, (_, i) => ({ label: `row ${i}` }));
@@ -150,4 +150,14 @@ describe("hardware answers", () => {
     expect(pace(text("a"), list, { rebuild: true, update: true })).toBe(PACE.fastMs);
     expect(pace(text("a"), list, { rebuild: false, update: true })).toBe(PACE.rebuildMs);
   });
+});
+
+test("a tap that opens a menu paints at once on the slowest hardware, while data that would rebuild waits", () => {
+  const slow = withHardware(G2, { ...G2.hardware, rebuild: false, update: false });
+  const card = layout({ strip: { text: "1/2 done" }, body: { kind: "text", text: "Redirect loop fixed." } }, slow);
+  const menu = layout({ strip: { text: "api: oauth" }, body: { kind: "list", items: [{ label: "Open" }, { label: "Talk" }] } }, slow);
+  expect(patch(card, menu).kind).toBe("rebuild");
+  expect(paintWait("input", card, menu, slow, 0)).toBe(0);
+  expect(paintWait("data", card, menu, slow, 0)).toBe(PACE.rebuildMs);
+  expect(paintWait("data", card, menu, slow, 1500)).toBe(PACE.rebuildMs - 1500);
 });

@@ -1,8 +1,10 @@
 // The hardware answers on the phone page, the last first-day check, and where they live between
-// launches.
+// launches: under a key of their own per surface, so a check in pocket never sets the glasses'
+// switches, nor the reverse. The Even app keeps the glasses' in its bridge storage, and pocket
+// keeps its own in the browser's.
 import type { Store } from "../config/session.ts";
 import { CHECKED, report, verdict, type Findings } from "../hud/check.ts";
-import { decodeHardware, DEFAULT_HARDWARE, HARDWARE_KEYS, type Hardware, type HardwareKey } from "../surface/profile.ts";
+import { decodeHardware, HARDWARE_KEYS, type Hardware, type HardwareKey } from "../surface/profile.ts";
 import type { SurfaceKind } from "../surface/surface.ts";
 
 /** A finished first-day check: when, where, and what it found. */
@@ -17,9 +19,11 @@ export interface HardwareSettings {
   last: CheckRun | null;
 }
 
-const KEY = "t3ven.hardware.v1";
+/** The surface's own key. */
+export const hardwareKey = (surface: SurfaceKind): string => `t3ven.hardware.${surface}.v1`;
 
-export const NO_CHECK: HardwareSettings = { hardware: DEFAULT_HARDWARE, last: null };
+/** What a surface has before anyone answers: its profile's answers, and no check. */
+export const unchecked = (hardware: Hardware): HardwareSettings => ({ hardware, last: null });
 
 function decodeRun(v: unknown): CheckRun | null {
   if (typeof v !== "object" || v === null) return null;
@@ -34,17 +38,19 @@ function decodeRun(v: unknown): CheckRun | null {
   return { at: r.at, surface: r.surface, found };
 }
 
-export async function loadHardware(store: Store): Promise<HardwareSettings> {
-  const raw = await store.get(KEY).catch(() => null);
+/** The surface's stored answers, each missing one taken from `starts`, the surface profile's own. */
+export async function loadHardware(store: Store, surface: SurfaceKind, starts: Hardware): Promise<HardwareSettings> {
+  const raw = await store.get(hardwareKey(surface)).catch(() => null);
   try {
     const v = (raw ? JSON.parse(raw) : {}) as { hardware?: unknown; last?: unknown };
-    return { hardware: decodeHardware(v.hardware), last: decodeRun(v.last) };
+    return { hardware: decodeHardware(v.hardware, starts), last: decodeRun(v.last) };
   } catch {
-    return NO_CHECK;
+    return unchecked(starts);
   }
 }
 
-export const saveHardware = (store: Store, settings: HardwareSettings): Promise<void> => store.set(KEY, JSON.stringify(settings));
+export const saveHardware = (store: Store, surface: SurfaceKind, settings: HardwareSettings): Promise<void> =>
+  store.set(hardwareKey(surface), JSON.stringify(settings));
 
 /** The settings after a check: its answers become the switches. */
 export const afterCheck = (run: CheckRun, was: Hardware): HardwareSettings => ({ hardware: verdict(run.found, was), last: run });
@@ -64,9 +70,9 @@ export const reportOf = (run: CheckRun): string => report(run.found, run.at, WHE
 /** Each switch on the phone page: its name and one plain sentence. */
 export const SWITCHES: Record<HardwareKey, { title: string; sub: string }> = {
   glyphs: { title: "Font draws accents", sub: "Accents and curly quotes show as written. Off: all text folds to plain ASCII." },
-  hold: { title: "Hold reaches the app", sub: "A plain hold talks. Off: holds are ignored, and you talk with the Talk rows." },
+  hold: { title: "Hold reaches the app", sub: "A plain hold talks. Off: the check found holds never arrive, so use the Talk rows." },
   levels: { title: "Dim text looks dimmer", sub: "The strip and hints are dim. Off: every line is drawn at full brightness." },
   rebuild: { title: "Page rebuilds are quick", sub: "A menu that changes on its own redraws at once. Off: it waits up to 2 s and redraws once." },
-  release: { title: "Letting go arrives", sub: "Letting go of a hold ends the recording. Off: a tap or 2 s of silence ends it." },
+  release: { title: "Letting go arrives", sub: "The voice page says let go when done. Off: it says tap; a tap or 2 s of silence ends it." },
   update: { title: "Text updates are quick", sub: "Tickers and your words while you speak move every 0.3 s. Off: once a second." },
 };

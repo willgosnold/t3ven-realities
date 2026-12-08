@@ -9,8 +9,7 @@ how to prove it does.
 - Every journey runs on the fake T3 (`scripts/fake-t3.ts`) in this checkout's simulator, or in
   pocket on headless Chromium when the journey says `surface: "pocket"`, which
   `bun scripts/verify.ts run <journey>` starts and stops. Nothing touches the real server.
-- Every Hardware switch starts off. A journey that holds turns the answers it needs on with
-  `query: "hw=hold,release"` (development builds only).
+- Each surface starts on its own profile's hardware answers; no journey needs to set one.
 - The app starts on the dev session the fake answers, except where a journey says `?dev=0`.
 - Bridge storage does not survive a simulator restart, so each journey starts with no saved
   screen, no learned phrases and default phone settings.

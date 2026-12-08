@@ -56,15 +56,14 @@ export type SurfaceKind = "glasses" | "pocket";
 
 export interface Surface {
   readonly kind: SurfaceKind;
-  /** What the device can show and sense, before the operator's hardware answers. */
+  /** What the device can show and sense, and the hardware answers it starts with. */
   readonly profile: Profile;
   /** Where the session, the settings and the screen stack live between launches. */
   readonly store: Store;
   readonly streams: Streams;
   /**
    * Shows the page laid out for `profile`, the device with the hardware answers in force. Returns
-   * at once; the surface sends the cheapest update it can. From then on it sends only the gestures
-   * `gesturesOf(profile)` allows.
+   * at once; the surface sends the cheapest update it can.
    */
   paint(page: Page, profile: Profile): void;
   /** Starts sending input. Call once. */

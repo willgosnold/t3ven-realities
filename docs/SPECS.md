@@ -13,8 +13,8 @@ The rules every screen follows. The numbers live in `LOOK` and the layout consta
   hint at the bottom says what the gestures do, and only the voice page has one, because only
   there do the gestures change with the state.
 - **Bright and dim.** What the operator reads and acts on is bright (`textColor` 4). The strip
-  and the hint are dim (2) once the phone's `Dim text looks dimmer` answer is on; until then every
-  line is bright. The page reads either way: the bands are placed, not coloured
+  and the hint are dim (2) where the `Dim text looks dimmer` answer is on: pocket from the start,
+  the G2 once the first-day check finds it. Until then the G2 draws every line bright. The page reads either way: the bands are placed, not coloured
   (`docs/ASSUMPTIONS.md`).
 - **The rule** (`---` below) under the strip is a dim row of underscores, which the font draws
   dashed. Text, not a container border: a border stays lit when the page empties, and rest needs

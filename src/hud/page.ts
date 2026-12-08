@@ -160,13 +160,22 @@ export function patch(prev: readonly Container[] | null, next: readonly Containe
 }
 
 /**
- * How long a paint that only data asked for waits after the last paint. Input never waits. With
- * slow text updates a ticker or the words while speaking repaint once a second; with slow
- * rebuilds a data change that would rebuild the page (a menu's rows) is held back and coalesced.
+ * How long a paint that only data asked for waits after the last paint. With slow text updates a
+ * ticker or the words while speaking repaint once a second; with slow rebuilds a data change that
+ * would rebuild the page (a menu's rows) is held back and coalesced.
  */
 export const PACE = { fastMs: 300, slowMs: 1000, rebuildMs: 2000 } as const;
 
 export function paceMs(prev: readonly Container[] | null, next: readonly Container[], profile: Profile): number {
   if (!profile.hardware.rebuild && patch(prev, next).kind === "rebuild") return PACE.rebuildMs;
   return profile.hardware.update ? PACE.fastMs : PACE.slowMs;
+}
+
+/**
+ * How many ms from now the next page may paint, `sinceMs` after the last one. Input never waits,
+ * whatever it rebuilds: a tap that opens a menu paints at once on the slowest hardware. Data waits
+ * out its pace.
+ */
+export function paintWait(cause: "input" | "data", prev: readonly Container[] | null, next: readonly Container[], profile: Profile, sinceMs: number): number {
+  return cause === "input" ? 0 : Math.max(0, paceMs(prev, next, profile) - sinceMs);
 }

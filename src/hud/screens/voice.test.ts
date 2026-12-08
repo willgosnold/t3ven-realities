@@ -105,19 +105,13 @@ describe("ending", () => {
     expect(wanted(state)).toEqual(["voice.listen"]);
   });
 
-  test("letting go ends a take a hold started only when releases are known to arrive", () => {
-    const answers = (release: boolean): Msg => ({ type: "hardware", hardware: { ...G2.hardware, hold: true, release } });
+  test("a release that arrives always ends a held take, and the hint asks for it only when releases are known to arrive", () => {
+    const answers = (release: boolean): Msg => ({ type: "hardware", hardware: { ...G2.hardware, release } });
     const held = (release: boolean) => run(live([finished("a")]), answers(release), hold, partial("ship it")).state;
     expect(screen(held(true))).toEndWith("Let go when done. Double tap cancels.");
-    expect(run(held(true), release).effects).toEqual([{ type: "voice.end", take: 1 }]);
-    // A release that may never come, or come late, is not trusted: a tap or the ear's silence ends it.
     expect(screen(held(false))).toEndWith("Tap when done. Double tap cancels.");
-    expect(run(held(false), release).effects).toEqual([]);
-    expect(run(held(false), release, tap).effects).toEqual([{ type: "voice.end", take: 1 }]);
-    // Pocket's mic button is the phone's own: its release always arrives.
-    const button = run(live([finished("a")]), answers(false), { type: "hold.start", source: "phone" }).state;
-    expect(run(button, { type: "hold.end", source: "phone" }).effects).toEqual([{ type: "voice.end", take: 1 }]);
-    // A take started by a row ignores a release either way.
+    for (const release_ of [true, false]) expect(run(held(release_), release).effects).toEqual([{ type: "voice.end", take: 1 }]);
+    // A take started by a row has no hold to let go of, so a stray release does not end it.
     expect(run(listeningToA().state, answers(true), release).effects).toEqual([]);
   });
 

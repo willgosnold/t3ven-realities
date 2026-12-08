@@ -2,7 +2,6 @@
 import { EventSourceType, OsEventTypeList, type EvenHubEvent } from "@evenrealities/even_hub_sdk";
 import { targetAt, type Page } from "../../hud/page.ts";
 import type { Msg, Source } from "../../hud/state.ts";
-import type { Gesture } from "../profile.ts";
 import type { Streams } from "../surface.ts";
 
 const SOURCES: Partial<Record<number, Source>> = {
@@ -49,7 +48,3 @@ export function route(e: EvenHubEvent, shown: Page | null, streams: Streams): Ms
       return null;
   }
 }
-
-/** Whether a gesture msg is one the profile lets through. A hold the hardware answer rules out is dropped, start and end. */
-export const allowed = (msg: Msg, gestures: readonly Gesture[]): boolean =>
-  (msg.type !== "hold.start" && msg.type !== "hold.end") || gestures.includes("hold");

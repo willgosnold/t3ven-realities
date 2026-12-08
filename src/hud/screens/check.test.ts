@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { CHECK, CHECKED, report, verdict } from "../check.ts";
 import { activeProfile, view } from "../loop.ts";
 import { layout, patch } from "../page.ts";
-import { DEFAULT_HARDWARE, HARDWARE_KEYS, PROBE_HARDWARE } from "../../surface/profile.ts";
+import { G2, HARDWARE_KEYS, PROBE_HARDWARE } from "../../surface/profile.ts";
 import { top, type Effect, type Msg, type State } from "../state.ts";
 import { finished, items, live, run, textOf } from "./fixtures.ts";
 
@@ -26,9 +26,9 @@ describe("the first-day check", () => {
   test("the phone starts it over whatever is on the glasses, and it paints with every answer optimistic", () => {
     const { state } = run(live([finished("a")]), start);
     expect(step(state)).toBe("intro");
-    expect(state.profile.hardware).toEqual(DEFAULT_HARDWARE);
+    expect(state.profile.hardware).toEqual(G2.hardware);
     expect(activeProfile(state).hardware).toEqual(PROBE_HARDWARE);
-    expect(activeProfile(run(state, { type: "double" }).state).hardware).toEqual(DEFAULT_HARDWARE);
+    expect(activeProfile(run(state, { type: "double" }).state).hardware).toEqual(G2.hardware);
   });
 
   test("a hold and its release answer two guesses, and a hold never starts talking", () => {
@@ -92,7 +92,7 @@ describe("the first-day check", () => {
     const end = run(state, pick(state, /^No/));
     expect(step(end.state)).toBe("done");
     const found = (saved(end.effects) as Extract<Effect, { type: "hardware.save" }>).found;
-    expect(verdict(found)).toEqual({ glyphs: true, hold: true, levels: false, rebuild: false, release: true, update: false });
+    expect(verdict(found, G2.hardware)).toEqual({ glyphs: true, hold: true, levels: false, rebuild: false, release: true, update: false });
     expect(textOf(view(end.state))).toContain("The switches are set.");
     expect(step(run(end.state, tap).state)).toBe("home");
   });
@@ -130,6 +130,6 @@ test("an answer from the phone changes the next page at once, with no reload", (
   const levels = (state: State) => new Set(layout(view(state), activeProfile(state)).flatMap((c) => (c.kind === "text" ? [c.level] : [])));
   const before = live([finished("a")]);
   expect(levels(before)).toEqual(new Set([4]));
-  const after = run(before, { type: "hardware", hardware: { ...DEFAULT_HARDWARE, levels: true } }).state;
+  const after = run(before, { type: "hardware", hardware: { ...G2.hardware, levels: true } }).state;
   expect(levels(after)).toEqual(new Set([2, 4]));
 });

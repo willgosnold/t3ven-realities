@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import type { Store } from "../config/session.ts";
-import { DEFAULT_HARDWARE } from "../surface/profile.ts";
-import { afterCheck, loadHardware, NO_CHECK, reportOf, saveHardware, summaryOf, type CheckRun } from "./hardware.ts";
+import { G2, POCKET } from "../surface/profile.ts";
+import { afterCheck, hardwareKey, loadHardware, reportOf, saveHardware, summaryOf, unchecked, type CheckRun } from "./hardware.ts";
 
 const memory = (seed: Record<string, string> = {}): Store => {
   const data = new Map(Object.entries(seed));
@@ -14,20 +14,26 @@ const run: CheckRun = {
   found: { hold: { value: true, how: "a hold arrived" }, release: { value: false, how: "no release within 3 s of the hold" } },
 };
 
-test("every answer starts pessimistic, and a change survives a launch", async () => {
+test("each surface starts with its own profile's answers: the G2 pessimistic where a wrong guess costs, pocket all true", async () => {
+  expect(await loadHardware(memory(), "glasses", G2.hardware)).toEqual(unchecked(G2.hardware));
+  expect(G2.hardware).toEqual({ glyphs: false, hold: true, levels: false, rebuild: false, release: true, update: false });
+  expect(await loadHardware(memory(), "pocket", POCKET.hardware)).toEqual(unchecked(POCKET.hardware));
+});
+
+test("a check on one surface never sets the other's switches", async () => {
   const store = memory();
-  expect(await loadHardware(store)).toEqual(NO_CHECK);
-  expect(Object.values(DEFAULT_HARDWARE).every((v) => v === false)).toBe(true);
-  await saveHardware(store, { hardware: { ...DEFAULT_HARDWARE, levels: true }, last: null });
-  expect((await loadHardware(store)).hardware.levels).toBe(true);
+  await saveHardware(store, "pocket", afterCheck(run, POCKET.hardware));
+  expect((await loadHardware(store, "pocket", POCKET.hardware)).hardware.release).toBe(false);
+  expect(await loadHardware(store, "glasses", G2.hardware)).toEqual(unchecked(G2.hardware));
+  expect(hardwareKey("glasses")).not.toBe(hardwareKey("pocket"));
 });
 
 test("a check sets what it found and keeps the rest, and its run survives a launch", async () => {
   const store = memory();
-  const after = afterCheck(run, { ...DEFAULT_HARDWARE, levels: true });
-  expect(after.hardware).toEqual({ ...DEFAULT_HARDWARE, hold: true, release: false, levels: true });
-  await saveHardware(store, after);
-  expect(await loadHardware(store)).toEqual(after);
+  const after = afterCheck(run, { ...G2.hardware, levels: true });
+  expect(after.hardware).toEqual({ ...G2.hardware, hold: true, release: false, levels: true });
+  await saveHardware(store, "glasses", after);
+  expect(await loadHardware(store, "glasses", G2.hardware)).toEqual(after);
 });
 
 test("the phone sums the check up in one line and says when it ran on pocket", () => {
@@ -35,8 +41,9 @@ test("the phone sums the check up in one line and says when it ran on pocket", (
   expect(reportOf(run).split("\n")[0]).toBe("First-day check, 2026-12-08 09:00 UTC, on pocket in a phone browser, so a simulation, not the glasses.");
 });
 
-test("a stored record that is not one reads as the defaults, field by field", async () => {
-  const bad = memory({ "t3ven.hardware.v1": JSON.stringify({ hardware: { hold: "yes", levels: true }, last: { at: "x" } }) });
-  expect(await loadHardware(bad)).toEqual({ hardware: { ...DEFAULT_HARDWARE, levels: true }, last: null });
-  expect(await loadHardware(memory({ "t3ven.hardware.v1": "{" }))).toEqual(NO_CHECK);
+test("a stored record that is not one reads as the surface's own answers, field by field", async () => {
+  const key = hardwareKey("glasses");
+  const bad = memory({ [key]: JSON.stringify({ hardware: { hold: "yes", levels: true }, last: { at: "x" } }) });
+  expect(await loadHardware(bad, "glasses", G2.hardware)).toEqual({ hardware: { ...G2.hardware, levels: true }, last: null });
+  expect(await loadHardware(memory({ [key]: "{" }), "glasses", G2.hardware)).toEqual(unchecked(G2.hardware));
 });
