@@ -8,7 +8,7 @@ import { trackRunStarts } from "./screens/thread.ts";
 import { menusOf, PROBE_HARDWARE, withHardware, type Profile } from "../surface/profile.ts";
 import { startCheck } from "./screens/check.ts";
 import { applyShellItems, stoppedAt, waits } from "./shell.ts";
-import { effectKey, pop, push, top, type Destination, type Effect, type Msg, type Screen, type ScreenModule, type State, type Step } from "./state.ts";
+import { effectKey, INPUT_MSGS, pop, push, top, type Destination, type Effect, type Msg, type Screen, type ScreenModule, type State, type Step } from "./state.ts";
 
 const moduleOf = <S extends Screen>(s: S) => screens[s.kind] as unknown as ScreenModule<S>;
 
@@ -28,6 +28,12 @@ export function view(state: State): Page {
   const body = menusOf(activeProfile(state)) === "list" ? { ...b, items: listOrder(b.items) } : { ...b, cursor: state.cursor };
   return withNotice(state, { ...page, body });
 }
+
+/**
+ * Whether the page after `msg` paints at once rather than on the data pace: input does, and so
+ * does a change of rest, so a peek shows its full five seconds from the stop that raised it.
+ */
+export const paintsAtOnce = (prev: State, next: State, msg: Msg): boolean => INPUT_MSGS.has(msg.type) || prev.rest.id !== next.rest.id;
 
 /**
  * Data slices take the msg first. Screens whose data is gone are popped. Rest takes it next, and
