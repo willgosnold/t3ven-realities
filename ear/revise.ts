@@ -111,11 +111,16 @@ function startClaude(bin: string): Promise<Warm> {
  */
 export function claudeReviser(bin: string): Reviser {
   let closed = false;
+  let warned = false;
   let next: Promise<Warm> | null = null;
   const spawnNext = () => {
     if (closed) return null;
     const p = startClaude(bin);
-    p.catch(() => {}); // a failed start is retried at the next revise
+    // A failed start is retried at the next revise. Say why once, so a missing login is not silent.
+    p.catch((e: unknown) => {
+      if (!warned) console.error(`ear: no corrections: ${e instanceof Error ? e.message : String(e)}. Is the Claude Code CLI logged in for this process?`);
+      warned = true;
+    });
     return p;
   };
   next = spawnNext();

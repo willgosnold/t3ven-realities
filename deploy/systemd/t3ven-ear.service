@@ -4,7 +4,9 @@ After=network-online.target
 
 [Service]
 WorkingDirectory=@REPO@
-ExecStart=@BUN@ ear/main.ts --host 127.0.0.1 --port 8765
+# Through a login shell: the correction pass runs the Claude Code CLI, and on this machine its
+# login lives in the login shell's environment. Without it the ear works and never corrects.
+ExecStart=/bin/bash -lc 'exec "@BUN@" ear/main.ts --host 127.0.0.1 --port 8765'
 Restart=on-failure
 RestartSec=5
 
