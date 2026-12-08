@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, statSync } from "node:fs";
+import { mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { startFakeT3, type FakeT3 } from "../scripts/fake-t3.ts";
@@ -101,4 +101,37 @@ test("Off stops the calls and keeps the free digests; the choice is kept in a pr
   expect(statSync(settingsFile).mode & 0o777).toBe(0o600);
   expect((await get("/v1/settings", "fake", { method: "PUT", body: JSON.stringify({ model: "gpt" }) })).status).toBe(400);
   expect(svc.status().model).toBe("off");
+});
+
+test("a restart serves the digests written before it with no model call, from a private file that drops a day-old one", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "digest-restart-"));
+  const files = { settingsFile: join(dir, "digest.json"), digestsFile: join(dir, "digests.json") };
+  const t3 = startFakeT3("all", { speed: 0.02, epoch: Date.now() - 60_000 });
+  await t3.ready;
+  const written: Record<string, string[]> = { first: [], second: [] };
+  const start = (run: "first" | "second") =>
+    startDigest({ t3: { origin: t3.origin, token: "fake" }, only: "", summarize: stubSummarize, ...files, defaultModel: "haiku", log: (e) => {
+      const { event, threadId, source } = e as { event?: string; threadId?: string; source?: string };
+      if (event === "digest" && source === "model") written[run]!.push(threadId!);
+    } });
+  const first = start("first");
+  await until(async () => first.status().digests >= 3 && first.status().running === 0 && first.status().queued === 0);
+  first.stop();
+  expect(written.first).toContain("fake-next-done");
+  expect(statSync(files.digestsFile).mode & 0o777).toBe(0o600);
+
+  // One digest from two days ago, for a thread still in the shell: too old to keep.
+  const kept = JSON.parse(readFileSync(files.digestsFile, "utf8")) as { digests: (Digest & { at: number })[] };
+  kept.digests.push({ threadId: "fake-working" as Digest["threadId"], runId: "old-run" as Digest["runId"], lines: ["Old"], source: "model", at: Date.now() - 2 * 86_400_000 });
+  writeFileSync(files.digestsFile, JSON.stringify(kept));
+
+  const second = start("second");
+  await until(async () => second.status().t3 === "live");
+  await Bun.sleep(500);
+  // Turns that finished since need their call; none digested before the restart does.
+  expect(written.second.filter((id) => written.first.includes(id))).toEqual([]);
+  const served = (await (await fetch(`${second.url}/v1/digest?threads=fake-next-done,fake-working`, { headers: { authorization: "Bearer fake" } })).json()) as { digests: Digest[] };
+  expect(served.digests.map((d) => d.threadId)).toEqual(["fake-next-done"]);
+  second.stop();
+  t3.stop();
 });
