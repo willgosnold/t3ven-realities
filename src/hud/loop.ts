@@ -1,6 +1,7 @@
 // The loop: update(state, msg) -> { state, effects } and view(state) -> Page. Pure.
 import { clearNotice, notify, withNotice } from "./notice.ts";
 import { confirm, talk } from "./open.ts";
+import { addressOf } from "../voice/address.ts";
 import { listOrder, sends, startRow, type Item, type Page } from "./page.ts";
 import { rest, restView, restWants } from "./rest.ts";
 import { screens } from "./screens/index.ts";
@@ -106,6 +107,8 @@ function slices(state: State, msg: Msg): State {
       return clearNotice(state, msg.id);
     case "phrases":
       return { ...state, phrases: msg.phrases };
+    case "wake":
+      return { ...state, wake: msg.phrases };
     case "t3.connection":
       return { ...state, connection: msg.status };
     case "t3.question": {
@@ -160,11 +163,17 @@ function destination(state: State): Destination | null {
   return moduleOf(s).talksTo ? moduleOf(s).talksTo!(state, s) : { kind: "t3po" };
 }
 
-/** Typed words wait on the confirm page, bound where a hold would send them. Typed over a take, they replace it. */
+/**
+ * Typed words wait on the confirm page, bound where a hold would send them unless they start with
+ * an address. A bare address opens a take for T-3PO. Typed over a take, they replace it.
+ */
 function typed(state: State, text: string): Step {
   const to = destination(state);
   if (!to || !text.trim()) return { state, effects: [] };
-  return confirm(top(state).kind === "voice" ? { ...pop(state), voice: null } : state, to, text.trim());
+  const below = top(state).kind === "voice" ? { ...pop(state), voice: null } : state;
+  const addressed = addressOf(text, state.wake);
+  if (addressed.to === "t3po" && !addressed.text) return talk(below, { kind: "t3po" });
+  return confirm(below, to, text.trim());
 }
 
 /** Hold talks to where the screen says, T-3PO unless it says otherwise. Double pops, and exits at the root. */

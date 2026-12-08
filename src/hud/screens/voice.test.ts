@@ -308,3 +308,64 @@ describe("the recording never outlives its screen", () => {
     expect(run(fresh, { type: "nav.restore", screens: [{ kind: "card", threadId: "a" }, { kind: "voice", take: 1 }] }).state.nav.map((s) => s.kind)).toEqual(["home", "card"]);
   });
 });
+
+describe("an address at the start goes to T-3PO, from any screen", () => {
+  test("the strip turns to T-3PO the moment the address is heard, and the phrase leaves the words shown", () => {
+    const listening = listeningToA().state;
+    expect(strip(run(listening, partial("Hey")).state)).toBe("-> web: a | REC");
+    const named = run(listening, partial("Hey T three PO")).state;
+    expect(strip(named)).toBe("-> T-3PO | REC");
+    expect(screen(named)).toStartWith("Listening...");
+    const words = run(listening, partial("Hey T three PO start a thread")).state;
+    expect(screen(words)).toStartWith("start a thread\n");
+  });
+
+  test("the final shows its destination before it goes, and a tap sends the words after the phrase to T-3PO", () => {
+    const heard = run(listeningToA().state, final("Hey T-3PO, start a thread to fix the oauth redirect."));
+    expect(strip(heard.state)).toBe("-> T-3PO");
+    expect(screen(heard.state)).toStartWith("start a thread to fix the oauth redirect.");
+    expect(says(heard.effects)).toEqual([]);
+    const { effects } = run(heard.state, tap);
+    expect(says(effects)).toEqual([{ type: "say", to: { kind: "t3po" }, text: "start a thread to fix the oauth redirect." }]);
+  });
+
+  test("words with no address go where they were going, untouched", () => {
+    const { effects } = run(listeningToA().state, final("Tell T-3PO to stop."), tap);
+    expect(says(effects)).toEqual([{ type: "say", to: { kind: "thread", threadId: "a" }, text: "Tell T-3PO to stop." }]);
+  });
+
+  test("an address on a question goes to T-3PO and answers nothing", () => {
+    const now = run(live([asking("q")]), { type: "t3.question", requestId: "q-q", questions: [squash] }).state;
+    const { state, effects } = run(now, hold, final("T-3PO, what's running?"), tap);
+    expect(says(effects)).toEqual([{ type: "say", to: { kind: "t3po" }, text: "what's running?" }]);
+    expect(state.answered.has("q-q")).toBe(false);
+  });
+
+  test("the operator's own phrases decide, once the gateway sends them", () => {
+    const jarvis = run(listeningToA().state, { type: "wake", phrases: ["Hey Jarvis"] }).state;
+    expect(strip(run(jarvis, final("Hey Jarvis, pause the deploy")).state)).toBe("-> T-3PO");
+    expect(strip(run(jarvis, final("Hey T-3PO, pause the deploy")).state)).toBe("-> web: a");
+  });
+
+  test("an address heard on a countdown stops it: words to T-3PO always wait for a tap", () => {
+    const counting = run(listeningToA().state, final("Hey T-3PO, start it", { autoSend: true })).state;
+    expect(screen(counting)).toEndWith("Tap sends. Double tap cancels.");
+    const revisedInto = run(listeningToA().state, final("Hay tee three po start it", { autoSend: true }), revised("Hey T-3PO, start it")).state;
+    expect(screen(revisedInto)).toEndWith("Tap sends. Double tap cancels.");
+    expect(says(run(revisedInto, tick, tick, tick).effects)).toEqual([]);
+  });
+
+  test("a bare address opens a take for T-3PO and sends nothing", () => {
+    const { state, effects } = run(listeningToA().state, final("Hey T-3PO."));
+    expect(says(effects)).toEqual([]);
+    expect(state.voice).toMatchObject({ id: 2, to: { kind: "t3po" }, phase: { kind: "listening" } });
+    expect(strip(state)).toBe("-> T-3PO | REC");
+    expect(effects).toContainEqual(expect.objectContaining({ type: "voice.listen", take: 2, revise: false }));
+  });
+
+  test("the ear is told the phrases' names, so it learns to spell them", () => {
+    const jarvis = run(live([]), { type: "wake", phrases: ["Hey Jarvis", "T-3PO"] }).state;
+    const listen = run(jarvis, hold).effects.find((e) => e.type === "voice.listen");
+    expect(listen).toMatchObject({ hints: expect.arrayContaining(["Jarvis", "T-3PO"]) });
+  });
+});

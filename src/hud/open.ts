@@ -1,5 +1,6 @@
 // Where a tap on a thread leads. Every screen that lists or shows a thread asks here, so the
 // routing lives in one place and screens never decide it by hand.
+import { wakeNames } from "../voice/address.ts";
 import { vocabulary } from "../voice/vocabulary.ts";
 import type { RuntimeRequestId, ThreadId, ThreadShell } from "../t3/types.ts";
 import { notify } from "./notice.ts";
@@ -87,7 +88,7 @@ export function talkTo(state: State, threadId: ThreadId): Destination {
 function hints(state: State): string[] {
   const threads = activeThreads(state.shell);
   return vocabulary({
-    names: ["T-3PO", ...[...state.shell.projects.values()].map((p) => p.title), ...threads.map((t) => t.title)],
+    names: [...wakeNames(state.wake), "T-3PO", ...[...state.shell.projects.values()].map((p) => p.title), ...threads.map((t) => t.title)],
     branches: threads.flatMap((t) => (t.branch ? [t.branch] : [])),
     activity: [...state.feeds.values()].flatMap((f) => [...f.records.tools.flatMap((t) => [t.command ?? "", t.file ?? ""]), ...f.activity.map((a) => a.label)]),
   });
