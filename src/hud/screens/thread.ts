@@ -36,7 +36,7 @@ function ticker(t: ThreadShell, feed: ThreadFeed | undefined): string {
   if (reply?.streaming) lines.push(line(`> ${wrap(asciiOnly(stripMarkdown(reply.text)), BODY.width).at(-1) ?? ""}`));
   const lead = ask(t).map(line);
   const shown = [...lead, ...lines.slice(-(BODY.lines - lead.length))];
-  return shown.join("\n") || "Starting";
+  return shown.join("\n") || "Starting...";
 }
 
 /**
@@ -47,7 +47,7 @@ export function replyText(t: ThreadShell, feed: ThreadFeed | undefined, brief = 
   const error = t.lastError ?? [...(feed?.activity ?? [])].reverse().find((a) => a.state === "failed")?.label;
   const failed = t.status === "failed" ? [error ? `Failed: ${error}` : "Failed"] : [];
   const did = feed?.activity.map((a) => MARKS[a.state] + a.label).join("\n");
-  const reply = !feed ? "(loading...)" : feed.reply ? outcomeFirst(feed.reply.text, brief) : did || "(no reply yet)";
+  const reply = !feed ? "Loading..." : feed.reply ? outcomeFirst(feed.reply.text, brief) : did || "No reply yet";
   return asciiOnly([...ask(t), ...failed, reply].join("\n\n"));
 }
 

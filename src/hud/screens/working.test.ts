@@ -18,7 +18,7 @@ describe("Working", () => {
 
   test("says so when no agent is working, and that row does nothing", () => {
     const state = list([finished("done")]);
-    expect(items(view(state))).toEqual([{ label: "(no agents working)" }]);
+    expect(items(view(state))).toEqual([{ label: "No agents working" }]);
     expect(run(state, { type: "tap", target: null }).state.nav).toEqual(state.nav);
   });
 
