@@ -4,7 +4,6 @@ import type { T3Client } from "../t3/client.ts";
 import type { Sent } from "../hud/phrases.ts";
 import type { SendMessageInput, T3Request } from "../t3/commands.ts";
 import type { Delivery, ThreadShell } from "../t3/types.ts";
-import { HUD_SUFFIX } from "../t3po/hud.ts";
 import { createDrivers, run } from "./drivers.ts";
 import type { Streams } from "../surface/surface.ts";
 
@@ -62,9 +61,9 @@ async function say(to: Destination, text: string, opts: { threads?: ThreadShell[
 
 const notices = (msgs: Msg[]) => msgs.flatMap((m) => (m.type === "notice" ? [m.text] : []));
 
-test("to a thread: the words with the HUD suffix, in auto mode, and the strip says how it landed", async () => {
+test("to a thread: the words as said, nothing added, in auto mode, and the strip says how it landed", async () => {
   const out = await say({ kind: "thread", threadId: "a" }, "Run the tests", { delivery: "steered" });
-  expect(out.sent).toEqual([{ threadId: "a", text: `Run the tests${HUD_SUFFIX}`, mode: "auto" }]);
+  expect(out.sent).toEqual([{ threadId: "a", text: "Run the tests", mode: "auto" }]);
   expect(notices(out.msgs)).toEqual(["Steered"]);
 });
 
@@ -79,7 +78,7 @@ test("words to a thread count toward Quick reply's phrases, in the situation the
 test("to T-3PO when it exists: straight to that thread", async () => {
   const out = await say({ kind: "t3po" }, "what is a rebase?", { threads: [t3po("t3po-1")], delivery: "started" });
   expect(out.launched).toEqual([]);
-  expect(out.sent).toEqual([{ threadId: "t3po-1", text: `what is a rebase?${HUD_SUFFIX}`, mode: "auto" }]);
+  expect(out.sent).toEqual([{ threadId: "t3po-1", text: "what is a rebase?", mode: "auto" }]);
   expect(notices(out.msgs)).toEqual(["Started"]);
 });
 
@@ -87,7 +86,7 @@ test("to T-3PO when there is none: creates it, then queues the words behind its 
   const out = await say({ kind: "t3po" }, "what is a rebase?", { delivery: "queued" });
   expect(out.launched).toHaveLength(1);
   expect(out.launched[0]).toMatchObject({ projectId: "scratch", title: "T-3PO" });
-  expect(out.sent).toEqual([{ threadId: "t3po-new", text: `what is a rebase?${HUD_SUFFIX}`, mode: "queue" }]);
+  expect(out.sent).toEqual([{ threadId: "t3po-new", text: "what is a rebase?", mode: "queue" }]);
   expect(notices(out.msgs)).toEqual(["Queued"]);
 });
 

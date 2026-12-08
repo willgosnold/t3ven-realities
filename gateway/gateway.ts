@@ -6,7 +6,6 @@ import { connectT3, type T3Client } from "../src/t3/client.ts";
 import { answerQuestion, settleThread, snoozeThread } from "../src/t3/commands.ts";
 import { onlyTitled } from "../src/t3/filter.ts";
 import type { ConnectionStatus, Suggestion, ThreadFeed, ThreadId } from "../src/t3/types.ts";
-import { withHudSuffix } from "../src/t3po/hud.ts";
 import { ensureT3po, findT3po } from "../src/t3po/t3po.ts";
 import { deckOf, resolveAnswer, waiting, type Deck, type Read } from "./deck.ts";
 
@@ -157,7 +156,7 @@ export function startGateway(opts: GatewayOptions): Gateway {
   }
 
   async function say(threadId: ThreadId, text: string): Promise<Result> {
-    const { delivery } = await client.sendMessage({ threadId, text: withHudSuffix(text) });
+    const { delivery } = await client.sendMessage({ threadId, text });
     return delivery === "unknown" ? "sent" : delivery;
   }
 
