@@ -165,7 +165,8 @@ describe("gateway", () => {
     const first = await post("/v1/t3po/say", { text: "what is a rebase?" });
     expect(first.status).toBe(200);
     expect(first.body.created).toBe(true);
-    expect(["steered", "started", "queued"]).toContain(String(first.body.result));
+    // A T-3PO made just now reads its instructions first, so the words wait for that turn, as the glasses send them.
+    expect(first.body.result).toBe("queued");
     const again = await post("/v1/t3po/say", { text: "and a merge?" });
     expect(again.body).toMatchObject({ created: false, threadId: first.body.threadId });
     t3poId = String(first.body.threadId);
@@ -199,10 +200,11 @@ describe("the door: dictated text from anything on the tailnet", () => {
   });
 
   test("a sentence with no address sends nothing and comes back untouched", async () => {
+    await until((d) => !!card(d, t3poId));
     const before = await lastToT3po();
     expect((await post("/v1/say", { text: "Tell T-3PO to stop. " })).body).toEqual({ routed: "none", text: "Tell T-3PO to stop. ", sent: false });
     expect((await post("/v1/say", { text: "Dear Sam, the build is green." })).body).toMatchObject({ routed: "none", sent: false });
-    await Bun.sleep(100);
+    await Bun.sleep(300);
     expect(await lastToT3po()).toBe(before);
   });
 

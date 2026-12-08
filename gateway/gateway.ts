@@ -190,8 +190,8 @@ export function startGateway(opts: GatewayOptions): Gateway {
     return t;
   }
 
-  async function say(threadId: ThreadId, text: string): Promise<Result> {
-    const { delivery } = await client.sendMessage({ threadId, text });
+  async function say(threadId: ThreadId, text: string, mode: "auto" | "queue" = "auto"): Promise<Result> {
+    const { delivery } = await client.sendMessage({ threadId, text, mode });
     return delivery === "unknown" ? "sent" : delivery;
   }
 
@@ -204,7 +204,8 @@ export function startGateway(opts: GatewayOptions): Gateway {
         const until = Date.now() + T3PO_SHOW_MS;
         while (findT3po(shell.threads.values(), opts.t3poName)?.id !== threadId && Date.now() < until) await Bun.sleep(100);
       }
-      return { result: await say(threadId, text), threadId, created };
+      // A T-3PO made just now is still reading its instructions, so the words wait for that turn.
+      return { result: await say(threadId, text, created ? "queue" : "auto"), threadId, created };
     });
     t3poQueue = job.catch(() => {});
     return job;
