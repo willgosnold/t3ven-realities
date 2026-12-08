@@ -50,6 +50,11 @@ export async function hand(root: () => HTMLElement): Promise<never> {
       hit.scrollIntoView({ block: "start" });
       return "shown";
     },
+    /** A cold start: the page loads again, and the app restores from the bridge's storage. */
+    reload() {
+      setTimeout(() => location.reload(), 200);
+      return "reloading";
+    },
     toggle(arg) {
       const input = field(arg.label!) as HTMLInputElement;
       input.click();

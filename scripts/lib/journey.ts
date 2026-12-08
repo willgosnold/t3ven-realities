@@ -216,6 +216,13 @@ export class Driver {
     await this.phoneOp("toggle", { label });
   }
 
+  /** Loads the app's page again, as a wake after the phone killed it does: a cold start. */
+  async reload(): Promise<void> {
+    this.note("> reload the page: cold start");
+    this.pressedAt = this.glasses.history.length;
+    await this.phoneOp("reload", {});
+  }
+
   /** Waits until the phone page's text matches `re`, and returns it. */
   async seePhone(re: RegExp, ms = 15_000): Promise<string> {
     const end = Date.now() + ms;
