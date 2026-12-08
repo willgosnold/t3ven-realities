@@ -11,7 +11,7 @@ import type { Engine, SpeechState } from "./serve.ts";
 interface Recognizer {
   createStream(hotwords?: string): { acceptWaveform(w: { samples: Float32Array; sampleRate: number }): void };
   decodeAsync(stream: unknown): Promise<unknown>;
-  getResult(stream: unknown): { text: string };
+  getResult(stream: unknown): { text: string; tokens?: string[] };
 }
 interface Vad {
   acceptWaveform(samples: Float32Array): void;
@@ -37,15 +37,28 @@ export interface EngineOptions {
   correct?: boolean;
 }
 
-async function decoder(config: object): Promise<(samples: Float32Array, hotwords?: string) => Promise<string>> {
+type Decoded = { text: string; tokens: number };
+
+async function decoder(config: object): Promise<(samples: Float32Array, hotwords?: string) => Promise<Decoded>> {
   const rec = await sherpa.OfflineRecognizer.createAsync({ featConfig: { sampleRate: 16000, featureDim: 80 }, ...config });
   return async (samples, hotwords) => {
     const stream = hotwords ? rec.createStream(hotwords) : rec.createStream();
     stream.acceptWaveform({ samples, sampleRate: 16000 });
     await rec.decodeAsync(stream);
-    return rec.getResult(stream).text.trim();
+    const result = rec.getResult(stream);
+    return { text: result.text.trim(), tokens: result.tokens?.length ?? 0 };
   };
 }
+
+/**
+ * Moonshine's authors cap its output at about 6.5 tokens per second of audio. Past that, a greedy
+ * decode is repeating itself on a word the buffer cut in half ("an oauth redirect an oauth
+ * redirect ..." in 78 tokens for 5.25 s; healthy partials run 3 to 4 a second). sherpa-onnx sets
+ * no such cap for Moonshine, so the ear applies it.
+ */
+export const MOONSHINE_TOKENS_PER_SECOND = 6.5;
+
+export const ranAway = (tokens: number, samples: number): boolean => tokens > Math.ceil((samples / 16000) * MOONSHINE_TOKENS_PER_SECOND);
 
 /**
  * Hints as sherpa hotwords: each phrase as Parakeet's own word pieces, longest match first.
@@ -105,8 +118,12 @@ export async function sherpaEngine({ threads, silenceMs, hotwordScore = 0, corre
   let spare: Vad | null = vadDetector();
 
   return {
-    partial: async (samples, hints) => fix(await moonshine(samples), hints),
-    final: async (samples, hints) => fix(await parakeet(samples, useHotwords && hints.length ? hotwords(hints) : undefined), hints),
+    // A partial that ran away is no partial: the screen keeps the last one until the next decode.
+    partial: async (samples, hints) => {
+      const { text, tokens } = await moonshine(samples);
+      return ranAway(tokens, samples.length) ? "" : fix(text, hints);
+    },
+    final: async (samples, hints) => fix((await parakeet(samples, useHotwords && hints.length ? hotwords(hints) : undefined)).text, hints),
     speechEnd() {
       const detector = spare ?? vadDetector();
       spare = null;

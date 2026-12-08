@@ -40,4 +40,6 @@ export const snooze: ScreenModule<Snooze> = {
   },
 
   alive: (state, s) => state.shell.threads.has(s.threadId),
+
+  talksTo: (_state, s) => ({ kind: "thread", threadId: s.threadId }),
 };

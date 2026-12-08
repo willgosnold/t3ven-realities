@@ -3,7 +3,18 @@ import "./phone.css";
 import { defaultEarUrl, earAllowed, earFor, type EarSetting } from "../config/ear.ts";
 import { ALLOWED_ORIGINS, type PairError } from "../config/pairing.ts";
 import { sessionClock } from "../config/session.ts";
+import { PROBLEM_PHONE, type VoiceProblem } from "../voice/problems.ts";
 import { hostOf, type PhoneState } from "./state.ts";
+import type { VoiceSettings } from "./voice.ts";
+
+/** The line under the ear setting: a test running or its answer, or why talking last failed. */
+export type EarNote = { kind: "testing" } | { kind: "ok"; ms: number } | { kind: "problem"; problem: VoiceProblem };
+
+export interface VoiceView extends VoiceSettings {
+  note: EarNote | null;
+}
+
+const NO_VOICE: VoiceView = { autoSend: false, note: null };
 
 export interface PageHandlers {
   pair(address: string, code: string): void;
@@ -17,12 +28,14 @@ export interface PageHandlers {
   clearEar(): void;
   /** Starts T-3PO fresh and archives the old one. Rejects when that failed. */
   resetT3po(): Promise<void>;
+  testEar(): void;
+  setAutoSend(on: boolean): void;
 }
 
 export type Field = "address" | "code" | "ear-address" | "ear-secret";
 
 export interface PhonePage {
-  render(state: PhoneState, now: number, ear?: EarSetting | null): void;
+  render(state: PhoneState, now: number, ear?: EarSetting | null, voice?: VoiceView): void;
   /** Marks a form field with a plain reason, without leaving the form. */
   fieldError(field: Field, reason: string): void;
 }
@@ -93,7 +106,14 @@ function form(address: string, notice: string | null, keep: string | null): stri
     </form>`;
 }
 
-function earRow(state: Extract<PhoneState, { kind: "paired" }>, setting: EarSetting | null, open: boolean): string {
+function earLine(note: EarNote | null): string {
+  if (!note) return "";
+  const [tone, text] =
+    note.kind === "testing" ? ["", "Asking the ear..."] : note.kind === "ok" ? ["good", `The ear answers, in ${note.ms} ms.`] : ["bad", PROBLEM_PHONE[note.problem]];
+  return `<p class="ear-line ${tone}" data-slot="ear-line" role="status">${esc(text)}</p>`;
+}
+
+function earRow(state: Extract<PhoneState, { kind: "paired" }>, setting: EarSetting | null, open: boolean, note: EarNote | null): string {
   const fallback = defaultEarUrl(state.session.origin);
   const ear = earFor(setting, state.session.origin);
   const blocked = (url: string) =>
@@ -104,6 +124,8 @@ function earRow(state: Extract<PhoneState, { kind: "paired" }>, setting: EarSett
         <div><div class="row-title">Ear</div><div class="row-sub">${ear ? `${esc(ear.url)} &middot; secret set` : "Speech-to-text for talking to the glasses"}</div></div>
         <button class="chip" data-action="ear-edit">${ear ? "Edit" : "Set up"}</button>
       </div>
+      ${ear ? `<button class="quiet test" type="button" data-action="ear-test"${note?.kind === "testing" ? " disabled" : ""}>Test the ear</button>` : ""}
+      ${earLine(note)}
       ${ear ? blocked(ear.url) : ""}`;
   }
   return `
@@ -127,7 +149,15 @@ function earRow(state: Extract<PhoneState, { kind: "paired" }>, setting: EarSett
     </form>`;
 }
 
-function paired(state: Extract<PhoneState, { kind: "paired" }>, now: number, ear: EarSetting | null, earOpen: boolean): Part[] {
+function autoSendRow(on: boolean): string {
+  return `
+      <label class="row toggle" data-slot="auto-send">
+        <div><div class="row-title">Send without confirming</div><div class="row-sub">What you say sends itself after a 2 second countdown. A double tap cancels. Words to T-3PO always wait for a tap.</div></div>
+        <input type="checkbox" data-action="auto-send"${on ? " checked" : ""} />
+      </label>`;
+}
+
+function paired(state: Extract<PhoneState, { kind: "paired" }>, now: number, ear: EarSetting | null, earOpen: boolean, voice: VoiceView): Part[] {
   const { session, live } = state;
   const clock = sessionClock(session, now);
   const needs =
@@ -158,7 +188,8 @@ function paired(state: Extract<PhoneState, { kind: "paired" }>, now: number, ear
   const settings = `
     <section class="card settings" aria-label="Settings">
       <h2>Settings</h2>
-      ${earRow(state, ear, earOpen)}
+      ${earRow(state, ear, earOpen, voice.note)}
+      ${autoSendRow(voice.autoSend)}
       <div class="row" data-slot="reset-t3po">
         <div><div class="row-title">Reset T-3PO</div><div class="row-sub">Start the concierge thread fresh and archive the old one</div></div>
         <button class="chip" data-action="reset-t3po">Reset</button>
@@ -172,8 +203,8 @@ function paired(state: Extract<PhoneState, { kind: "paired" }>, now: number, ear
   ];
 }
 
-function body(state: PhoneState, now: number, ear: EarSetting | null, earOpen: boolean): Part[] {
-  if (state.kind === "paired") return paired(state, now, ear, earOpen);
+function body(state: PhoneState, now: number, ear: EarSetting | null, earOpen: boolean, voice: VoiceView): Part[] {
+  if (state.kind === "paired") return paired(state, now, ear, earOpen, voice);
   return [[state.kind, single(state)]];
 }
 
@@ -221,7 +252,7 @@ const CONFIRM: Record<string, string> = { forget: "Tap again to forget", "reset-
 export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): PhonePage {
   let armed: { button: HTMLElement; label: string; timer: ReturnType<typeof setTimeout> } | null = null;
   let earOpen = false;
-  let last: { state: PhoneState; now: number; ear: EarSetting | null } | null = null;
+  let last: { state: PhoneState; now: number; ear: EarSetting | null; voice: VoiceView } | null = null;
   const shown = new Map<string, string>();
 
   root.classList.add("phone");
@@ -238,7 +269,7 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
     top.innerHTML = `
       <div class="brand">T3ven <span>Realities</span></div>
       <div class="pill ${tone}"><i></i>${text}</div>`;
-    const parts = body(state, last.now, last.ear, earOpen);
+    const parts = body(state, last.now, last.ear, earOpen, last.voice);
     const sections = [...main.children] as HTMLElement[];
     if (sections.length !== parts.length || parts.some(([key], i) => sections[i]!.dataset.part !== key)) {
       shown.clear();
@@ -273,6 +304,10 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
       draw();
     }
   });
+  root.addEventListener("change", (e) => {
+    const input = e.target as HTMLInputElement;
+    if (input.dataset.action === "auto-send") handlers.setAutoSend(input.checked);
+  });
   root.addEventListener("click", (e) => {
     const button = (e.target as HTMLElement).closest("[data-action]") as HTMLButtonElement | null;
     const action = button?.dataset.action;
@@ -285,6 +320,7 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
       if (earOpen) (main.querySelector("input[name=ear-address]") as HTMLInputElement | null)?.focus();
       return;
     }
+    if (action === "ear-test") return handlers.testEar();
     if (action === "ear-clear") {
       earOpen = false;
       return handlers.clearEar();
@@ -316,8 +352,8 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
   }
 
   return {
-    render(state, now, ear = null) {
-      last = { state, now, ear };
+    render(state, now, ear = null, voice = NO_VOICE) {
+      last = { state, now, ear, voice };
       draw();
     },
     fieldError(field, reason) {

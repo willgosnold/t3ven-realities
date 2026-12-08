@@ -132,12 +132,12 @@ describe("question card", () => {
     expect(labels(run(all, double).state)).toEqual(labels(state));
   });
 
-  test("Say it does nothing harmful until voice lands: a notice, and the card stays", () => {
+  test("Say it listens for the answer, and nothing is answered yet", () => {
     const state = onCard();
     const out = tapLabel(state, "Say it");
-    expect(out.state.nav).toEqual(state.nav);
+    expect(out.state.nav).toEqual([...state.nav, { kind: "voice", take: 1 }]);
+    expect(out.state.voice?.to).toEqual({ kind: "answer", threadId: "a", requestId: "req-a", questionId: "squash" });
     expect(of(out.effects, "t3.answer")).toEqual([]);
-    expect(view(out.state).strip?.aside).toBe("No voice yet");
     expect(items(view(state)).at(-1)?.target).toEqual({ kind: "talk", to: { kind: "answer", threadId: "a", requestId: "req-a", questionId: "squash" } });
   });
 
@@ -220,11 +220,12 @@ describe("actions", () => {
     expect(view(out.state).strip?.aside).toBe("Settled");
   });
 
-  test("Talk does nothing harmful until voice lands", () => {
+  test("Talk listens for words to the thread", () => {
     const state = onActions(thread("a"));
     const out = tapLabel(state, "Talk");
-    expect(out.state.nav).toEqual(state.nav);
-    expect(out.effects.map((e) => e.type)).toEqual(["notice.expire"]);
+    expect(out.state.nav).toEqual([...state.nav, { kind: "voice", take: 1 }]);
+    expect(out.state.voice?.to).toEqual({ kind: "thread", threadId: "a" });
+    expect(out.effects.map((e) => e.type)).toEqual(["voice.listen"]);
   });
 
   test("Quick reply lists five messages, says it will steer a working thread, and a tap sends one", () => {

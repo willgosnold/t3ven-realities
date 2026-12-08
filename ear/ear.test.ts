@@ -71,6 +71,23 @@ test("partials arrive while audio streams, and the final covers every frame push
   expect(await session.end()).toEqual({ text: "final 5 frames" });
 });
 
+test("partials wait for speech and start just before it, and the final keeps the silence", async () => {
+  const { url } = start();
+  const partials: string[] = [];
+  const session = earTranscriber({ url, secret: SECRET }).open({ onPartial: (t) => partials.push(t) });
+  for (let i = 0; i < 20; i++) {
+    session.push(silence());
+    await tick();
+  }
+  expect(partials).toEqual([]);
+  for (let i = 0; i < 5; i++) {
+    session.push(frame());
+    await tick();
+  }
+  expect(partials.at(-1)).toBe("heard 13 frames");
+  expect(await session.end()).toEqual({ text: "final 25 frames" });
+});
+
 test("frames pushed before the socket opens are not lost", async () => {
   const { url } = start();
   const session = earTranscriber({ url, secret: SECRET }).open();

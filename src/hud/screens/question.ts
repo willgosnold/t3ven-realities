@@ -72,6 +72,12 @@ export const question: ScreenModule<Question> = {
     return t?.pendingRuntimeRequest?.id === s.requestId && state.questions.get(s.requestId) !== null;
   },
 
+  talksTo(state, s) {
+    const q = state.questions.get(s.requestId)?.[s.picked.length];
+    const { threadId, requestId } = s;
+    return q?.allowCustomAnswer ? { kind: "answer", threadId, requestId, questionId: q.id } : { kind: "thread", threadId };
+  },
+
   wants: (state, s) =>
     state.questions.has(s.requestId) || state.connection !== "live"
       ? []

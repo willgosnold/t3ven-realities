@@ -11,7 +11,12 @@ import {
   type Session,
   type Store,
 } from "../config/session.ts";
-import { mountPhonePage } from "./page.ts";
+import { checkEar } from "../voice/check.ts";
+import { earTranscriber } from "../voice/earClient.ts";
+import type { VoiceProblem } from "../voice/problems.ts";
+import type { Transcriber } from "../voice/transcriber.ts";
+import { loadVoice, saveVoice, type VoiceSettings } from "./voice.ts";
+import { mountPhonePage, type EarNote } from "./page.ts";
 import { activeSession, type Live, type PhoneState } from "./state.ts";
 
 export interface PhoneOptions {
@@ -20,6 +25,7 @@ export interface PhoneOptions {
   readonly dev?: DevEnv;
   readonly fetch?: typeof fetch;
   readonly now?: () => number;
+  readonly transcriber?: (ear: Ear) => Transcriber;
   /** A session to connect with, or null when there is none. Called on every change. */
   onSession?(session: Session | null): void;
   /** Every state change. `activeSession` and `glassesText` of it say what the app should do. */
@@ -36,6 +42,10 @@ export interface PhoneApp {
   readonly state: () => PhoneState;
   /** The ear for the paired server, or null until the operator sets it up. */
   readonly ear: () => Ear | null;
+  /** Whether the final text sends itself after a countdown. Off unless the operator turned it on. */
+  readonly autoSend: () => boolean;
+  /** Why the last try to talk failed, shown by the ear setting, or null once talking works. */
+  earProblem(problem: VoiceProblem | null): void;
 }
 
 const CONNECTING: Live = { connection: "connecting", needsYou: null };
@@ -47,6 +57,9 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
   let state: PhoneState = { kind: "unpaired", address: "", notice: null, keep: null };
   let expiryTimer: ReturnType<typeof setTimeout> | undefined;
   let ear: EarSetting | null = await loadEar(opts.store);
+  let voice: VoiceSettings = await loadVoice(opts.store);
+  let note: EarNote | null = null;
+  const currentEar = () => earFor(ear, activeSession(state)?.origin ?? null) ?? opts.dev?.ear ?? null;
 
   const page = mountPhonePage(opts.root, {
     pair: (address, code) => void submit(address, code),
@@ -71,18 +84,40 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
     },
     clearEar: () => setEar(null),
     resetT3po: () => opts.resetT3po?.() ?? Promise.reject(new Error("no T3 connection")),
+    testEar: () => void testEar(),
+    setAutoSend(on) {
+      voice = { ...voice, autoSend: on };
+      saveVoice(opts.store, voice).catch((e) => console.warn(`[t3ven] could not store the voice setting: ${e}`));
+      draw();
+    },
   });
+
+  const draw = () => page.render(state, now(), ear, { ...voice, note });
+
+  async function testEar() {
+    const target = currentEar();
+    if (!target) return setNote({ kind: "problem", problem: "no-ear" });
+    setNote({ kind: "testing" });
+    const result = await checkEar((opts.transcriber ?? earTranscriber)(target));
+    setNote(result.ok ? { kind: "ok", ms: result.ms } : { kind: "problem", problem: result.problem });
+  }
+
+  function setNote(next: EarNote | null) {
+    note = next;
+    draw();
+  }
 
   function setEar(next: EarSetting | null) {
     ear = next;
+    note = null;
     saveEar(opts.store, next).catch((e) => console.warn(`[t3ven] could not store the ear: ${e}`));
-    page.render(state, now(), ear);
+    draw();
   }
 
   function set(next: PhoneState) {
     const before = state;
     state = next;
-    page.render(state, now(), ear);
+    draw();
     opts.onState?.(state);
     const session = activeSession(state);
     if (activeSession(before) !== session) {
@@ -155,6 +190,11 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
     },
     recheck,
     state: () => state,
-    ear: () => earFor(ear, activeSession(state)?.origin ?? null),
+    ear: currentEar,
+    autoSend: () => voice.autoSend,
+    earProblem(problem) {
+      if (problem === null && note?.kind !== "problem") return;
+      setNote(problem && { kind: "problem", problem });
+    },
   };
 }

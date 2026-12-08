@@ -1,5 +1,6 @@
 // The loop: update(state, msg) -> { state, effects } and view(state) -> Page. Pure.
 import { clearNotice, notify, withNotice } from "./notice.ts";
+import { talk } from "./open.ts";
 import type { Page } from "./page.ts";
 import { screens } from "./screens/index.ts";
 import { trackRunStarts } from "./screens/thread.ts";
@@ -77,15 +78,22 @@ function restore(state: State, screens: readonly Screen[]): State {
   return next;
 }
 
+/** Hold talks to where the screen says, T-3PO unless it says otherwise. Double pops, and exits at the root. */
 function fallback(state: State, msg: Msg): Step {
+  if (msg.type === "hold.start") {
+    const s = top(state);
+    const to = moduleOf(s).talksTo ? moduleOf(s).talksTo!(state, s) : { kind: "t3po" as const };
+    return to ? talk(state, to) : { state, effects: [] };
+  }
   if (msg.type !== "double") return { state, effects: [] };
   return state.nav.length > 1 ? { state: pop(state), effects: [] } : { state, effects: [{ type: "app.exit" }] };
 }
 
+/** Pops dead screens off the top. A take lives only while its screen is on top, so a buried one never records again. */
 function prune(state: State): State {
   let next = state;
   for (let s = top(next); next.nav.length > 1 && moduleOf(s).alive?.(next, s) === false; s = top(next)) next = pop(next);
-  return next;
+  return next.voice && top(next).kind !== "voice" ? { ...next, voice: null } : next;
 }
 
 /** Cancels what the top screen stopped wanting since the previous update, and issues what it newly wants. */

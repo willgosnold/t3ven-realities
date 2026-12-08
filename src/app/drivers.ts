@@ -7,20 +7,27 @@ import { answerQuestion, interrupt, markVisited, settleThread, snoozeThread, typ
 import type { Delivery, Question, RuntimeRequestId, ThreadFeed, ThreadId, ThreadShell } from "../t3/types.ts";
 import { withHudSuffix } from "../t3po/hud.ts";
 import { ensureT3po } from "../t3po/t3po.ts";
+import type { Transcriber } from "../voice/transcriber.ts";
 import type { Streams } from "./events.ts";
+import { voiceDrivers } from "./voice.ts";
 
 export interface DriverContext {
+  /** The phone's setting: send the final text after a countdown, without a tap. */
+  readonly autoSend: boolean;
   bridge: EvenAppBridge;
   client: T3Client;
   dispatch(msg: Msg): void;
   /** Where the voice code sends audio, or null until the operator sets the ear up on the phone. */
   readonly ear: Ear | null;
   log(msg: string): void;
+  /** Turns the glasses mic on or off, on the bridge queue. Resolves false when the glasses refuse. */
+  mic(on: boolean): Promise<boolean>;
   streams: Streams;
   /** The live threads in the shell, where T-3PO is found. */
   threads(): Iterable<ThreadShell>;
   /** T-3PO's title and tag. A dev checkout's starts with its demo tag, so the dev fence lets it through. */
   readonly t3poName: string;
+  transcriber(ear: Ear): Transcriber;
 }
 
 /** The type makes an Effect without a driver a compile error. */
@@ -112,6 +119,7 @@ export function createDrivers(ctx: DriverContext): Drivers {
     "t3.subscribeSuggestion": (e) =>
       keep(e, ctx.client.subscribeSuggestion(e.threadId, (suggestion) => ctx.dispatch({ type: "t3.suggestion", threadId: e.threadId, suggestion }))),
     "t3.subscribeThread": (e) => keep(e, ctx.client.subscribeThread(e.threadId, (feed) => ctx.dispatch({ type: "t3.thread", feed }))),
+    ...voiceDrivers(ctx, keep),
     "t3.visit": (e) => void ctx.client.run(markVisited(e.threadId, e.at)).catch((err) => ctx.log(`visit failed: ${String(err)}`)),
   };
 }

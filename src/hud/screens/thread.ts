@@ -101,6 +101,8 @@ export const thread: ScreenModule<Thread> = {
 
   alive: (state, s) => state.shell.threads.has(s.threadId),
 
+  talksTo: (_state, s) => ({ kind: "thread", threadId: s.threadId }),
+
   wants(state, s) {
     const watch: Effect = { type: "t3.subscribeThread", threadId: s.threadId };
     return working(state.shell.threads.get(s.threadId)!) ? [watch, { type: "clock" }] : [watch];
