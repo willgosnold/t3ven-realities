@@ -126,9 +126,12 @@ in `t3 auth session list`, with `orchestration:read` and `orchestration:operate`
     `+ t3ven demo:...` over `Demo finished.` `bun scripts/demo.ts cleanup` archives the demos.
 
 To ship a change: bump `version` in `app.json`, `bun scripts/pack.ts`, `bunx evenhub upload t3ven-<version>.ehpk -m "<what>"`,
-`bunx evenhub promote <version> --to beta`, reinstall. To undo bob's side: `scripts/services.sh remove`,
-then `tailscale serve --https=443 --set-path /ear off` and the same for `/even`, `/digest`, `/t3ven` and,
-if you mounted the gateway for Android, its path.
+`bunx evenhub promote <version> --to beta`, reinstall. To undo bob's side: `scripts/services.sh remove`.
+It stops and deletes the units, then prints what stays with the command that ends each: a
+`t3 auth session revoke` for every t3ven session (the notifier's, the gateway's, the digest's and
+each device pocket paired), an `rm` for every env file and secret, and the Serve paths to turn off
+(`tailscale serve --https=443 --set-path /ear off`, and the same for `/even`, `/digest`, `/t3ven`
+and the gateway's path if you mounted it).
 
 ## Hardware checks
 

@@ -5,7 +5,7 @@
 #   scripts/services.sh install   # write the units, give the notifier and the digest read-only tokens once, start them all
 #   scripts/services.sh status    # each unit's state, and whether each answers
 #   scripts/services.sh logs      # follow the logs (journalctl)
-#   scripts/services.sh remove    # stop and delete the units; the token file stays
+#   scripts/services.sh remove    # stop and delete the units, then print each session, token file and secret left, with the command that ends it
 #
 # Run it from the checkout the services should run from. Installing again is safe.
 set -euo pipefail
@@ -77,7 +77,23 @@ case "${1:-}" in
     for n in "${names[@]}"; do rm -f "$units/$n.service"; done
     rm -f "$units/t3ven-lexicon.service" "$units/t3ven-lexicon.timer"
     systemctl --user daemon-reload
-    echo "removed ${names[*]}. $env_file and $digest_env stay; delete them and revoke t3ven-notify and t3ven-digest (t3 auth session list) to undo the tokens."
+    echo "removed ${names[*]} and the lexicon timer. Left behind, with the commands that finish the job:"
+    # The T3 sessions: the three services' own, and the ones pocket issued to the operator's devices.
+    if command -v t3 >/dev/null; then
+      t3 auth session list --json | bun -e '
+        const all = JSON.parse(await Bun.stdin.text());
+        const ours = all.filter((s) => /^t3ven-(notify|gateway|digest|pocket|glasses)(-|$)/.test(s.client?.label ?? ""));
+        for (const s of ours) console.log(`  t3 auth session revoke ${s.sessionId}    # ${s.client.label}`);
+        if (!ours.length) console.log("  no t3ven sessions on T3");'
+    else
+      echo "  t3 auth session list, then t3 auth session revoke <id> for t3ven-notify, t3ven-gateway, t3ven-digest and each t3ven-pocket-* or t3ven-glasses-*"
+    fi
+    # The files that hold those sessions' tokens, and the ear's and the gateway's secrets.
+    for f in "$env_file" "$gateway_env" "$digest_env" "${GATEWAY_SECRET_FILE:-${XDG_CONFIG_HOME:-$HOME/.config}/t3ven/gateway-secret}" "${EAR_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/t3ven-ear}/secret"; do
+      [ -e "$f" ] && echo "  rm $f"
+    done
+    echo "  tailscale serve status lists the paths that now lead nowhere; tailscale serve --https=443 --set-path <path> off removes one"
+    echo "Kept on purpose: the ear's models in ${EAR_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/t3ven-ear}, its recordings and lexicon in ${EAR_DATA:-${XDG_DATA_HOME:-$HOME/.local/share}/t3ven-ear}, and the settings beside the env files."
     ;;
   *)
     sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'
