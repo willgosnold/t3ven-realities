@@ -1,6 +1,7 @@
 // Effects out. One driver per Effect type; results come back as Msgs.
 import type { EvenAppBridge } from "@evenrealities/even_hub_sdk";
 import type { Ear } from "../config/ear.ts";
+import { SITUATION, type Sent } from "../hud/phrases.ts";
 import { effectKey, type Effect, type Msg } from "../hud/state.ts";
 import type { T3Client } from "../t3/client.ts";
 import { answerQuestion, interrupt, markVisited, respondToApproval, settleThread, snoozeThread, type SendMode } from "../t3/commands.ts";
@@ -19,6 +20,8 @@ export interface DriverContext {
   dispatch(msg: Msg): void;
   /** Where the voice code sends audio, or null until the operator sets the ear up on the phone. */
   readonly ear: Ear | null;
+  /** A message the operator sent to a thread from the glasses, for Quick reply's phrases. */
+  learn?(sent: Sent): void;
   log(msg: string): void;
   /** Turns the glasses mic on or off, on the bridge queue. Resolves false when the glasses refuse. */
   mic(on: boolean): Promise<boolean>;
@@ -75,8 +78,15 @@ export function createDrivers(ctx: DriverContext): Drivers {
     });
   /** A message asks for a HUD block, and the strip says how the server took it. */
   const deliver = async (threadId: ThreadId, text: string, mode: SendMode) => {
-    const { delivery } = await ctx.client.sendMessage({ threadId, text: withHudSuffix(text), mode });
+    const { messageId, delivery } = await ctx.client.sendMessage({ threadId, text: withHudSuffix(text), mode });
     if (delivery !== "unknown") ctx.dispatch({ type: "notice", text: DELIVERED[delivery] });
+    return messageId;
+  };
+  /** Words to a thread count toward Quick reply's phrases, in the situation the thread was in when sent. */
+  const reply = async (threadId: ThreadId, text: string) => {
+    const status = [...ctx.threads()].find((t) => t.id === threadId)?.status ?? "idle";
+    const id = await deliver(threadId, text, "auto");
+    ctx.learn?.({ id, threadId, text, situation: SITUATION[status], at: new Date().toISOString() });
   };
 
   return {
@@ -99,7 +109,7 @@ export function createDrivers(ctx: DriverContext): Drivers {
     // An answer is the value the agent's question tool gets back, so it carries no HUD suffix.
     say: ({ to, text }) => {
       if (to.kind === "answer") return void answer(to.threadId, to.requestId, { [to.questionId]: text });
-      if (to.kind === "thread") return void deliver(to.threadId, text, "auto").catch(failed("Send failed"));
+      if (to.kind === "thread") return void reply(to.threadId, text).catch(failed("Send failed"));
       // A T-3PO made just now is still reading its instructions, so the words wait for that turn.
       void ensureT3po(ctx.client, { threads: ctx.threads(), name: ctx.t3poName })
         .then(({ threadId, created }) => deliver(threadId, text, created ? "queue" : "auto"))

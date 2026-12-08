@@ -44,6 +44,8 @@ function slices(state: State, msg: Msg): State {
       return restore(state, msg.screens);
     case "notice.clear":
       return clearNotice(state, msg.id);
+    case "phrases":
+      return { ...state, phrases: msg.phrases };
     case "t3.connection":
       return { ...state, connection: msg.status };
     case "t3.question":

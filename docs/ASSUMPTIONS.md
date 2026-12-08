@@ -13,6 +13,7 @@ Rules for a row:
 
 | Assumption | Default we build on | If wrong | Fallback that already works | Day one check |
 |---|---|---|---|---|
+| Bridge storage keeps 20 KB under one key | Quick reply's phrases, at most 100 sends and 20 KB, live under `t3ven.phrases.v1` | Phrases are lost at every cold start | Quick reply's default rows; phrases learned since the last start stay in memory | Send one Quick reply row to two threads, force-quit the Even app, reopen, read the phone page's Quick reply card |
 | Empty page is dark | Rest empties the strip and body, so nothing is lit | The glasses glow at rest | `Rest after: never`, and the operator takes them off or uses Even's own sleep | Let Now rest in a dim room and look |
 | Even app restart keeps the session | Session and screen live in the bridge's storage and are restored | The operator pairs again after every restart | Pairing takes one code on the phone page | Force-quit the Even app, reopen, open T3ven |
 | Even's system does not dim or sleep the display | The app rests the display itself after `Rest after` | A system sleep hides peeks, or dims a screen the operator is reading | `Rest after: never` leaves it to the system | Set `Rest after: never`, leave Now 5 min |

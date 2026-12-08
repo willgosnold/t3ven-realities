@@ -15,6 +15,8 @@ import { checkEar } from "../voice/check.ts";
 import { earTranscriber } from "../voice/earClient.ts";
 import type { VoiceProblem } from "../voice/problems.ts";
 import type { Transcriber } from "../voice/transcriber.ts";
+import { NO_PHRASES, type Phrases } from "../hud/phrases.ts";
+import { openPhraseBook, type PhraseBook } from "./phrases.ts";
 import type { RestSettings } from "../hud/state.ts";
 import { loadRest, saveRest } from "./rest.ts";
 import { loadVoice, saveVoice, type VoiceSettings } from "./voice.ts";
@@ -34,6 +36,8 @@ export interface PhoneOptions {
   onState?(state: PhoneState): void;
   /** Starts T-3PO fresh on the paired server. Rejects when that failed. */
   resetT3po?(): Promise<void>;
+  /** The operator's phrases, on load and on every change, for Quick reply. */
+  onPhrases?(phrases: Phrases): void;
   /** The rest settings, once at launch and on every change. */
   onRest?(settings: RestSettings): void;
 }
@@ -50,6 +54,8 @@ export interface PhoneApp {
   readonly autoSend: () => boolean;
   /** Why the last try to talk failed, shown by the ear setting, or null once talking works. */
   earProblem(problem: VoiceProblem | null): void;
+  /** Quick reply's phrases, which the page shows and lets the operator prune. */
+  readonly phrases: PhraseBook;
 }
 
 const CONNECTING: Live = { connection: "connecting", needsYou: null };
@@ -65,6 +71,7 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
   let rest: RestSettings = await loadRest(opts.store);
   opts.onRest?.(rest);
   let note: EarNote | null = null;
+  let phrases: Phrases = NO_PHRASES;
   const currentEar = () => earFor(ear, activeSession(state)?.origin ?? null) ?? opts.dev?.ear ?? null;
 
   const page = mountPhonePage(opts.root, {
@@ -102,9 +109,16 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
       opts.onRest?.(rest);
       draw();
     },
+    removePhrase: (key) => book.remove(key),
+    setLearning: (on) => book.setLearning(on),
   });
 
-  const draw = () => page.render(state, now(), ear, { ...voice, note }, rest);
+  const draw = () => page.render(state, now(), ear, { ...voice, note }, rest, phrases);
+  const book = await openPhraseBook(opts.store, (next) => {
+    phrases = next;
+    opts.onPhrases?.(next);
+    draw();
+  });
 
   async function testEar() {
     const target = currentEar();
@@ -208,5 +222,6 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
       if (problem === null && note?.kind !== "problem") return;
       setNote(problem && { kind: "problem", problem });
     },
+    phrases: book,
   };
 }
