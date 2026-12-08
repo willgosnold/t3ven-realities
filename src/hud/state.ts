@@ -10,6 +10,10 @@ import type {
   ThreadFeed,
   ThreadId,
 } from "../t3/types.ts";
+import { G2, type Hardware, type Profile } from "../surface/profile.ts";
+import type { Painted, SurfaceKind } from "../surface/surface.ts";
+import type { CheckStep, Findings } from "./check.ts";
+import type { Unpaired } from "../phone/state.ts";
 import type { VoiceProblem } from "../voice/problems.ts";
 import type { Page } from "./page.ts";
 import { NO_PHRASES, type Phrases } from "./phrases.ts";
@@ -23,13 +27,16 @@ export type Screen =
   | { kind: "base" }
   /** The menu of a card on Now. */
   | { kind: "card"; threadId: ThreadId }
+  /** The first-day check. `samples`: the step's timings in ms so far. See ./check.ts. */
+  | { kind: "check"; step: CheckStep; found: Findings; samples: readonly number[] }
   /**
    * Now: one card of the deck. `at` is the card on screen, null for the base card after the last,
    * and the position it had when last shown, which a card that leaves hands to the one after it.
    * Absent: the first card.
    */
   | { kind: "home"; at?: { threadId: ThreadId | null; index: number } }
-  | { kind: "pair"; text: string }
+  /** The whole screen while the app has no T3 session, saying why and where to pair. */
+  | { kind: "pair"; why: Unpaired }
   | { kind: "question"; threadId: ThreadId; requestId: RuntimeRequestId; picked: readonly string[]; full: boolean }
   | { kind: "quick"; threadId: ThreadId }
   | { kind: "snooze"; threadId: ThreadId }
@@ -44,6 +51,8 @@ export type Target =
   | { kind: "action"; threadId: ThreadId; action: "interrupt" | "quick" | "settle" }
   | { kind: "answer"; threadId: ThreadId; requestId: RuntimeRequestId; step: number; value: string }
   | { kind: "card"; threadId: ThreadId; action: "open" | "settle" | "snooze" | "undo" }
+  /** The operator's answer to a first-day check step that asks what they see. */
+  | { kind: "check"; step: CheckStep; answer: boolean }
   | { kind: "decide"; threadId: ThreadId; requestId: RuntimeRequestId; decision: ApprovalDecision }
   | { kind: "quick"; threadId: ThreadId; text: string }
   | { kind: "showAll"; requestId: RuntimeRequestId }
@@ -72,6 +81,8 @@ export interface Take {
   hints: readonly string[];
   /** The destination thread's last lines, which help the ear correct the final. Absent: none. */
   context?: readonly string[];
+  /** A hold started it, so its release, whenever one arrives, ends it. */
+  held?: boolean;
   phase: TakePhase;
 }
 
@@ -94,13 +105,21 @@ export type Msg =
   | { type: "app.hidden" }
   /** A settle or snooze sent from here failed, so the card comes back. */
   | { type: "away.undo"; threadId: ThreadId }
+  /** The first-day check's timer for `step` ran out. */
+  | { type: "check.due"; step: CheckStep }
+  /** The phone asked for the first-day check. */
+  | { type: "check.start" }
   | { type: "clock"; now: number }
   | { type: "double"; source?: Source }
+  /** The phone's hardware answers, at launch and on every change. */
+  | { type: "hardware"; hardware: Hardware }
   | { type: "hold.end"; source?: Source }
   | { type: "hold.start"; source?: Source }
   | { type: "nav.restore"; screens: Screen[] }
   | { type: "notice"; text: string }
   | { type: "notice.clear"; id: number }
+  /** A page landed on the surface, and how long it took. Sent only while the first-day check is on top. */
+  | ({ type: "painted" } & Painted)
   /** What the phone keeps of the operator's own phrases, on load and on every change. */
   | { type: "phrases"; phrases: Phrases }
   /** The rest timer `id` ran out. */
@@ -133,15 +152,19 @@ export type Msg =
  * Msgs that paint at once. The final text answers the operator's release, and a notice says how
  * their send landed (`Steered`), so both paint at once too rather than on the data paint window.
  */
-export const INPUT_MSGS: ReadonlySet<Msg["type"]> = new Set(["double", "hold.end", "hold.start", "notice", "scroll", "tap", "typed", "voice.final", "voice.revised"]);
+export const INPUT_MSGS: ReadonlySet<Msg["type"]> = new Set(["check.start", "double", "hold.end", "hold.start", "notice", "scroll", "tap", "typed", "voice.final", "voice.revised"]);
 
 /** Plain data. A driver in src/app/drivers.ts runs each type. */
 export type Effect =
   | { type: "app.exit" }
   /** From the kernel: a want that is no longer wanted. Its driver's stop runs, if it left one. */
   | { type: "cancel"; effect: Effect }
+  /** A `check.due` msg after `ms`, unless cancelled first. */
+  | { type: "check.timer"; step: CheckStep; ms: number }
   /** A `clock` msg now and then while wanted. */
   | { type: "clock" }
+  /** The first-day check finished: the phone sets the switches and keeps the table. */
+  | { type: "hardware.save"; found: Findings }
   | { type: "notice.expire"; id: number; ms: number }
   /** A `rest.due` msg after `ms`, unless cancelled first. */
   | { type: "rest.timer"; id: number; ms: number }
@@ -215,6 +238,8 @@ export interface State {
   now: number;
   /** The operator's own phrases, for Quick reply. */
   phrases: Phrases;
+  /** The device with the phone's hardware answers applied. Layout and the screens read it. */
+  profile: Profile;
   /** The stop each thread's feed was read for, so a card reads its reply once per stop. */
   reads: ReadonlyMap<ThreadId, string>;
   rest: Rest;
@@ -223,6 +248,8 @@ export interface State {
   /** When each working thread's run started, for those the HUD saw start. */
   runStarts: ReadonlyMap<ThreadId, string>;
   shell: Shell;
+  /** What the app runs on, for copy that names where the settings are. */
+  surface: SurfaceKind;
   /** The latest prompt suggestion of each thread a screen wanted one for. See `suggestionFor`. */
   suggestions: ReadonlyMap<ThreadId, Suggestion | null>;
   /** How many takes were started, so each has its own id. */
@@ -231,7 +258,7 @@ export interface State {
   voice: Take | null;
 }
 
-export const initialState = (): State => ({
+export const initialState = (profile: Profile = G2, surface: SurfaceKind = "glasses"): State => ({
   away: new Set(),
   connection: "connecting",
   cursor: 0,
@@ -242,11 +269,13 @@ export const initialState = (): State => ({
   questions: new Map(),
   now: 0,
   phrases: NO_PHRASES,
+  profile,
   reads: new Map(),
   rest: { kind: "awake", id: 0 },
   restSettings: { afterMs: null, count: true },
   runStarts: new Map(),
   shell: emptyShell(),
+  surface,
   suggestions: new Map(),
   takes: 0,
   voice: null,

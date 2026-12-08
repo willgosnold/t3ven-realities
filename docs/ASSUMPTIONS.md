@@ -10,6 +10,9 @@ Rules for a row:
   its row, off, or beside a path that does not need it.
 - **Day one** is how the operator finds the truth in under a minute with the glasses on.
 - Keep rows alphabetical by name. Add yours in the same PR as the code that depends on it.
+- A guess code can act on is a **switch**: a field of `Hardware` in `src/surface/profile.ts`,
+  set on the phone page's Hardware card or by the first-day check. Each surface's profile starts
+  with its own answers. The Switches table below says which rows have one, and why the others need none.
 
 | Assumption | Default we build on | If wrong | Fallback that already works | Day one check |
 |---|---|---|---|---|
@@ -18,7 +21,7 @@ Rules for a row:
 | Even app mirrors phone notifications to the glasses | T-3PO for Android posts one notification per waiting card, outcome lines included, so the Even app can mirror it as a second alert route | The glasses get no alert from the phone app | Even Hub Notifications from the notifier; the phone still rings | Turn on T-3PO under Sources > Mobile apps in the Even app, finish a demo thread |
 | Even app restart keeps the session | Session and screen live in the bridge's storage and are restored | The operator pairs again after every restart | Pairing takes one code on the phone page | Force-quit the Even app, reopen, open T3ven |
 | Even's system does not dim or sleep the display | The app rests the display itself after `Rest after` | A system sleep hides peeks, or dims a screen the operator is reading | `Rest after: never` leaves it to the system | Set `Rest after: never`, leave Now 5 min |
-| Font has only ASCII | HUD text is ASCII, glyphs are `? + x > !` | Nothing breaks. Richer glyphs stay unused | ASCII | A glyph test card shows candidates next to ASCII |
+| Font has only ASCII | HUD text folds to ASCII, glyphs are `? + x > !` | Nothing breaks. Accents and curly quotes stay unused | ASCII | The first-day check shows a line with accents next to its ASCII twin |
 | Font widths match pretext | Asides sit at the right edge, the rule under the strip is a row of `_`, and the base card is centred with spaces, all by `@evenrealities/pretext` widths | Asides and `All clear` sit a few px off; the rule falls short or wraps | Left-aligned text and no rule read the same | Check the strip's aside against the rule's end on Now |
 | Image tiles are slow | Text containers only. Canvas stays a lab, and the card's kind stays an ASCII glyph, not an image mark | We leave a nicer look unused | Text | Canvas bench, 10 s |
 | List highlight survives a text update | A rebuild puts it on the first row; a text update leaves it. Pocket does the same | Pocket highlights a different row than the glasses after a notice | The simulator | On a card menu, scroll down two rows and wait for the strip to change, then look at the highlight |
@@ -26,12 +29,48 @@ Rules for a row:
 | Long lists scroll to keep the highlight in view | Pocket shows the rows that fit and scrolls one row at a time past the bottom | Pocket pages a long list differently from the glasses | The simulator | Open Working with more than five threads, scroll to the end |
 | Notifications arrive while locked | Even Hub polls our notifier every 60 s or less | Alerts come late or never | ntfy on the phone, or the Android companion | Lock the phone, finish a demo thread |
 | Page survives a phone lock | It does not. Every wake is a cold start | Nothing breaks. We restore more often than needed | Cold-start restore | Open a busy thread, lock 5 min, unlock |
-| Plain hold reaches the app | Unknown. Hold talks, and every talk also has a tap row | Hold opens the system menu | `Talk` rows on every screen | Hold the ring 1 s on Now |
+| Plain hold reaches the app | Yes: a hold talks, and every talk also has a tap row | Hold opens the system menu and nothing reaches the app | `Talk` rows on every screen | The first-day check asks for a hold |
 | Pocket text is as wide as on the glasses | Pocket and layout wrap with the pretext advance table, an upper bound. Simulator 0.9.5 draws lines 4 to 12% narrower (measured on screenshots) | Pocket breaks a line a word earlier than the glasses | Nothing to fix: layout never overflows either way | Put pocket and the glasses on the same card, compare line ends |
-| Rebuild is slow and flickers | `hardware.rebuild` false, so menus paint as text: opening, moving and closing one is a text update. A scripted ten minutes rebuilds once, not 61 times | A cursor move costs a text update (about 59 ms) where a list's highlight moves in the firmware for free | `hardware.rebuild` true paints firmware lists, which work today (`--menus list` in dev) | Open a card menu and swipe through it fast, flip the switch, do it again; keep the quicker one |
-| One swipe sends one scroll event | A text menu moves its cursor one row per `textEvent` | The cursor skips rows on a long swipe, or lags | `hardware.rebuild` true: firmware lists move their own highlight | On a card menu, swipe once slowly and once long; count the rows the cursor moves |
-| Release event can go missing | Recording ends on release, tap, or 2 s of silence | Nothing breaks | Silence and tap end it | Hold, speak, let go |
+| Rebuild is slow and flickers | On the G2, `rebuild` off: menus paint as text, so opening, moving and closing one is a text update, and a rebuild that only data asked for waits 2 s (a tap never waits). A scripted ten minutes rebuilds once, not 61 times. Pocket starts on: lists | A cursor move costs a text update (about 59 ms) where a list's highlight moves in the firmware for free | `rebuild` on paints firmware lists, which work today (`--menus list` in dev) | The first-day check times six rebuilds; then open a card menu and swipe through it fast |
+| One swipe sends one scroll event | A text menu moves its cursor one row per `textEvent` | The cursor skips rows on a long swipe, or lags | `rebuild` on: firmware lists move their own highlight | On a card menu, swipe once slowly and once long; count the rows the cursor moves |
+| Release event can go missing | No: letting go ends a held take; a tap or 2 s of silence also do | The hint says `Let go` and the take ends on silence instead | Silence and tap end it | The first-day check waits 3 s for the release after the hold |
 | Ring and temples send the same gestures | One grammar for both | Ring-only or temple-only gestures | Each `Msg` carries its source | Repeat tap, double, hold, scroll on each |
 | Tailnet HTTPS origin is allowed in a packaged build | `https://bob.tail3b824a.ts.net` is whitelisted | The app cannot reach T3 from the Even app | Pocket surface in the phone browser | Pair on the phone page |
-| Text brightness steps show | Strip and hint at `textColor` 2, the body at 4 | Dim text washes out, or looks as bright as the body | `LOOK.meta` to 3 or 4 in `src/hud/page.ts`; position alone tells the bands apart | Read Now's strip outdoors |
-| Text update takes about 59 ms | Tickers and live partials update in place | Live text stutters | Slower update rate, a setting | Watch a busy thread's ticker |
+| Text brightness steps show | No: every line at `textColor` 4 | The strip and hints do not look dim | Position alone tells the bands apart | The first-day check asks whether its dim lines look dimmer |
+| Text update takes about 59 ms | No: tickers and live partials repaint once a second | Live text moves slower than it could | Once a second | The first-day check times eight text updates |
+
+## Switches
+
+The phone page's Hardware card holds one switch per guess the code can act on. The first-day
+check (`src/hud/screens/check.ts`), started from that card, finds each answer and sets it.
+
+- **Answers never gate input.** A hold that reaches the app always talks, and a release that
+  arrives always ends a held take. `hold` and `release` say what the copy may promise.
+- **Each surface starts with its own answers.** The G2 starts pessimistic where a wrong
+  optimistic guess costs something (`glyphs`, `levels`, `rebuild`, `update`) and true for `hold`
+  and `release`, whose absence costs nothing. Pocket starts all true: its answers are facts.
+- **Each surface stores its own** under `t3ven.hardware.<glasses|pocket>.v1`: the glasses in the
+  Even app's bridge storage, pocket in the browser's. A check on one never sets the other.
+- Pocket's Settings has a separate Simulate group that makes pocket behave like the bad case at
+  its edge (dropped holds or releases, late rebuilds and updates), to feel each fallback.
+
+| Row | Switch | G2 starts | Off | On |
+|---|---|---|---|---|
+| Font has only ASCII | `glyphs` | off | Text folds to ASCII | Accents and curly quotes kept; byte caps count UTF-8 |
+| Plain hold reaches the app | `hold` | on | The check found holds do not arrive; talk by rows | A hold talks |
+| Rebuild is slow and flickers | `rebuild` | off | Menus paint as text; a data-driven rebuild waits 2 s and coalesces; a tap never waits | Menus are firmware lists; every data paint at 0.3 s |
+| Release event can go missing | `release` | on | The hint says `Tap when done` | The hint says `Let go when done` |
+| Text brightness steps show | `levels` | off | One level everywhere | Strip and hint at 2, body at 4 |
+| Text update takes about 59 ms | `update` | off | Data paints once a second | Every 0.3 s |
+
+The other rows need no switch:
+
+- **Bridge storage, Even app restart, Page survives a phone lock**: the fallback is the only path
+  (cold-start restore, phrases in memory), so an answer changes nothing in code.
+- **Empty page is dark, Lit count at rest, Even's system dims**: already phone settings
+  (`Rest after`, `Count while resting`).
+- **Even app mirrors notifications, Notifications while locked, Tailnet HTTPS origin**: outside
+  the app; the fallbacks are other services.
+- **Font widths, Pocket width, List highlight, Long lists scroll, Ring and temples**: they decide
+  where pocket and the glasses differ by a few pixels or a row, and nothing in the app branches on them.
+- **Image tiles are slow**: the canvas lab measures it; the app uses no images.

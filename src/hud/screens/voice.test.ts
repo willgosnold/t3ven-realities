@@ -71,7 +71,7 @@ describe("two ways in", () => {
   });
 
   test("nothing records on the pair screen", () => {
-    const pairing = { ...live([]), nav: [{ kind: "pair", text: "Not paired" }] as State["nav"] };
+    const pairing = { ...live([]), nav: [{ kind: "pair", why: { kind: "unpaired" } }] as State["nav"] };
     expect(run(pairing, hold).state.nav).toEqual(pairing.nav);
   });
 
@@ -97,14 +97,22 @@ describe("listening", () => {
 });
 
 describe("ending", () => {
-  test("a tap or a release ends it: the mic closes and the ear writes the final text", () => {
-    for (const end of [tap, release]) {
-      const { state, effects } = run(listeningToA().state, partial("ship it"), end);
-      expect(effects).toEqual([{ type: "voice.end", take: 1 }]);
-      expect(strip(state)).toBe("-> web: a | ...");
-      expect(textOf(view(state))).toBe("ship it");
-      expect(wanted(state)).toEqual(["voice.listen"]);
-    }
+  test("a tap ends it: the mic closes and the ear writes the final text", () => {
+    const { state, effects } = run(listeningToA().state, partial("ship it"), tap);
+    expect(effects).toEqual([{ type: "voice.end", take: 1 }]);
+    expect(strip(state)).toBe("-> web: a | ...");
+    expect(textOf(view(state))).toBe("ship it");
+    expect(wanted(state)).toEqual(["voice.listen"]);
+  });
+
+  test("a release that arrives always ends a held take, and the hint asks for it only when releases are known to arrive", () => {
+    const answers = (release: boolean): Msg => ({ type: "hardware", hardware: { ...G2.hardware, release } });
+    const held = (release: boolean) => run(live([finished("a")]), answers(release), hold, partial("ship it")).state;
+    expect(screen(held(true))).toEndWith("Let go when done. Double tap cancels.");
+    expect(screen(held(false))).toEndWith("Tap when done. Double tap cancels.");
+    for (const release_ of [true, false]) expect(run(held(release_), release).effects).toEqual([{ type: "voice.end", take: 1 }]);
+    // A take started by a row has no hold to let go of, so a stray release does not end it.
+    expect(run(listeningToA().state, answers(true), release).effects).toEqual([]);
   });
 
   test("the ear ending it after silence or at its cap needs no gesture, and the mic is let go", () => {

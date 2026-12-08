@@ -6,8 +6,10 @@ how to prove it does.
 
 ## Baseline
 
-- Every journey runs on the fake T3 (`scripts/fake-t3.ts`) in this checkout's simulator, which
+- Every journey runs on the fake T3 (`scripts/fake-t3.ts`) in this checkout's simulator, or in
+  pocket on headless Chromium when the journey says `surface: "pocket"`, which
   `bun scripts/verify.ts run <journey>` starts and stops. Nothing touches the real server.
+- Each surface starts on its own profile's hardware answers; no journey needs to set one.
 - The app starts on the dev session the fake answers, except where a journey says `?dev=0`.
 - Bridge storage does not survive a simulator restart, so each journey starts with no saved
   screen, no learned phrases and default phone settings.
@@ -45,6 +47,7 @@ server show), and `Gotchas`.
 - [Pairing and the phone page](pairing.md): pair with a code; the phone page's settings.
 - [Notifications](notify.md): the notifier's card for the Even app's poll, and its widget.
 - [Pocket](pocket.md): the same HUD in a phone browser, with typed words.
+- [First-day check](day-one.md): the Hardware switches, the check that sets them, pocket's Simulate.
 
 ## Owed
 

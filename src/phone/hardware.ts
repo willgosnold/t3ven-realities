@@ -1,0 +1,78 @@
+// The hardware answers on the phone page, the last first-day check, and where they live between
+// launches: under a key of their own per surface, so a check in pocket never sets the glasses'
+// switches, nor the reverse. The Even app keeps the glasses' in its bridge storage, and pocket
+// keeps its own in the browser's.
+import type { Store } from "../config/session.ts";
+import { CHECKED, report, verdict, type Findings } from "../hud/check.ts";
+import { decodeHardware, HARDWARE_KEYS, type Hardware, type HardwareKey } from "../surface/profile.ts";
+import type { SurfaceKind } from "../surface/surface.ts";
+
+/** A finished first-day check: when, where, and what it found. */
+export interface CheckRun {
+  at: number;
+  surface: SurfaceKind;
+  found: Findings;
+}
+
+export interface HardwareSettings {
+  hardware: Hardware;
+  last: CheckRun | null;
+}
+
+/** The surface's own key. */
+export const hardwareKey = (surface: SurfaceKind): string => `t3ven.hardware.${surface}.v1`;
+
+/** What a surface has before anyone answers: its profile's answers, and no check. */
+export const unchecked = (hardware: Hardware): HardwareSettings => ({ hardware, last: null });
+
+function decodeRun(v: unknown): CheckRun | null {
+  if (typeof v !== "object" || v === null) return null;
+  const r = v as Record<string, unknown>;
+  if (typeof r.at !== "number" || (r.surface !== "glasses" && r.surface !== "pocket")) return null;
+  const raw = (typeof r.found === "object" && r.found) || {};
+  const found: Findings = {};
+  for (const k of HARDWARE_KEYS) {
+    const f = (raw as Record<string, unknown>)[k] as { value?: unknown; how?: unknown } | undefined;
+    if (typeof f?.value === "boolean") found[k] = { value: f.value, how: typeof f.how === "string" ? f.how : "" };
+  }
+  return { at: r.at, surface: r.surface, found };
+}
+
+/** The surface's stored answers, each missing one taken from `starts`, the surface profile's own. */
+export async function loadHardware(store: Store, surface: SurfaceKind, starts: Hardware): Promise<HardwareSettings> {
+  const raw = await store.get(hardwareKey(surface)).catch(() => null);
+  try {
+    const v = (raw ? JSON.parse(raw) : {}) as { hardware?: unknown; last?: unknown };
+    return { hardware: decodeHardware(v.hardware, starts), last: decodeRun(v.last) };
+  } catch {
+    return unchecked(starts);
+  }
+}
+
+export const saveHardware = (store: Store, surface: SurfaceKind, settings: HardwareSettings): Promise<void> =>
+  store.set(hardwareKey(surface), JSON.stringify(settings));
+
+/** The settings after a check: its answers become the switches. */
+export const afterCheck = (run: CheckRun, was: Hardware): HardwareSettings => ({ hardware: verdict(run.found, was), last: run });
+
+const WHERE: Record<SurfaceKind, string> = { glasses: "the G2 glasses", pocket: "pocket in a phone browser, so a simulation, not the glasses" };
+
+/** The switches in the order the check asks about them. */
+export const SWITCH_ORDER: readonly HardwareKey[] = CHECKED.map((c) => c.key);
+
+/** What the last check found, in one line: `Hold reaches the app: yes. Letting go arrives: no.` */
+export const summaryOf = (run: CheckRun): string =>
+  SWITCH_ORDER.filter((k) => run.found[k]).map((k) => `${SWITCHES[k].title}: ${run.found[k]!.value ? "yes" : "no"}.`).join(" ");
+
+/** The last check's table, to paste into an issue. */
+export const reportOf = (run: CheckRun): string => report(run.found, run.at, WHERE[run.surface]);
+
+/** Each switch on the phone page: its name and one plain sentence. */
+export const SWITCHES: Record<HardwareKey, { title: string; sub: string }> = {
+  glyphs: { title: "Font draws accents", sub: "Accents and curly quotes show as written. Off: all text folds to plain ASCII." },
+  hold: { title: "Hold reaches the app", sub: "A plain hold talks. Off: the check found holds never arrive, so use the Talk rows." },
+  levels: { title: "Dim text looks dimmer", sub: "The strip and hints are dim. Off: every line is drawn at full brightness." },
+  rebuild: { title: "Page rebuilds are quick", sub: "A menu that changes on its own redraws at once. Off: it waits up to 2 s and redraws once." },
+  release: { title: "Letting go arrives", sub: "The voice page says let go when done. Off: it says tap; a tap or 2 s of silence ends it." },
+  update: { title: "Text updates are quick", sub: "Tickers and your words while you speak move every 0.3 s. Off: once a second." },
+};

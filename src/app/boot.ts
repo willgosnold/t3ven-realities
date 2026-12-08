@@ -4,7 +4,7 @@ import type { Session } from "../config/session.ts";
 import { screens } from "../hud/screens/index.ts";
 import { deck } from "../hud/shell.ts";
 import type { Screen, State } from "../hud/state.ts";
-import { activeSession, glassesText, type Live, type PhoneState } from "../phone/state.ts";
+import { activeSession, unpaired, type Live, type PhoneState, type Unpaired } from "../phone/state.ts";
 
 export interface Link<C> {
   /** The client for the current session, or null while unpaired. */
@@ -15,8 +15,8 @@ export interface Link<C> {
 
 export interface LinkDeps<C> {
   connect(session: Session): C;
-  /** The HUD starts over: on home when `pairText` is null, else on the pair screen showing it. */
-  reset(pairText: string | null): void;
+  /** The HUD starts over: on home when `why` is null, else on the pair screen saying why. */
+  reset(why: Unpaired | null): void;
 }
 
 const sameSession = (a: Session | null, b: Session | null) => a?.origin === b?.origin && a?.token === b?.token;
@@ -24,7 +24,7 @@ const sameSession = (a: Session | null, b: Session | null) => a?.origin === b?.o
 export function createLink<C extends { close(): void }>(deps: LinkDeps<C>): Link<C> {
   let session: Session | null = null;
   let client: C | null = null;
-  let shown: string | null | undefined;
+  let shown: string | undefined;
 
   return {
     get client() {
@@ -32,17 +32,18 @@ export function createLink<C extends { close(): void }>(deps: LinkDeps<C>): Link
     },
     follow(state) {
       const next = activeSession(state);
-      const text = glassesText(state);
+      const why = unpaired(state);
+      const key = JSON.stringify(why);
       if (!sameSession(next, session)) {
         client?.close();
         client = null;
         session = next;
-        deps.reset(text);
+        deps.reset(why);
         if (next) client = deps.connect(next);
-      } else if (text !== shown) {
-        deps.reset(text);
+      } else if (key !== shown) {
+        deps.reset(why);
       }
-      shown = text;
+      shown = key;
     },
   };
 }
@@ -83,7 +84,8 @@ export function readNav(raw: string | null): Screen[] {
     return [];
   }
   if (!Array.isArray(value)) return [];
-  const known = new Set(Object.keys(screens).filter((k) => k !== "home" && k !== "pair"));
+  // The first-day check starts over from the phone; it never comes back half done.
+  const known = new Set(Object.keys(screens).filter((k) => k !== "check" && k !== "home" && k !== "pair"));
   const screen = (v: unknown): v is Screen =>
     typeof v === "object" && v !== null && known.has(String((v as { kind?: unknown }).kind)) && Object.values(v).every(plain);
   const decoded: Screen[] = [];

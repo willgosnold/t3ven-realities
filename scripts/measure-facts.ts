@@ -6,7 +6,8 @@
 import { connectT3 } from "../src/t3/client.ts";
 import type { ThreadShell } from "../src/t3/types.ts";
 import { factRows, factsLine } from "../src/hud/facts.ts";
-import { BODY } from "../src/hud/page.ts";
+import { grid } from "../src/hud/page.ts";
+import { G2 } from "../src/surface/profile.ts";
 import { deck, emptyShell } from "../src/hud/shell.ts";
 import { initialState } from "../src/hud/state.ts";
 
@@ -49,7 +50,7 @@ function count(label: string, ts: ThreadShell[]) {
     ["checks running", n((t) => pr(t)?.checks === "pending")],
     ["lines added or removed", n((t) => !!pr(t)?.diff && pr(t)!.diff!.additions + pr(t)!.diff!.deletions > 0)],
     ["files changed", n((t) => !!pr(t)?.diff?.files)],
-    ["a facts line", n((t) => factsLine(t, BODY.width) !== null)],
+    ["a facts line", n((t) => factsLine(t, grid(G2).body.width) !== null)],
     ["menu: Merge it", n((t) => factRows(t).includes("Merge it"))],
     ["menu: Fix the checks", n((t) => factRows(t).includes("Fix the checks"))],
   ];

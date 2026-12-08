@@ -36,21 +36,36 @@ export interface Streams {
 
 export const createStreams = (): Streams => ({ audio: port(), imu: port() });
 
+/** How long the device took to show a page, from the call to its confirmation. */
+export interface Painted {
+  call: "rebuild" | "upgrade";
+  ms: number;
+}
+
 export interface SurfaceEvents {
   /** A gesture, already resolved against the page that was shown when it happened. */
   input(msg: Msg): void;
+  /** A page landed. The first-day check times rebuilds and text updates with these. */
+  painted(p: Painted): void;
   /** The device brought the app back to the foreground. */
   wake(why: string): void;
 }
 
+/** What a surface is, for copy that names it: the glasses, or pocket in a phone browser. */
+export type SurfaceKind = "glasses" | "pocket";
+
 export interface Surface {
-  /** What the device can show and sense. */
+  readonly kind: SurfaceKind;
+  /** What the device can show and sense, and the hardware answers it starts with. */
   readonly profile: Profile;
   /** Where the session, the settings and the screen stack live between launches. */
   readonly store: Store;
   readonly streams: Streams;
-  /** Shows the page. Returns at once; the surface sends the cheapest update it can. */
-  paint(page: Page): void;
+  /**
+   * Shows the page laid out for `profile`, the device with the hardware answers in force. Returns
+   * at once; the surface sends the cheapest update it can.
+   */
+  paint(page: Page, profile: Profile): void;
   /** Starts sending input. Call once. */
   listen(events: SurfaceEvents): void;
   /** Opens or closes the mic. Frames arrive on `streams.audio`. Resolves false when the device refuses. */

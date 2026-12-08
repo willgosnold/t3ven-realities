@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <title>T3ven pocket journey</title>
+    <style>
+      html { background: #000; color-scheme: dark; }
+    </style>
+  </head>
+  <body>
+    <div class="pocket">
+      <div class="hud"><canvas id="screen" width="576" height="288" aria-label="What the glasses show"></canvas></div>
+      <div id="pad" class="pad" aria-label="Touch pad: tap, double tap, swipe, hold to talk">
+        <span>Tap &middot; double tap back &middot; swipe &middot; hold to talk</span>
+        <button id="open-settings" class="gear" type="button" aria-label="Settings">Settings</button>
+      </div>
+      <form id="say" class="say" autocomplete="off">
+        <button id="talk" class="talk" type="button" aria-label="Hold to talk">Mic</button>
+        <textarea id="words" rows="1" enterkeyhint="send" placeholder="Type or dictate, then Send" aria-label="Words to send"></textarea>
+        <button class="send" type="submit">Send</button>
+      </form>
+    </div>
+    <div id="settings" class="sheet" data-sheet hidden>
+      <button id="close-settings" class="sheet-close" type="button">Back to the HUD</button>
+      <div id="phone"></div>
+      <div id="simulate" class="phone sim"></div>
+    </div>
+    <script type="module" src="/src/dev/pocket-journey.ts"></script>
+  </body>
+</html>

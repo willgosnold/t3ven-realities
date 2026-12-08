@@ -2,7 +2,9 @@ import { describe, expect, test } from "bun:test";
 import { emptyFeed } from "../../t3/feed.ts";
 import type { Activity, ShellItem, ThreadFeed, ThreadShell } from "../../t3/types.ts";
 import { update, view } from "../loop.ts";
-import { BODY, MAX_TEXT_BYTES, layout, patch, type Page } from "../page.ts";
+import { grid, layout, patch, type Page } from "../page.ts";
+
+const { body: BODY, maxText: MAX_TEXT_BYTES } = grid(G2);
 import { initialState, type Effect, type Msg, type State } from "../state.ts";
 import { wrap } from "../text.ts";
 import { openFromNow } from "./fixtures.ts";

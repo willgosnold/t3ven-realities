@@ -9,14 +9,22 @@ Drivers at the edge run the effects and report results back as more msgs.
 
 - `src/hud/` is pure, with no SDK or network imports. `state.ts` holds `State`, `Screen`,
   `Target`, `Msg`, `Effect` and the stack helpers `push`, `pop` and `replace`. `loop.ts` holds
-  `update` and `view`. `page.ts` holds `Page`, `layout` (which enforces ASCII, 20 rows of 63
-  bytes, 999 bytes of text) and `patch`. `shell.ts` holds the T3 shell and the `ATTENTION`
+  `update`, `view` and `activeProfile`. `page.ts` holds `Page`, `layout(page, profile)` (which
+  enforces the profile's caps, 20 rows of 63 bytes and 999 bytes of text on the G2, and ASCII
+  unless the glyphs answer is on), `grid(profile)` for the numbers screens wrap by, `patch` and
+  `paceMs`. `shell.ts` holds the T3 shell and the `ATTENTION`
   table: glyphs and the order of Now's deck in one place, and `deck`, the cards Now shows and
   the phone counts. A new glyph is a new row. `rest.ts` holds rest: whether the glasses are
   lit, the peek, the rest page, and every rest timing in `REST`.
-- `src/surface/` is the device. `surface.ts` is the port `startApp` takes: paint a `Page`, input
-  as msgs, mic frames on `Streams` (16 kHz s16le mono), a store, a profile and exit. `profile.ts`
-  holds a device's numbers as data, and layout reads `G2` from it. `even/` drives the glasses:
+- `src/surface/` is the device. `surface.ts` is the port `startApp` takes: its kind (glasses or
+  pocket), paint a `Page` with the active profile, input as msgs, how long each paint took, mic
+  frames on `Streams` (16 kHz s16le mono), a store, a profile and exit. `profile.ts` holds a
+  device's numbers and its `Hardware` answers as data. The kernel keeps the device with the
+  phone's answers in `State.profile`; a `hardware` msg replaces them, so a switch changes the next
+  page with no reload. `activeProfile(state)` is that profile, except under the first-day check,
+  which paints with every answer on so it can see what the device really delivers. Answers never
+  gate input: every gesture that arrives reaches the loop. Each surface's profile starts with
+  its own answers, and the phone stores them per surface. `even/` drives the glasses:
   `events.ts` turns glasses events into msgs, `render.ts` paints with `patch`, and `bridge.ts`
   queues every bridge call, storage included, with a deadline. `pocket/` draws the same
   containers on a canvas in any browser, and turns a touch pad, keys, a mic button and a text
@@ -48,7 +56,9 @@ Drivers at the edge run the effects and report results back as more msgs.
   wants nothing, so its clock, feeds and visits stop until it is on screen again. So a subscription is one line:
   `wants: (state, s) => [{ type: "t3.subscribeThread", threadId: s.threadId }]`. Actions go out
   from `update`.
-- Input, and a notice saying how a send landed, paint at once. Data paints at most every 300 ms. `patch` sends `textContainerUpgrade`
+- Input, and a notice saying how a send landed, paint at once. Data paints at most every 300 ms,
+  once a second when the update answer is off, and a data paint that would rebuild waits 2 s after
+  the last paint when the rebuild answer is off (`paceMs` in `page.ts`). `patch` sends `textContainerUpgrade`
   when only text changed (about 59 ms on glasses) and `rebuildPageContainer` otherwise (slow,
   flickers). Keep a screen's structure stable while its data moves: change text, not rows.
   `bun scripts/sim.ts up --path /dev/bridge-log.html` runs the app with each call logged to the
@@ -104,7 +114,8 @@ Drivers at the edge run the effects and report results back as more msgs.
 ## Add a device
 
 1. Write its `Profile` in `src/surface/profile.ts`: screen, byte caps, line and row metrics,
-   glyph advances, gestures. Guesses get a row in `docs/ASSUMPTIONS.md`.
+   glyph advances, gestures, and its `hardware` answers. Guesses get a row in
+   `docs/ASSUMPTIONS.md`, and a guess code can act on gets a `Hardware` field and a check step.
 2. Implement `Surface` in `src/surface/<device>/`. Resolve a list tap to the target of the row
    that was on screen, as `targetAt` does, and send only the gestures the profile lists.
 3. Add an entry page that calls `startApp(surface)`. Prove it with screenshots beside the

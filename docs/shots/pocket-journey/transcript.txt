@@ -1,0 +1,83 @@
+journey pocket: pocket, feature pocket, fake scenario question, ready in 4 s
+= /^1\/1 +asked[\s\S]*\? web: which migration first/
+    1/1 asked just now
+    ? web: which migration first
+    
+    Squash the two billing migrations into one, or keep them
+    separate?
+    - Squash
+    - Keep separate
+    ____________________________________________________________
+# shot docs/shots/pocket-journey/01-now.png
+    1/1 asked just now
+    ? web: which migration first
+    
+    Squash the two billing migrations into one, or keep them
+    separate?
+    - Squash
+    - Keep separate
+    ____________________________________________________________
+> click
+= /^Answer$/m
+    web: which migration first                                                           ?
+    Answer
+    Talk
+    Snooze
+    Settle
+    ____________________________________________________________
+# shot docs/shots/pocket-journey/02-card-menu.png
+    web: which migration first                                                           ?
+    Answer
+    Talk
+    Snooze
+    Settle
+    ____________________________________________________________
+> choose /^Answer$/ (row 1 of 4)
+> click
+= /^(?=[\s\S]*Squash the two billing migrations)(?=[\s\S]*^Keep separate$)/m
+    web: which migration first                                                           ?
+    Squash
+    Keep separate
+    Say it
+    Squash the two billing migrations into one, or keep them separate?
+    ____________________________________________________________
+# shot docs/shots/pocket-journey/03-question.png
+    web: which migration first                                                           ?
+    Squash
+    Keep separate
+    Say it
+    Squash the two billing migrations into one, or keep them separate?
+    ____________________________________________________________
+> double_click
+> double_click
+= /^1\/1 +asked/
+    1/1 asked just now
+    ? web: which migration first
+    
+    Squash the two billing migrations into one, or keep them
+    separate?
+    - Squash
+    - Keep separate
+    ____________________________________________________________
+> phone: tap "Settings"
+= phone /Hardware[\s\S]*Run the check[\s\S]*Simulate[\s\S]*Drop releases/i
+> phone: scroll to "Hardware"
+# shot docs/shots/pocket-journey/04-settings-hardware.png (phone)
+> phone: scroll to "Simulate"
+# shot docs/shots/pocket-journey/05-settings-simulate.png (phone)
+> phone: tap "Forget"
+> phone: tap "Tap again to forget"
+> phone: tap "Back to the HUD"
+= /^T3ven Pocket\n\nNot paired yet\.\nTap Settings below\nto pair with your T3 server\.$/
+    T3ven Pocket
+    
+    Not paired yet.
+    Tap Settings below
+    to pair with your T3 server.
+# shot docs/shots/pocket-journey/06-unpaired-points-at-settings.png
+    T3ven Pocket
+    
+    Not paired yet.
+    Tap Settings below
+    to pair with your T3 server.
+PASS

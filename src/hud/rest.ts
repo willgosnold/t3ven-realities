@@ -19,8 +19,8 @@ export const REST = {
   tickerFactor: 4,
 };
 
-/** Screens that never rest: the voice screen records or waits for a confirm, and pairing shows a code to read. */
-const NEVER_RESTS: ReadonlySet<Screen["kind"]> = new Set(["pair", "voice"]);
+/** Screens that never rest: the first-day check waits on the operator, the voice screen records or waits for a confirm, and pairing shows a code to read. */
+const NEVER_RESTS: ReadonlySet<Screen["kind"]> = new Set(["check", "pair", "voice"]);
 
 /** The gestures. Each one restarts the wait, and while the glasses rest each one wakes them. */
 const INPUT: ReadonlySet<Msg["type"]> = new Set(["double", "hold.end", "hold.start", "scroll", "tap"]);
@@ -76,7 +76,7 @@ export function rest(prev: State, state: State, msg: Msg): Step & { done: boolea
     const threadIds = [...(r.kind === "peek" ? r.threadIds.filter((id) => !fresh.includes(id)) : []), ...fresh];
     return pass({ ...state, rest: { kind: "peek", id: r.id + 1, threadIds } });
   }
-  if (msg.type !== "typed" && !INPUT.has(msg.type)) return pass(state);
+  if (msg.type !== "typed" && msg.type !== "check.start" && !INPUT.has(msg.type)) return pass(state);
   const awake = to(state, "awake");
   // Typed words wake the glasses and go where they would have gone awake.
   if (msg.type === "typed") return pass(r.kind === "awake" && restAfter(state) === null ? state : awake);
@@ -89,7 +89,7 @@ export function rest(prev: State, state: State, msg: Msg): Step & { done: boolea
   if (msg.type !== "hold.start") return done(awake);
   const only = peeked(state, r);
   if (only.length !== 1) return pass(awake);
-  const { state: talking, effects } = talk(openPeek(awake, r), talkTo(state, only[0]!.id));
+  const { state: talking, effects } = talk(openPeek(awake, r), talkTo(state, only[0]!.id), msg);
   return done(talking, effects);
 }
 

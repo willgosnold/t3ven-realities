@@ -12,12 +12,12 @@ type Question = Extract<Screen, { kind: "question" }>;
 /** The full question and every option with its description, for `Show all`. */
 const fullText = (q: Asked) => [q.question, ...q.options.map((o) => `- ${o.label}${o.description ? `: ${o.description}` : ""}`)].join("\n");
 
-function items(s: Question, q: Asked): Item[] {
+function items(state: State, s: Question, q: Asked): Item[] {
   const { threadId, requestId } = s;
   const step = s.picked.length;
   const options = q.options.map((o) => ({ label: o.label, target: { kind: "answer" as const, threadId, requestId, step, value: o.value } }));
   const say = q.allowCustomAnswer ? [{ label: "Say it", target: { kind: "talk" as const, to: { kind: "answer" as const, threadId, requestId, questionId: q.id } } }] : [];
-  const cut = !detailFits(q.question, options.length + say.length);
+  const cut = !detailFits(state.profile, q.question, options.length + say.length);
   const more = cut ? [{ label: "Show all", target: { kind: "showAll" as const, requestId } }] : [];
   return [...options, ...more, ...say];
 }
@@ -48,7 +48,7 @@ export const question: ScreenModule<Question> = {
     const strip = { text: threadName(state.shell, t), aside: `?${count}` };
     if (!q) return { strip, body: { kind: "menu", detail: "Loading...", items: [] } };
     if (s.full) return { strip, body: { kind: "text", text: fullText(q) } };
-    return { strip, body: { kind: "menu", detail: q.question, items: items(s, q) } };
+    return { strip, body: { kind: "menu", detail: q.question, items: items(state, s, q) } };
   },
 
   update(state, s, msg) {

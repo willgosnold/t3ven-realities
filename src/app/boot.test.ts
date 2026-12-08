@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { pairText } from "../hud/screens/pair.ts";
 import type { Origin, Session } from "../config/session.ts";
 import { update, view } from "../hud/loop.ts";
 import { initialState, type State } from "../hud/state.ts";
@@ -29,7 +30,7 @@ function link() {
       log.push(`connect ${s.token}`);
       return { close: () => log.push(`close ${s.token}`) };
     },
-    reset: (text) => log.push(text === null ? "home" : `pair: ${text.split("\n").slice(2).join(" ")}`),
+    reset: (why) => log.push(why === null ? "home" : `pair: ${pairText(why, "glasses").split("\n").slice(2).join(" ")}`),
   });
   return { follow: (...states: PhoneState[]) => states.forEach((s) => l.follow(s)), log, link: l };
 }
@@ -140,7 +141,7 @@ describe("the saved screen stack", () => {
   });
 
   test("is not kept while the pairing prompt is up", () => {
-    expect(saveNav({ ...initialState(), nav: [{ kind: "pair", text: "Not paired" }] })).toBeNull();
+    expect(saveNav({ ...initialState(), nav: [{ kind: "pair", why: { kind: "unpaired" } }] })).toBeNull();
   });
 
   test("keeps only what decodes, up to the first screen that does not", () => {
@@ -149,7 +150,7 @@ describe("the saved screen stack", () => {
     expect(readNav('{"kind":"thread"}')).toEqual([]);
     expect(readNav('[{"kind":"thread","threadId":"a"},{"kind":"gone"},{"kind":"thread","threadId":"b"}]')).toEqual([{ kind: "thread", threadId: "a" }]);
     expect(readNav('[{"kind":"thread","threadId":{"x":{"y":1}}}]')).toEqual([]);
-    expect(readNav('[{"kind":"pair","text":"x"}]')).toEqual([]);
+    expect(readNav('[{"kind":"pair","why":{"kind":"unpaired"}}]')).toEqual([]);
   });
 
   test("a half-answered question card comes back at its first question", () => {

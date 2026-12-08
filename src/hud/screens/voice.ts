@@ -4,10 +4,10 @@
 import { PROBLEM_TEXT } from "../../voice/problems.ts";
 import { notify } from "../notice.ts";
 import { backToThread, destinationLabel, nextQuestion, talk } from "../open.ts";
-import { BODY, MAX_TEXT_BYTES } from "../page.ts";
+import { grid, type Grid } from "../page.ts";
 import { attention } from "../shell.ts";
 import { pop, top, type Destination, type Effect, type Msg, type Screen, type ScreenModule, type State, type Step, type Take, type TakePhase } from "../state.ts";
-import { asciiOnly, paginate, wrap } from "../text.ts";
+import { fold, paginate, wrap } from "../text.ts";
 
 type Voice = Extract<Screen, { kind: "voice" }>;
 
@@ -30,20 +30,24 @@ function arrow(state: State, to: Destination): string {
 const MIC: Record<TakePhase["kind"], string> = { empty: "", ending: "...", failed: "", heard: "", listening: "REC" };
 
 /** The last lines of what the operator is saying, so the newest words are always in view. */
-const tail = (words: string, lines: number) => wrap(asciiOnly(words), BODY.width).slice(-lines).join("\n");
+const tail = (g: Grid, words: string) => wrap(fold(words, g.glyphs), g.body.width).slice(-g.body.hinted).join("\n");
 
 /** The final text, as much as fits above the hint. */
-const head = (text: string) => paginate(asciiOnly(text), BODY.width, BODY.hinted, MAX_TEXT_BYTES)[0]!;
+const head = (g: Grid, text: string) => paginate(fold(text, g.glyphs), g.body.width, g.body.hinted, g.maxText)[0]!;
 
-/** The words on the page, and the gestures under them. */
-function face(phase: TakePhase): { text: string; hint: string } {
+/**
+ * The words on the page, and the gestures under them. A held take asks the operator to let go
+ * only when releases are known to arrive; a tap ends any take either way.
+ */
+function face(g: Grid, take: Take, release: boolean): { text: string; hint: string } {
+  const phase = take.phase;
   switch (phase.kind) {
     case "listening":
-      return { text: phase.words ? tail(phase.words, BODY.hinted) : "Listening...", hint: "Tap when done. Double tap cancels." };
+      return { text: phase.words ? tail(g, phase.words) : "Listening...", hint: take.held && release ? "Let go when done. Double tap cancels." : "Tap when done. Double tap cancels." };
     case "ending":
-      return { text: tail(phase.words, BODY.hinted) || "...", hint: "Double tap cancels." };
+      return { text: tail(g, phase.words) || "...", hint: "Double tap cancels." };
     case "heard":
-      return { text: head(phase.text), hint: phase.sendsIn === null ? "Tap sends. Double tap cancels." : `Sends in ${phase.sendsIn}. Double tap cancels.` };
+      return { text: head(g, phase.text), hint: phase.sendsIn === null ? "Tap sends. Double tap cancels." : `Sends in ${phase.sendsIn}. Double tap cancels.` };
     case "empty":
       return { text: "Heard nothing. Nothing was sent.", hint: "Tap to try again. Double tap goes back." };
     case "failed":
@@ -117,7 +121,7 @@ function gesture(state: State, take: Take, msg: Msg): Step {
   const nothing = { state, effects: [] };
   switch (phase.kind) {
     case "listening":
-      if (msg.type === "tap" || msg.type === "hold.end") return end(state, take, phase.words);
+      if (msg.type === "tap" || (msg.type === "hold.end" && take.held)) return end(state, take, phase.words);
       if (msg.type === "double" || msg.type === "app.hidden") return close(state, "Cancelled");
       return nothing;
     case "ending":
@@ -125,13 +129,13 @@ function gesture(state: State, take: Take, msg: Msg): Step {
     case "heard":
       if (msg.type === "tap") return send(state, take, phase.text);
       if (msg.type === "double") return close(state, "Cancelled");
-      if (msg.type === "hold.start") return talk(state, take.to);
+      if (msg.type === "hold.start") return talk(state, take.to, msg);
       // The page may sleep in the background, so a countdown there would send late. It waits for a tap.
       if (msg.type === "app.hidden" && phase.sendsIn !== null) return { state: withPhase(state, take, { ...phase, sendsIn: null }), effects: [] };
       return nothing;
     case "empty":
     case "failed":
-      if (msg.type === "tap" || msg.type === "hold.start") return talk(state, take.to);
+      if (msg.type === "tap" || msg.type === "hold.start") return talk(state, take.to, msg);
       if (msg.type === "double") return close(state);
       return nothing;
   }
@@ -140,7 +144,7 @@ function gesture(state: State, take: Take, msg: Msg): Step {
 export const voice: ScreenModule<Voice> = {
   view(state) {
     const take = state.voice!;
-    const { text, hint } = face(take.phase);
+    const { text, hint } = face(grid(state.profile), take, state.profile.hardware.release);
     return { strip: { text: `${arrow(state, take.to)} ${destinationLabel(state, take.to)}`, aside: MIC[take.phase.kind] }, body: { kind: "text", text }, hint };
   },
 

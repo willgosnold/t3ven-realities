@@ -10,18 +10,32 @@ import { repoRoot } from "./tag.ts";
 export interface Journey {
   /** The feature file in .agents/skills/verify-t3ven/features/ this journey proves. */
   feature: string;
+  /** Where it runs: the Even Hub simulator (the default), or pocket in headless Chromium. */
+  surface?: "pocket" | "simulator";
   /** The fake-t3.ts scenario the simulator runs against. */
   scenario: string;
   /** Stretches the fake's script, for a journey that needs a thread to stop later. */
   speed?: number;
   /** Extra query for the app page, such as `dev=0` to start unpaired. */
   query?: string;
-  /** Starts the ear and the simulator's mic. Only these journeys may hold. */
+  /** Starts the ear and the simulator's mic. Only these journeys may hold in the simulator. */
   ear?: boolean;
   run(j: Driver): Promise<void>;
 }
 
 export type Input = "up" | "down" | "click" | "double_click" | "long_press" | "long_press_release";
+
+/** What a journey drives: the simulator, or pocket. The runner in scripts/verify.ts makes one. */
+export interface Rig {
+  /** One glasses gesture. */
+  input(action: Input): Promise<void>;
+  /** A PNG of the glasses, or pocket's HUD; or of the phone page, or pocket's whole screen. */
+  screenshot(which: "glasses" | "webview"): Promise<ArrayBuffer>;
+  /** The fake T3's log. */
+  fakeLog: string;
+  /** Whether a hold is safe: the simulator hangs for good on one without its mic feeder. */
+  canHold: boolean;
+}
 
 type Shown = { id: number; name: string; capture: boolean } & ({ kind: "text"; text: string } | { kind: "list"; items: string[] });
 export interface Painted {
@@ -67,11 +81,10 @@ export class Driver {
   private readonly children: ChildProcess[] = [];
 
   constructor(
-    private readonly sim: { simPort: number },
+    private readonly rig: Rig,
     private readonly out: string,
     private readonly glasses: { page: Painted | null; rebuilds: number; history: Painted[] },
     private readonly phoneOp: (op: string, arg: Record<string, string>) => Promise<string>,
-    private readonly canHold: boolean,
   ) {
     mkdirSync(out, { recursive: true });
     writeFileSync(this.transcript, "");
@@ -137,16 +150,11 @@ export class Driver {
   /** Gestures on the temple, in order, `gap` ms apart. */
   async press(...inputs: Input[]): Promise<void> {
     for (const action of inputs) {
-      if (action === "long_press" && !this.canHold) throw new Error("only an ear journey may hold: without the mic feeder a hold hangs the simulator for good");
+      if (action === "long_press" && !this.rig.canHold) throw new Error("only an ear journey may hold: without the mic feeder a hold hangs the simulator for good");
       this.trackCursor(action);
       this.pressedAt = this.glasses.history.length;
       this.note(`> ${action}`);
-      const res = await fetch(`http://127.0.0.1:${this.sim.simPort}/api/input`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action }),
-      });
-      if (!res.ok) throw new Error(`input ${action} failed: ${res.status}`);
+      await this.rig.input(action);
       await sleep(600);
     }
   }
@@ -196,6 +204,12 @@ export class Driver {
     await this.phoneOp("fill", { label, value });
   }
 
+  /** Scrolls the phone page until the section, row or field that starts with `name` is at the top. */
+  async revealPhone(name: string): Promise<void> {
+    this.note(`> phone: scroll to "${name}"`);
+    await this.phoneOp("reveal", { name });
+  }
+
   /** Flips the phone page's switch labelled `label`. */
   async togglePhone(label: string): Promise<void> {
     this.note(`> phone: toggle "${label}"`);
@@ -219,7 +233,7 @@ export class Driver {
   /** Waits for a `[fake-t3]` log line matching `re`, written since the last match. The side effect. */
   async server(re: RegExp, ms = 10_000): Promise<string> {
     const end = Date.now() + ms;
-    const log = join(repoRoot, ".sim/fake.log");
+    const log = this.rig.fakeLog;
     for (;;) {
       const lines = existsSync(log) ? readFileSync(log, "utf8").split("\n") : [];
       const at = lines.findIndex((l, i) => i >= this.fakeFrom && re.test(l));
@@ -235,15 +249,15 @@ export class Driver {
 
   /** Plays a WAV into the simulator's mic. */
   say(wav: string) {
-    if (!this.canHold) throw new Error("say needs an ear journey");
+    if (!this.rig.canHold) throw new Error("say needs an ear journey");
     this.note(`> mic: ${wav}`);
     writeFileSync(join(repoRoot, ".sim/mic.play"), join(repoRoot, wav));
   }
 
   /** The fake server's origin, for a helper that talks to it as the app does. */
   fakeOrigin(): string {
-    const origin = /on (http:\/\/127\.0\.0\.1:\d+)/.exec(readFileSync(join(repoRoot, ".sim/fake.log"), "utf8"))?.[1];
-    if (!origin) throw new Error("the fake server has not said its origin in .sim/fake.log");
+    const origin = /on (http:\/\/127\.0\.0\.1:\d+)/.exec(readFileSync(this.rig.fakeLog, "utf8"))?.[1];
+    if (!origin) throw new Error(`the fake server has not said its origin in ${this.rig.fakeLog}`);
     return origin;
   }
 
@@ -330,10 +344,9 @@ export class Driver {
   }
 
   private async capture(name: string, which: "glasses" | "webview") {
-    const res = await fetch(`http://127.0.0.1:${this.sim.simPort}/api/screenshot/${which}`);
-    if (!res.ok) throw new Error(`screenshot failed: ${res.status}`);
+    const png = await this.rig.screenshot(which);
     const file = join(this.out, `${String(++this.shots).padStart(2, "0")}-${name}.png`);
-    await Bun.write(file, await res.arrayBuffer());
+    await Bun.write(file, png);
     this.note(`# shot ${file.slice(repoRoot.length + 1)}${which === "glasses" ? `\n${indent(this.screen())}` : " (phone)"}`);
     return file;
   }

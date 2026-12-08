@@ -3,11 +3,11 @@
 // is an upgrade in place.
 import type { ActivityState, ThreadFeed, ThreadId, ThreadShell } from "../../t3/types.ts";
 import { factsLine } from "../facts.ts";
-import { BODY, MAX_TEXT_BYTES } from "../page.ts";
+import { grid, type Grid } from "../page.ts";
 import { attention, isWorking, runStart, threadName, type Shell } from "../shell.ts";
 import { seeing, tapThread } from "../open.ts";
 import { replace, type Effect, type Screen, type ScreenModule, type State } from "../state.ts";
-import { asciiLine, asciiOnly, fitWidth, outcomeFirst, paginate, stripMarkdown, wrap } from "../text.ts";
+import { foldLine, fitWidth, fold, outcomeFirst, paginate, stripMarkdown, wrap } from "../text.ts";
 
 type Thread = Extract<Screen, { kind: "thread" }>;
 
@@ -30,37 +30,37 @@ function ask(t: ThreadShell): string[] {
 }
 
 /** The last activity lines, newest last, one screen line each, under what waits on the operator. */
-function ticker(t: ThreadShell, feed: ThreadFeed | undefined): string {
-  const line = (s: string) => fitWidth(asciiLine(s), BODY.width);
+function ticker(t: ThreadShell, feed: ThreadFeed | undefined, g: Grid): string {
+  const line = (s: string) => fitWidth(foldLine(s, g.glyphs), g.body.width);
   const lines = (feed?.activity ?? []).map((a) => line(MARKS[a.state] + a.label));
   const reply = feed?.reply;
-  if (reply?.streaming) lines.push(line(`> ${wrap(asciiOnly(stripMarkdown(reply.text)), BODY.width).at(-1) ?? ""}`));
+  if (reply?.streaming) lines.push(line(`> ${wrap(fold(stripMarkdown(reply.text), g.glyphs), g.body.width).at(-1) ?? ""}`));
   const lead = ask(t).map(line);
-  const shown = [...lead, ...lines.slice(-(BODY.lines - lead.length))];
+  const shown = [...lead, ...lines.slice(-(g.body.lines - lead.length))];
   return shown.join("\n") || "Starting...";
 }
 
 /**
  * The reply, the error or the pending request leading. With no reply, what it did. Now's cards
- * show it `brief`: a reply's HUD lines alone when it has them.
+ * show it `brief`: a reply's HUD lines alone when it has them. Folded as `glyphs` says.
  */
-export function replyText(t: ThreadShell, feed: ThreadFeed | undefined, brief = false): string {
+export function replyText(t: ThreadShell, feed: ThreadFeed | undefined, brief: boolean, glyphs: boolean): string {
   const error = t.lastError ?? [...(feed?.activity ?? [])].reverse().find((a) => a.state === "failed")?.label;
   const failed = t.status === "failed" ? [error ? `Failed: ${error}` : "Failed"] : [];
   const did = feed?.activity.map((a) => MARKS[a.state] + a.label).join("\n");
   const reply = !feed ? "Loading..." : feed.reply ? outcomeFirst(feed.reply.text, brief) : did || "No reply yet";
-  return asciiOnly([...ask(t), ...failed, reply].join("\n\n"));
+  return fold([...ask(t), ...failed, reply].join("\n\n"), glyphs);
 }
 
 /** The reply in pages, the facts line first. */
-function replyPages(t: ThreadShell, feed: ThreadFeed | undefined): { replyId: string; pages: string[] } {
-  const text = [factsLine(t, BODY.width), replyText(t, feed)].filter(Boolean).join("\n\n");
-  return { replyId: feed?.reply?.messageId ?? "", pages: paginate(text, BODY.width, BODY.lines, MAX_TEXT_BYTES) };
+function replyPages(t: ThreadShell, feed: ThreadFeed | undefined, g: Grid): { replyId: string; pages: string[] } {
+  const text = [factsLine(t, g.body.width), replyText(t, feed, false, g.glyphs)].filter(Boolean).join("\n\n");
+  return { replyId: feed?.reply?.messageId ?? "", pages: paginate(text, g.body.width, g.body.lines, g.maxText) };
 }
 
 function paging(state: State, s: Thread) {
   const t = state.shell.threads.get(s.threadId)!;
-  const { replyId, pages } = replyPages(t, state.feeds.get(s.threadId));
+  const { replyId, pages } = replyPages(t, state.feeds.get(s.threadId), grid(state.profile));
   const index = s.page?.replyId === replyId ? Math.min(s.page.index, pages.length - 1) : 0;
   return { replyId, pages, index };
 }
@@ -82,7 +82,7 @@ export const thread: ScreenModule<Thread> = {
     if (isWorking(t)) {
       return {
         strip: { text: name, aside: aside(attention(t).glyph, elapsed(state, t)) },
-        body: { kind: "text", text: ticker(t, state.feeds.get(t.id)) },
+        body: { kind: "text", text: ticker(t, state.feeds.get(t.id), grid(state.profile)) },
       };
     }
     const { pages, index } = paging(state, s);

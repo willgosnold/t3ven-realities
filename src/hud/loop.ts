@@ -5,10 +5,19 @@ import type { Item, Page } from "./page.ts";
 import { rest, restView, restWants } from "./rest.ts";
 import { screens } from "./screens/index.ts";
 import { trackRunStarts } from "./screens/thread.ts";
+import { PROBE_HARDWARE, withHardware, type Profile } from "../surface/profile.ts";
+import { startCheck } from "./screens/check.ts";
 import { applyShellItems, waits } from "./shell.ts";
 import { effectKey, pop, push, top, type Destination, type Effect, type Msg, type Screen, type ScreenModule, type State, type Step } from "./state.ts";
 
 const moduleOf = <S extends Screen>(s: S) => screens[s.kind] as unknown as ScreenModule<S>;
+
+/**
+ * The profile pages are laid out and gestures filtered by: the phone's answers, except under the
+ * first-day check, which must see every gesture and glyph the device can deliver to find out.
+ */
+export const activeProfile = (state: State): Profile =>
+  state.rest.kind === "awake" && top(state).kind === "check" ? withHardware(state.profile, PROBE_HARDWARE) : state.profile;
 
 export function view(state: State): Page {
   if (state.rest.kind !== "awake") return restView(state);
@@ -65,8 +74,12 @@ function slices(state: State, msg: Msg): State {
       away.delete(msg.threadId);
       return { ...state, away };
     }
+    case "check.start":
+      return top(state).kind === "check" ? state : push(state, startCheck());
     case "clock":
       return { ...state, now: msg.now };
+    case "hardware":
+      return { ...state, profile: withHardware(state.profile, msg.hardware) };
     case "nav.restore":
       return restore(state, msg.screens);
     case "notice.clear":
@@ -130,7 +143,7 @@ function typed(state: State, text: string): Step {
 function fallback(state: State, msg: Msg): Step {
   if (msg.type === "hold.start") {
     const to = destination(state);
-    return to ? talk(state, to) : { state, effects: [] };
+    return to ? talk(state, to, msg) : { state, effects: [] };
   }
   if (msg.type !== "double") return { state, effects: [] };
   return state.nav.length > 1 ? { state: pop(state), effects: [] } : { state, effects: [{ type: "app.exit" }] };

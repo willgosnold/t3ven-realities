@@ -1,9 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { BODY, fitRow, layout, patch, ROW, SCREEN_H, targetAt, type Container, type Item, type Page, type TextBox } from "./page.ts";
+import { G2, withHardware, withMenus } from "../surface/profile.ts";
+import { fitRow, grid, layout, PACE, paceMs, paintWait, patch, ROW, targetAt, type Container, type Item, type Page, type TextBox } from "./page.ts";
 import { textWidth, wrap } from "./text.ts";
-import { G2, withMenus } from "../surface/profile.ts";
 
+const SCREEN_H = G2.screen.h;
+const LEVELS = withHardware(G2, { ...G2.hardware, levels: true });
 const LISTS = withMenus(G2, "list");
+const BODY = grid(G2).body;
 
 const rows = (n: number) => Array.from({ length: n }, (_, i) => ({ label: `row ${i}` }));
 const byName = (cs: Container[], name: string) => cs.find((c) => c.name === name)!;
@@ -81,9 +84,9 @@ describe("layout", () => {
 describe("look", () => {
   const texts = (page: Page) => layout(page, G2).flatMap((c) => (c.kind === "text" ? [c] : []));
 
-  test("the strip and the hint are dimmer than the body, and a hint takes the bottom line from it", () => {
+  test("with brightness steps the strip and the hint are dimmer than the body, and a hint takes the bottom line from it", () => {
     const page = (hint?: string): Page => ({ strip: { text: "web: a" }, body: { kind: "text", text: "words" }, ...(hint !== undefined && { hint }) });
-    const [strip, rule, body, hint] = ["strip", "rule", "body", "hint"].map((n) => byName(layout(page("Tap sends."), G2), n)) as TextBox[];
+    const [strip, rule, body, hint] = ["strip", "rule", "body", "hint"].map((n) => byName(layout(page("Tap sends."), LEVELS), n)) as TextBox[];
     expect(strip!.level).toBeLessThan(body!.level);
     expect(hint!.level).toBe(strip!.level);
     expect(rule!.content.trim()).not.toBe("");
@@ -120,6 +123,47 @@ describe("patch", () => {
   });
 });
 
+describe("hardware answers", () => {
+  const page: Page = { strip: { text: "web: café", aside: "+" }, body: { kind: "text", text: "“Ship it” – naïve résumé …" }, hint: "Tap sends." };
+  const with_ = (h: Partial<typeof G2.hardware>) => withHardware(G2, { ...G2.hardware, ...h });
+  const levels = (cs: Container[]) => cs.flatMap((c) => (c.kind === "text" ? [c.level] : []));
+
+  test("with no brightness steps every line is drawn at one level", () => {
+    expect(new Set(levels(layout(page, with_({ levels: false }))))).toEqual(new Set([4]));
+    expect(new Set(levels(layout(page, with_({ levels: true }))))).toEqual(new Set([2, 4]));
+  });
+
+  test("text folds to ASCII unless the font draws accents and curly quotes, and stays in the byte cap either way", () => {
+    const body = (h: Partial<typeof G2.hardware>) => (byName(layout(page, with_(h)), "body") as TextBox).content;
+    expect(body({ glyphs: false })).toBe('"Ship it" - naive resume ...');
+    expect(body({ glyphs: true })).toBe("“Ship it” – naïve résumé …");
+    const long = layout({ body: { kind: "text", text: "é".repeat(2000) } }, with_({ glyphs: true }))[0] as TextBox;
+    expect(new TextEncoder().encode(long.content).length).toBeLessThanOrEqual(G2.text.createBytes);
+    const row = layout({ body: { kind: "menu", items: [{ label: "é".repeat(100) }] } }, with_({ glyphs: true, rebuild: true }))[0]!;
+    expect(row.kind === "list" && new TextEncoder().encode(row.items[0]!).length).toBeLessThanOrEqual(G2.list.itemBytes);
+  });
+
+  test("a data paint waits longer when text updates are slow, and a rebuild waits longest when rebuilds are slow", () => {
+    const text = (t: string): Page => ({ strip: { text: "s" }, body: { kind: "text", text: t } });
+    const list: Page = { strip: { text: "s" }, body: { kind: "text", text: "a" }, hint: "Tap sends." };
+    const pace = (from: Page, to: Page, h: Partial<typeof G2.hardware>) => paceMs(layout(from, with_(h)), layout(to, with_(h)), with_(h));
+    expect(pace(text("a"), text("b"), { update: true })).toBe(PACE.fastMs);
+    expect(pace(text("a"), text("b"), { update: false })).toBe(PACE.slowMs);
+    expect(pace(text("a"), list, { rebuild: true, update: true })).toBe(PACE.fastMs);
+    expect(pace(text("a"), list, { rebuild: false, update: true })).toBe(PACE.rebuildMs);
+  });
+});
+
+test("a tap that rebuilds the page paints at once on the slowest hardware, while data that would rebuild waits", () => {
+  const slow = withHardware(G2, { ...G2.hardware, rebuild: false, update: false });
+  const card = layout({ strip: { text: "1/2 done" }, body: { kind: "text", text: "Redirect loop fixed." } }, slow);
+  // A menu on the G2 is a text page, so no rebuild; the voice page adds its hint, which is one.
+  const menu = layout({ strip: { text: "steer -> api: oauth" }, body: { kind: "text", text: "Listening..." }, hint: "Tap when done." }, slow);
+  expect(patch(card, menu).kind).toBe("rebuild");
+  expect(paintWait("input", card, menu, slow, 0)).toBe(0);
+  expect(paintWait("data", card, menu, slow, 0)).toBe(PACE.rebuildMs);
+  expect(paintWait("data", card, menu, slow, 1500)).toBe(PACE.rebuildMs - 1500);
+});
 describe("menus as text", () => {
   const menu = (items: Item[], cursor = 0, detail?: string): Page => ({ strip: { text: "web: a" }, body: { kind: "menu", items, cursor, ...(detail && { detail }) } });
   const body = (page: Page) => (byName(layout(page, G2), "body") as TextBox).content;

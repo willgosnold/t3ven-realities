@@ -2,12 +2,14 @@
 import type { Journey } from "../lib/journey.ts";
 import { actions } from "./actions.ts";
 import { card } from "./card.ts";
+import { dayOne, dayOnePocket } from "./day-one.ts";
 import { decide } from "./decide.ts";
 import { menus } from "./menus.ts";
 import { notify } from "./notify.ts";
 import { next } from "./next.ts";
 import { now } from "./now.ts";
 import { pairing } from "./pairing.ts";
+import { pocket } from "./pocket.ts";
 import { rest } from "./rest.ts";
 import { t3po } from "./t3po.ts";
 import { t3poModel } from "./t3po-model.ts";
@@ -19,12 +21,15 @@ import { voiceRevise } from "./voice-revise.ts";
 export const JOURNEYS: Record<string, Journey> = {
   actions,
   card,
+  "day-one": dayOne,
+  "day-one-pocket": dayOnePocket,
   decide,
   menus,
   notify,
   next,
   now,
   pairing,
+  pocket,
   reply,
   rest,
   t3po,

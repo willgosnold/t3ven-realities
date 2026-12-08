@@ -12,6 +12,8 @@ import type { ModelSelection } from "../t3/types.ts";
 import type { RestSettings } from "../hud/state.ts";
 import { restLabel } from "./rest.ts";
 import type { VoiceSettings } from "./voice.ts";
+import { reportOf, unchecked, summaryOf, SWITCH_ORDER, SWITCHES, type HardwareSettings } from "./hardware.ts";
+import { G2, type HardwareKey } from "../surface/profile.ts";
 
 /** The line under the ear setting: a test running or its answer, or why talking last failed. */
 export type EarNote = { kind: "testing" } | { kind: "ok"; ms: number } | { kind: "problem"; problem: VoiceProblem };
@@ -63,6 +65,10 @@ export interface PageHandlers {
   testEar(): void;
   setAutoSend(on: boolean): void;
   setRest(change: Partial<RestSettings>): void;
+  /** Sets one hardware answer. */
+  setSwitch(key: HardwareKey, on: boolean): void;
+  /** Starts the first-day check on the glasses. */
+  runCheck(): void;
   /** Takes one learned phrase out of Quick reply. */
   removePhrase(key: string): void;
   /** Off forgets every learned phrase and learns no more. */
@@ -72,7 +78,7 @@ export interface PageHandlers {
 export type Field = "address" | "code" | "ear-address" | "ear-secret";
 
 export interface PhonePage {
-  render(state: PhoneState, now: number, ear?: EarSetting | null, voice?: VoiceView, rest?: RestSettings, phrases?: Phrases, t3po?: T3poView): void;
+  render(state: PhoneState, now: number, ear?: EarSetting | null, voice?: VoiceView, rest?: RestSettings, phrases?: Phrases, t3po?: T3poView, hardware?: HardwareSettings): void;
   /** Marks a form field with a plain reason, without leaving the form. */
   fieldError(field: Field, reason: string): void;
 }
@@ -260,6 +266,40 @@ function t3poModelRow(view: T3poView, draft: T3poDraft | null, open: boolean, sa
     </form>`;
 }
 
+/**
+ * The hardware answers: one switch per guess about the glasses, the first-day check that sets
+ * them, and the last check's table to paste into an issue.
+ */
+function hardwareCard(h: HardwareSettings): string {
+  const rows = SWITCH_ORDER.map(
+    (key) => `
+      <label class="row toggle" data-slot="hw-${key}">
+        <div><div class="row-title">${esc(SWITCHES[key].title)}</div><div class="row-sub">${esc(SWITCHES[key].sub)}</div></div>
+        <input type="checkbox" data-action="hw" data-key="${key}"${h.hardware[key] ? " checked" : ""} />
+      </label>`,
+  );
+  const last = h.last
+    ? `
+      <div class="row ear" data-slot="check-report">
+        <div class="row-title">Last check</div>
+        <p class="row-sub">${esc(new Date(h.last.at).toLocaleString())}, on ${h.last.surface === "pocket" ? "pocket" : "the glasses"}. ${esc(summaryOf(h.last))} The switches below are set from it. Paste the table into an issue.</p>
+        <textarea class="report" readonly rows="9" aria-label="First-day check table">${esc(reportOf(h.last))}</textarea>
+        <button class="quiet" type="button" data-action="check-copy">Copy the table</button>
+      </div>`
+    : "";
+  return `
+    <section class="card settings" aria-label="Hardware">
+      <h2>Hardware</h2>
+      <p class="meta">Guesses about this device, each a switch, kept apart from any other device's. The first-day check finds the truth and sets them.</p>
+      <div class="row" data-slot="check">
+        <div><div class="row-title">First-day check</div><div class="row-sub">About a minute on the glasses: one step per guess.</div></div>
+        <button class="chip" data-action="check-run">Run the check</button>
+      </div>
+      ${last}
+      ${rows.join("")}
+    </section>`;
+}
+
 /** Quick reply's learned phrases: the switch, and each phrase with a way to remove it. */
 function phrasesCard(phrases: Phrases): string {
   const list = learned(phrases);
@@ -282,7 +322,7 @@ function phrasesCard(phrases: Phrases): string {
     </section>`;
 }
 
-function paired(state: Extract<PhoneState, { kind: "paired" }>, now: number, ear: EarSetting | null, earOpen: boolean, voice: VoiceView, rest: RestSettings, phrases: Phrases, t3po: string): Part[] {
+function paired(state: Extract<PhoneState, { kind: "paired" }>, now: number, ear: EarSetting | null, earOpen: boolean, voice: VoiceView, rest: RestSettings, phrases: Phrases, t3po: string, hardware: HardwareSettings): Part[] {
   const { session, live } = state;
   const clock = sessionClock(session, now);
   const needs =
@@ -326,13 +366,14 @@ function paired(state: Extract<PhoneState, { kind: "paired" }>, now: number, ear
   return [
     ["server", server],
     ["settings", settings],
+    ["hardware", hardwareCard(hardware)],
     ["phrases", phrasesCard(phrases)],
     ["forget", forget],
   ];
 }
 
-function body(state: PhoneState, now: number, ear: EarSetting | null, earOpen: boolean, voice: VoiceView, rest: RestSettings, phrases: Phrases, t3po: string): Part[] {
-  if (state.kind === "paired") return paired(state, now, ear, earOpen, voice, rest, phrases, t3po);
+function body(state: PhoneState, now: number, ear: EarSetting | null, earOpen: boolean, voice: VoiceView, rest: RestSettings, phrases: Phrases, t3po: string, hardware: HardwareSettings): Part[] {
+  if (state.kind === "paired") return paired(state, now, ear, earOpen, voice, rest, phrases, t3po, hardware);
   return [[state.kind, single(state)]];
 }
 
@@ -386,7 +427,7 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
   let t3poFailed = false;
   /** The picker just opened: bring it into view once its fields are drawn. */
   let t3poReveal = false;
-  let last: { state: PhoneState; now: number; ear: EarSetting | null; voice: VoiceView; rest: RestSettings; phrases: Phrases; t3po: T3poView } | null = null;
+  let last: { state: PhoneState; now: number; ear: EarSetting | null; voice: VoiceView; rest: RestSettings; phrases: Phrases; t3po: T3poView; hardware: HardwareSettings } | null = null;
   const shown = new Map<string, string>();
 
   root.classList.add("phone");
@@ -410,7 +451,7 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
     top.innerHTML = `
       <div class="brand">T3ven <span>Realities</span></div>
       <div class="pill ${tone}"><i></i>${text}</div>`;
-    const parts = body(state, last.now, last.ear, earOpen, last.voice, last.rest, last.phrases, t3poModelRow(t3po, t3poDraft, t3poOpen, t3poSaving, t3poFailed));
+    const parts = body(state, last.now, last.ear, earOpen, last.voice, last.rest, last.phrases, t3poModelRow(t3po, t3poDraft, t3poOpen, t3poSaving, t3poFailed), last.hardware);
     const sections = [...main.children] as HTMLElement[];
     if (sections.length !== parts.length || parts.some(([key], i) => sections[i]!.dataset.part !== key)) {
       shown.clear();
@@ -459,6 +500,7 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
     if (input.dataset.action === "rest-after") handlers.setRest({ afterMs: input.value === "never" ? null : Number(input.value) });
     if (input.dataset.action === "rest-count") handlers.setRest({ count: input.checked });
     if (input.dataset.action === "learn") handlers.setLearning(input.checked);
+    if (input.dataset.action === "hw") handlers.setSwitch(input.dataset.key as HardwareKey, input.checked);
     if (input.dataset.action === "t3po-model" && t3poDraft) {
       const choice = last?.t3po.catalog?.find((c) => keyOf(c) === input.value);
       if (choice) t3poDraft = { key: input.value, level: levelFor(choice, t3poDraft.level) };
@@ -482,6 +524,8 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
       return;
     }
     if (action === "ear-test") return handlers.testEar();
+    if (action === "check-run") return handlers.runCheck();
+    if (action === "check-copy") return void copyReport(button);
     if (action === "t3po-model-edit" || action === "t3po-model-retry") {
       t3poOpen = true;
       t3poReveal = true;
@@ -526,6 +570,16 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
     draw();
   }
 
+  /** Copies the last check's table. Where the clipboard is refused, the text is selected to copy by hand. */
+  async function copyReport(button: HTMLButtonElement) {
+    const area = main.querySelector<HTMLTextAreaElement>("textarea.report");
+    if (!area) return;
+    const ok = await navigator.clipboard?.writeText(area.value).then(() => true, () => false);
+    if (!ok) area.select();
+    button.textContent = ok ? "Copied" : "Selected: copy it";
+    setTimeout(() => (button.textContent = "Copy the table"), 3000);
+  }
+
   /** The button says what is happening, then how it went, then goes back to its label. */
   async function reset(button: HTMLButtonElement) {
     const label = button.textContent ?? "";
@@ -540,8 +594,8 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
   }
 
   return {
-    render(state, now, ear = null, voice = NO_VOICE, rest = REST.defaults, phrases = NO_PHRASES, t3po = NO_T3PO) {
-      last = { state, now, ear, voice, rest, phrases, t3po };
+    render(state, now, ear = null, voice = NO_VOICE, rest = REST.defaults, phrases = NO_PHRASES, t3po = NO_T3PO, hardware = unchecked(G2.hardware)) {
+      last = { state, now, ear, voice, rest, phrases, t3po, hardware };
       draw();
     },
     fieldError(field, reason) {

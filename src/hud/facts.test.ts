@@ -2,7 +2,10 @@ import { describe, expect, test } from "bun:test";
 import type { PullRequest } from "../t3/types.ts";
 import { factRows, factsLine } from "./facts.ts";
 import { view } from "./loop.ts";
-import { BODY } from "./page.ts";
+import { grid } from "./page.ts";
+import { G2 } from "../surface/profile.ts";
+
+const BODY = grid(G2).body;
 import { asking, failed, finished, labels, live, openFromNow, readOf, run, tapLabel, textOf } from "./screens/fixtures.ts";
 import { top, type Msg } from "./state.ts";
 

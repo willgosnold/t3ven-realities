@@ -4,6 +4,7 @@ import { actions } from "./actions.ts";
 import { approve } from "./approve.ts";
 import { base } from "./base.ts";
 import { card } from "./card.ts";
+import { check } from "./check.ts";
 import { home } from "./home.ts";
 import { pair } from "./pair.ts";
 import { question } from "./question.ts";
@@ -18,6 +19,7 @@ export const screens: { [K in Screen["kind"]]: ScreenModule<Extract<Screen, { ki
   approve,
   base,
   card,
+  check,
   home,
   pair,
   question,

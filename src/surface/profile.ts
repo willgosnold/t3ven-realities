@@ -1,17 +1,38 @@
-// What a device can show and sense, as data. Layout reads these numbers and nothing else, so a
-// device, or a pessimistic guess about one, is a profile and never a code change. Pure: no imports.
+// What a device can show and sense, as data. Layout and the kernel read the active profile and
+// nothing else, so a device, or an answer to a guess about one, is a profile and never a code
+// change. Pure: no imports.
 
 /** The gestures the app understands. A surface sends only the ones its profile lists. */
 export type Gesture = "double" | "hold" | "scroll" | "tap";
 
 /**
- * Answers to the guesses about the hardware the app acts on (docs/ASSUMPTIONS.md). True: the
- * optimistic answer holds. Each starts pessimistic.
+ * One answer per hardware guess the app can act on (docs/ASSUMPTIONS.md). True: the optimistic
+ * answer holds. Each surface's profile starts with its own answers; the operator changes them on
+ * the phone page, or the first-day check does. An answer never gates an event that arrives: a hold
+ * that reaches the app always talks, and a release that arrives always ends a held take.
  */
 export interface Hardware {
-  /** A page rebuild is quick. False: menus paint as text, so showing and moving one is a text update. */
+  /** The font draws accents and typographic punctuation. False: all text folds to ASCII. */
+  readonly glyphs: boolean;
+  /** A plain hold reaches the app. Read for what the copy promises; holds that arrive always talk. */
+  readonly hold: boolean;
+  /** `textColor` levels look different. False: every line is drawn at one level. */
+  readonly levels: boolean;
+  /** A page rebuild is quick. False: a rebuild that only data asked for is held back. */
   readonly rebuild: boolean;
+  /** The release after a hold arrives. Read for the hint: `Let go when done`, else `Tap when done`. */
+  readonly release: boolean;
+  /** An in-place text update is quick. False: tickers and words while speaking repaint less often. */
+  readonly update: boolean;
 }
+
+export type HardwareKey = keyof Hardware;
+
+/** Alphabetical, the order the phone lists them in. */
+export const HARDWARE_KEYS: readonly HardwareKey[] = ["glyphs", "hold", "levels", "rebuild", "release", "update"];
+
+/** Everything optimistic: the first-day check paints with it, so it can see what really arrives. */
+export const PROBE_HARDWARE: Hardware = { glyphs: true, hold: true, levels: true, rebuild: true, release: true, update: true };
 
 /**
  * How a menu's rows paint. `list`: a firmware list, which moves its own highlight but costs a
@@ -46,18 +67,30 @@ export interface Profile {
   };
   /** Advance width in px of each ASCII char from 32 to 126, in order. */
   readonly advance: readonly number[];
+  /** The gestures the device can send. */
   readonly gestures: readonly Gesture[];
+  /** The answers the device starts with, before the operator or the first-day check sets any. */
   readonly hardware: Hardware;
+}
+
+/** The device with the operator's answers applied. */
+export const withHardware = (profile: Profile, hardware: Hardware): Profile => ({ ...profile, hardware });
+
+/** A stored or sent record, with every field that is not a boolean taken from `fallback`. */
+export function decodeHardware(raw: unknown, fallback: Hardware): Hardware {
+  const v = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
+  const pick = (k: HardwareKey) => (typeof v[k] === "boolean" ? (v[k] as boolean) : fallback[k]);
+  return { glyphs: pick("glyphs"), hold: pick("hold"), levels: pick("levels"), rebuild: pick("rebuild"), release: pick("release"), update: pick("update") };
 }
 
 /**
  * Even Realities G2, SDK 0.0.16 and simulator 0.9.5. At 1000 bytes in a text container the
  * simulator rejects the page and the bridge call never settles. Advances are from
  * @evenrealities/pretext 0.1.4 (getAdvW / 16); kerning only narrows text, so sums are an upper
- * bound. Whether a plain hold reaches the app on hardware is unverified (docs/ASSUMPTIONS.md).
- * Rebuilds count as slow until the operator says otherwise, so menus paint as text: a rebuild is
- * the call that flickers, and text menus need nothing of the hardware that swiping Now's cards
- * does not already need (docs/ASSUMPTIONS.md).
+ * bound. The answers start pessimistic only where a wrong optimistic guess costs something: slow
+ * rebuilds and text updates would stutter at full pace (so menus paint as text, `menusOf`), dim
+ * text may wash out, and a missing glyph leaves a gap. A hold or a release that never comes costs
+ * nothing, so those start true.
  */
 export const G2: Profile = {
   name: "g2",
@@ -71,5 +104,17 @@ export const G2: Profile = {
     9, 16,
   ],
   gestures: ["double", "hold", "scroll", "tap"],
-  hardware: { rebuild: false },
+  hardware: { glyphs: false, hold: true, levels: false, rebuild: false, release: true, update: false },
+};
+
+/**
+ * Pocket: the G2's screen and font in a browser we control, so its answers are facts. Holds and
+ * releases arrive, the painter draws every brightness level and every glyph the system font has,
+ * and a canvas paint is quick, so menus are lists: a boxed highlight is the clearer pointer on a
+ * phone, and a rebuild costs nothing there. Its Simulate group makes it worse on purpose.
+ */
+export const POCKET: Profile = {
+  ...G2,
+  name: "pocket",
+  hardware: { glyphs: true, hold: true, levels: true, rebuild: true, release: true, update: true },
 };
