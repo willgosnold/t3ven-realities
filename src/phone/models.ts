@@ -25,7 +25,7 @@ export const NO_MODELS: ModelsView = { digest: { url: "", custom: false, state: 
 export const DIGEST_COST: Record<Exclude<DigestModel, "off">, string> = { haiku: "about 3 s", sonnet: "about 4 s", opus: "about 2 s" };
 
 /** Measured in docs/EAR.md: a correction's median, at low effort, against the ear's 1.5 s cutoff. */
-export const CORRECTION_COST: Record<Exclude<CorrectionModel, "off">, string> = { haiku: "about 1.0 s", sonnet: "about 1.4 s, some dropped", opus: "about 1.6 s, most dropped" };
+export const CORRECTION_COST: Record<Exclude<CorrectionModel, "off">, string> = { haiku: "about 1.0 s", sonnet: "about 1.4 s, half dropped", opus: "about 1.1 s, 1 in 6 dropped" };
 
 const NAMES: Record<string, string> = { haiku: "Haiku 5.5", sonnet: "Sonnet 5.5", opus: "Opus 5.5", off: "Off" };
 const ENGINES: Record<string, string> = { parakeet: "Parakeet TDT 0.6B v2", "parakeet-unified": "Parakeet unified 0.6B" };
