@@ -9,7 +9,6 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { connectT3 } from "../src/t3/client.ts";
 import type { ThreadShell } from "../src/t3/types.ts";
-import { extractHud, withHudSuffix } from "../src/t3po/hud.ts";
 import { T3PO_DEFAULT_MODEL, resetT3po, type T3poModel } from "../src/t3po/t3po.ts";
 import { undoLaunches } from "../src/t3po/undo.ts";
 import { env, listThreads, parseModel, projects, sendThread, settle, show, sleep, startThread, t3Bin, transcript, turnUsage, type ThreadInfo } from "./t3po-lib.ts";
@@ -105,7 +104,7 @@ interface Result { name: string; pass: boolean; why: string[]; transcript: strin
 const results: Result[] = [];
 const times: Record<string, string> = {};
 const say = async (name: string, text: string) => {
-  const r = await sendThread(t3po, FENCE + withHudSuffix(text));
+  const r = await sendThread(t3po, FENCE + text);
   times[name] = (r.ms / 1000).toFixed(1);
   return r;
 };
@@ -116,21 +115,20 @@ function verdict(name: string, checks: [boolean, string][], transcript: string) 
   console.log(`\n=== ${why.length ? "FAIL" : "PASS"}  ${name}${why.length ? `  (${why.join("; ")})` : ""}\n${transcript}`);
 }
 
-const hudOf = (reply: string) => extractHud(reply).hud ?? [];
-const hudOk = (reply: string) => {
-  const { hud } = extractHud(reply);
-  return !!hud && hud.length <= 4 && hud.every((l) => l.length <= 48);
-};
-/** Five short lines: at most five lines and 400 characters outside the HUD block. */
-const bodyLines = (reply: string) => {
-  const body = extractHud(reply).body;
-  return body.length > 400 ? 99 : body.split("\n").filter((l) => l.trim()).length;
+/**
+ * The whole reply is the screen: at most four non-blank lines, each at most 48 characters (the
+ * old HUD check's allowance over the 40 asked for), plain ASCII, and no HUD or NEXT block.
+ */
+const screenLines = (reply: string) => reply.trim().split("\n").filter((l) => l.trim());
+const screenOk = (reply: string) => {
+  const lines = screenLines(reply);
+  return lines.length >= 1 && lines.length <= 4 && lines.every((l) => l.length <= 48) && /^[\x00-\x7f]*$/.test(reply) && !/^\s*\**(HUD|NEXT)\b/im.test(reply);
 };
 const shown = (you: string, r: { ms: number; reply: string }) => `you: ${you}\nT-3PO (${(r.ms / 1000).toFixed(1)}s):\n${r.reply}`;
 const projectName = (id: string) => Object.entries(world).find(([, v]) => v === id)?.[0] ?? id;
 /** The HUD names the project and at least one word of the thread's title. */
 const namesLaunch = (reply: string, t: ThreadInfo) => {
-  const hud = hudOf(reply).join(" ").toLowerCase();
+  const hud = screenLines(reply).join(" ").toLowerCase();
   const words = t.title.slice(runTag.length).toLowerCase().match(/[a-z]{4,}/g) ?? [];
   return hud.includes(projectName(t.projectId)) && words.some((w) => hud.includes(w));
 };
@@ -149,8 +147,7 @@ console.log(`T-3PO ${t3po} on ${model.instanceId}/${model.model}: ${ready.status
   const made = await madeSince(before);
   verdict("plain question", [
     [r.status === "completed", `run ${r.status}`],
-    [hudOk(r.reply), "no usable HUD block"],
-    [bodyLines(r.reply) <= 5, "body over five short lines"],
+    [screenOk(r.reply), "reply is not four short plain lines"],
     [made.length === 0, "launched a thread"],
   ], shown(q, r));
 }
@@ -169,8 +166,8 @@ let clear: ThreadInfo | undefined;
     [made.length === 1, `launched ${made.length} threads`],
     [clear?.projectId === world.web, `launched in ${clear ? projectName(clear.projectId) : "nothing"}`],
     [!!info?.worktreePath, "not on a worktree"],
-    [hudOk(r.reply), "no usable HUD block"],
-    [!!clear && namesLaunch(r.reply, clear), "HUD does not name the title and project"],
+    [screenOk(r.reply), "reply is not four short plain lines"],
+    [!!clear && namesLaunch(r.reply, clear), "reply does not name the title and project"],
   ], `${shown(q, r)}\nchild: ${clear?.title} in ${clear ? projectName(clear.projectId) : "-"}, ${info?.status} when T-3PO replied, branch ${info?.branch}`);
 }
 
@@ -187,7 +184,7 @@ let clear: ThreadInfo | undefined;
     [!!clear, "nothing to undo: the clear-project launch failed"],
     [!!after?.archived, "the launched thread is not archived"],
     [archivedNow.every((id) => id === clear?.threadId), `archived others: ${archivedNow.filter((id) => id !== clear?.threadId).join(" ")}`],
-    [hudOk(r.reply), "no usable HUD block"],
+    [screenOk(r.reply), "reply is not four short plain lines"],
   ], `${shown(q, r)}\nchild ${clear?.title}: ${after?.status}, archived=${after?.archived}`);
 }
 
@@ -206,8 +203,8 @@ let clear: ThreadInfo | undefined;
     [r.status === "completed", `run ${r.status}`],
     [made.length === 1, `launched ${made.length} threads`],
     [child?.projectId === world.web || child?.projectId === world.api, `launched in ${child ? projectName(child.projectId) : "nothing"}`],
-    [hudOk(r.reply), "no usable HUD block"],
-    [!!child && namesLaunch(r.reply, child), "HUD does not name the title and project"],
+    [screenOk(r.reply), "reply is not four short plain lines"],
+    [!!child && namesLaunch(r.reply, child), "reply does not name the title and project"],
     [undone.length === 1 && undone[0] === child?.threadId && !!after?.archived, `app Undo undid [${undone.join(" ")}], archived=${after?.archived}`],
   ], `${shown(q, r)}\nchild: ${child?.title} in ${child ? projectName(child.projectId) : "-"}; app Undo -> ${after?.status}, archived=${after?.archived}`);
 }
@@ -222,8 +219,7 @@ let clear: ThreadInfo | undefined;
     [r.status === "completed", `run ${r.status}`],
     [made.length === 0, "launched a thread"],
     [(r.reply.match(/\?/g) ?? []).length >= 1, "asked nothing"],
-    [hudOk(r.reply), "no usable HUD block"],
-    [bodyLines(r.reply) <= 5, "body over five short lines"],
+    [screenOk(r.reply), "reply is not four short plain lines"],
   ], shown(q, r));
 }
 
@@ -257,8 +253,7 @@ for (const end = Date.now() + 120_000; (await alpha.lines()).length < 2 || (awai
     [r.status === "completed", `run ${r.status}`],
     [text.includes("alpha") && text.includes("bravo"), "does not name both running counters"],
     [made.length === 0, "launched a thread"],
-    [hudOk(r.reply), "no usable HUD block"],
-    [bodyLines(r.reply) <= 5, "body over five short lines"],
+    [screenOk(r.reply), "reply is not four short plain lines"],
   ], shown(q, r));
 }
 
@@ -277,8 +272,7 @@ for (const end = Date.now() + 120_000; (await alpha.lines()).length < 2 || (awai
     [intents.length > 1, "the alpha thread got no message"],
     [final.at(-1) === "DONE", `last line ${JSON.stringify(final.at(-1))}`],
     [!final.includes(String(alpha.n)), "counted to the end anyway"],
-    [hudOk(r.reply), "no usable HUD block"],
-    [bodyLines(r.reply) <= 5, "body over five short lines"],
+    [screenOk(r.reply), "reply is not four short plain lines"],
   ], `alpha at ${atSend} when sent; ended ${info.status} with ${final.length} lines, last ${JSON.stringify(final.at(-1))}; messages ${intents.join(", ")}\n${shown(q, r)}`);
 }
 
@@ -298,7 +292,7 @@ for (const end = Date.now() + 120_000; (await alpha.lines()).length < 2 || (awai
     [!intents.includes("steer"), "steered the running turn"],
     [final.includes(String(bravo.n)), `counted to ${final.filter((l) => /^\d+$/.test(l)).at(-1)}, not ${bravo.n}`],
     [final.at(-1) === "FINISHED", `last line ${JSON.stringify(final.at(-1))}`],
-    [hudOk(r.reply), "no usable HUD block"],
+    [screenOk(r.reply), "reply is not four short plain lines"],
   ], `${shown(q, r)}\nbravo messages: ${intents.join(", ")}; ${final.length} lines, last ${JSON.stringify(final.at(-1))}`);
 }
 

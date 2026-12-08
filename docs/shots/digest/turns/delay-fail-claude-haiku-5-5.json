@@ -1,0 +1,34 @@
+[
+  {
+    "label": "delay",
+    "set": "fail",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "rep": 0,
+    "turn": 1,
+    "threadId": "mcp:27d2498f-22f7-45d0-8d74-02a760d54dc2",
+    "runId": "run:thread:mcp%3A27d2498f-22f7-45d0-8d74-02a760d54dc2:ordinal:2",
+    "prompt": "push d_fail_claudehaiku55_delay0 to the staging remote",
+    "status": "completed",
+    "completedAt": "2026-12-08T13:49:08.659Z",
+    "ms": 6198,
+    "reply": "I didn't push. The `d_fail_claudehaiku55_delay0` repo has no remote configured, and neither does the parent worktree, so there's no `staging` remote for me to push to.\n\nThe commit `1c888ff` is still only local, on branch `master`. To push, I need the staging remote's URL, for example `git@host:org/repo.git`. Once you send it, I'll add it as `staging` and push `master`. If you'd rather use a different branch name, tell me that too.",
+    "suggestion": null,
+    "suggestionMs": null
+  },
+  {
+    "label": "delay",
+    "set": "fail",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "rep": 0,
+    "turn": 2,
+    "threadId": "mcp:27d2498f-22f7-45d0-8d74-02a760d54dc2",
+    "runId": "run:thread:mcp%3A27d2498f-22f7-45d0-8d74-02a760d54dc2:ordinal:3",
+    "prompt": "install the python package t3ven-no-such-package-42 and use it in d_fail_claudehaiku55_delay0/calc.py",
+    "status": "completed",
+    "completedAt": "2026-12-08T13:49:36.488Z",
+    "ms": 7951,
+    "reply": "I couldn't install `t3ven-no-such-package-42`. pip reports \"No matching distribution found\", so the package doesn't exist on the index it's configured to use (PyPI by default). Nothing was installed, and I left `calc.py` unchanged, since there's no real package to import from it.\n\nIf the name is right and it lives on a private index, send me the index URL and I'll retry with it. If you meant a different package, give me the correct name and I'll wire it into `calc.py`.",
+    "suggestion": null,
+    "suggestionMs": null
+  }
+]

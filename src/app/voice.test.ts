@@ -74,6 +74,7 @@ function app(opts: { ear?: Ear | null; micOk?: boolean; autoSend?: boolean } = {
     subscribeSuggestion: () => () => {},
   } as unknown as T3Client;
   const drivers = createDrivers({
+    digests: { watch: () => () => {}, reset() {} },
     autoSend: opts.autoSend ?? false,
     exit: () => {},
     client,

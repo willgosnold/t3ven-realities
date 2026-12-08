@@ -2,10 +2,10 @@
 // the one State, runs effects, paints pages. The surface is the only thing it knows of the device.
 import type { Ear } from "../config/ear.ts";
 import type { DevEnv } from "../config/session.ts";
-import { activeProfile, update, view } from "../hud/loop.ts";
+import { activeProfile, paintsAtOnce, update, view } from "../hud/loop.ts";
 import { layout, PACE, paintWait, type Container, type Page } from "../hud/page.ts";
 import type { Profile } from "../surface/profile.ts";
-import { INPUT_MSGS, initialState, top, type Msg, type Screen, type State } from "../hud/state.ts";
+import { initialState, top, type Msg, type Screen, type State } from "../hud/state.ts";
 import { startPhone, type PhoneApp } from "../phone/app.ts";
 import { saveRest } from "../phone/rest.ts";
 import { activeSession } from "../phone/state.ts";
@@ -17,6 +17,8 @@ import { findT3po, resetT3po, setT3poModel, T3PO_DEFAULT_MODEL, T3PO_NAME } from
 import { t3Cleanup, t3Transcriber } from "../t3/speech.ts";
 import { earCorrector, earTranscriber } from "../voice/earClient.ts";
 import type { Transcriber } from "../voice/transcriber.ts";
+import { digestWatcher } from "../digest/client.ts";
+import { suggestionsOn } from "../t3/suggestion.ts";
 import { createLink, liveStatus, NAV_KEY, readNav, saveNav } from "./boot.ts";
 import type { Streams, Surface } from "../surface/surface.ts";
 import { createDrivers, run } from "./drivers.ts";
@@ -34,6 +36,7 @@ const dev: DevEnv =
         ear: import.meta.env.VITE_EAR_URL && import.meta.env.VITE_EAR_SECRET
           ? { url: import.meta.env.VITE_EAR_URL as string, secret: import.meta.env.VITE_EAR_SECRET as string }
           : undefined,
+        digest: import.meta.env.VITE_DIGEST_URL as string | undefined,
       }
     : {};
 const titleFilter = import.meta.env.DEV ? ((import.meta.env.VITE_T3_TITLE_FILTER as string | undefined) ?? "") : "";
@@ -92,6 +95,7 @@ export async function startApp(surface: Surface): Promise<App> {
   };
 
   function dispatch(msg: Msg) {
+    const prev = state;
     const step = update(state, msg);
     state = step.state;
     for (const effect of step.effects) {
@@ -101,7 +105,7 @@ export async function startApp(surface: Surface): Promise<App> {
         log(`${effect.type} failed: ${String(e)}`);
       }
     }
-    if (INPUT_MSGS.has(msg.type)) paint();
+    if (paintsAtOnce(prev, state, msg)) paint();
     else paintSoon();
     if (msg.type === "voice.failed") phone?.earProblem(msg.problem);
     if (msg.type === "voice.final") phone?.earProblem(null);
@@ -134,6 +138,7 @@ export async function startApp(surface: Surface): Promise<App> {
           if (link.client !== client) return;
           log(status);
           dispatch({ type: "t3.connection", status });
+          if (status === "live") void suggestionsOn(client).then((on) => phone?.suggestions(on));
         },
         onShellItems(items) {
           if (link.client === client) shell(items);
@@ -149,6 +154,7 @@ export async function startApp(surface: Surface): Promise<App> {
     reset(why) {
       // End what the old screens kept running, such as thread subscriptions and the clock.
       for (const effect of state.issued.values()) run(drivers, { type: "cancel", effect });
+      digests.reset();
       // The phone's settings outlive a session.
       const fresh = { ...initialState(state.profile, surface.kind), phrases: state.phrases, restSettings: state.restSettings };
       state = why === null ? fresh : { ...fresh, nav: [{ kind: "pair", why }] };
@@ -156,7 +162,10 @@ export async function startApp(surface: Surface): Promise<App> {
     },
   });
 
+  /** Digests from the service beside T3, which checks the session's own token. Nothing waits on them. */
+  const digests = digestWatcher(() => phone?.digestEndpoint() ?? null, { log });
   const drivers = createDrivers({
+    digests,
     get autoSend() {
       return phone?.autoSend() ?? false;
     },
@@ -177,15 +186,15 @@ export async function startApp(surface: Surface): Promise<App> {
   });
 
   /**
-   * The engine the phone chose, read at every take so a change applies to the next one. T3's
+   * The speech-to-text the phone chose, read at every take so a change applies to the next one. T3's
    * speech needs the paired session, and the ear's correction needs the ear.
    */
   function transcriber(): Transcriber | null {
     const settings = phone?.voice() ?? VOICE_DEFAULTS;
     const ear = phone?.ear() ?? null;
     const t3 = phone ? activeSession(phone.state()) : null;
-    if (settings.engine === "t3" && t3) {
-      const correct = settings.correction === "t3" ? t3Cleanup(t3) : ear ? earCorrector(ear) : null;
+    if (settings.speech === "t3" && t3) {
+      const correct = settings.correctedBy === "t3" ? t3Cleanup(t3) : ear ? earCorrector(ear) : null;
       return t3Transcriber({ origin: t3.origin, token: t3.token, correct });
     }
     return ear ? earTranscriber(ear) : null;
@@ -214,13 +223,13 @@ export async function startApp(surface: Surface): Promise<App> {
   window.addEventListener("online", () => wake("online"));
 
   // Development only: the simulator cannot tap the phone page, so `?autosend=1`, `?speech=t3` and
-  // `?correction=t3` set the voice settings.
+  // `?correctedBy=t3` set the voice settings.
   if (import.meta.env.DEV) {
     const q = new URLSearchParams(location.search);
     const asked: Partial<VoiceSettings> = {
       ...(q.get("autosend") === "1" ? { autoSend: true } : {}),
-      ...(q.has("speech") ? { engine: q.get("speech") === "t3" ? "t3" : "ear" } : {}),
-      ...(q.has("correction") ? { correction: q.get("correction") === "t3" ? "t3" : "ear" } : {}),
+      ...(q.has("speech") ? { speech: q.get("speech") === "t3" ? "t3" : "ear" } : {}),
+      ...(q.has("correctedBy") ? { correctedBy: q.get("correctedBy") === "t3" ? "t3" : "ear" } : {}),
     };
     if (Object.keys(asked).length) await saveVoice(store, { ...(await loadVoice(store)), ...asked });
   }
@@ -236,6 +245,7 @@ export async function startApp(surface: Surface): Promise<App> {
     device: { kind: surface.kind, hardware: surface.profile.hardware },
     onHardware: (hardware) => dispatch({ type: "hardware", hardware }),
     runCheck: () => dispatch({ type: "check.start" }),
+    onDigest: () => digests.reset(),
     async resetT3po() {
       if (!link.client) throw new Error("not paired");
       await resetT3po(link.client, { threads: state.shell.threads.values(), name: t3poName });

@@ -1,6 +1,8 @@
 // The phone's gateway to T3: the deck as JSON and server-sent events, and the few things the
 // phone can do to a thread. Holds the T3 protocol so the Android app holds none. See docs/ANDROID.md.
 import { timingSafeEqual } from "node:crypto";
+import { digestWatcher } from "../src/digest/client.ts";
+import type { Digest } from "../src/digest/digest.ts";
 import { applyShellItems, emptyShell, stoppedAt, type Shell } from "../src/hud/shell.ts";
 import { connectT3, type T3Client } from "../src/t3/client.ts";
 import { answerQuestion, settleThread, snoozeThread } from "../src/t3/commands.ts";
@@ -19,6 +21,11 @@ export interface GatewayOptions {
   only: string;
   /** T-3PO's title and tag. A dev checkout's starts with its demo tag, so the fence lets it through. */
   t3poName: string;
+  /**
+   * The digest service, over loopback, and the token it checks: the gateway's own T3 token. Absent
+   * or unreachable, every card keeps its reply's first lines.
+   */
+  digest?: { url: string; token: string };
   log?(entry: object): void;
 }
 
@@ -80,10 +87,14 @@ export function startGateway(opts: GatewayOptions): Gateway {
   const reading = new Set<string>();
   const suggestions = new Map<ThreadId, Suggestion | null>();
   const suggestionSubs = new Map<ThreadId, () => void>();
+  const digests = new Map<ThreadId, Digest>();
+  const digestSubs = new Map<ThreadId, () => void>();
+  const digestLink = opts.digest;
+  const digester = digestWatcher(() => digestLink ?? null, { log: (msg) => log({ event: "digest-unreachable", error: msg }) });
   const listeners = new Set<(deck: Deck) => void>();
   let last = "";
 
-  const current = () => deckOf({ shell, reads, suggestions, status }, Date.now());
+  const current = () => deckOf({ shell, reads, suggestions, digests, status }, Date.now());
 
   /** Tells every listener when the deck changed. */
   function changed() {
@@ -120,12 +131,22 @@ export function startGateway(opts: GatewayOptions): Gateway {
         );
       }
     }
+    for (const t of waits) {
+      if (!digestLink || digestSubs.has(t.id)) continue;
+      digestSubs.set(t.id, digester.watch(t.id, (d) => (digests.set(t.id, d), changed())));
+    }
     const ids = new Set(waits.map((t) => t.id));
     for (const [id, stop] of suggestionSubs) {
       if (ids.has(id)) continue;
       stop();
       suggestionSubs.delete(id);
       suggestions.delete(id);
+    }
+    for (const [id, stop] of digestSubs) {
+      if (ids.has(id)) continue;
+      stop();
+      digestSubs.delete(id);
+      digests.delete(id);
     }
     for (const id of reads.keys()) if (!shell.threads.has(id)) reads.delete(id);
   }
@@ -268,6 +289,7 @@ export function startGateway(opts: GatewayOptions): Gateway {
     stop() {
       clearInterval(clock);
       for (const stop of suggestionSubs.values()) stop();
+      for (const stop of digestSubs.values()) stop();
       listeners.clear();
       server.stop(true);
       client.close();

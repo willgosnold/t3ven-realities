@@ -101,8 +101,8 @@ export async function liveRun(transcriber: Transcriber, clip: LiveClip, { revise
   return run;
 }
 
-/** CPU (cores) and resident memory (MB) of the processes whose command line contains `pattern`, sampled every second. */
-export function watchProcesses(pattern: string) {
+/** CPU (cores) and resident memory (MB) of the processes whose command line contains every pattern, sampled every second. */
+export function watchProcesses(...patterns: string[]) {
   const tick = 100;
   const last = new Map<number, number>();
   const samples: { cores: number; rssMb: number }[] = [];
@@ -112,7 +112,8 @@ export function watchProcesses(pattern: string) {
     for (const d of readdirSync("/proc")) {
       if (!/^\d+$/.test(d)) continue;
       try {
-        if (!readFileSync(`/proc/${d}/cmdline`, "utf8").replaceAll("\0", " ").includes(pattern)) continue;
+        const cmd = readFileSync(`/proc/${d}/cmdline`, "utf8").replaceAll("\0", " ");
+        if (!patterns.every((p) => cmd.includes(p))) continue;
         const stat = readFileSync(`/proc/${d}/stat`, "utf8").split(") ")[1]!.split(" ");
         const ticks = Number(stat[11]) + Number(stat[12]);
         const pid = Number(d);

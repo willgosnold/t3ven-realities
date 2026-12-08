@@ -250,7 +250,8 @@ async function liveBench(kinds: ("t3" | "ear")[]) {
   const aliases: Record<string, string[]> = values.aliases ? JSON.parse(readFileSync(values.aliases, "utf8")) : {};
   const wordsOf = (hints: readonly string[]): Word[] => hints.map((h) => (aliases[h] ? { term: h, aliases: aliases[h]! } : h));
   const context = hintMode === "none" ? [] : SESSION.activity.slice(0, 18);
-  const watches = Object.fromEntries(kinds.map((k) => [k, watchProcesses(k === "t3" ? "__speech-worker" : "ear/main.ts")]));
+  // Other checkouts run ears of their own on bob, so the ear is the one on --ear-url's port.
+  const watches = Object.fromEntries(kinds.map((k) => [k, k === "t3" ? watchProcesses("__speech-worker") : watchProcesses("ear/main.ts", `--port ${new URL(ear.url).port}`)]));
   type Rec = LiveRun & Omit<Clip, "samples"> & { engine: string; round: number };
   const runs: Rec[] = [];
   let failedInARow = 0;

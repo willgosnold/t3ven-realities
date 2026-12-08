@@ -18,6 +18,8 @@ export interface Journey {
   speed?: number;
   /** Extra query for the app page, such as `dev=0` to start unpaired. */
   query?: string;
+  /** The digest service: its stub model on the fake, or an address where nothing answers. Absent: the default beside the fake, which has none. */
+  digest?: "stub" | "down";
   /** Starts the ear and the simulator's mic. Only these journeys may hold in the simulator. */
   ear?: boolean;
   /**
@@ -44,6 +46,8 @@ export interface Rig {
   canHold: boolean;
   /** Pocket only: runs `js` in the page and returns its value as JSON. */
   evaluate?(js: string): Promise<string>;
+  /** Pocket only: types `text` into the words field and taps Send, as the operator types. */
+  type?(text: string): Promise<void>;
 }
 
 type Shown = { id: number; name: string; capture: boolean } & ({ kind: "text"; text: string } | { kind: "list"; items: string[] });
@@ -132,6 +136,11 @@ export class Driver {
       await sleep(100);
     }
     this.note(`= since the last gesture: ${re}`);
+  }
+
+  /** The text of every page painted since the last gesture, in order. */
+  glassesHistorySince(): string[] {
+    return this.glasses.history.slice(this.pressedAt).map(pageText);
   }
 
   /** Waits until the glasses stop showing `re`. */
@@ -232,6 +241,14 @@ export class Driver {
     return this.rig.evaluate(js);
   }
 
+  /** Types words into pocket's field and taps Send: the operator's own words, on the confirm page. */
+  async type(text: string): Promise<void> {
+    if (!this.rig.type) throw new Error("typing needs a pocket journey");
+    this.note(`> type "${text}", Send`);
+    this.pressedAt = this.glasses.history.length;
+    await this.rig.type(text);
+  }
+
   /** Loads the app's page again, as a wake after the phone killed it does: a cold start. */
   async reload(): Promise<void> {
     this.note("> reload the page: cold start");
@@ -275,6 +292,16 @@ export class Driver {
       if (Date.now() > end) throw new Error(`the fake server never logged ${re}; its last lines:\n${lines.slice(-8).join("\n")}`);
       await sleep(200);
     }
+  }
+
+  /** Waits `ms` and fails if the fake logged a line matching `re` since the last match: an effect that must not happen. */
+  async never(re: RegExp, ms = 3_000): Promise<void> {
+    await sleep(ms);
+    const log = this.rig.fakeLog;
+    const lines = existsSync(log) ? readFileSync(log, "utf8").split("\n").slice(this.fakeFrom) : [];
+    const hit = lines.find((l) => re.test(l));
+    if (hit) throw new Error(`the fake server logged ${hit}`);
+    this.note(`= server never logged ${re}`);
   }
 
   /** Plays a WAV into the simulator's mic. */

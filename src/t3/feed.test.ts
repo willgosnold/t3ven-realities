@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { ACTIVITY_LIMIT, applyThreadItems, deliveryOf, emptyFeed } from "./feed.ts";
+import { ACTIVITY_LIMIT, applyThreadItems, deliveryOf, emptyFeed, lastTurn } from "./feed.ts";
 import { decodeBoundedSnapshot, decodeThreadItem } from "./thread-decode.ts";
 import type { ThreadFeed } from "./types.ts";
-import { withHudSuffix } from "../t3po/hud.ts";
+import { OLD_HUD_SUFFIXES } from "../t3po/hud.ts";
 
 // Wire values shaped like `orchestration.subscribeThread` output from a live 0.1.15 server.
 const T = "thread-1";
@@ -86,7 +86,7 @@ describe("the operator's messages", () => {
     let f = feedOf([snapshot({ runs: [run("r1", 1, "running", "m0")], items: [userItem("u0", 1, "m0", "fix the bug", "turn_start"), tool("c1", 2, { type: "command_execution", input: "ls" })] })]);
     expect(deliveryOf(f, "m0")).toBe("started");
     expect(deliveryOf(f, "m1")).toBeNull();
-    f = feedOf([event("turn-item.updated", userItem("u1", 3, "m1", withHudSuffix("also add a test"), "steer"))], f);
+    f = feedOf([event("turn-item.updated", userItem("u1", 3, "m1", "also add a test" + OLD_HUD_SUFFIXES[0], "steer"))], f);
     expect(f.activity.map((a) => a.label)).toEqual(["You: fix the bug", "Run: ls", "You: also add a test"]);
     expect(deliveryOf(f, "m1")).toBe("steered");
   });
@@ -220,4 +220,31 @@ describe("pending", () => {
 test("every item advances the sequence, unknown events included", () => {
   const f = feedOf([snapshot({}), { kind: "event", sequence: 555, event: { type: "node.updated", payload: {} } }, { kind: "unknown-event", sequence: 556 }]);
   expect(f.sequence).toBe(556);
+});
+
+describe("lastTurn, what the digest service reads", () => {
+  test("the latest run that left the queue, its request, and the last reply after it", () => {
+    const t = lastTurn(decodeThreadItem(snapshot({
+      runs: [run("r1", 1, "completed", "m1"), run("r2", 2, "failed", "m2"), run("r3", 3, "queued", "m3")],
+      messages: [
+        message("m1", "user", "fix the bug", "2026-12-07T10:00:00Z"),
+        message("a1", "assistant", "Fixed.", "2026-12-07T10:00:05Z"),
+        message("m2", "user", "now bump node", "2026-12-07T10:01:00Z"),
+        message("a2", "assistant", "Trying the install.", "2026-12-07T10:01:03Z"),
+        message("a3", "assistant", "Install failed on node 24.", "2026-12-07T10:01:09Z"),
+        message("m3", "user", "then commit", "2026-12-07T10:01:10Z"),
+      ],
+    })));
+    expect(t).toEqual({ runId: "r2", status: "failed", request: "now bump node", reply: "Install failed on node 24." });
+  });
+
+  test("a run with no reply after its request has none, rather than an older run's", () => {
+    const t = lastTurn(decodeThreadItem(snapshot({
+      runs: [run("r1", 1, "completed", "m1"), run("r2", 2, "failed", "m2")],
+      messages: [message("m1", "user", "a", "2026-12-07T10:00:00Z"), message("a1", "assistant", "Done.", "2026-12-07T10:00:05Z"), message("m2", "user", "b", "2026-12-07T10:01:00Z")],
+    })));
+    expect(t?.reply).toBeNull();
+    expect(lastTurn(decodeThreadItem(snapshot({}))))
+      .toBeNull();
+  });
 });

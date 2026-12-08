@@ -8,7 +8,9 @@ export const card: Journey = {
     await j.see(/^1\/2 +done[\s\S]*web: drop the legacy invoice page\nPR #31 checks fail +\+8 -412 +9 files/);
     await j.shot("red-card-facts");
     await j.press("click");
-    await j.see(/^Fix the checks\nOpen\nTalk\nSnooze\nSettle/m);
+    // As text the row that sends sits above Open, the cursor on Open; as a list Open is first.
+    await j.see(/^(Fix the checks\nOpen|Open\nFix the checks)\nTalk\nSnooze\nSettle/m);
+    if (j.cursorRow() !== null && j.cursorRow() !== "Open") throw new Error(`the menu opened on ${j.cursorRow()}, not Open`);
     await j.shot("red-card-menu");
     await j.choose(/^Snooze$/);
     await j.see(/1 hour\n3 hours\nTomorrow/);
@@ -21,7 +23,7 @@ export const card: Journey = {
     await j.see(/^1\/1 +done[\s\S]*PR #12 checks pass +\+120 -30 +4 files/);
     await j.shot("snoozed-next-card");
     await j.press("click");
-    await j.see(/^Merge it\nOpen/m);
+    await j.see(/^(Merge it\nOpen|Open\nMerge it)$/m);
     await j.shot("green-card-menu");
     await j.choose(/^Merge it$/);
     await j.server(/message\.dispatch on add retry to the webhook sender: "Merge it/);

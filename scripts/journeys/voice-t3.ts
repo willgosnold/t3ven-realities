@@ -7,7 +7,7 @@ export const voiceT3: Journey = {
   feature: "voice",
   scenario: "working",
   ear: true,
-  query: "speech=t3&correction=t3",
+  query: "speech=t3&correctedBy=t3",
   async run(j) {
     await j.see(/1 agent working/);
     await j.press("click");

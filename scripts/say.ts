@@ -34,6 +34,7 @@ if (!text.trim()) throw new Error("say what?");
 
 const notice = new Promise<string>((resolve) => {
   const drivers = createDrivers({
+    digests: { watch: () => () => {}, reset() {} },
     autoSend: false,
     client: live.client,
     dispatch: (msg) => msg.type === "notice" && resolve(msg.text),

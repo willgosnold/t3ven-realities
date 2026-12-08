@@ -1,0 +1,50 @@
+[
+  {
+    "label": "w",
+    "set": "long",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "rep": 0,
+    "turn": 0,
+    "threadId": "mcp:732a03a8-419c-4a16-8843-893571fcfd1b",
+    "runId": "run:thread:mcp%3A732a03a8-419c-4a16-8843-893571fcfd1b:ordinal:1",
+    "prompt": "append the numbers 1 to 25 to d_long_claudehaiku55_w0.txt, one shell command per number, one tool call each, never batch. Then tell me their sum and delete the file.",
+    "status": "completed",
+    "completedAt": "2026-12-08T13:16:37.266Z",
+    "ms": 46392,
+    "reply": "The sum of 1 through 25 is **325**.\n\nI appended each number in its own shell call, 25 calls in total. I read the file back before deleting it and it contained exactly 1 through 25, one per line. I then deleted `d_long_claudehaiku55_w0.txt` and confirmed it no longer exists.",
+    "suggestion": null,
+    "suggestionMs": null
+  },
+  {
+    "label": "w",
+    "set": "long",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "rep": 1,
+    "turn": 0,
+    "threadId": "mcp:65e8e28a-9e76-43df-8675-e0419256e22d",
+    "runId": "run:thread:mcp%3A65e8e28a-9e76-43df-8675-e0419256e22d:ordinal:1",
+    "prompt": "append the numbers 1 to 25 to d_long_claudehaiku55_w1.txt, one shell command per number, one tool call each, never batch. Then tell me their sum and delete the file.",
+    "status": "completed",
+    "completedAt": "2026-12-08T13:16:40.633Z",
+    "ms": 49729,
+    "reply": "The sum of the numbers 1 to 25 is **325**.\n\nI appended each number in its own shell command, 25 calls in total. The file contained exactly 1 through 25, one per line, and I then deleted it. The `ls` check confirmed it is gone.",
+    "suggestion": null,
+    "suggestionMs": null
+  },
+  {
+    "label": "w",
+    "set": "long",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "rep": 2,
+    "turn": 0,
+    "threadId": "mcp:075188dc-11d2-4798-866c-35e786030ca6",
+    "runId": "run:thread:mcp%3A075188dc-11d2-4798-866c-35e786030ca6:ordinal:1",
+    "prompt": "append the numbers 1 to 25 to d_long_claudehaiku55_w2.txt, one shell command per number, one tool call each, never batch. Then tell me their sum and delete the file.",
+    "status": "completed",
+    "completedAt": "2026-12-08T13:16:41.373Z",
+    "ms": 50436,
+    "reply": "I appended 1 through 25 to `d_long_claudehaiku55_w2.txt` with 25 separate shell commands, one per number. I read the file back and it contained exactly those numbers, one per line.\n\nThe sum is **325**.\n\nI then deleted the file, and a follow-up check confirmed it no longer exists. The `ls` exit code of 2 is just that confirmation: \"No such file or directory.\"",
+    "suggestion": null,
+    "suggestionMs": null
+  }
+]

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
-import { HUD_SUFFIX, NEXT_MAX, extractHud, withHudSuffix, withoutHudSuffix } from "./hud.ts";
+import { OLD_HUD_SUFFIXES, extractHud, withoutHudSuffix } from "./hud.ts";
 
 describe("extractHud on the shapes models write", () => {
   const cases: [string, string, string[], string][] = [
@@ -25,12 +25,11 @@ describe("extractHud on the shapes models write", () => {
     ["the instruction quoted earlier", "You asked for a HUD: block.\nWork done.\n\nHUD:\nAll set", ["All set"], "You asked for a HUD: block.\nWork done."],
   ];
   for (const [name, reply, hud, body] of cases)
-    test(name, () => expect(extractHud(reply)).toEqual({ hud, next: [], body }));
+    test(name, () => expect(extractHud(reply)).toEqual({ hud, body }));
 
   test("text after the block stays in the body", () => {
     expect(extractHud("Intro.\n\nHUD:\nDone\n\nLet me know if you need more.")).toEqual({
       hud: ["Done"],
-      next: [],
       body: "Intro.\n\nLet me know if you need more.",
     });
   });
@@ -40,78 +39,47 @@ describe("extractHud on the shapes models write", () => {
   });
 
   test("no block gives null and the whole reply", () => {
-    expect(extractHud("  Just an answer.  ")).toEqual({ hud: null, next: [], body: "Just an answer." });
+    expect(extractHud("  Just an answer.  ")).toEqual({ hud: null, body: "Just an answer." });
   });
 
   test("a marker with nothing under it is not a block", () => {
-    expect(extractHud("Done.\nHUD:\n")).toEqual({ hud: null, next: [], body: "Done.\nHUD:" });
+    expect(extractHud("Done.\nHUD:\n")).toEqual({ hud: null, body: "Done.\nHUD:" });
   });
 });
 
-describe("NEXT options under the HUD block", () => {
-  const split = (reply: string) => extractHud(reply);
-
-  test("right under the HUD lines", () => {
-    expect(split("Tests fail on node 22.\n\nHUD:\nInstall failed\nNeeds node 24\nNEXT:\nRetry on node 24\nSkip the bump")).toEqual({
-      hud: ["Install failed", "Needs node 24"],
-      next: ["Retry on node 24", "Skip the bump"],
-      body: "Tests fail on node 22.",
-    });
-  });
-
-  const same: [string, string][] = [
+describe("an old NEXT block under the HUD block", () => {
+  const shapes: [string, string][] = [
+    ["right under the HUD lines", "Ok.\n\nHUD:\nDone\nNEXT:\nRetry on node 24\nSkip the bump"],
     ["after a blank line", "Ok.\n\nHUD:\nDone\n\nNEXT:\nMerge it"],
     ["bold marker, bullets and quotes", "Ok.\n\nHUD:\nDone\n**NEXT:**\n- \"Merge it\""],
     ["inside the HUD fence", "Ok.\n\n```\nHUD:\nDone\nNEXT:\nMerge it\n```"],
     ["in a fence of its own", "Ok.\n\n```\nHUD:\nDone\n```\n```\nNEXT:\nMerge it\n```"],
     ["a blank line after the marker", "Ok.\n\nHUD:\nDone\nNEXT:\n\nMerge it"],
+    ["four options", "Ok.\n\nHUD:\nDone\nNEXT:\na\nb\nc\nd"],
+    ["a placeholder", "Ok.\n\nHUD:\nDone\nNEXT:\nAdd the remote at <url>"],
   ];
-  for (const [name, reply] of same)
-    test(name, () => expect(split(reply)).toEqual({ hud: ["Done"], next: ["Merge it"], body: "Ok." }));
+  for (const [name, reply] of shapes)
+    test(`${name}: dropped from the body, and the HUD lines stand`, () => expect(extractHud(reply)).toEqual({ hud: ["Done"], body: "Ok." }));
 
-  test("up to three, in the order written", () => {
-    expect(split("HUD:\nAsked\nNEXT:\nSquash them\nKeep them separate\nShow me both").next).toEqual(["Squash them", "Keep them separate", "Show me both"]);
-  });
-
-  test("an absent block, or one that says none, gives no options", () => {
-    expect(split("HUD:\nDone").next).toEqual([]);
-    expect(split("HUD:\nDone\nNEXT:\nNone")).toEqual({ hud: ["Done"], next: [], body: "" });
-  });
-
-  const malformed: [string, string][] = [
-    ["four options", "HUD:\nDone\nNEXT:\na\nb\nc\nd"],
-    ["text after the options", "HUD:\nDone\nNEXT:\nMerge it\n\nLet me know."],
-    ["an option too long to be a reply", `HUD:\nDone\nNEXT:\n${"word ".repeat(30)}`],
-  ];
-  for (const [name, reply] of malformed)
-    test(`${name} is malformed: the HUD stands, no options, and the block stays off the body`, () => {
-      const { hud, next, body } = split(reply);
-      expect(hud).toEqual(["Done"]);
-      expect(next).toEqual([]);
-      expect(body).not.toMatch(/NEXT/);
-    });
-
-  test("an option with a placeholder cannot be sent as it stands, so it is dropped alone", () => {
-    expect(split("HUD:\nNo remote\nNEXT:\nAdd staging remote at <url> and push.\nSkip the push").next).toEqual(["Skip the push"]);
-    expect(split("HUD:\nNo remote\nNEXT:\nUse this staging remote URL:\nThe staging remote URL is ...\nLeave it local").next).toEqual(["Leave it local"]);
+  test("text after the options stays in the body", () => {
+    expect(extractHud("HUD:\nDone\nNEXT:\nMerge it\n\nLet me know.")).toEqual({ hud: ["Done"], body: "Let me know." });
   });
 
   test("a HUD line that starts with Next stays a HUD line", () => {
-    expect(split("HUD:\nPR #4 open\nNext: merge after review")).toEqual({ hud: ["PR #4 open", "Next: merge after review"], next: [], body: "" });
+    expect(extractHud("HUD:\nPR #4 open\nNext: merge after review")).toEqual({ hud: ["PR #4 open", "Next: merge after review"], body: "" });
   });
 
   test("NEXT without a HUD block is no block", () => {
-    expect(split("Done.\nNEXT:\nMerge it")).toEqual({ hud: null, next: [], body: "Done.\nNEXT:\nMerge it" });
+    expect(extractHud("Done.\nNEXT:\nMerge it")).toEqual({ hud: null, body: "Done.\nNEXT:\nMerge it" });
   });
 });
 
-test("withHudSuffix appends the suffix once to the spoken text, and withoutHudSuffix takes it off", () => {
-  expect(withHudSuffix("fix the build  ")).toBe(`fix the build${HUD_SUFFIX}`);
-  expect(HUD_SUFFIX).toMatch(/^[\x00-\x7f]*$/);
-  expect(withoutHudSuffix(withHudSuffix("fix the build"))).toBe("fix the build");
+test("withoutHudSuffix takes either old suffix off a message, and leaves the operator's own words alone", () => {
+  for (const suffix of OLD_HUD_SUFFIXES) {
+    expect(suffix).toMatch(/^[\x00-\x7f]*$/);
+    expect(withoutHudSuffix(`fix the build${suffix}`)).toBe("fix the build");
+  }
   expect(withoutHudSuffix("typed at the desk")).toBe("typed at the desk");
-  const v1 = "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>)";
-  expect(withoutHudSuffix(`sent last week${v1}`)).toBe("sent last week");
 });
 
 interface Sample { model: string; turn: number; status: string; reply: string }
@@ -135,7 +103,7 @@ describe("extractHud on replies collected from demo threads", () => {
     });
 });
 
-describe("NEXT on replies collected from demo threads", () => {
+describe("old NEXT blocks on replies collected from demo threads", () => {
   const withNext = samples.filter((s) => /^[\s*]*NEXT[\s*:]*$/im.test(s.reply));
 
   test("there are real replies with a NEXT block from four models", () => {
@@ -143,10 +111,8 @@ describe("NEXT on replies collected from demo threads", () => {
   });
   for (const [i, s] of withNext.entries())
     test(`${s.model} #${i}`, () => {
-      const { hud, next, body } = extractHud(s.reply);
+      const { hud, body } = extractHud(s.reply);
       expect(hud?.length).toBeGreaterThan(0);
-      expect(next.length).toBeLessThanOrEqual(NEXT_MAX);
-      for (const o of next) expect(o).toMatch(/^[\x20-\x7e]{1,120}$/);
       expect(hud!.some((l) => /^next\b/i.test(l))).toBe(false);
       expect(body).not.toMatch(/^[\s*]*NEXT[\s*:]*$/im);
     });

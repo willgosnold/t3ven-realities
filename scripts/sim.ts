@@ -4,7 +4,7 @@
 // its windows open on an invisible headless monitor, and on a machine with no display it runs
 // under Xvfb. State lives in .sim/ (gitignored).
 //
-//   bun scripts/sim.ts up [--all] [--visible] [--path /labs/x.html] [--fake <scenario> [--speed 2]]
+//   bun scripts/sim.ts up [--all] [--visible] [--path /labs/x.html] [--fake <scenario> [--speed 2] [--digest stub|down]]
 //   bun scripts/sim.ts input click double_click sleep=2000 up down long_press long_press_release
 //   bun scripts/sim.ts shot docs/shots/feature/01-name.png [--webview]
 //   bun scripts/sim.ts console [--all]
@@ -14,6 +14,8 @@
 // (see scripts/lib/tag.ts), so simulated taps cannot reach real threads. --all lifts that.
 // --fake runs the app against scripts/fake-t3.ts instead of the live server, with no filter.
 // --speed stretches the fake's script: 2 makes every scripted wait twice as long.
+// --digest stub runs the digest service on the fake with its deterministic stub model, and points
+// the app at it; --digest down points the app at a port where nothing answers.
 import { spawn, spawnSync } from "node:child_process";
 import { createServer } from "node:net";
 import { existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -30,6 +32,7 @@ interface State {
   consoleCursor: number;
   fakePid?: number;
   fake?: string;
+  digestPid?: number;
 }
 
 const dir = join(repoRoot, ".sim");
@@ -41,7 +44,7 @@ const option = (name: string) => {
   const i = rest.indexOf(`--${name}`);
   return i >= 0 ? rest[i + 1] : undefined;
 };
-const positional = rest.filter((a, i) => !a.startsWith("--") && !["--path", "--gap", "--fake", "--speed"].includes(rest[i - 1] ?? ""));
+const positional = rest.filter((a, i) => !a.startsWith("--") && !["--path", "--gap", "--fake", "--speed", "--digest"].includes(rest[i - 1] ?? ""));
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const readState = (): State | null => (existsSync(stateFile) ? (JSON.parse(readFileSync(stateFile, "utf8")) as State) : null);
@@ -116,8 +119,21 @@ async function up() {
     fakePid = detached("fake", "bun", [join(repoRoot, "scripts/fake-t3.ts"), fake, "--port", String(fakePort), "--speed", option("speed") ?? "1"], process.env);
     const origin = `http://127.0.0.1:${fakePort}`;
     await waitFor("fake T3", () => fetch(`${origin}/api/projects`).then((r) => r.ok, () => false));
+    // The fake prints its address only once its scenario is set up. It answers requests sooner, and
+    // an app that connects then holds whichever card happened to stop first.
+    await waitFor("fake T3's scenario", async () => readFileSync(join(dir, "fake.log"), "utf8").includes("fake T3 ("));
     env = { ...env, VITE_T3_ORIGIN: origin, VITE_T3_TOKEN: "fake" };
   }
+  let digestPid: number | undefined;
+  const digest = option("digest");
+  if (fake && digest === "stub") {
+    const port = await freePort();
+    const denv = { ...process.env, VITE_T3_ORIGIN: env.VITE_T3_ORIGIN, VITE_T3_TOKEN: "fake", T3VEN_DIGEST_ALL: "1", DIGEST_STUB_MS: "3000", DIGEST_SETTINGS: join(dir, "digest.json") };
+    rmSync(join(dir, "digest.json"), { force: true });
+    digestPid = detached("digest", "bun", [join(repoRoot, "digest/main.ts"), "--stub", "--port", String(port)], denv);
+    await waitFor("digest", () => fetch(`http://127.0.0.1:${port}/v1/status`).then((r) => r.ok, () => false));
+    env = { ...env, VITE_DIGEST_URL: `http://127.0.0.1:${port}` };
+  } else if (digest === "down") env = { ...env, VITE_DIGEST_URL: `http://127.0.0.1:${await freePort()}` };
   const vitePid = detached("vite", "bun", ["x", "vite", "--host", "127.0.0.1", "--port", String(vitePort), "--strictPort"], env);
   await waitFor("vite", () => fetch(url).then((r) => r.ok, () => false));
 
@@ -127,7 +143,7 @@ async function up() {
   if (!hasDisplay) sim.unshift("xvfb-run", "-a", "-s", "-screen 0 1280x800x24");
   else if (!flag("visible") && !hidden) console.error("note: no headless monitor; simulator windows will open on the desktop");
   const simPid = detached("sim", sim[0]!, sim.slice(1), env);
-  const state: State = { vitePort, simPort, vitePid, simPid, url, filter, consoleCursor: 0, ...(fake ? { fake, fakePid } : {}) };
+  const state: State = { vitePort, simPort, vitePid, simPid, url, filter, consoleCursor: 0, ...(fake ? { fake, fakePid } : {}), ...(digestPid ? { digestPid } : {}) };
   writeState(state);
   await waitFor("simulator", () => alive(state));
   console.log(JSON.stringify(state));
@@ -139,6 +155,7 @@ function down() {
   kill(s.simPid);
   kill(s.vitePid);
   if (s.fakePid) kill(s.fakePid);
+  if (s.digestPid) kill(s.digestPid);
   rmSync(stateFile, { force: true });
 }
 

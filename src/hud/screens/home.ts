@@ -3,8 +3,9 @@
 import type { ConnectionStatus, ThreadShell } from "../../t3/types.ts";
 import { grid, type Grid, type Page } from "../page.ts";
 import { attention, deck, stoppedAt, threadName, workingThreads } from "../shell.ts";
-import { push, replace, type Effect, type Screen, type ScreenModule, type State, type Step } from "../state.ts";
+import { push, replace, wantDigest, type Effect, type Screen, type ScreenModule, type State, type Step } from "../state.ts";
 import { foldLine, byteLength, fitWidth, paginate, SPACE_WIDTH, textWidth, wrap } from "../text.ts";
+import { digestLines } from "../../digest/digest.ts";
 import { factsLine } from "../facts.ts";
 import { talkTo } from "../open.ts";
 import { wantSuggestion } from "./quick.ts";
@@ -34,13 +35,15 @@ function ago(iso: string, now: number): string {
   return `${Math.floor(m / (24 * 60))}d`;
 }
 
-/** What the card leads with: the question for a thread that asks, else the reply, outcome first. */
+/** What the card leads with: what T-3PO's Undo took back, the question for a thread that asks, else the reply, outcome first. */
 function outcome(state: State, t: ThreadShell, glyphs: boolean): string {
+  const undone = state.undone.get(t.id);
+  if (undone?.stop === stoppedAt(t)) return undone.titles.map((title) => `Undone: ${foldLine(title, glyphs)}`).join("\n");
   const r = t.pendingRuntimeRequest;
   const questions = r?.kind === "user_input" ? state.questions.get(r.id) : null;
   const q = questions?.[0];
   if (q) return foldLine(q.question, glyphs) + "\n" + q.options.map((o) => `- ${foldLine(o.label, glyphs)}`).join("\n");
-  return replyText(t, state.reads.get(t.id) === stoppedAt(t) ? state.feeds.get(t.id) : undefined, true, glyphs);
+  return replyText(t, state.reads.get(t.id) === stoppedAt(t) ? state.feeds.get(t.id) : undefined, true, glyphs, digestLines(t, state.digests.get(t.id)));
 }
 
 const SLACK = 6;
@@ -137,13 +140,15 @@ export const home: ScreenModule<Home> = {
     return t ? talkTo(state, t.id) : { kind: "t3po" };
   },
 
-  /** The clock for the card's age and snoozes that end, and one read of the card's reply per stop. */
+  /** The clock for the card's age and snoozes that end, and one read per stop of the card's reply and the next card's, so a swipe lands on a reply. */
   wants(state, s) {
     const { cards, index } = shown(state, s);
     const t = cards[index];
-    const read: Effect[] =
-      t && state.connection === "live" && state.reads.get(t.id) !== stoppedAt(t) ? [{ type: "t3.read", threadId: t.id, stop: stoppedAt(t) }] : [];
+    const unread = (c: ThreadShell | undefined): Effect[] =>
+      c && state.connection === "live" && state.reads.get(c.id) !== stoppedAt(c) ? [{ type: "t3.read", threadId: c.id, stop: stoppedAt(c) }] : [];
+    const read = [...unread(t), ...unread(cards[index + 1])];
     // The card's suggestion is in hand before its menu opens, so the menu never grows a row late.
-    return [{ type: "clock" }, ...read, ...(t ? [wantSuggestion(t.id)] : [])];
+    // Its digest replaces the reply's first lines when it comes; nothing waits for it.
+    return [{ type: "clock" }, ...read, ...(t ? [wantSuggestion(t.id), wantDigest(t.id)] : [])];
   },
 };

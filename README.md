@@ -47,6 +47,7 @@ The dev build shows only this checkout's demo threads. Checks, as CI runs them:
 | [docs/GO-LIVE.md](docs/GO-LIVE.md) | Packaging, services on the T3 machine, installing, hardware checks |
 | [docs/CONNECTING.md](docs/CONNECTING.md) | Pairing after day one, and what is unverified |
 | [docs/EAR.md](docs/EAR.md) | The speech-to-text service and its numbers |
-| [docs/T3PO.md](docs/T3PO.md) | The concierge thread and the `HUD:` digest |
+| [docs/T3PO.md](docs/T3PO.md) | The concierge thread |
+| [docs/DIGEST.md](docs/DIGEST.md) | The digest service, T3 Code's suggestion, and the runs behind both |
 | [docs/T3-DATA.md](docs/T3-DATA.md) | What the app reads from T3 |
 | `docs/research/`, `docs/labs/` | Notifications, suggestions, G2 gotchas, the canvas lab |

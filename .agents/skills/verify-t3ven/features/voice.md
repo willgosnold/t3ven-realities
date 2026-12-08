@@ -13,9 +13,9 @@ sends on a tap. Words to a working thread steer its running turn.
 - `voice-tap-path`: `Talk` rows on Actions and on a card's menu open the same page.
 - `voice-revise`: about a second after the final, the ear's correction (fillers dropped, names
   fixed) replaces it in place, and a tap sends what is shown. Words to T-3PO skip it.
-- `voice-t3`: with the voice setting's engine at `t3`, T3 Code's own speech (`/ws/voice`) writes
+- `voice-t3`: with the voice setting's `speech` at `t3`, T3 Code's own speech (`/ws/voice`) writes
   the words, the take ends once they stop changing, and the correction is T3's cleanup or the
-  ear's (`correction`). The screens are the same as with the ear.
+  ear's (`correctedBy`). The screens are the same as with the ear.
 
 ## How to get to it (user POV)
 
@@ -46,7 +46,7 @@ Run `bun scripts/verify.ts run voice-revise` for the correction. Same path, with
 - **Send.** `click`. The server logs `message.dispatch on rotate staging certs: "So I'll rotate`.
   The strip says `Sent` at once, then `Steered` when T3 answers.
 
-Run `bun scripts/verify.ts run voice-t3` for T3's speech. Same path, with `?speech=t3&correction=t3`
+Run `bun scripts/verify.ts run voice-t3` for T3's speech. Same path, with `?speech=t3&correctedBy=t3`
 and no release. The fake's `/ws/voice` hears no words, only loud audio, and writes
 `run the tests again and commit if they pass` a word per 250 ms of it.
 
@@ -73,7 +73,7 @@ and no release. The fake's `/ws/voice` hears no words, only loud audio, and writ
 - The fake's working thread answers a steer at once with `changed course`, so the `You:` line
   shows for under a second. Use `j.saw`.
 - `No ear. Set it up on your phone.` shows when no ear is configured: any non-ear journey that
-  taps `Talk` sees it. With the engine at `t3` it shows only when the phone is not paired.
+  taps `Talk` sees it. With `speech` at `t3` it shows only when the phone is not paired.
 - `voice-t3` is an `ear: true` journey only for the mic feeder; the ear it starts sits idle.
-- The engine is the voice setting `t3ven.voice.v1` (`engine`, `correction`). It has no row on the
-  phone page yet; in dev, `?speech=t3` and `?correction=t3` set it.
+- The choice is the voice setting `t3ven.voice.v1` (`speech`, `correctedBy`). It has no row on the
+  phone page yet; in dev, `?speech=t3` and `?correctedBy=t3` set it.

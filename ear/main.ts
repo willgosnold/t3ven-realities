@@ -3,18 +3,22 @@
 //
 //   bun ear/main.ts [--host 127.0.0.1] [--port 8765] [--engine parakeet] [--threads 2] [--silence-ms 2000] [--hotwords] [--no-revise]
 //
-// --engine picks the model that writes the final text, one of FINALS in ear/engine.ts. Sessions
-// that ask get the final corrected by Claude Haiku through the Claude Code CLI (ear/revise.ts),
-// unless --no-revise or there is no CLI.
+// --engine picks the model that writes the final text, one of FINALS in ear/engine.ts, unless the
+// phone page saved another in the ear's settings file, which wins. Sessions that ask get the final
+// corrected through the Claude Code CLI (ear/revise.ts) by the model the settings name, Claude
+// Haiku 5.5 at low effort by default, unless --no-revise or there is no CLI. EAR_SETTINGS moves
+// the settings file, so an ear of your own on another port keeps its own.
 // --host 0.0.0.0 or a tailnet address exposes it beyond this machine. The secret is EAR_SECRET,
 // or a random one the ear keeps in its cache directory. The recorder page is at /record, and
 // recordings land in ~/.local/share/t3ven-ear/corpus.
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { sherpaEngine } from "./engine.ts";
-import { dataDir } from "./models.ts";
+import { FINALS, sherpaEngine } from "./engine.ts";
+import { cacheDir, dataDir } from "./models.ts";
 import { recordPage } from "./recordPage.ts";
-import { claudeBin, claudeReviser, REVISER_MODEL } from "./revise.ts";
+import { claudeBin, CLAUDE_MODEL_IDS, switchableReviser } from "./revise.ts";
+import { earSettings, loadStored } from "./settings.ts";
 import { earSecret, secretFile } from "./secret.ts";
 import { serveEar } from "./serve.ts";
 
@@ -31,10 +35,17 @@ const { values } = parseArgs({
 });
 
 const secret = earSecret();
-const engine = await sherpaEngine({ engine: values.engine, threads: Number(values.threads), silenceMs: Number(values["silence-ms"]), hotwordScore: values.hotwords ? 2 : 0 });
+const settingsFile = process.env.EAR_SETTINGS ?? join(cacheDir(), "settings.json");
+const stored = loadStored(settingsFile);
+/** Engines whose model is on disk, so a pick on the phone never starts a download. */
+const installed = Object.keys(FINALS).filter((k) => existsSync(join(cacheDir(), FINALS[k]!.model)));
+const running = stored.engine && installed.includes(stored.engine) ? stored.engine : values.engine;
+const engine = await sherpaEngine({ engine: running, threads: Number(values.threads), silenceMs: Number(values["silence-ms"]), hotwordScore: values.hotwords ? 2 : 0 });
 const bin = values["no-revise"] ? null : claudeBin();
-const reviser = bin ? claudeReviser(bin) : undefined;
-const server = serveEar({ hostname: values.host, port: Number(values.port), secret, engine, reviser, corpusDir: join(dataDir(), "corpus"), recordPage: await recordPage() });
-console.log(`ear: listening on ws://${server.hostname}:${server.port} with ${values.engine}, recorder at http://${server.hostname}:${server.port}/record`);
-console.log(`ear: corrections ${reviser ? `by ${REVISER_MODEL} through ${bin}` : values["no-revise"] ? "off" : "off, no claude CLI (set CLAUDE_BIN)"}`);
+const reviser = switchableReviser(bin, stored.correction);
+const settings = earSettings({ file: settingsFile, reviser, running, installed: installed.includes(running) ? installed : [...installed, running] });
+const server = serveEar({ hostname: values.host, port: Number(values.port), secret, engine, reviser, settings, corpusDir: join(dataDir(), "corpus"), recordPage: await recordPage() });
+console.log(`ear: listening on ws://${server.hostname}:${server.port} with ${running}, recorder at http://${server.hostname}:${server.port}/record`);
+const c = reviser.current();
+console.log(`ear: corrections ${!bin ? (values["no-revise"] ? "off (--no-revise)" : "off, no claude CLI (set CLAUDE_BIN)") : c.model === "off" ? "off (settings)" : `by ${CLAUDE_MODEL_IDS[c.model]} at ${c.effort} effort through ${bin}`}; settings in ${settingsFile}`);
 console.log(`ear: secret ${process.env.EAR_SECRET ? "from EAR_SECRET" : `in ${secretFile()}`}`);

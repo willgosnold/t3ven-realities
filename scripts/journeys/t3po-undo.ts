@@ -1,5 +1,5 @@
-// T-3PO's Undo: its card offers Undo while a thread it launched still works, and a tap stops and
-// archives that thread.
+// T-3PO's Undo: its card offers Undo while a thread it launched still works, above Open where the
+// menu opens, and a tap stops and archives that thread. The card then reads Undone with its title.
 import type { Journey } from "../lib/journey.ts";
 
 export const t3poUndo: Journey = {
@@ -18,12 +18,16 @@ export const t3poUndo: Journey = {
     await j.see(/^1\/1 +done[\s\S]*T-3PO[\s\S]*Started: fix the oauth redirect/, 20_000);
     await j.press("click");
     await j.see(/^Undo\n/m, 10_000);
+    if (j.cursorRow() !== null && j.cursorRow() !== "Open") throw new Error(`the menu opened on ${j.cursorRow()}, not Open`);
     await j.shot("undo-row");
     await j.choose(/^Undo$/);
     await j.saw(/Undoing/);
     await j.server(/thread\.stop on fix the oauth redirect/);
     await j.server(/thread\.archive on fix the oauth redirect/);
     await j.saw(/Undone/, 10_000);
+    // The card stays, since settling T-3PO would unpin it, and says what was taken back.
+    await j.see(/^1\/1 +done[\s\S]*T-3PO[\s\S]*Undone: fix the oauth redirect/, 10_000);
+    if (/Started/.test(j.screen())) throw new Error("T-3PO's card still says Started after Undo");
     await j.shot("undone");
   },
 };

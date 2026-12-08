@@ -1,4 +1,5 @@
 // Effects out. One driver per Effect type; results come back as Msgs.
+import type { DigestWatcher } from "../digest/client.ts";
 import { SITUATION, type Sent } from "../hud/phrases.ts";
 import { effectKey, type Effect, type Msg } from "../hud/state.ts";
 import type { T3Client } from "../t3/client.ts";
@@ -15,6 +16,8 @@ export interface DriverContext {
   /** The phone's setting: send the final text after a countdown, without a tap. */
   readonly autoSend: boolean;
   client: T3Client;
+  /** The digest service's digests. Watching one never gates anything. */
+  digests: DigestWatcher;
   dispatch(msg: Msg): void;
   /** Leaves the app. */
   exit(): void;
@@ -83,11 +86,11 @@ export function createDrivers(ctx: DriverContext): Drivers {
     if (delivery !== "unknown") ctx.dispatch({ type: "notice", text: DELIVERED[delivery] });
     return messageId;
   };
-  /** Words to a thread count toward Quick reply's phrases, in the situation the thread was in when sent. */
-  const reply = async (threadId: ThreadId, text: string) => {
+  /** Words the operator said or typed to a thread count toward Quick reply's phrases, in the situation the thread was in when sent. Words a row offered do not. */
+  const reply = async (threadId: ThreadId, text: string, offered: boolean) => {
     const status = [...ctx.threads()].find((t) => t.id === threadId)?.status ?? "idle";
     const id = await deliver(threadId, text, "auto");
-    ctx.learn?.({ id, threadId, text, situation: SITUATION[status], at: new Date().toISOString() });
+    if (!offered) ctx.learn?.({ id, threadId, text, situation: SITUATION[status], at: new Date().toISOString() });
   };
 
   return {
@@ -102,6 +105,7 @@ export function createDrivers(ctx: DriverContext): Drivers {
       queueMicrotask(tick);
       keep(e, () => clearInterval(timer));
     },
+    "digest.watch": (e) => keep(e, ctx.digests.watch(e.threadId, (digest) => ctx.dispatch({ type: "digest", digest }))),
     "check.timer": (e) => {
       const timer = setTimeout(() => ctx.dispatch({ type: "check.due", step: e.step }), e.ms);
       keep(e, () => clearTimeout(timer));
@@ -112,10 +116,10 @@ export function createDrivers(ctx: DriverContext): Drivers {
       const timer = setTimeout(() => ctx.dispatch({ type: "rest.due", id: e.id }), e.ms);
       keep(e, () => clearTimeout(timer));
     },
-    // An answer is the value the agent's question tool gets back, so it carries no HUD suffix.
-    say: ({ to, text }) => {
+    // Every destination gets the operator's words as said, with nothing added.
+    say: ({ to, text, offered }) => {
       if (to.kind === "answer") return void answer(to.threadId, to.requestId, { [to.questionId]: text });
-      if (to.kind === "thread") return void reply(to.threadId, text).catch(failed("Send failed"));
+      if (to.kind === "thread") return void reply(to.threadId, text, !!offered).catch(failed("Send failed"));
       // A T-3PO made just now is still reading its instructions, so the words wait for that turn.
       void ensureT3po(ctx.client, { threads: ctx.threads(), name: ctx.t3poName })
         .then(({ threadId, created }) => deliver(threadId, text, created ? "queue" : "auto"))
@@ -140,8 +144,9 @@ export function createDrivers(ctx: DriverContext): Drivers {
     "t3po.undo": (e) => {
       const t3po = [...ctx.threads()].find((t) => t.id === e.threadId);
       if (!t3po) return ctx.dispatch({ type: "notice", text: "Nothing to undo" });
-      void undoLaunches(ctx.client, t3po, ctx.threads())
-        .then((ids) => ctx.dispatch({ type: "notice", text: ids.length ? "Undone" : "Nothing to undo" }))
+      const threads = [...ctx.threads()];
+      void undoLaunches(ctx.client, t3po, threads)
+        .then((ids) => ctx.dispatch({ type: "t3po.undone", threadId: t3po.id, titles: ids.map((id) => threads.find((t) => t.id === id)?.title ?? "a thread") }))
         .catch(failed("Undo failed"));
     },
   };

@@ -2,7 +2,7 @@
 // Measures the ear's correction pass (ear/revise.ts) on finals the bench saved
 // (RUNS=... bun scripts/ear-bench.ts): the same reviser the ear runs, one utterance at a time.
 //
-//   bun scripts/ear-correct.ts <runs.json> [--vocabulary] [--t3] [--limit n] [--out corrected.json]
+//   bun scripts/ear-correct.ts <runs.json> [--vocabulary] [--t3] [--model haiku|sonnet|opus] [--effort low] [--limit n] [--out corrected.json]
 //
 // --t3 runs T3 Code's cleanup instead (src/t3/speech.ts, POST /api/voice/post-process at
 // VITE_T3_ORIGIN): its default prompt and the model T3's settings choose, with the vocabulary as
@@ -22,7 +22,7 @@ import { namesRight, wordErrors, words } from "./ear-score.ts";
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { vocabulary: { type: "boolean", default: false }, t3: { type: "boolean", default: false }, limit: { type: "string" }, out: { type: "string" } },
+  options: { vocabulary: { type: "boolean", default: false }, t3: { type: "boolean", default: false }, model: { type: "string", default: "haiku" }, effort: { type: "string", default: "low" }, limit: { type: "string" }, out: { type: "string" } },
 });
 
 type RunRecord = { text: string; final: string; set: string };
@@ -32,7 +32,9 @@ const names = vocabulary(SESSION);
 const cleanup = values.t3 ? t3Cleanup({ origin: process.env.VITE_T3_ORIGIN ?? "", token: process.env.VITE_T3_TOKEN ?? "" }) : null;
 const bin = claudeBin();
 if (!cleanup && !bin) throw new Error("no claude CLI: set CLAUDE_BIN");
-const reviser = cleanup ? { revise: (text: string, c: typeof context) => cleanup(text, { words: c.vocabulary, context: c.recent }), close() {} } : claudeReviser(bin!);
+const reviser = cleanup
+  ? { revise: (text: string, c: typeof context) => cleanup(text, { words: c.vocabulary, context: c.recent }), close() {} }
+  : claudeReviser(bin!, { model: values.model as "haiku", effort: values.effort as "low" });
 
 const out: (RunRecord & { corrected: string; ms: number })[] = [];
 for (const [i, r] of runs.entries()) {
@@ -58,7 +60,8 @@ const better = out.filter((r) => wordErrors(r.text, shown(r)) < wordErrors(r.tex
 const worse = out.filter((r) => wordErrors(r.text, shown(r)) > wordErrors(r.text, r.final)).length;
 const sets = [...new Set(out.map((r) => r.set))].sort();
 console.log(JSON.stringify({
-  clips: out.length, vocabulary: values.vocabulary, corrector: cleanup ? "t3" : "ear",
+  corrector: cleanup ? "t3" : "ear", model: cleanup ? null : values.model, effort: cleanup ? null : values.effort, clips: out.length, vocabulary: values.vocabulary,
+  ms_max: Math.max(...out.map((r) => r.ms)),
   ms_p50: quantile(out.map((r) => r.ms), 0.5), ms_p90: quantile(out.map((r) => r.ms), 0.9), dropped: out.filter((r) => r.ms > REVISE_WITHIN_MS).length,
   clips_better: better, clips_worse: worse,
   wer_raw: wer(out, (r) => r.final), wer_shown: wer(out, shown), wer_no_cutoff: wer(out, (r) => r.corrected),

@@ -55,6 +55,12 @@ for good.
   own work. Free disk changes (6 GB once, 255 GB on 2026-12-08). Run `df -h /` before any download and never let free
   space drop under 2 GB. Keep downloads small and delete what you do not keep.
 - Tokens live in `.env.local` only. Never in git, logs, PR text or screenshots.
+- **The tailnet is the trust boundary** (the operator's standing rule, 2026-12-08). The operator is
+  the only person on it. Reaching a service over the tailnet is proof enough of who is asking, so
+  do not make the operator pair, paste or scan a secret for something only the tailnet can reach,
+  and do not spend effort hiding a secret from the tailnet. This repo is public and GitHub is not
+  the tailnet, so the line above still holds for git, PR text, screenshots and anything else that
+  leaves the tailnet. Never put one of these services on Tailscale Funnel or a public address.
 - Install npm packages with `--ignore-scripts`. Add a dependency only when it earns its place.
 - Never `pkill -f` a pattern your own command line contains. Use `sim.ts down`.
 - Stay inside the files your brief names. If you must touch another area, keep it to a few
@@ -68,6 +74,8 @@ for good.
 - Decode external data at the boundary into hand-written types. Trust the types inside.
 - Test behaviour through public functions with `bun test`. No tests of private helpers.
 - HUD text is ASCII. The hardware font is unverified for anything else.
+- A model the shipped app calls is a row in the phone page's Models section with a default,
+  never a constant alone. The choice lives on the service that makes the call.
 - Experiments go in `src/labs/<name>/` with a `labs/<name>.html` page, off by default. Every
   html page under `labs/` and `dev/` is built automatically; do not edit `vite.config.ts`.
 

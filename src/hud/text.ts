@@ -75,16 +75,17 @@ export function stripMarkdown(md: string): string {
 }
 
 /**
- * A reply as the glasses show it, from the reply as the agent wrote it, Markdown and all: its
- * `HUD:` lines first, without the label, then the rest. `brief` keeps only the HUD lines when
- * there are any. A reply with no block is the whole reply.
+ * A reply as the glasses show it, from the reply as the agent wrote it, Markdown and all: the
+ * digest's lines first when there is one, else an old reply's `HUD:` lines, then the rest.
+ * `brief` keeps only those lines when there are any. Otherwise it is the whole reply, which a card
+ * cuts to its first lines.
  */
-export function outcomeFirst(replyText: string, brief = false): string {
+export function outcomeFirst(replyText: string, brief = false, digest: readonly string[] | null = null): string {
   const { hud, body } = extractHud(replyText);
   const rest = stripMarkdown(body);
-  if (!hud) return rest;
-  const lead = hud.slice(0, HUD_MAX_LINES).join("\n");
-  return brief || !rest ? lead : `${lead}\n\n${rest}`;
+  const lead = digest ?? hud?.slice(0, HUD_MAX_LINES);
+  if (!lead) return rest;
+  return brief || !rest ? lead.join("\n") : `${lead.join("\n")}\n\n${rest}`;
 }
 
 // Widths are the G2 font's. They are device numbers no hardware answer changes, so they are read

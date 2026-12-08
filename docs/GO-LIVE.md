@@ -26,24 +26,38 @@ install and pair it with [ANDROID.md](ANDROID.md).
 
 1. **Update.** `git pull && bun install --ignore-scripts`.
 2. **Services.** `scripts/services.sh install`, then ten seconds later `scripts/services.sh status`
-   shows four `Active: active (running)` lines (ear, notifier, pocket, gateway), then
+   shows five `Active: active (running)` lines (ear, notifier, pocket, gateway, digest), then
    `ear       t3ven ear: connect with a WebSocket`, `notifier  {"status":"All clear"}` (or
    `N to look at`, one per thread waiting since it started), `pocket    HTTP 200` and
-   `gateway   401 (401 without the secret is up)`. All four restart after a crash and start at
-   boot. Pocket rebuilds `dist/` each time it starts. The notifier gets its own read-only T3
-   session, `t3ven-notify`, and the gateway one that can act, `t3ven-gateway`, each for 365 days.
-   The ear corrects what it hears with Claude Haiku through this machine's Claude Code login
-   (`ear: corrections by claude-haiku-5-5` in the logs). Logs: `scripts/services.sh logs`.
+   `gateway   401 (401 without the secret is up)` and `digest    {"version":1,"t3":"live","model":"sonnet",...}`.
+   All five restart after a crash and start at boot. Pocket rebuilds `dist/` each time it starts.
+   The notifier and the digest get read-only T3 sessions, `t3ven-notify` and `t3ven-digest`, and
+   the gateway one that can act, `t3ven-gateway`, each for 365 days. The ear corrects what it
+   hears, and the digest writes each finished card, through this machine's Claude Code login
+   (`ear: corrections by claude-haiku-5-5 at low effort` in the logs; the digest logs
+   `model-failed` once if the CLI cannot start). Both models are rows of the phone page's
+   Models section. Logs: `scripts/services.sh logs`.
 3. **One address.** Mount both under T3's HTTPS name, tailnet only, then check them:
 
        tailscale serve --bg --set-path /ear http://127.0.0.1:8765
        tailscale serve --bg --set-path /even http://127.0.0.1:8791
+       tailscale serve --bg --set-path /digest http://127.0.0.1:8794
        curl https://bob.tail3b824a.ts.net/even/widget
        bun scripts/ear-check.ts ear/fixtures/run-tests-commit.wav --url wss://bob.tail3b824a.ts.net/ear
 
    curl prints `{"status":"All clear"}`; ear-check ends `final  Run the tests again and commit if
    they pass.` `/ear` needs the ear's secret. `/even/notify` and `/even/widget`, which the Even app
-   polls, show alert text to anyone on the tailnet. `tailscale serve status` lists every path.
+   polls, show alert text to anyone on the tailnet. `/digest` answers only a token T3 lets read
+   threads: `curl https://bob.tail3b824a.ts.net/digest/v1/status` prints counts, and
+   `/digest/v1/digest` answers 401 without a token. `tailscale serve status` lists every path.
+   Without `/digest` the glasses show each card's first lines, as before.
+3b. **Reset T-3PO once.** A T-3PO started before this version keeps its old instructions, which
+   ask the threads it launches for a `HUD:` block. Tap Reset T-3PO on the phone page's Models
+   section; the fresh one runs prompt v6 on the old one's model.
+3c. **Suggest next prompt.** Reply rows lead with T3 Code's suggestion, which is off by default.
+   The phone page's Quick reply card says so when it is off. Turn it on in T3 Code: Settings,
+   Labs, Suggest next prompt (or `"promptSuggestionsEnabled": true` in
+   `~/.t3/userdata/settings.json`, which the server watches).
 
 4. **Pack.** `bun scripts/pack.ts` says `not in the package` for the T3 token, the ear secret and
    the notifier token, lists 44 files from `widget/manifest.json` to `pocket/manifest.webmanifest`, and ends with
@@ -97,7 +111,7 @@ install and pair it with [ANDROID.md](ANDROID.md).
 
 To ship a change: bump `version` in `app.json`, `bun scripts/pack.ts`, `bunx evenhub upload t3ven-<version>.ehpk -m "<what>"`,
 `bunx evenhub promote <version> --to beta`, reinstall. To undo bob's side: `scripts/services.sh remove`,
-then `tailscale serve --https=443 --set-path /ear off` and the same for `/even`, `/t3ven` and,
+then `tailscale serve --https=443 --set-path /ear off` and the same for `/even`, `/digest`, `/t3ven` and,
 if you mounted the gateway for Android, its path.
 
 ## Hardware checks

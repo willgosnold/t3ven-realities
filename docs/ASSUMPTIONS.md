@@ -17,6 +17,8 @@ Rules for a row:
 | Assumption | Default we build on | If wrong | Fallback that already works | Day one check |
 |---|---|---|---|---|
 | Bridge storage keeps 20 KB under one key | Quick reply's phrases, at most 100 sends and 20 KB, live under `t3ven.phrases.v1` | Phrases are lost at every cold start | Quick reply's default rows; phrases learned since the last start stay in memory | Send one Quick reply row to two threads, force-quit the Even app, reopen, read the phone page's Quick reply card |
+| Countdown and corrected words land as one | With `Send without confirming` on, a correction repaints the body and the hint as two text updates, close enough to read as one | `Sends in 1` shows over the corrected words for one paint before `Sends in 2`. Then we move the countdown into the body's last line, so one text update carries both | The count restarts on every correction, so no words go out that showed less than two seconds | Turn on `Send without confirming`, say a thread name the ear corrects to a demo thread, watch the hint as the correction lands |
+| Digest service is reachable from the app | The app streams digests from `<T3 origin>/digest` with a fetch body stream, and the gateway from loopback | No card ever shows a digest on the glasses | Every card keeps its reply's first lines, as journey `digest-down` shows; the digest address is a phone setting | Finish a demo thread and watch its card on Now for 10 s |
 | Empty page is dark | Rest empties the strip and body, so nothing is lit | The glasses glow at rest | `Rest after: never`, and the operator takes them off or uses Even's own sleep | Let Now rest in a dim room and look |
 | Even app mirrors phone notifications to the glasses | T-3PO for Android posts one notification per waiting card, outcome lines included, so the Even app can mirror it as a second alert route | The glasses get no alert from the phone app | Even Hub Notifications from the notifier; the phone still rings | Turn on T-3PO under Sources > Mobile apps in the Even app, finish a demo thread |
 | Even app restart keeps the session | Session and screen live in the bridge's storage and are restored | The operator pairs again after every restart | Pairing takes one code on the phone page | Force-quit the Even app, reopen, open T3ven |
@@ -35,10 +37,11 @@ Rules for a row:
 | One swipe sends one scroll event | A text menu moves its cursor one row per `textEvent` | The cursor skips rows on a long swipe, or lags | `rebuild` on: firmware lists move their own highlight | On a card menu, swipe once slowly and once long; count the rows the cursor moves |
 | Release event can go missing | No: letting go ends a held take; a tap or 2 s of silence also do | The hint says `Let go` and the take ends on silence instead | Silence and tap end it | The first-day check waits 3 s for the release after the hold |
 | Ring and temples send the same gestures | One grammar for both | Ring-only or temple-only gestures | Each `Msg` carries its source | Repeat tap, double, hold, scroll on each |
-| T3 Code's speech interface stays as read | The ear transcribes. With the voice setting at `t3`, takes go to T3's `/ws/voice` and cleanup as v0.1.15-nightly speaks them (`src/t3/speech.ts`), an internal interface T3 may change without notice | Takes on `t3` fail with `The ear failed`, or partials or corrections stop | The ear, the default, which owns its protocol | Set the engine to `t3` (the phone's Models row once it lands, `?speech=t3` in dev), hold on Now, say a sentence |
+| T3 Code's speech interface stays as read | The ear transcribes. With the voice setting's `speech` at `t3`, takes go to T3's `/ws/voice` and cleanup as v0.1.15-nightly speaks them (`src/t3/speech.ts`), an internal interface T3 may change without notice | Takes on `t3` fail with `The ear failed`, or partials or corrections stop | The ear, the default, which owns its protocol | Set `speech` to `t3` (the phone's Models row once it lands, `?speech=t3` in dev), hold on Now, say a sentence |
 | Tailnet HTTPS origin is allowed in a packaged build | `https://bob.tail3b824a.ts.net` is whitelisted | The app cannot reach T3 from the Even app | Pocket surface in the phone browser | Pair on the phone page |
 | Text brightness steps show | No: every line at `textColor` 4 | The strip and hints do not look dim | Position alone tells the bands apart | The first-day check asks whether its dim lines look dimmer |
 | Text update takes about 59 ms | No: tickers and live partials repaint once a second | Live text moves slower than it could | Once a second | The first-day check times eight text updates |
+| Two rebuilds per spoken message go unnoticed | The voice page's hint is a container of its own, so the page rebuilds on the way in and out of it | Two flickers per spoken message. Then we give every page a hint container, empty where there is no hint, or lay the hint over the body (text containers may overlap in simulator 0.9.5), so the voice page is a text update | The flicker costs comfort, not function: every word still lands and a tap still sends | Hold on Now, say a sentence, let go, tap; watch for a flash on the way in and on the way out |
 
 ## Switches
 
@@ -70,10 +73,10 @@ The other rows need no switch:
   (cold-start restore, phrases in memory), so an answer changes nothing in code.
 - **Empty page is dark, Lit count at rest, Even's system dims**: already phone settings
   (`Rest after`, `Count while resting`).
-- **Even app mirrors notifications, Notifications while locked, Tailnet HTTPS origin**: outside
-  the app; the fallbacks are other services.
+- **Even app mirrors notifications, Notifications while locked, Tailnet HTTPS origin, Digest
+  service is reachable**: outside the app; the fallbacks are other services, or first lines.
 - **Font widths, Pocket width, List highlight, Long lists scroll, Ring and temples**: they decide
   where pocket and the glasses differ by a few pixels or a row, and nothing in the app branches on them.
 - **Image tiles are slow**: the canvas lab measures it; the app uses no images.
-- **T3 Code's speech interface**: not hardware. The voice setting's `engine` is its switch, and
+- **T3 Code's speech interface**: not hardware. The voice setting's `speech` is its switch, and
   it belongs on the phone page's Models section, not the Hardware card.

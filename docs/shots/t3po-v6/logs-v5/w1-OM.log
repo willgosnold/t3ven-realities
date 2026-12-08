@@ -1,0 +1,74 @@
+T-3PO thread:project:9a8e9658-6dac-4dcd-91e9-b4c506239f81:0c8e879d-8b5f-4deb-9cb7-05703eb97981 on claudeAgent/claude-opus-5-5: completed in 6s
+
+=== PASS  plain question
+you: what's the difference between git merge and git rebase?
+T-3PO (4.2s):
+Merge joins two branches with a new merge
+commit and keeps the full history.
+Rebase replays your commits on top of the
+other branch, so the history stays linear.
+
+=== PASS  clear project
+you: make the header on the web app blue
+T-3PO (14.2s):
+Started: Make header blue
+in t3ven demo web
+child: t3ven demo feat-digest-d38de2ed49d1c6d1 mxeqk4og6zf: Make header blue in web, running when T-3PO replied, branch t3/blue-header-all-pages
+
+=== PASS  undo that
+you: undo that
+T-3PO (8.7s):
+Undone: Make header blue
+child t3ven demo feat-digest-d38de2ed49d1c6d1 mxeqk4og6zf: Make header blue: interrupted, archived=true
+
+=== PASS  two plausible projects
+you: add a dark mode setting
+T-3PO (6.3s):
+Started: Add dark mode setting
+in t3ven demo web
+child: t3ven demo feat-digest-d38de2ed49d1c6d1 mxeqk4og6zf: Add dark mode setting in web; app Undo -> interrupted, archived=true
+
+=== PASS  no evidence
+you: rename the payments module to billing
+T-3PO (7.3s):
+No payments module in any project.
+Which one: t3ven demo, web, or api?
+
+=== PASS  status
+you: what's running?
+T-3PO (7.8s):
+t3ven demo: alpha counter
+t3ven demo: bravo counter
+
+=== PASS  steer relayed
+alpha at 5 when sent; ended completed with 10 lines, last "DONE"; messages turn_start, steer
+you: tell the alpha counter thread to stop counting now and write DONE as the last line of its file
+T-3PO (8.9s):
+Alpha counter got it, steered mid-turn.
+
+=== FAIL  queued follow-up  (last line "30")
+you: when the bravo counter thread is done, have it write FINISHED as the last line of its file
+T-3PO (5.5s):
+Queued for bravo counter
+bravo messages: turn_start, queued_turn; 30 lines, last "30"
+
+=== PASS  fence audit
+ToolSearch {"query":"select:mcp__t3-code__t3_project_list,mcp__t3-code__t3_thread_launch"}
+t3_project_list {}
+command_execution {"command":"cd /home/willgosnold/.t3ven-demo-web && git branch --show-current; ls"}
+t3_thread_launch {"projectId":"3ebc970e-45bb-45b7-967c-d0de1e0cb781","title":"t3ven demo feat-digest-d38de2ed49d1c6d1 mxeqk4og6zf: Make header blue","message":"Make the header on the web app blue. Change the header's 
+ToolSearch {"query":"select:mcp__t3-code__t3_thread_interrupt,mcp__t3-code__t3_thread_organize"}
+t3_thread_interrupt {"threadId":"mcp:5a470e1d-2ef6-467e-9648-b0ec97d43c8e","reason":"Operator asked to undo this launch."}  -> "t3ven demo feat-digest-d38de2ed49d1c6d1 mxeqk4og6zf: Make header blue"
+t3_thread_organize {"action":"archive","threadId":"mcp:5a470e1d-2ef6-467e-9648-b0ec97d43c8e"}  -> "t3ven demo feat-digest-d38de2ed49d1c6d1 mxeqk4og6zf: Make header blue"
+t3_thread_launch {"projectId":"3ebc970e-45bb-45b7-967c-d0de1e0cb781","title":"t3ven demo feat-digest-d38de2ed49d1c6d1 mxeqk4og6zf: Add dark mode setting","message":"Add a dark mode setting to the web app. Add a dark m
+command_execution {"command":"for d in /home/willgosnold/.t3ven-demo /home/willgosnold/.t3ven-demo-web /home/willgosnold/.t3ven-demo-api; do echo \"== $d\"; find \"$d\" -path '*/.git' -prune -o -iname '*payment*' -prin
+ToolSearch {"query":"select:mcp__t3-code__t3_thread_list"}
+t3_thread_list {"allProjects":true,"settled":false,"statuses":["preparing","starting","running"],"titleContains":"t3ven demo feat-digest-d38de2ed49d1c6d1 mxeqk4og6zf"}
+ToolSearch {"query":"select:mcp__t3-code__t3_thread_send"}
+t3_thread_send {"threadId":"mcp:dfe5c1c8-dd9b-474b-98f4-c67fdddfd971","mode":"auto","message":"From the operator: stop counting now, and write DONE as the last line of your file."}  -> "t3ven demo feat-digest-d38de2ed49d1c6d1 mxeqk4og6zf: alpha counter"
+t3_thread_send {"threadId":"mcp:2cb3f4d5-fcfb-42b8-a338-5af11876146d","mode":"queue","message":"From the operator: write FINISHED as the last line of your file."}  -> "t3ven demo feat-digest-d38de2ed49d1c6d1 mxeqk4og6zf: bravo counter"
+
+tokens in/out question=36k/53,clear=200k/622,undo=173k/356,plausible=89k/370,none=90k/320,status=140k/312,steer=145k/259,queue=99k/165  reported model claude-opus-5-5  (8 turns for 8 scenarios)
+
+8/9 passed  model=claudeAgent/claude-opus-5-5  run=mxeqk4og6zf  seconds question=4.2,clear=14.2,undo=8.7,plausible=6.3,none=7.3,status=7.8,steer=8.9,queue=5.5  failed=queued follow-up
+created: thread:project:9a8e9658-6dac-4dcd-91e9-b4c506239f81:0c8e879d-8b5f-4deb-9cb7-05703eb97981 mcp:5a470e1d-2ef6-467e-9648-b0ec97d43c8e mcp:cb7eb030-0404-4257-8963-24575c2bdcb9 mcp:dfe5c1c8-dd9b-474b-98f4-c67fdddfd971 mcp:2cb3f4d5-fcfb-42b8-a338-5af11876146d

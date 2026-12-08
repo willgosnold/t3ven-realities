@@ -145,3 +145,9 @@ describe("setT3poModel", () => {
     expect(sent.find((s) => s.tag === "launch")?.payload.modelSelection).toEqual(opusMedium);
   });
 });
+
+test("T-3PO's instructions ask no thread, its own replies included, for a HUD or NEXT block", () => {
+  expect(T3PO_INSTRUCTIONS).not.toMatch(/HUD|NEXT/);
+  expect(T3PO_INSTRUCTIONS).toMatch(/at most four lines, plain ASCII, each under 40 characters/);
+  expect(T3PO_INSTRUCTIONS).toMatch(/^[\x00-\x7f]*$/);
+});

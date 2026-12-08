@@ -1,14 +1,14 @@
 // The loop: update(state, msg) -> { state, effects } and view(state) -> Page. Pure.
 import { clearNotice, notify, withNotice } from "./notice.ts";
 import { confirm, talk } from "./open.ts";
-import type { Item, Page } from "./page.ts";
+import { listOrder, sends, startRow, type Item, type Page } from "./page.ts";
 import { rest, restView, restWants } from "./rest.ts";
 import { screens } from "./screens/index.ts";
 import { trackRunStarts } from "./screens/thread.ts";
-import { PROBE_HARDWARE, withHardware, type Profile } from "../surface/profile.ts";
+import { menusOf, PROBE_HARDWARE, withHardware, type Profile } from "../surface/profile.ts";
 import { startCheck } from "./screens/check.ts";
-import { applyShellItems, waits } from "./shell.ts";
-import { effectKey, pop, push, top, type Destination, type Effect, type Msg, type Screen, type ScreenModule, type State, type Step } from "./state.ts";
+import { applyShellItems, stoppedAt, waits } from "./shell.ts";
+import { effectKey, INPUT_MSGS, pop, push, top, type Destination, type Effect, type Msg, type Screen, type ScreenModule, type State, type Step } from "./state.ts";
 
 const moduleOf = <S extends Screen>(s: S) => screens[s.kind] as unknown as ScreenModule<S>;
 
@@ -23,8 +23,17 @@ export function view(state: State): Page {
   if (state.rest.kind !== "awake") return restView(state);
   const s = top(state);
   const page = moduleOf(s).view(state, s);
-  return withNotice(state, page.body.kind === "menu" ? { ...page, body: { ...page.body, cursor: state.cursor } } : page);
+  const b = page.body;
+  if (b.kind !== "menu") return withNotice(state, page);
+  const body = menusOf(activeProfile(state)) === "list" ? { ...b, items: listOrder(b.items) } : { ...b, cursor: state.cursor };
+  return withNotice(state, { ...page, body });
 }
+
+/**
+ * Whether the page after `msg` paints at once rather than on the data pace: input does, and so
+ * does a change of rest, so a peek shows its full five seconds from the stop that raised it.
+ */
+export const paintsAtOnce = (prev: State, next: State, msg: Msg): boolean => INPUT_MSGS.has(msg.type) || prev.rest.id !== next.rest.id;
 
 /**
  * Data slices take the msg first. Screens whose data is gone are popped. Rest takes it next, and
@@ -33,6 +42,7 @@ export function view(state: State): Page {
  */
 export function update(state: State, msg: Msg): Step {
   if (msg.type === "notice") return notify({ state, effects: [] }, msg.text);
+  if (msg.type === "t3po.undone") return notify({ state: slices(state, msg), effects: [] }, msg.titles.length ? "Undone" : "Nothing to undo");
   const rested = rest(state, prune(slices(state, msg)), msg);
   if (rested.done) return issue(follow(state, prune(rested.state)), rested.effects);
   const before = rested.state;
@@ -56,15 +66,23 @@ function menu(state: State): Item[] | null {
 const rowKey = (item: Item) => JSON.stringify(item.target ?? item.label);
 
 /**
- * Keeps the cursor on the row it was on when the rows change under it, or on its place when that
- * row left. A new top screen starts on its first row, as a list does when it is rebuilt.
+ * Where the cursor goes when the rows change under it, so it never lands on a row that sends
+ * unless the operator moved it there. It stays on the row it was on. When that row left, it takes
+ * the row's place, unless the row there sends. A new top screen, or one come back to, starts on
+ * its start row (`startRow`), which a firmware list shows first.
  */
 function follow(prev: State, next: State): State {
   const rows = menu(next);
-  const was = rows && top(prev) === top(next) ? menu(prev)?.[next.cursor] : undefined;
-  const found = was ? rows!.findIndex((r) => rowKey(r) === rowKey(was)) : -1;
-  const cursor = !rows || top(prev) !== top(next) ? 0 : found >= 0 ? found : Math.min(next.cursor, Math.max(0, rows.length - 1));
+  const cursor = rows ? landing(rows, top(prev) === top(next) ? menu(prev)?.[next.cursor] : undefined, next.cursor) : 0;
   return cursor === next.cursor ? next : { ...next, cursor };
+}
+
+function landing(rows: Item[], was: Item | undefined, place: number): number {
+  if (!was) return startRow(rows);
+  const found = rows.findIndex((r) => rowKey(r) === rowKey(was));
+  if (found >= 0) return found;
+  const there = Math.min(place, rows.length - 1);
+  return there >= 0 && !sends(rows[there]!) ? there : startRow(rows);
 }
 
 function slices(state: State, msg: Msg): State {
@@ -78,6 +96,8 @@ function slices(state: State, msg: Msg): State {
       return top(state).kind === "check" ? state : push(state, startCheck());
     case "clock":
       return { ...state, now: msg.now };
+    case "digest":
+      return { ...state, digests: new Map(state.digests).set(msg.digest.threadId, msg.digest) };
     case "hardware":
       return { ...state, profile: withHardware(state.profile, msg.hardware) };
     case "nav.restore":
@@ -88,8 +108,12 @@ function slices(state: State, msg: Msg): State {
       return { ...state, phrases: msg.phrases };
     case "t3.connection":
       return { ...state, connection: msg.status };
-    case "t3.question":
-      return { ...state, questions: new Map(state.questions).set(msg.requestId, msg.questions) };
+    case "t3.question": {
+      // A question read again, after an answer that failed, can be answered again.
+      const answered = new Set(state.answered);
+      answered.delete(msg.requestId);
+      return { ...state, answered, questions: new Map(state.questions).set(msg.requestId, msg.questions) };
+    }
     case "t3.read": {
       const pending = msg.feed.pending;
       return {
@@ -109,6 +133,10 @@ function slices(state: State, msg: Msg): State {
       return { ...state, suggestions: new Map(state.suggestions).set(msg.threadId, msg.suggestion) };
     case "t3.thread":
       return { ...state, feeds: new Map(state.feeds).set(msg.feed.threadId, msg.feed) };
+    case "t3po.undone": {
+      const t = state.shell.threads.get(msg.threadId);
+      return t && msg.titles.length ? { ...state, undone: new Map(state.undone).set(t.id, { stop: stoppedAt(t), titles: msg.titles }) } : state;
+    }
     default:
       return state;
   }

@@ -126,6 +126,37 @@ describe("Now: a card", () => {
     expect(textOf(view(state)).split("\n").slice(2)).toEqual(["Squash the migrations?", "- Squash", "- Keep"]);
   });
 
+  test("an answered question keeps its text until its card leaves, by a tap or in words, never Loading", () => {
+    const t = asking("a");
+    const q: Question = {
+      id: "x", header: "", question: "Squash the migrations?", multiSelect: false, allowCustomAnswer: true,
+      options: [{ label: "Squash", value: "Squash", description: "" }, { label: "Keep", value: "Keep", description: "" }],
+    };
+    const card = run(live([t, finished("b")]), { type: "t3.question", requestId: "q-a", questions: [q] }).state;
+    const question = run(tapLabel(run(card, tap).state, "Answer", view).state).state;
+    const tapped = tapLabel(question, "Squash", view);
+    expect(tapped.effects).toContainEqual(expect.objectContaining({ type: "t3.answer", requestId: "q-a" }));
+    expect(top(tapped.state).kind).toBe("home");
+    expect(textOf(view(tapped.state))).toContain("Squash the migrations?");
+    expect(textOf(view(tapped.state))).not.toContain("Loading");
+    const said = run(card, { type: "hold.start" }, { type: "voice.final", take: 1, text: "squash them", autoSend: false }, tap).state;
+    expect(top(said).kind).toBe("home");
+    expect(textOf(view(said))).toContain("Squash the migrations?");
+    const gone = run(tapped.state, changed({ ...t, status: "running", pendingRuntimeRequest: null })).state;
+    expect(firstLine(gone)).toBe("+ web: b");
+  });
+
+  test("reads the next card ahead, one card only, so a swipe shows its reply, not Loading", () => {
+    const [a, b, c] = [finished("a"), finished("b"), finished("c")];
+    const reads = (state: State) => [...state.issued.values()].flatMap((e) => (e.type === "t3.read" ? [e.threadId] : []));
+    const state = live([a, b, c]);
+    const [first, second] = titles(state);
+    expect(reads(state)).toEqual([first!.replace("+ web: ", ""), second!.replace("+ web: ", "")]);
+    const landed = run(state, ...[a, b, c].map((t) => read(t, `reply of ${t.id}`))).state;
+    expect(textOf(view(run(landed, next).state))).not.toContain("Loading");
+    expect(reads(run(landed, next).state)).toEqual([]);
+  });
+
   test("a title too long for its line wraps onto a second, and the outcome gives up a line", () => {
     const t = finished("long", { projectId: "remnant", title: "fix the oauth redirect loop in the callback handler and add a regression test" });
     const hud = "HUD:\nRedirect loop fixed.\nThe callback kept the old state param.\n12 auth tests pass.\nReady for review.";
@@ -154,16 +185,14 @@ describe("Now: a card", () => {
     expect(lines.at(-1)).toBe("line 6");
   });
 
-  test("reads the reply of the card on screen once per stop, and again after it stops anew", () => {
+  test("reads the reply of the card on screen and the next once per stop, and again after it stops anew", () => {
     const [a, b] = [finished("a"), finished("b")];
     const boot = live([a, b]);
     const want = (t: ThreadShell) => ({ type: "t3.read" as const, threadId: t.id, stop: t.updatedAt });
-    const opened = run(boot);
-    expect([...opened.state.issued.values()]).toContainEqual(want(b));
-    const loaded = run(boot, read(b, "done"));
+    expect([...boot.issued.values()].filter((e) => e.type === "t3.read")).toEqual([want(b), want(a)]);
+    const loaded = run(boot, read(b, "done"), read(a, "done too"));
     expect(loaded.effects).toContainEqual({ type: "cancel", effect: want(b) });
-    expect(run(loaded.state, next).effects).toContainEqual(want(a));
-    expect(run(loaded.state, next, back).effects.filter((e) => e.type === "t3.read")).toEqual([want(a)]);
+    expect(run(loaded.state, next, back).effects.filter((e) => e.type === "t3.read")).toEqual([]);
     const again = finished("b", { updatedAt: iso(T0) });
     expect(run(loaded.state, changed(again)).effects).toContainEqual(want(again));
   });

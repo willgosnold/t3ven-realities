@@ -2,16 +2,18 @@
 
 Actions lists what the operator can do to a thread: talk, interrupt while it works, Quick reply,
 settle. Quick reply sends a short message in one tap, and learns the operator's own phrases: a
-message sent to two threads leads Quick reply in the same situation, and the phone page lists it.
+message they typed or said to two threads leads Quick reply in the same situation, and the phone
+page lists it. A tap on a row teaches nothing.
 
 ## Sub-features
 
 - `actions-rows`: only rows that apply; `Interrupt` only while working.
-- `quick-next`: the agent's `NEXT:` replies and T3 Code's suggestion lead, quoted, before the
-  phrases and defaults; journey `next` (card.md) drives it.
+- `quick-next`: T3 Code's suggestion leads, quoted, then the facts' rows, then the phrases and
+  defaults; journey `next` (card.md) drives it and sends the suggestion as said.
 - `quick-defaults`: `Continue`, `Run the tests`, `Commit it`, `Explain briefly`, `Stop and summarize`.
 - `quick-send`: a tap sends the row and says `Sent`.
-- `quick-learn`: a row sent to two failed threads leads Quick reply on the third.
+- `quick-learn`: words typed to two failed threads lead Quick reply on the third; a tapped row
+  does not count.
 - `quick-phone`: the phone page's Quick reply card lists the phrase, `Sent 2 times`, with `Remove`.
 
 ## How to get to it (user POV)
@@ -20,18 +22,20 @@ message sent to two threads leads Quick reply in the same situation, and the pho
 
 ## Driving it with verify.ts
 
-Run `bun scripts/verify.ts run actions`.
+Run `bun scripts/verify.ts run actions`. It runs in pocket, since it types.
 
 Preconditions:
 
 - Fake scenario `phrases`: three failed and three finished threads, none working.
+- Pocket, whose menus are lists: Quick reply's rows are the same either way, since it starts on its first.
 
 - **Actions.** Open the failed `bump node in ci` card, `Open`, `click`. The list is `Talk`, `Quick reply`, `Settle`.
 - **Defaults.** Choose `Quick reply`. The rows are the five defaults in order.
-- **Send.** Choose `Commit it`. The server logs `message.dispatch on bump node in ci: "Commit it` and a page says `Sent`.
-- **Again.** Back on Now, the same on `fix flaky upload test`.
-- **Learned.** Quick reply on `rotate the deploy key` reads `Commit it`, `Continue`, `Run the tests`.
-- **Phone.** The phone page shows `Commit it`, `Sent 2 times`.
+- **Send.** Choose `Commit it`. The server logs `message.dispatch on bump node in ci: "Commit it` and a page says `Sent`. It teaches nothing.
+- **Typed.** On the thread, `j.type("commit it")`: the confirm page, `click`, and the server logs `message.dispatch on bump node in ci: "commit it"`.
+- **Again.** Back on Now, the same typed words on `fix flaky upload test`.
+- **Learned.** Quick reply on `rotate the deploy key` leads with `Commit it`, then `Continue`, `Run the tests`.
+- **Phone.** Settings shows `Commit it`, `Sent 2 times`: the two typed, not the tapped row.
 - **Proof.** Shots `01-quick-reply-defaults`, `02-quick-reply-learned`, `03-phone-phrases`.
 
 ## Gotchas

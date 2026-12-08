@@ -13,7 +13,7 @@ const t3po = (id: string): ThreadShell => ({
 });
 
 /** Runs one `say` against a client that records what reaches T3, and returns that and the msgs dispatched back. */
-async function say(to: Destination, text: string, opts: { threads?: ThreadShell[]; delivery?: Delivery; fail?: boolean } = {}) {
+async function say(to: Destination, text: string, opts: { threads?: ThreadShell[]; delivery?: Delivery; fail?: boolean; offered?: true } = {}) {
   const sent: SendMessageInput[] = [];
   const runs: T3Request[] = [];
   const launched: Record<string, unknown>[] = [];
@@ -41,6 +41,7 @@ async function say(to: Destination, text: string, opts: { threads?: ThreadShell[
     },
   } as unknown as T3Client;
   const drivers = createDrivers({
+    digests: { watch: () => () => {}, reset() {} },
     autoSend: false,
     exit: () => {},
     client,
@@ -53,7 +54,7 @@ async function say(to: Destination, text: string, opts: { threads?: ThreadShell[
     t3poName: "T-3PO",
     transcriber: () => ({ open: () => { throw new Error("no ear in this test"); } }),
   });
-  run(drivers, { type: "say", to, text });
+  run(drivers, { type: "say", to, text, ...(opts.offered && { offered: true as const }) });
   await new Promise((r) => setTimeout(r, 10));
   return { sent, runs, launched, msgs, learned };
 }
@@ -72,6 +73,12 @@ test("words to a thread count toward Quick reply's phrases, in the situation the
   expect(out.learned).toEqual([{ id: "m1", threadId: "a", text: "show me the error", situation: "failed", at: expect.any(String) }]);
   expect((await say({ kind: "t3po" }, "start a thread", { threads: [t3po("t3po-1")] })).learned).toEqual([]);
   expect((await say({ kind: "answer", threadId: "a", requestId: "q", questionId: "w" }, "squash")).learned).toEqual([]);
+});
+
+test("words a row offered teach no phrase: the suggestion, a facts row, a default or a learned phrase", async () => {
+  const out = await say({ kind: "thread", threadId: "a" }, "Merge it", { threads: [{ ...t3po("a"), title: "a", tags: [] }], offered: true });
+  expect(out.sent).toEqual([{ threadId: "a", text: "Merge it", mode: "auto" }]);
+  expect(out.learned).toEqual([]);
 });
 
 test("to T-3PO when it exists: straight to that thread", async () => {
@@ -112,6 +119,7 @@ test("an approval goes out as T3 Code's respond command, and one T3 refuses says
     },
   } as unknown as T3Client;
   const drivers = createDrivers({
+    digests: { watch: () => () => {}, reset() {} },
     autoSend: false, exit: () => {}, client, dispatch: (msg) => msgs.push(msg), log: () => {},
     mic: async () => true, streams: {} as Streams, threads: () => [], t3poName: "T-3PO",
     transcriber: () => ({ open: () => { throw new Error("no ear in this test"); } }),
@@ -120,4 +128,38 @@ test("an approval goes out as T3 Code's respond command, and one T3 refuses says
   await new Promise((r) => setTimeout(r, 10));
   expect(runs.map((r) => r.payload)).toEqual([expect.objectContaining({ type: "runtime-request.respond", threadId: "a", requestId: "r", decision: "accept" })]);
   expect(msgs).toEqual([{ type: "notice", text: "Answer failed" }]);
+});
+
+test("undo tells the loop the titles it undid, so T-3PO's card can say so", async () => {
+  const t3 = { ...t3po("t3po"), status: "completed" as const, latestRunStartedAt: "2026-12-01T00:00:00.000Z", latestRunCompletedAt: "2026-12-01T00:02:00.000Z" };
+  const child: ThreadShell = { ...t3po("child"), tags: [], title: "fix the oauth redirect", status: "running", createdAt: "2026-12-01T00:01:00.000Z" };
+  const msgs: Msg[] = [];
+  const client = {
+    get: async () => ({ items: [{ item: { type: "user_message", senderThreadId: "t3po" } }] }),
+    run: async () => ({}),
+  } as unknown as T3Client;
+  const drivers = createDrivers({
+    digests: { watch: () => () => {}, reset() {} }, autoSend: false, exit: () => {}, client, dispatch: (msg) => msgs.push(msg), log: () => {}, mic: async () => true,
+    streams: {} as Streams, threads: () => [t3, child], t3poName: "T-3PO",
+    transcriber: () => ({ open: () => { throw new Error("no ear in this test"); } }),
+  });
+  run(drivers, { type: "t3po.undo", threadId: "t3po" });
+  await new Promise((r) => setTimeout(r, 10));
+  expect(msgs).toEqual([{ type: "t3po.undone", threadId: "t3po", titles: ["fix the oauth redirect"] }]);
+});
+
+test("a watched digest comes back as a msg, and the watch stops when the kernel cancels it", async () => {
+  const msgs: Msg[] = [];
+  let stopped = 0;
+  const digest = { threadId: "a", runId: "r1", lines: ["Rate limit added"], source: "model" as const };
+  const drivers = createDrivers({
+    digests: { watch: (_id, fn) => (fn(digest), () => void stopped++), reset() {} },
+    autoSend: false, exit: () => {}, client: {} as T3Client, dispatch: (msg) => msgs.push(msg), log: () => {},
+    mic: async () => true, streams: {} as Streams, threads: () => [], t3poName: "T-3PO",
+    transcriber: () => ({ open: () => { throw new Error("no ear in this test"); } }),
+  });
+  run(drivers, { type: "digest.watch", threadId: "a" });
+  run(drivers, { type: "cancel", effect: { type: "digest.watch", threadId: "a" } });
+  expect(msgs).toEqual([{ type: "digest", digest }]);
+  expect(stopped).toBe(1);
 });

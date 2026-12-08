@@ -1,12 +1,12 @@
-# T-3PO and the HUD digest
+# T-3PO
 
-T-3PO is one long-lived T3 thread that the glasses talk to from the home screen. It answers questions, starts coding work as worktree threads in the project the evidence favours, relays steers now and follow-ups for later, answers "what's running?", and undoes its last launch. It never waits: it replies in a `HUD:` block and ends its turn, and Now shows each thread when it stops. Code: `src/t3po/`.
+T-3PO is one long-lived T3 thread that the glasses talk to from the home screen. It answers questions, starts coding work as worktree threads in the project the evidence favours, relays steers now and follow-ups for later, answers "what's running?", and undoes its last launch. It never waits: it replies in at most four short plain lines, which are the whole of what the screen shows, and ends its turn, and Now shows each thread when it stops. Code: `src/t3po/`.
 
 ## API for a screen author
 | Call | Does |
 |---|---|
-| `withHudSuffix(text)`, `withoutHudSuffix(text)` | Add `HUD_SUFFIX` to a message from the glasses, or take it off one to show it. |
-| `extractHud(reply)` | `{ hud: string[] \| null, next: string[], body }`. Lines are cleaned to ASCII. `outcomeFirst` in `src/hud/text.ts` shows `hud.slice(0, HUD_MAX_LINES)` first. `next` is the agent's `NEXT:` replies; `agentOptions` in `src/hud/shell.ts` gives them for a thread's latest run, and `replyRows` in `src/hud/screens/quick.ts` orders the menus' reply rows. |
+| `withoutHudSuffix(text)` | Takes an old build's suffix off a message, so messages sent before the digest service show as said. Nothing adds one now. |
+| `extractHud(reply)` | `{ hud: string[] \| null, body }` for replies written before the digest service. The block is hidden from the body and its lines may stand as that reply's digest; a `NEXT:` block under it is dropped and never becomes a row. `replyRows` in `src/hud/screens/quick.ts` orders the menus' reply rows: T3 Code's suggestion, then the facts, then phrases and defaults. |
 | `findT3po(threads, name?)` | The live T-3PO thread from the shell, or null. |
 | `ensureT3po(client, { threads, name? })` | Finds T-3PO, or creates, tags and pins it with the standing instructions. Returns `{ threadId, created }`. |
 | `resetT3po(client, { threads, name? })` | Launches a fresh T-3PO on the old one's model, then archives every older one. The phone page's Reset T-3PO. |
@@ -15,7 +15,7 @@ T-3PO is one long-lived T3 thread that the glasses talk to from the home screen.
 | `launcherOf(transcript)` | The `senderThreadId` of a thread's first user message: the thread whose agent launched it. |
 | `undoLaunches(client, t3po, threads)` | Stops and archives each candidate whose `launcherOf` is T-3PO. Returns what it undid. |
 
-The app never calls these directly from a screen. A screen returns `{ type: "say", to: { kind: "t3po" }, text }` and the driver in `src/app/drivers.ts` calls `ensureT3po`, adds the suffix and sends. A T-3PO made just then gets the words queued behind its first turn, which reads the instructions. `bun scripts/say.ts t3po "<words>"` runs that driver against the server in `.env.local`, fenced to the demo tag.
+The app never calls these directly from a screen. A screen returns `{ type: "say", to: { kind: "t3po" }, text }` and the driver in `src/app/drivers.ts` calls `ensureT3po` and sends the words as said. A T-3PO made just then gets the words queued behind its first turn, which reads the instructions. `bun scripts/say.ts t3po "<words>"` runs that driver against the server in `.env.local`, fenced to the demo tag.
 
 Recognition is the thread tag `T-3PO` on a live top-level thread, newest wins. The tag survives a rename, and a thread merely titled T-3PO is not taken for it. A dev checkout uses `<demo tag>: T-3PO` as title and tag, so the dev fence shows it and a real T-3PO stays out of reach. T-3PO lives in T3's "No project" scratch project, which gives it a private folder outside any repo; `client.ensureScratch()` (`projects.ensureScratch`) makes it on a server that has none.
 
@@ -32,12 +32,13 @@ T-3PO's card on Now offers `Undo` first when a live thread was created during T-
 T-3PO's card stays after an undo, still saying what it started, because settling a thread in T3 also unpins it. Its `Undo` row goes once the thread leaves the shell. Simulator proof: [`docs/shots/t3po2/`](shots/t3po2/).
 
 ## The prompt (`src/t3po/prompt.ts`) and why
-- The screen comes first: five short plain lines, never long output, every reply ending in a `HUD:` block.
+- The screen comes first: every reply is at most four short plain ASCII lines, outcome first, and is the whole of what the screen shows. No `HUD:` or `NEXT:` block (v5). The threads it launches are asked to run their tests and nothing about how to reply, so they reply as they would at the desk and the digest service writes their cards.
 - It never waits. A top-level thread never wakes its launcher, so the old prompt kept T-3PO busy in `t3_thread_wait` until the child ended. Now shows every thread when it stops, so T-3PO launches, replies `Started: <title>` and `in <project>`, and ends its turn, free for the next thing.
 - Coding work always becomes a new thread. T3's own agent prompt says to launch threads only when asked, so the prompt says plainly that coding work is that ask.
 - It acts on concrete evidence and names its pick: a project's name in the operator's words, or the page, file or feature they name found in a folder (it may search them). Two plausible projects is no reason to ask, since undo is one tap. It asks only when nothing named is in any project. Without "concrete", Sonnet launched "rename the payments module" in a project with no payments code.
 - Worktree launch shape: `origin/<default>` when the project's `repositoryIdentity` names a remote, the local branch when it is null (no remote, still git), the root only for a folder that is not git. Sonnet read a null identity as "not a repo" and launched on the root until the prompt said otherwise.
-- "When it's done, have it..." is `t3_thread_send` mode `queue`, phrased as from the operator; "tell it to..." is mode `auto`, which steers a running turn. A queued message that did not name the operator was refused by its target.
+- "When it's done, have it..." is `t3_thread_send` mode `queue`, phrased as from the operator and opening "Now that you are done," (v6); "tell it to..." is mode `auto`, which steers a running turn. A queued message that did not name the operator was refused by its target, and one that did not say the turn was over was done 2 of 5 times on v5.
+- The version is the instructions' last line, `(T-3PO instructions, version 6.)`. A T-3PO keeps the instructions it started with, so after an update the phone page's Reset T-3PO gives it the new ones.
 - Status is one `t3_thread_list` call with `statuses` and `settled: false`, never a read of each thread.
 
 ## Default model: Opus 5.5, effort medium
@@ -66,35 +67,30 @@ Tokens, from T3's `turnTokenUsage` per turn: Opus reads about 1.33 times Sonnet'
 
 Every run, the rule, the misses and the six runs voided by a shared run tag: [`docs/shots/t3po-model/runs.md`](shots/t3po-model/runs.md). The earlier rounds, which shaped the prompt on Sonnet: [`docs/shots/t3po2/runs.md`](shots/t3po2/runs.md) (prompt v1 to v4) and [`docs/shots/t3po/runs.md`](shots/t3po/runs.md) (Haiku and Terra, which launched on ambiguous requests every time). A passing transcript: [`check-pass.txt`](shots/t3po2/check-pass.txt).
 
-## HUD digest compliance
-Method: `scripts/t3po-hud-collect.ts` sent glasses-style messages to demo threads; `scripts/t3po-hud-measure.ts` scores them. Compliant means `extractHud` finds 1 to 4 lines, each at most 48 characters, with nothing after the block. Three sets: easy (8 short turns, all from the glasses), hard (tool-heavy turns after two desk turns without the suffix, including "deploy it" and "show me the diff"), long (one turn of 26 or 27 shell calls).
+## Prompt v6, without the blocks
 
-| Model | easy | hard | long | Median reply |
-|---|---|---|---|---|
-| Claude Haiku 5.5 | 16/16 | 10/10 | 3/3 | 4.3 s easy |
-| Claude Sonnet 5.5 | 16/16 | 10/10 | 3/3 | 5.6 s easy |
-| Codex GPT-6.1 Terra | 16/16 | 10/10 | 3/3 | 6.6 s easy |
+v4 told T-3PO to end every reply with a `HUD:` block and `NEXT:` lines, and to ask every thread it launched for a `HUD:` block too. That design is retired (`docs/DIGEST.md`). v5 drops both and asks for at most four short plain lines as the whole reply. The bar, set before the runs: no prompt ships that scores under v4's 43 of 45 on Opus 5.5 medium. `scripts/t3po-check.ts` now scores the whole reply as the screen: one to four non-blank lines, each at most 48 characters, ASCII, no `HUD` or `NEXT` line; it sends nothing but the operator's words.
 
-87/87 on the first suffix, so there was no miss to tune against. Zero in 87 bounds the miss rate below 3.4% (95%, rule of three), below 10% per model. All ASCII. The fixtures in `src/t3po/fixtures/` are `extractHud`'s test data.
+| Scenario | v4 (before) | v5 | v6 |
+|---|---|---|---|
+| plain question | 5/5 | 5/5, 4.2 s | 5/5, 3.4 s |
+| clear project | 5/5 | 5/5, 10.8 s | 5/5, 11.1 s |
+| two plausible projects (then the app's Undo) | 5/5 | 5/5, 9.3 s | 5/5, 10.0 s |
+| no evidence | 5/5 | 5/5, 7.6 s | 5/5, 6.9 s |
+| undo that | 5/5 | 5/5, 8.1 s | 5/5, 8.2 s |
+| status | 5/5 | 5/5, 8.2 s | 5/5, 7.7 s |
+| steer relayed | 4/5 | 4/5, 8.4 s | 5/5, 7.0 s |
+| queued follow-up | 4/5 | 2/5, 5.4 s | 5/5, 5.3 s |
+| fence audit | 5/5 | 5/5 | 5/5 |
+| All | 43/45 | 41/45 | 45/45 |
 
-## NEXT options
-The suffix also asks for up to three `NEXT:` lines under the HUD block: replies the operator would likely send now, in their words, ready to send, never with a name, URL or value they did not give. They become the first rows of the card's menu and of Quick reply (`docs/SPECS.md`, Now and Actions), T-3PO's included, under its `Undo`. The parser is strict: four options, text after them, or an option over 120 characters gives none, and an option holding a placeholder (`<url>`, `[name]`, `...`, a trailing colon) is dropped alone. The HUD block stands either way. A turn that did not come from the glasses has no block; no hidden message is sent to get one.
+Five runs each, three then two at once, Opus 5.5 medium, seconds the median of T-3PO's turn. v5 missed the bar: the Haiku counters did not do 3 queued follow-ups (one arrived after bravo had stopped, which tested nothing) and ignored one steer, though T-3PO delivered every relay the way asked. Its follow-ups read "From the operator: write FINISHED ...". An earlier round had found that follow-ups saying "now that you're done" were done 5 of 5 times, so v6 adds that one clause. v6 passed 45 of 45, every relay delivered and done. The Undo row never read the reply's text, then or now: it proves each candidate by the `senderThreadId` of its first message (`src/t3po/undo.ts`). Logs: [`docs/shots/t3po-v6/`](shots/t3po-v6/).
 
-Measured as the HUD digest was: `t3po-hud-collect.ts` on demo threads, the easy, hard and long sets plus `fail` (a push with no remote, a package that does not exist) and `question` (turns asked to end by asking), two reps (three for long), 37 glasses turns a model. Suffix v3, the one that ships:
+## Before the digest service
 
-| Model | HUD ok | Options present | easy / hard / long / fail / question | Sendable |
-|---|---|---|---|---|
-| Claude Haiku 5.5 | 29/29 | 34/37 | 16/16, 10/10, 2/3, 2/4, 4/4 | 52/63 (83%) |
-| Claude Sonnet 5.5 | 29/29 | 37/37 | 16/16, 10/10, 3/3, 4/4, 4/4 | 77/77 (100%) |
-| Claude Opus 5.5 | 29/29 | 32/37 | 16/16, 8/10, 1/3, 3/4, 4/4 | 70/71 (99%) |
-| Codex GPT-6.1 Terra | 29/29 | 21/37 | 13/16, 2/10, 0/3, 2/4, 4/4 | 25/30 (83%) |
+Until prompt v5, every message from the glasses carried `HUD_SUFFIX`, which asked the working agent for a `HUD:` block of four lines and up to three `NEXT:` replies; the runs that tuned it (87 of 87 blocks parsed; NEXT options 93% sendable but 58% on failures) are in [`docs/shots/next-rows/runs.md`](shots/next-rows/runs.md). It changed the operator's words, gave the agent a second job, showed in the thread at the desk, and covered only turns sent from the glasses. It is gone, with the scripts that asked for and scored blocks (`t3po-hud-collect.ts`, `t3po-hud-measure.ts`, `next-vs-suggestion.ts`). The fixtures in `src/t3po/fixtures/` stay as `extractHud`'s test data, since threads on the server still hold such replies.
 
-The block parsed on every turn: of 148, 124 had options, 19 no NEXT block (Terra leaves it out after most finished tool work, as allowed), and 5, all fail turns, only placeholders, which the parser dropped. Sendable is a blind judgement: a fresh Claude Opus 5.5 agent read each turn's request, reply and candidate rows, without the model or which source wrote a row, and marked each `yes` only if the operator could tap it as written and the agent would get a clear instruction that fits the moment (brief and verdicts: `docs/shots/next-rows/blind-v3.json`, `judged-v3.json`). By set: easy 98%, hard 89%, long 91%, question 94%, fail 58%. Fail turns stay the weak spot: where the fix needs something only the operator knows, Haiku and Terra still offer "Use a different package"; Sonnet and Opus offer "Skip the push".
-
-The HUD lines did not get worse: 29/29 on every model with v3. The first wording, v2, had two `too wide` lines on Haiku's easy turns, and so did a same-day control run with the old suffix (3 in 24, the same two prompts), so that was the model, not the suffix. Median easy reply on Haiku: 5.1 s with v3, 5.0 s with the old suffix the same day. v2 judged 91% sendable but 38% on fail turns, by inventing remote URLs and package names; v3 added the "never make up" sentence. Runs, rules written before them, voided runs and the decision: [`docs/shots/next-rows/runs.md`](shots/next-rows/runs.md). Fixtures `hud-v2-*` and `hud-v3-*` are the parser's test data.
-
-### T3 Code's suggestion
-On the same turns, T3 Code's suggestion (one extra cached request per completed turn) added nothing on Claude threads: all 41 it made, over v2 and v3, repeated an option the agent had already written, because its suggestion pass reads the reply and picks a `NEXT:` line. The app drops such a repeat. On Codex Terra threads 13 of 18 were not covered, mostly after tool work where Terra wrote no `NEXT:`; judged blind, 6 of those 13 were sendable (46%), against 83% for Terra's own options. Recommendation: turn **Suggest next prompt** off on the server. The menus do not need it: with no suggestion the rows are the agent's replies, the facts rows and Quick reply's phrases, as the tests and journey `next` show.
+The recommendation to turn T3 Code's **Suggest next prompt** off is reversed: it must be on. That advice was an artefact of the suffix: on Claude threads the suggestion pass read the reply and copied one of our own `NEXT:` lines, 41 of 41 times. With the suffix gone, T3 Code's suggestion is the only suggested reply, and `docs/DIGEST.md` measures it.
 
 ## What T-3PO cannot do
 - Speak with the operator's authority. T3 marks every message T-3PO sends as an agent's, and a target thread can refuse it, as the counter did with 2 of 10 queued follow-ups.
