@@ -32,7 +32,7 @@ await within(new Promise<void>((r) => (synced = r)), "the shell");
 
 const page = view({ ...initialState(), shell, connection: "live" });
 console.log(`threads in shell: ${shell.threads.size}, projects: ${shell.projects.size}, sequence: ${shell.sequence}`);
-if (page.body.kind === "list") page.body.items.forEach((item, i) => console.log(`${String(i).padStart(2)}| ${item.label}`));
+if (page.body.kind === "menu") page.body.items.forEach((item, i) => console.log(`${String(i).padStart(2)}| ${item.label}`));
 
 const first = [...shell.threads.values()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
 if (first) {

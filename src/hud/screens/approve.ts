@@ -24,7 +24,7 @@ export const approve: ScreenModule<Approve> = {
     return {
       strip: { text: threadName(state.shell, thread), aside: `! ${kind}` },
       body: {
-        kind: "list",
+        kind: "menu",
         items: CHOICES.map(([label, decision]) => ({
           label,
           target: { kind: "decide" as const, threadId: s.threadId, requestId: s.requestId, decision },

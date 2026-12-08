@@ -2,6 +2,7 @@
 // a touch pad, the keyboard, a mic button and a text field into the same Msgs the glasses send.
 import { browserStore } from "../../config/session.ts";
 import type { Msg } from "../../hud/state.ts";
+import { devProfile } from "../dev.ts";
 import { G2, type Profile } from "../profile.ts";
 import { createStreams, type Surface } from "../surface.ts";
 import { browserMic } from "./mic.ts";
@@ -23,7 +24,7 @@ const KEYS: Record<string, PadGesture> = { ArrowDown: "next", ArrowUp: "previous
 /** Keys belong to the page unless a field or the settings sheet has them. */
 const typing = (e: KeyboardEvent) => e.target instanceof HTMLElement && (e.target.closest("input, textarea, select, [contenteditable]") !== null || e.target.closest("[data-sheet]") !== null);
 
-export function pocketSurface(dom: PocketDom, log: (msg: string) => void, profile: Profile = G2): Surface {
+export function pocketSurface(dom: PocketDom, log: (msg: string) => void, profile: Profile = devProfile(G2)): Surface {
   const streams = createStreams();
   const painter = createPainter(dom.screen, profile);
   const mic = browserMic((frame) => streams.audio.emit(frame), log);
@@ -130,7 +131,7 @@ export function pocketSurface(dom: PocketDom, log: (msg: string) => void, profil
     store: browserStore(),
     streams,
     paint(page) {
-      shown = show(shown, page);
+      shown = show(shown, page, profile);
       painter.draw(shown);
     },
     listen(events) {

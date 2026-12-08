@@ -146,6 +146,7 @@ export const SHEET: SheetState[] = [
     state: () =>
       over(msgs(full(), { type: "t3.suggestion", threadId: oauth.id, suggestion: { runId: "run-oauth", text: "commit this" } }), { kind: "card", threadId: oauth.id }),
   },
+  { name: "card-menu-moved", label: "Card menu, two rows down", state: () => ({ ...over(full(), { kind: "card", threadId: oauth.id }), cursor: 2 }) },
   { name: "card-menu-question", label: "Card menu, question", state: () => over(full(), { kind: "card", threadId: ask.id }) },
   { name: "snooze", label: "Snooze", state: () => over(full(), { kind: "card", threadId: oauth.id }, { kind: "snooze", threadId: oauth.id }) },
   { name: "base-menu", label: "Base card menu", state: () => over(onCard(full(), null), { kind: "base" }) },

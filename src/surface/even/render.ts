@@ -9,6 +9,7 @@ import {
   type EvenAppBridge,
 } from "@evenrealities/even_hub_sdk";
 import { layout, patch, type Container, type Page } from "../../hud/page.ts";
+import type { Profile } from "../profile.ts";
 import { createBridgeQueue, deadline, type Serial } from "./bridge.ts";
 
 function sdkPage(containers: readonly Container[]) {
@@ -40,8 +41,8 @@ export interface Renderer {
   paint(page: Page): void;
 }
 
-/** `serial` is the bridge queue. Pass the app's own so storage calls wait behind paints. */
-export function createRenderer(bridge: EvenAppBridge, log: (msg: string) => void, serial: Serial = createBridgeQueue()): Renderer {
+/** Pages lay out by `profile`. `serial` is the bridge queue: pass the app's own so storage calls wait behind paints. */
+export function createRenderer(bridge: EvenAppBridge, log: (msg: string) => void, profile: Profile, serial: Serial = createBridgeQueue()): Renderer {
   let shown: Page | null = null;
   /** The last layout the bridge confirmed. Null after a failure, so the next paint rebuilds. */
   let onGlasses: Container[] | null = null;
@@ -70,7 +71,7 @@ export function createRenderer(bridge: EvenAppBridge, log: (msg: string) => void
       return shown;
     },
     paint(page) {
-      const next = layout(page);
+      const next = layout(page, profile);
       shown = page;
       void serial(async () => {
         try {
