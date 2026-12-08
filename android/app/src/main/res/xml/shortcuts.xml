@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_t3po"
+        android:shortcutId="talk"
+        android:shortcutShortLabel="@string/talk_short"
+        android:shortcutLongLabel="@string/talk_long">
+        <intent
+            android:action="dev.t3ven.t3po.TALK"
+            android:targetClass="dev.t3ven.t3po.TalkActivity"
+            android:targetPackage="dev.t3ven.t3po" />
+    </shortcut>
+</shortcuts>

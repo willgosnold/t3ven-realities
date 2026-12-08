@@ -1,0 +1,277 @@
+// The phone's gateway to T3: the deck as JSON and server-sent events, and the few things the
+// phone can do to a thread. Holds the T3 protocol so the Android app holds none. See docs/ANDROID.md.
+import { timingSafeEqual } from "node:crypto";
+import { applyShellItems, emptyShell, stoppedAt, type Shell } from "../src/hud/shell.ts";
+import { connectT3, type T3Client } from "../src/t3/client.ts";
+import { answerQuestion, settleThread, snoozeThread } from "../src/t3/commands.ts";
+import { onlyTitled } from "../src/t3/filter.ts";
+import type { ConnectionStatus, Suggestion, ThreadFeed, ThreadId } from "../src/t3/types.ts";
+import { withHudSuffix } from "../src/t3po/hud.ts";
+import { ensureT3po, findT3po } from "../src/t3po/t3po.ts";
+import { deckOf, resolveAnswer, waiting, type Deck, type Read } from "./deck.ts";
+
+export interface GatewayOptions {
+  t3: { origin: string; token: string };
+  /** The bearer secret the phone sends. */
+  secret: string;
+  host?: string;
+  port?: number;
+  /** A title prefix. With one set, only threads titled with it are seen or touched. */
+  only: string;
+  /** T-3PO's title and tag. A dev checkout's starts with its demo tag, so the fence lets it through. */
+  t3poName: string;
+  log?(entry: object): void;
+}
+
+export interface Gateway {
+  url: string;
+  /** The deck as the phone would get it now. */
+  deck(): Deck;
+  stop(): void;
+}
+
+/** What an action did. `steered`, `started` and `queued` are T3's own words for a sent message. */
+export type Result = "steered" | "started" | "queued" | "sent" | "answered" | "snoozed" | "settled";
+
+const KEEPALIVE_MS = 15_000;
+const CLOCK_MS = 30_000;
+const READ_MS = 5_000;
+const TEXT_MAX = 8_000;
+const SNOOZE_DEFAULT_H = 1;
+const T3PO_SHOW_MS = 5_000;
+
+class HttpError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+const timeout = <T>(p: Promise<T>, ms: number): Promise<T> =>
+  Promise.race([p, new Promise<T>((_, reject) => setTimeout(() => reject(new Error(`timed out after ${ms} ms`)), ms))]);
+
+function sameSecret(given: string, secret: string): boolean {
+  const a = Buffer.from(given);
+  const b = Buffer.from(secret);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+async function textOf(req: Request): Promise<string> {
+  const body = (await req.json().catch(() => null)) as { text?: unknown } | null;
+  const text = typeof body?.text === "string" ? body.text.trim() : "";
+  if (!text) throw new HttpError(400, "say what? send {\"text\": \"...\"}");
+  if (text.length > TEXT_MAX) throw new HttpError(413, `text over ${TEXT_MAX} characters`);
+  return text;
+}
+
+async function snoozeUntil(req: Request, now: number): Promise<string> {
+  const body = (await req.json().catch(() => ({}))) as { until?: unknown; hours?: unknown };
+  if (typeof body.until === "string" && Date.parse(body.until) > now) return new Date(Date.parse(body.until)).toISOString();
+  const hours = typeof body.hours === "number" && body.hours > 0 && body.hours <= 24 * 30 ? body.hours : SNOOZE_DEFAULT_H;
+  return new Date(now + hours * 3_600_000).toISOString();
+}
+
+export function startGateway(opts: GatewayOptions): Gateway {
+  const log = opts.log ?? ((entry: object) => console.log(JSON.stringify({ at: new Date().toISOString(), ...entry })));
+  let shell: Shell = emptyShell();
+  let status: ConnectionStatus = "connecting";
+  const reads = new Map<ThreadId, Read>();
+  const reading = new Set<string>();
+  const suggestions = new Map<ThreadId, Suggestion | null>();
+  const suggestionSubs = new Map<ThreadId, () => void>();
+  const listeners = new Set<(deck: Deck) => void>();
+  let last = "";
+
+  const current = () => deckOf({ shell, reads, suggestions, status }, Date.now());
+
+  /** Tells every listener when the deck changed. */
+  function changed() {
+    const deck = current();
+    const json = JSON.stringify(deck);
+    if (json === last) return;
+    last = json;
+    for (const l of listeners) l(deck);
+  }
+
+  /** Reads each waiting thread's latest stop once, and follows its suggestion while it waits. */
+  function follow() {
+    const waits = waiting(shell, Date.now());
+    for (const t of waits) {
+      const at = stoppedAt(t);
+      const key = `${t.id}@${at}`;
+      if (reads.get(t.id)?.at !== at && !reading.has(key)) {
+        reading.add(key);
+        timeout(client.readThread(t.id), READ_MS)
+          .then((feed: ThreadFeed) => feed, (err) => (log({ event: "read-failed", threadId: t.id, error: String(err) }), null))
+          .then((feed) => {
+            reading.delete(key);
+            reads.set(t.id, { at, feed });
+            changed();
+          });
+      }
+      if (!suggestionSubs.has(t.id)) {
+        suggestionSubs.set(
+          t.id,
+          client.subscribeSuggestion(t.id, (s) => {
+            suggestions.set(t.id, s);
+            changed();
+          }),
+        );
+      }
+    }
+    const ids = new Set(waits.map((t) => t.id));
+    for (const [id, stop] of suggestionSubs) {
+      if (ids.has(id)) continue;
+      stop();
+      suggestionSubs.delete(id);
+      suggestions.delete(id);
+    }
+    for (const id of reads.keys()) if (!shell.threads.has(id)) reads.delete(id);
+  }
+
+  const client: T3Client = connectT3({
+    origin: opts.t3.origin,
+    token: opts.t3.token,
+    onStatus(s) {
+      status = s;
+      log({ event: "t3", status: s });
+      changed();
+    },
+    onRefused: () => log({ event: "t3-refused", hint: "the gateway's T3 token was turned away" }),
+    onShellItems(items) {
+      shell = applyShellItems(shell, onlyTitled(items, opts.only));
+      follow();
+      changed();
+    },
+  });
+  // Snoozes end on the clock, not on an event.
+  const clock = setInterval(() => (follow(), changed()), CLOCK_MS);
+
+  /** A thread the fence lets the gateway touch. */
+  function reachable(threadId: string) {
+    const t = shell.threads.get(threadId);
+    if (!t) throw new HttpError(404, `no thread ${threadId} here${opts.only ? ` titled "${opts.only}..."` : ""}`);
+    return t;
+  }
+
+  async function say(threadId: ThreadId, text: string): Promise<Result> {
+    const { delivery } = await client.sendMessage({ threadId, text: withHudSuffix(text) });
+    return delivery === "unknown" ? "sent" : delivery;
+  }
+
+  /** One T-3PO at a time, so two quick words never make two of them. */
+  let t3poQueue: Promise<unknown> = Promise.resolve();
+  function sayT3po(text: string): Promise<{ result: Result; threadId: ThreadId; created: boolean }> {
+    const job = t3poQueue.then(async () => {
+      const { threadId, created } = await ensureT3po(client, { threads: shell.threads.values(), name: opts.t3poName });
+      if (created) {
+        const until = Date.now() + T3PO_SHOW_MS;
+        while (findT3po(shell.threads.values(), opts.t3poName)?.id !== threadId && Date.now() < until) await Bun.sleep(100);
+      }
+      return { result: await say(threadId, text), threadId, created };
+    });
+    t3poQueue = job.catch(() => {});
+    return job;
+  }
+
+  async function answer(threadId: ThreadId, text: string): Promise<Result> {
+    const t = reachable(threadId);
+    const request = t.pendingRuntimeRequest;
+    if (request?.kind !== "user_input") throw new HttpError(409, "no question is waiting on this thread");
+    const feed = await timeout(client.readThread(threadId), READ_MS);
+    const pending = feed.pending;
+    if (pending?.kind !== "question" || pending.id !== request.id) throw new HttpError(409, "the question changed; look again");
+    const resolved = resolveAnswer(pending.questions, text);
+    if ("error" in resolved) throw new HttpError(409, resolved.error);
+    await client.run(answerQuestion(threadId, pending.id, resolved.answers));
+    return "answered";
+  }
+
+  type Route = (req: Request, id: string) => Promise<object>;
+  const threadRoutes: Record<string, Route> = {
+    say: async (req, id) => (reachable(id), { result: await say(id, await textOf(req)) }),
+    answer: async (req, id) => ({ result: await answer(id, await textOf(req)) }),
+    snooze: async (req, id) => {
+      reachable(id);
+      const until = await snoozeUntil(req, Date.now());
+      await client.run(snoozeThread(id, until));
+      return { result: "snoozed", until };
+    },
+    settle: async (_req, id) => (reachable(id), await client.run(settleThread(id)), { result: "settled" }),
+  };
+
+  function events(): Response {
+    let stop = () => {};
+    const stream = new ReadableStream<string>({
+      start(controller) {
+        const write = (chunk: string) => {
+          try {
+            controller.enqueue(chunk);
+          } catch {
+            stop();
+          }
+        };
+        const send = (deck: Deck) => write(`event: deck\ndata: ${JSON.stringify(deck)}\n\n`);
+        const ping = setInterval(() => write(": keep-alive\n\n"), KEEPALIVE_MS);
+        listeners.add(send);
+        stop = () => {
+          clearInterval(ping);
+          listeners.delete(send);
+        };
+        write("retry: 3000\n\n");
+        send(current());
+      },
+      cancel: () => stop(),
+    });
+    return new Response(stream, {
+      headers: { "content-type": "text/event-stream", "cache-control": "no-store", "x-accel-buffering": "no" },
+    });
+  }
+
+  const server = Bun.serve({
+    hostname: opts.host ?? "127.0.0.1",
+    port: opts.port ?? 0,
+    idleTimeout: 60,
+    async fetch(req) {
+      const url = new URL(req.url);
+      // Tailscale Serve mounts the gateway on a path and may or may not strip it, so route on what follows /v1.
+      const path = url.pathname.slice(Math.max(0, url.pathname.indexOf("/v1/")));
+      const auth = req.headers.get("authorization") ?? "";
+      if (!sameSecret(auth.replace(/^Bearer\s+/i, ""), opts.secret)) return Response.json({ error: "unauthorized" }, { status: 401 });
+      try {
+        if (req.method === "GET" && path === "/v1/deck") return Response.json(current(), { headers: { "cache-control": "no-store" } });
+        if (req.method === "GET" && path === "/v1/events") return events();
+        if (req.method === "POST" && path === "/v1/t3po/say") {
+          const out = await sayT3po(await textOf(req));
+          log({ event: "t3po.say", ...out });
+          return Response.json(out);
+        }
+        const m = /^\/v1\/threads\/([^/]+)\/(\w+)$/.exec(path);
+        const route = m && req.method === "POST" ? threadRoutes[m[2]!] : undefined;
+        if (!route) return Response.json({ error: "not found" }, { status: 404 });
+        const threadId = decodeURIComponent(m![1]!);
+        const out = await route(req, threadId);
+        log({ event: `thread.${m![2]}`, threadId, ...out });
+        return Response.json({ threadId, ...out });
+      } catch (err) {
+        const status = err instanceof HttpError ? err.status : 502;
+        log({ event: "error", path, status, error: String(err) });
+        return Response.json({ error: err instanceof Error ? err.message : String(err) }, { status });
+      }
+    },
+  });
+
+  return {
+    url: `http://${server.hostname}:${server.port}`,
+    deck: current,
+    stop() {
+      clearInterval(clock);
+      for (const stop of suggestionSubs.values()) stop();
+      listeners.clear();
+      server.stop(true);
+      client.close();
+    },
+  };
+}

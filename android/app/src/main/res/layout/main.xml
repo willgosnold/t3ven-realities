@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:padding="8dp">
+
+        <Button android:id="@+id/tab_pocket" style="?android:attr/borderlessButtonStyle"
+            android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:text="Pocket" />
+
+        <Button android:id="@+id/tab_settings" style="?android:attr/borderlessButtonStyle"
+            android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:text="Settings" />
+
+        <Button android:id="@+id/tab_talk"
+            android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:text="Talk" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <WebView
+            android:id="@+id/web"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
+
+        <ScrollView
+            android:id="@+id/settings"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:id="@+id/status"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingBottom="12dp"
+                    android:text="Pair with the gateway on your T3 machine: run bun gateway/pair.ts there, then scan its QR or paste its link."
+                    android:textAppearance="?android:attr/textAppearanceMedium" />
+
+                <Button android:id="@+id/paste"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="Paste pair link" />
+
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:paddingTop="12dp" android:text="Gateway address" />
+                <EditText android:id="@+id/gateway"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:hint="https://bob.tail3b824a.ts.net/t3po"
+                    android:inputType="textUri" android:singleLine="true" />
+
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:paddingTop="12dp" android:text="Secret" />
+                <EditText android:id="@+id/secret"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:hint="from ~/.config/t3ven/gateway-secret"
+                    android:inputType="textPassword" android:singleLine="true" />
+
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:paddingTop="12dp" android:text="Pocket page (blank: next to the gateway)" />
+                <EditText android:id="@+id/pocket"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:hint="https://bob.tail3b824a.ts.net/t3ven/pocket.html"
+                    android:inputType="textUri" android:singleLine="true" />
+
+                <Switch android:id="@+id/listen"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:paddingTop="16dp"
+                    android:text="Notify when a thread needs me" />
+
+                <Switch android:id="@+id/speak"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:paddingTop="16dp"
+                    android:text="Read finished outcomes aloud in headphones" />
+
+                <Button android:id="@+id/save"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="Save" />
+            </LinearLayout>
+        </ScrollView>
+    </FrameLayout>
+</LinearLayout>
