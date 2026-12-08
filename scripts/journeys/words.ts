@@ -21,7 +21,7 @@ export const words: Journey = {
     await j.revealPhone("Add a word");
     await j.phoneShot("add-word");
     await j.tapPhone("Add");
-    await j.seePhone(/Grafana\s+From you\s+Listens for .graph ana., .graffana./);
+    await j.seePhone(/Grafana\s+You added it\s+Listens for .graph ana., .graffana./);
     await j.phoneShot("word-added");
     await j.tapPhone("Back");
 

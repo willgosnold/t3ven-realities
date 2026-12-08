@@ -11,7 +11,8 @@
 //
 // Like sim.ts, the HUD shows only this checkout's demo-tag threads unless --fake runs it against
 // scripts/fake-t3.ts. --ear starts a local ear (ear/main.ts) and points the app at it; --lexicon
-// starts that ear fresh with a lexicon, such as the invented one in ear/fixtures: no edits, no
+// starts that ear fresh with a lexicon, such as the invented one in ear/fixtures, and the
+// operator's sentences in <name>-sentences.json beside it if there is one: no edits, no
 // recordings, nothing learned from a voice yet. --wav makes
 // Chromium's fake mic play that file once, from the moment the app opens the mic.
 import { spawn, spawnSync } from "node:child_process";
@@ -148,7 +149,10 @@ async function up() {
     if (lexicon) {
       mkdirSync(data, { recursive: true, mode: 0o700 });
       copyFileSync(resolve(repoRoot, lexicon), join(data, "lexicon.json"));
-      for (const f of ["lexicon-edits.json", "voice.json", "corpus"]) rmSync(join(data, f), { recursive: true, force: true });
+      for (const f of ["lexicon-edits.json", "lexicon-sentences.json", "voice.json", "corpus"]) rmSync(join(data, f), { recursive: true, force: true });
+      // The operator's own sentences for the round, when the fixture has them: <name>-sentences.json beside it.
+      const own = resolve(repoRoot, lexicon.replace(/\.json$/, "-sentences.json"));
+      if (existsSync(own)) copyFileSync(own, join(data, "lexicon-sentences.json"));
     }
     spawned(detached("ear", "bun", [join(repoRoot, "ear/main.ts"), "--port", String(port)], { ...process.env, EAR_SECRET: secret, EAR_DATA: data }));
     await waitFor("the ear", () => fetch(`http://127.0.0.1:${port}/`).then((r) => r.ok), 120_000);
