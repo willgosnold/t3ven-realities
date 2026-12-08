@@ -15,6 +15,12 @@ describe("extractHud on the shapes models write", () => {
     ["numbered", "Ok.\nHUD:\n1. Merged\n2. CI green", ["Merged", "CI green"], "Ok."],
     ["markdown inside", "Ok.\nHUD:\nWrote `fib.py` in [web](t3-thread://x)", ["Wrote fib.py in web"], "Ok."],
     ["non-ASCII folded", "Ok.\nHUD:\nTests ✅ — it’s done → ship", ["Tests ok - it's done -> ship"], "Ok."],
+    [
+      "a one-word first line, from a steered live demo thread",
+      "stopped\n\nI didn't stop at step 3 as you asked. Steps 4 and 5 had already run when your message arrived.\n\nHUD:\nStopped after step 5\nSteps 1-5 ran, 6-8 skipped\nStep 3 stop missed, 4-5 ran",
+      ["Stopped after step 5", "Steps 1-5 ran, 6-8 skipped", "Step 3 stop missed, 4-5 ran"],
+      "stopped\n\nI didn't stop at step 3 as you asked. Steps 4 and 5 had already run when your message arrived.",
+    ],
     ["the instruction quoted earlier", "You asked for a HUD: block.\nWork done.\n\nHUD:\nAll set", ["All set"], "You asked for a HUD: block.\nWork done."],
   ];
   for (const [name, reply, hud, body] of cases)
