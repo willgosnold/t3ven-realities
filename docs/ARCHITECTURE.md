@@ -13,7 +13,9 @@ Drivers at the edge run the effects and report results back as more msgs.
   bytes, 999 bytes of text) and `patch`. `shell.ts` holds the T3 shell and the `ATTENTION`
   table: glyphs, sort order and strip counts in one place. A new glyph is a new row.
 - `src/app/` is the edge. `events.ts` turns glasses events into msgs and sends mic and IMU
-  frames to the `Streams` ports. `render.ts` paints. `drivers.ts` runs effects. `start.ts`
+  frames to the `Streams` ports. `render.ts` paints. `drivers.ts` runs effects. `bridge.ts`
+  queues every bridge call, storage included, with a deadline. `boot.ts` keeps one T3 client on
+  the phone's session, reports live status to the phone, and saves the screen stack. `start.ts`
   wires them together, and `src/main.ts` calls `startApp()`.
 
 ## Rules the loop keeps
