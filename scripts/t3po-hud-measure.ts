@@ -6,7 +6,8 @@
 // NEXT: `absent` (no marker under the HUD lines), `none` (a marker and no option, or "none"),
 // `options` (extractHud returns some), `dropped` (a marker with lines extractHud refused:
 // malformed, or every option a placeholder). `--next` prints every reply's options.
-// `--blind` writes the samples with options, shuffled and without the model, for a judge.
+// `--blind` writes every v2 turn's candidates, without model or source, for a judge, and the key
+// beside it.
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { HUD_MAX_LINES, extractHud } from "../src/t3po/hud.ts";
@@ -76,15 +77,27 @@ for (const [key, ss] of groups) {
 
 const blindAt = process.argv.indexOf("--blind");
 if (blindAt >= 0) {
-  const label = process.argv[blindAt + 2] ?? "v2";
-  const withOptions = samples.filter((s) => s.label === label && extractHud(s.reply).next.length > 0);
-  const rows = withOptions
-    .map((s) => ({ s, key: Bun.hash(`${s.model}${s.set}${s.rep}${s.turn}`).toString(36) }))
-    .sort((a, b) => a.key.localeCompare(b.key))
-    .map(({ s, key }) => {
-      const { hud, next, body } = extractHud(s.reply);
-      return { id: key, set: s.set, asked: s.prompt, reply: body.slice(-1500), hud, options: next };
-    });
-  await Bun.write(process.argv[blindAt + 1]!, JSON.stringify(rows, null, 2) + "\n");
-  console.log(`\n${rows.length} replies with options written for a blind judge`);
+  // With docs/shots/next-rows/vs-suggestion.json, a T3 Code suggestion the options did not cover
+  // joins the candidates of the last turn of its thread, so the judge scores both sources alike.
+  type Pair = { set: string; model: string; rep: number; suggestion: string | null; covered: boolean | null };
+  const pairs: Pair[] = await Bun.file(join(import.meta.dir, "../docs/shots/next-rows/vs-suggestion.json")).json().catch(() => []);
+  const label = "v2";
+  const last = (s: Sample) => Math.max(...samples.filter((x) => x.label === label && x.set === s.set && x.model === s.model && x.rep === s.rep).map((x) => x.turn)) === s.turn;
+  const extra = (s: Sample) =>
+    last(s) ? pairs.filter((p) => p.suggestion && !p.covered && p.set === s.set && s.model.endsWith(`/${p.model}`) && p.rep === s.rep).map((p) => p.suggestion!) : [];
+  const items = samples
+    .filter((s) => s.label === label && s.status === "completed")
+    .map((s) => ({ s, options: extractHud(s.reply).next, suggestions: extra(s) }))
+    .filter((x) => x.options.length + x.suggestions.length > 0)
+    .map((x) => ({ ...x, id: Bun.hash(`${x.s.model}${x.s.set}${x.s.rep}${x.s.turn}`).toString(36) }))
+    .sort((a, b) => a.id.localeCompare(b.id));
+  const shuffle = (xs: string[], seed: string) => [...xs].sort((a, b) => Number(Bun.hash(seed + a) % 1000n) - Number(Bun.hash(seed + b) % 1000n));
+  const blind = items.map((x) => {
+    const { hud, body } = extractHud(x.s.reply);
+    return { id: x.id, asked: x.s.prompt, reply: body.slice(-1500), hud, candidates: shuffle([...new Set([...x.options, ...x.suggestions])], x.id) };
+  });
+  const key = items.map((x) => ({ id: x.id, model: x.s.model, set: x.s.set, rep: x.s.rep, turn: x.s.turn, options: x.options, suggestions: x.suggestions }));
+  await Bun.write(process.argv[blindAt + 1]!, JSON.stringify(blind, null, 2) + "\n");
+  await Bun.write(process.argv[blindAt + 1]!.replace(/\.json$/, "-key.json"), JSON.stringify(key, null, 2) + "\n");
+  console.log(`\n${blind.length} turns, ${blind.reduce((n, b) => n + b.candidates.length, 0)} candidates written for a blind judge`);
 }

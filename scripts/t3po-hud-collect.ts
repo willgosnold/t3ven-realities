@@ -1,6 +1,7 @@
 // Collects real replies to glasses-style messages for the HUD digest fixtures.
 //   bun scripts/t3po-hud-collect.ts <label> <provider/model[:opt=v]> <easy|hard|long|fail|question> [reps] [--v1]
-// `--v1` sends the first suffix, without NEXT, as a same-day control.
+// `--v1` sends the first suffix, without NEXT, as a same-day control. `--dir <x>` adds x to
+// each folder name, for a rerun that must not meet folders an earlier run left behind.
 // Each rep is one demo thread that gets every prompt of the set in turn. A prompt marked
 // `glasses` carries HUD_SUFFIX; the others stand for turns typed at the desk.
 // Concurrent threads share the demo folder, so `{dir}` names one folder per thread.
@@ -65,7 +66,9 @@ export interface Sample {
   reply: string;
 }
 
-const [label, spec, setName, repsArg] = process.argv.slice(2).filter((a) => a !== "--v1");
+const dirAt = process.argv.indexOf("--dir");
+const dirTag = dirAt >= 0 ? process.argv[dirAt + 1]! : "";
+const [label, spec, setName, repsArg] = process.argv.slice(2).filter((a, i, all) => a !== "--v1" && a !== "--dir" && all[i - 1] !== "--dir");
 const suffix = process.argv.includes("--v1") ? OLD_HUD_SUFFIXES.at(-1)! : HUD_SUFFIX;
 const prompts = SETS[setName as keyof typeof SETS];
 if (!label || !spec || !prompts) throw new Error("usage: t3po-hud-collect.ts <label> <provider/model[:opt=v]> <easy|hard|long> [reps]");
@@ -76,7 +79,7 @@ async function rep(r: number): Promise<{ threadId: string; samples: Sample[] }> 
   const samples: Sample[] = [];
   let threadId = "";
   for (const [turn, prompt] of prompts.entries()) {
-    const asked = prompt.text.replaceAll("{dir}", `calc_${model.model.replace(/\W/g, "")}_${r}`);
+    const asked = prompt.text.replaceAll("{dir}", `calc_${model.model.replace(/\W/g, "")}_${dirTag}${r}`);
     const text = prompt.glasses ? asked + suffix : asked;
     const res = turn === 0
       ? await startThread(env.demoProject, `${env.tag}: hud ${label} ${setName} ${model.model} ${r}`, text, model)

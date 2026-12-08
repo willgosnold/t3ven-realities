@@ -39,6 +39,8 @@ Asking
 Every reply ends with a HUD block, nothing after it:
 HUD:
 <1 to 4 lines, plain ASCII, each under 40 characters, outcome first>
+NEXT:
+<0 to 3 lines: replies the operator would likely send you now, each short, in their words and ready to send. Omit NEXT: if none fits>
 In the HUD block, name threads and projects by plain words, never by link or id.
 
 Reply to this message with only: HUD:

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
-import { HUD_SUFFIX, extractHud, withHudSuffix, withoutHudSuffix } from "./hud.ts";
+import { HUD_SUFFIX, NEXT_MAX, extractHud, withHudSuffix, withoutHudSuffix } from "./hud.ts";
 
 describe("extractHud on the shapes models write", () => {
   const cases: [string, string, string[], string][] = [
@@ -131,5 +131,22 @@ describe("extractHud on replies collected from demo threads", () => {
       for (const line of hud!) expect(line).toMatch(/^[\x20-\x7e]+$/);
       expect(body).not.toMatch(/^\s*\**HUD\**\s*:/im);
       expect(s.reply).toContain(body.split("\n")[0]!);
+    });
+});
+
+describe("NEXT on replies collected from demo threads", () => {
+  const withNext = samples.filter((s) => /^[\s*]*NEXT[\s*:]*$/im.test(s.reply));
+
+  test("there are real replies with a NEXT block from four models", () => {
+    expect(new Set(withNext.map((s) => s.model)).size).toBeGreaterThanOrEqual(4);
+  });
+  for (const [i, s] of withNext.entries())
+    test(`${s.model} #${i}`, () => {
+      const { hud, next, body } = extractHud(s.reply);
+      expect(hud?.length).toBeGreaterThan(0);
+      expect(next.length).toBeLessThanOrEqual(NEXT_MAX);
+      for (const o of next) expect(o).toMatch(/^[\x20-\x7e]{1,120}$/);
+      expect(hud!.some((l) => /^next\b/i.test(l))).toBe(false);
+      expect(body).not.toMatch(/^[\s*]*NEXT[\s*:]*$/im);
     });
 });
