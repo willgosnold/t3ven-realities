@@ -13,10 +13,13 @@ Rules for a row:
 
 | Assumption | Default we build on | If wrong | Fallback that already works | Day one check |
 |---|---|---|---|---|
+| Empty page is dark | Rest empties the strip and body, so nothing is lit | The glasses glow at rest | `Rest after: never`, and the operator takes them off or uses Even's own sleep | Let Now rest in a dim room and look |
 | Even app restart keeps the session | Session and screen live in the bridge's storage and are restored | The operator pairs again after every restart | Pairing takes one code on the phone page | Force-quit the Even app, reopen, open T3ven |
+| Even's system does not dim or sleep the display | The app rests the display itself after `Rest after` | A system sleep hides peeks, or dims a screen the operator is reading | `Rest after: never` leaves it to the system | Set `Rest after: never`, leave Now 5 min |
 | Font has only ASCII | HUD text is ASCII, glyphs are `? + x > !` | Nothing breaks. Richer glyphs stay unused | ASCII | A glyph test card shows candidates next to ASCII |
 | Image tiles are slow | Text containers only. Canvas stays a lab | We leave a nicer look unused | Text | Canvas bench, 10 s |
 | List highlight survives a text update | A rebuild puts it on the first row; a text update leaves it. Pocket does the same | Pocket highlights a different row than the glasses after a notice | The simulator | On a card menu, scroll down two rows and wait for the strip to change, then look at the highlight |
+| Lit count at rest is cheap | `3 waiting` stays lit while resting | It costs battery or bothers the eye all day | `Count while resting` off on the phone | Wear it resting with cards for an hour |
 | Long lists scroll to keep the highlight in view | Pocket shows the rows that fit and scrolls one row at a time past the bottom | Pocket pages a long list differently from the glasses | The simulator | Open Working with more than five threads, scroll to the end |
 | Notifications arrive while locked | Even Hub polls our notifier every 60 s or less | Alerts come late or never | ntfy on the phone, or the Android companion | Lock the phone, finish a demo thread |
 | Page survives a phone lock | It does not. Every wake is a cold start | Nothing breaks. We restore more often than needed | Cold-start restore | Open a busy thread, lock 5 min, unlock |

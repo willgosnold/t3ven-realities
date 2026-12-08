@@ -2,6 +2,7 @@
 import { clearNotice, notify, withNotice } from "./notice.ts";
 import { confirm, talk } from "./open.ts";
 import type { Page } from "./page.ts";
+import { rest, restView, restWants } from "./rest.ts";
 import { screens } from "./screens/index.ts";
 import { trackRunStarts } from "./screens/thread.ts";
 import { applyShellItems, waits } from "./shell.ts";
@@ -10,17 +11,21 @@ import { effectKey, pop, push, top, type Destination, type Effect, type Msg, typ
 const moduleOf = <S extends Screen>(s: S) => screens[s.kind] as unknown as ScreenModule<S>;
 
 export function view(state: State): Page {
+  if (state.rest.kind !== "awake") return restView(state);
   const s = top(state);
   return withNotice(state, moduleOf(s).view(state, s));
 }
 
 /**
- * Data slices take the msg first. Screens whose data is gone are popped. Then the top screen
- * takes the msg, or the default applies: double pops, and exits at the root.
+ * Data slices take the msg first. Screens whose data is gone are popped. Rest takes it next, and
+ * keeps the gestures that only wake the glasses. Then the top screen takes the msg, or the default
+ * applies: double pops, and exits at the root.
  */
 export function update(state: State, msg: Msg): Step {
   if (msg.type === "notice") return notify({ state, effects: [] }, msg.text);
-  const before = prune(slices(state, msg));
+  const rested = rest(state, prune(slices(state, msg)), msg);
+  if (rested.done) return issue(prune(rested.state), rested.effects);
+  const before = rested.state;
   const s = top(before);
   const step = msg.type === "typed" ? typed(before, msg.text) : (moduleOf(s).update(before, s, msg) ?? fallback(before, msg));
   return issue(prune(step.state), step.effects);
@@ -109,10 +114,15 @@ function prune(state: State): State {
   return next.voice && top(next).kind !== "voice" ? { ...next, voice: null } : next;
 }
 
-/** Cancels what the top screen stopped wanting since the previous update, and issues what it newly wants. */
+/**
+ * Cancels what stopped being wanted since the previous update, and issues what is newly wanted:
+ * the top screen's wants while the glasses are lit, and rest's timer. A screen at rest is not on
+ * the glasses, so it wants nothing: no clock, no feed, and no visit that would mark a thread seen.
+ */
 function issue(state: State, effects: Effect[]): Step {
   const s = top(state);
-  const wants = new Map((moduleOf(s).wants?.(state, s) ?? []).map((w) => [effectKey(w), w]));
+  const screen = state.rest.kind === "awake" ? (moduleOf(s).wants?.(state, s) ?? []) : [];
+  const wants = new Map([...screen, ...restWants(state)].map((w) => [effectKey(w), w]));
   const gone = [...state.issued].filter(([key]) => !wants.has(key)).map(([, effect]): Effect => ({ type: "cancel", effect }));
   const fresh = [...wants].filter(([key]) => !state.issued.has(key)).map(([, w]) => w);
   return { state: { ...state, issued: wants }, effects: [...effects, ...gone, ...fresh] };

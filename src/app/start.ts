@@ -5,6 +5,7 @@ import type { DevEnv } from "../config/session.ts";
 import { update, view } from "../hud/loop.ts";
 import { INPUT_MSGS, initialState, type Msg, type Screen, type State } from "../hud/state.ts";
 import { startPhone, type PhoneApp } from "../phone/app.ts";
+import { saveRest } from "../phone/rest.ts";
 import { saveVoice } from "../phone/voice.ts";
 import { connectT3, type T3Client } from "../t3/client.ts";
 import { onlyTitled } from "../t3/filter.ts";
@@ -126,7 +127,9 @@ export async function startApp(surface: Surface): Promise<App> {
     reset(pairText) {
       // End what the old screens kept running, such as thread subscriptions and the clock.
       for (const effect of state.issued.values()) run(drivers, { type: "cancel", effect });
-      state = pairText === null ? initialState() : { ...initialState(), nav: [{ kind: "pair", text: pairText }] };
+      // The phone's settings outlive a session.
+      const fresh = { ...initialState(), restSettings: state.restSettings };
+      state = pairText === null ? fresh : { ...fresh, nav: [{ kind: "pair", text: pairText }] };
       paint();
     },
   });
@@ -171,11 +174,14 @@ export async function startApp(surface: Surface): Promise<App> {
 
   // Development only: the simulator cannot tap the phone page, so `?autosend=1` turns the setting on.
   if (import.meta.env.DEV && new URLSearchParams(location.search).get("autosend") === "1") await saveVoice(store, { autoSend: true });
+  const restS = import.meta.env.DEV ? new URLSearchParams(location.search).get("rest") : null;
+  if (restS) await saveRest(store, { afterMs: restS === "never" ? null : Number(restS) * 1000, count: true });
   phone = await startPhone({
     root: document.getElementById("phone") ?? document.body.appendChild(document.createElement("div")),
     store,
     dev,
     onState: (s) => link.follow(s),
+    onRest: (settings) => dispatch({ type: "rest.settings", settings }),
     async resetT3po() {
       if (!link.client) throw new Error("not paired");
       await resetT3po(link.client, { threads: state.shell.threads.values(), name: t3poName });

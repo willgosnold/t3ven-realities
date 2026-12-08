@@ -92,6 +92,10 @@ export function createDrivers(ctx: DriverContext): Drivers {
       keep(e, () => clearInterval(timer));
     },
     "notice.expire": (e) => void setTimeout(() => ctx.dispatch({ type: "notice.clear", id: e.id }), e.ms),
+    "rest.timer": (e) => {
+      const timer = setTimeout(() => ctx.dispatch({ type: "rest.due", id: e.id }), e.ms);
+      keep(e, () => clearTimeout(timer));
+    },
     // An answer is the value the agent's question tool gets back, so it carries no HUD suffix.
     say: ({ to, text }) => {
       if (to.kind === "answer") return void answer(to.threadId, to.requestId, { [to.questionId]: text });

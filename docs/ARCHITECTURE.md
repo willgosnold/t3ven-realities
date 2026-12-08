@@ -12,7 +12,8 @@ Drivers at the edge run the effects and report results back as more msgs.
   `update` and `view`. `page.ts` holds `Page`, `layout` (which enforces ASCII, 20 rows of 63
   bytes, 999 bytes of text) and `patch`. `shell.ts` holds the T3 shell and the `ATTENTION`
   table: glyphs and the order of Now's deck in one place, and `deck`, the cards Now shows and
-  the phone counts. A new glyph is a new row.
+  the phone counts. A new glyph is a new row. `rest.ts` holds rest: whether the glasses are
+  lit, the peek, the rest page, and every rest timing in `REST`.
 - `src/surface/` is the device. `surface.ts` is the port `startApp` takes: paint a `Page`, input
   as msgs, mic frames on `Streams` (16 kHz s16le mono), a store, a profile and exit. `profile.ts`
   holds a device's numbers as data, and layout reads `G2` from it. `even/` drives the glasses:
@@ -28,7 +29,7 @@ Drivers at the edge run the effects and report results back as more msgs.
 ## Rules the loop keeps
 
 - `update` order: data msgs (`t3.*`) update their slices. Screens whose `alive` is false are
-  popped. The top screen's `update` takes the msg, or returns nothing for the default: `double`
+  popped. Rest takes the msg next and keeps a gesture that only wakes the glasses. The top screen's `update` takes the msg, or returns nothing for the default: `double`
   pops, and exits at the root, and `hold.start` talks to the screen's `talksTo` (T-3PO when a
   screen has none, nowhere when it returns null). Then the top screen's new `wants` are issued.
 - Voice: `talk(state, to)` starts a take in `State.voice` and pushes the voice screen. While it
@@ -38,7 +39,8 @@ Drivers at the edge run the effects and report results back as more msgs.
   the glasses, never a lookup in newer data. Put everything the action needs in the target.
 - `wants(state, screen)` lists the effects a screen needs while on top. Each one is issued once,
   when it first appears, and cancelled with `{ type: "cancel", effect }` when it stops appearing,
-  because the screen left the top or its data changed. So a subscription is one line:
+  because the screen left the top or its data changed. While the glasses rest, the top screen
+  wants nothing, so its clock, feeds and visits stop until it is on screen again. So a subscription is one line:
   `wants: (state, s) => [{ type: "t3.subscribeThread", threadId: s.threadId }]`. Actions go out
   from `update`.
 - Input, and a notice saying how a send landed, paint at once. Data paints at most every 300 ms. `patch` sends `textContainerUpgrade`
