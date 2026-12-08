@@ -1,6 +1,8 @@
 // Finding, creating and resetting the T-3PO thread. Uses the T3 client; holds no state.
 import type { T3Client } from "../t3/client.ts";
-import type { ProjectId, ThreadId, ThreadShell } from "../t3/types.ts";
+import { setModel } from "../t3/commands.ts";
+import { sameSelection } from "../t3/models.ts";
+import type { ModelSelection, ProjectId, ThreadId, ThreadShell } from "../t3/types.ts";
 import { T3PO_INSTRUCTIONS } from "./prompt.ts";
 
 /** T-3PO's title and its thread tag. A dev checkout passes its demo-tagged name instead. */
@@ -9,11 +11,7 @@ export const T3PO_NAME = "T-3PO";
 /** The client calls T-3PO needs, so it does not depend on the rest of the client. */
 export type T3poClient = Pick<T3Client, "dispatch" | "ensureScratch" | "launchThread">;
 
-export interface T3poModel {
-  instanceId: string;
-  model: string;
-  options?: { id: string; value: string | boolean }[];
-}
+export type T3poModel = ModelSelection;
 
 export const T3PO_DEFAULT_MODEL: T3poModel = { instanceId: "claudeAgent", model: "claude-sonnet-5-5", options: [{ id: "effort", value: "low" }] };
 
@@ -73,4 +71,18 @@ export async function resetT3po(client: T3poClient, place: T3poPlace): Promise<T
   const id = await launch(client, place);
   for (const t of old) await client.dispatch({ type: "thread.archive", commandId: crypto.randomUUID(), threadId: t.id });
   return id;
+}
+
+/**
+ * Puts T-3PO on `model` from its next turn, keeping its context. The thread holds the choice, so
+ * every client that finds T-3PO finds it on this model. With no T-3PO yet, starts one on it.
+ * Returns the thread it set.
+ */
+export async function setT3poModel(client: T3poClient, place: T3poPlace, model: T3poModel): Promise<ThreadId> {
+  const found = findT3po(place.threads, place.name);
+  if (!found) return launch(client, { ...place, model });
+  if (found.model && sameSelection(found.model, model)) return found.id;
+  const { payload } = setModel(found.id, found.model?.instanceId ?? model.instanceId, model);
+  await client.dispatch(payload);
+  return found.id;
 }
