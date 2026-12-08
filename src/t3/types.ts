@@ -61,6 +61,23 @@ export interface ThreadShell {
   snoozedAt?: string | null;
   /** The thread's tags, as T3 Code's sidebar shows them. T-3PO is found by its tag. */
   tags?: readonly string[];
+  /** The pull request T3 Code's sidebar shows for the thread, if any. */
+  pullRequest?: PullRequest | null;
+}
+
+/** A draft is an open PR that is not ready for review. */
+export type PullRequestState = "open" | "draft" | "merged" | "closed";
+
+/** The PR's checks taken together, as T3 Code rolls them up. */
+export type ChecksState = "passing" | "failing" | "pending";
+
+export interface PullRequest {
+  number: number;
+  /** Null until T3 Code has read the PR from its host. */
+  state: PullRequestState | null;
+  checks: ChecksState | null;
+  /** Lines and files the PR changes. Null when T3 Code has not counted them. */
+  diff: { additions: number; deletions: number; files: number | null } | null;
 }
 
 /** `finished`: the latest run completed after the last visit. `failed`: it failed after it. */
