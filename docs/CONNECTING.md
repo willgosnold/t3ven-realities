@@ -1,8 +1,10 @@
 # Connecting your glasses to T3
 
 The app reaches T3 over your tailnet at `https://bob.tail3b824a.ts.net`, where Tailscale Serve on
-bob forwards to T3 on port 3773 with a real certificate. No token ships in the app. You pair once
-from the phone, and the session lasts 30 days. First-time setup and pairing are steps 8 to 11 of
+bob forwards to T3 on port 3773 with a real certificate. No token ships in the app. Over the
+tailnet you pair nothing: the pocket service on bob vouches for your login and hands the page a
+30-day session, and a fresh one when it runs out (`tailnet/session.ts`). Elsewhere you pair once
+from the phone with a code, and the session lasts 30 days. First-time setup is steps 8 to 11 of
 [GO-LIVE.md](GO-LIVE.md).
 
 To try a change without packaging, scan `bunx evenhub qr --url "http://100.81.1.81:5173/?dev=0"`
@@ -12,7 +14,9 @@ and never gets notifications.
 
 ## Later
 
-- Three days before the 30 days run out, the page asks you to pair again. The glasses stay
+- A session from the tailnet is swapped for a fresh one when the page opens in its last three
+  days, and when it dies. You never see these steps for it.
+- Three days before the 30 days of a code's session run out, the page asks you to pair again. The glasses stay
   connected while you do.
 - If the session dies early (revoked, or the server reset), the page and the glasses both say
   "Pair again".
