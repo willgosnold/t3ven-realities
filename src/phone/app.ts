@@ -34,6 +34,9 @@ import { digestUrl, loadDigestAddress, parseDigestAddress, saveDigestAddress } f
 import { readDigestSettings, writeDigestSettings, type DigestEndpoint, type DigestSettings } from "../digest/client.ts";
 import { readEarSettings, writeEarSettings, type Correction, type EarSettings } from "../voice/earSettings.ts";
 import { NO_MODELS, type ModelsView, type Remote } from "./models.ts";
+import { NO_WAKE, type WakeView } from "./wake.ts";
+import { parseWakePhrases } from "../voice/address.ts";
+import { gatewayUrl, readWake as readWake_, writeWake } from "../voice/wakeClient.ts";
 
 export interface PhoneOptions {
   readonly root: HTMLElement;
@@ -66,6 +69,10 @@ export interface PhoneOptions {
   runCheck?(): void;
   /** The digest service's address changed, so the app connects again. */
   onDigest?(): void;
+  /** The operator's wake phrases, as the gateway keeps them: once read and on every change. */
+  onWake?(phrases: readonly string[]): void;
+  /** T-3PO's own Undo, from the Wake phrases section. */
+  undoT3po?(): void;
   /**
    * Where to claim a session over the tailnet with no code: on launch with none, when one ends, and
    * when the form is sent with an address and no code. Absent: codes only.
@@ -97,6 +104,8 @@ export interface PhoneApp {
   readonly digestEndpoint: () => DigestEndpoint | null;
   /** Whether T3 Code's Suggest next prompt is on, read from the server. Null: not known. */
   suggestions(on: boolean | null): void;
+  /** Titles of the threads T-3PO's latest run launched that still work, read from the shell. */
+  t3poLaunched(titles: readonly string[]): void;
 }
 
 const CONNECTING: Live = { connection: "connecting", needsYou: null };
@@ -127,6 +136,8 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
   let digestAddress: string | null = await loadDigestAddress(opts.store);
   let models: ModelsView = NO_MODELS;
   let modelsRead = 0;
+  let wake: WakeView = NO_WAKE;
+  let wakeRead = 0;
   const currentEar = () => {
     const session = activeSession(state);
     return earFor(ear, session?.origin ?? null, session?.source === "tailnet") ?? opts.dev?.ear ?? null;
@@ -191,10 +202,13 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
     },
     setCorrection: (correction: Correction) => void changeEar({ correction }),
     setEngine: (engine) => void changeEar({ engine }),
+    setWake,
+    refreshWake: () => void readWake(),
+    undoT3po: () => opts.undoT3po?.(),
   });
 
   mountWords(opts.root, currentEar, fetchFn);
-  const draw = () => page.render(state, now(), ear, { ...voice, note }, rest, phrases, t3po, hardware, models);
+  const draw = () => page.render(state, now(), ear, { ...voice, note }, rest, phrases, t3po, hardware, models, wake);
 
   function digestEndpoint(): DigestEndpoint | null {
     const session = activeSession(state);
@@ -203,8 +217,57 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
 
   const why = (e: unknown) => (e instanceof Error && e.name === "TimeoutError" ? "no answer" : e instanceof Error ? e.message.replace(/^.*fetch.*$/i, "can't reach it") : String(e));
 
-  /** Reads both services' settings. Only the latest read lands. */
+  const gateway = () => {
+    const session = activeSession(state);
+    return session ? (opts.dev?.gateway ?? gatewayUrl(session.origin)) : null;
+  };
+
+  /** Reads the wake phrases from the gateway. Only the latest read lands; the glasses keep theirs if it fails. */
+  async function readWake() {
+    const base = gateway();
+    if (!base) return;
+    const asked = ++wakeRead;
+    wake = { ...wake, phrases: { kind: "loading" } };
+    draw();
+    const phrases = await readWake_(base, fetchFn).then(
+      (value): Remote<string[]> => ({ kind: "ok", value, saving: false, failed: false }),
+      (e): Remote<string[]> => ({ kind: "unavailable", why: why(e) }),
+    );
+    if (asked !== wakeRead) return;
+    wake = { ...wake, phrases };
+    if (phrases.kind === "ok") opts.onWake?.(phrases.value);
+    draw();
+  }
+
+  /** Checks the list here first, so a refused phrase says why on its field; then the gateway keeps it. */
+  function setWake(next: string[]): boolean {
+    const cur = wake.phrases;
+    const base = gateway();
+    if (cur.kind !== "ok" || !base) return false;
+    const parsed = parseWakePhrases(next);
+    if (!parsed.ok) {
+      page.fieldError("wake-phrase", parsed.reason);
+      return false;
+    }
+    wake = { ...wake, phrases: { ...cur, saving: true, failed: false } };
+    draw();
+    void writeWake(base, parsed.phrases, fetchFn).then(
+      (value) => {
+        wake = { ...wake, phrases: { kind: "ok", value, saving: false, failed: false } };
+        opts.onWake?.(value);
+        draw();
+      },
+      () => {
+        wake = { ...wake, phrases: { ...cur, saving: false, failed: true } };
+        draw();
+      },
+    );
+    return true;
+  }
+
+  /** Reads both services' settings, and the gateway's wake phrases. Only the latest read lands. */
   async function readModels() {
+    void readWake();
     const endpoint = digestEndpoint();
     const earNow = currentEar();
     if (!endpoint) return;
@@ -407,6 +470,11 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
     suggestions(on) {
       if (models.suggestions === on) return;
       models = { ...models, suggestions: on };
+      draw();
+    },
+    t3poLaunched(titles) {
+      if (titles.join("\n") === wake.launched.join("\n")) return;
+      wake = { ...wake, launched: titles };
       draw();
     },
   };

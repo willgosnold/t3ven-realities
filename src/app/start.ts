@@ -14,6 +14,7 @@ import { loadVoice, saveVoice, VOICE_DEFAULTS, type VoiceSettings } from "../pho
 import { connectT3, type T3Client } from "../t3/client.ts";
 import { onlyTitled } from "../t3/filter.ts";
 import type { ShellItem } from "../t3/types.ts";
+import { launchCandidates } from "../t3po/undo.ts";
 import { findT3po, resetT3po, setT3poModel, T3PO_DEFAULT_MODEL, T3PO_NAME } from "../t3po/t3po.ts";
 import { t3Cleanup, t3Transcriber } from "../t3/speech.ts";
 import { earCorrector, earTranscriber } from "../voice/earClient.ts";
@@ -38,6 +39,7 @@ const dev: DevEnv =
           ? { url: import.meta.env.VITE_EAR_URL as string, secret: import.meta.env.VITE_EAR_SECRET as string }
           : undefined,
         digest: import.meta.env.VITE_DIGEST_URL as string | undefined,
+        gateway: import.meta.env.VITE_GATEWAY_URL as string | undefined,
       }
     : {};
 /** Where the app claims a session over the tailnet: bob, or in development the T3 it runs against (the fake in a journey). */
@@ -113,7 +115,11 @@ export async function startApp(surface: Surface): Promise<App> {
     if (msg.type === "voice.failed") phone?.earProblem(msg.problem);
     if (msg.type === "voice.final") phone?.earProblem(null);
     phone?.setLive(liveStatus(state));
-    if (state.shell.sequence >= 0) phone?.t3poModel(findT3po(state.shell.threads.values(), t3poName)?.model ?? null);
+    if (state.shell.sequence >= 0) {
+      const t3po = findT3po(state.shell.threads.values(), t3poName);
+      phone?.t3poModel(t3po?.model ?? null);
+      phone?.t3poLaunched(t3po ? launchCandidates(t3po, state.shell.threads.values()).map((t) => t.title) : []);
+    }
     keepNav();
   }
 
@@ -159,7 +165,7 @@ export async function startApp(surface: Surface): Promise<App> {
       for (const effect of state.issued.values()) run(drivers, { type: "cancel", effect });
       digests.reset();
       // The phone's settings outlive a session.
-      const fresh = { ...initialState(state.profile, surface.kind), phrases: state.phrases, restSettings: state.restSettings };
+      const fresh = { ...initialState(state.profile, surface.kind), phrases: state.phrases, restSettings: state.restSettings, wake: state.wake };
       state = why === null ? fresh : { ...fresh, nav: [{ kind: "pair", why }] };
       paint();
     },
@@ -249,6 +255,11 @@ export async function startApp(surface: Surface): Promise<App> {
     onHardware: (hardware) => dispatch({ type: "hardware", hardware }),
     runCheck: () => dispatch({ type: "check.start" }),
     onDigest: () => digests.reset(),
+    onWake: (phrases) => dispatch({ type: "wake", phrases }),
+    undoT3po() {
+      const t3po = findT3po(state.shell.threads.values(), t3poName);
+      if (t3po) run(drivers, { type: "t3po.undo", threadId: t3po.id });
+    },
     async resetT3po() {
       if (!link.client) throw new Error("not paired");
       await resetT3po(link.client, { threads: state.shell.threads.values(), name: t3poName });

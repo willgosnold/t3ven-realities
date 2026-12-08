@@ -10,8 +10,8 @@ import { onlyTitled } from "../src/t3/filter.ts";
 import type { ConnectionStatus, Suggestion, ThreadFeed, ThreadId } from "../src/t3/types.ts";
 import { ensureT3po, findT3po } from "../src/t3po/t3po.ts";
 import { undoLaunches } from "../src/t3po/undo.ts";
-import { addressOf, parseWakePhrases } from "../src/voice/address.ts";
-import { loadWake, saveWake } from "./wake.ts";
+import { addressOf } from "../src/voice/address.ts";
+import { wakeStore } from "./wake.ts";
 import { deckOf, resolveAnswer, waiting, type Deck, type Read } from "./deck.ts";
 import { admit, type Trust } from "../tailnet/trust.ts";
 
@@ -104,7 +104,7 @@ export function startGateway(opts: GatewayOptions): Gateway {
   const digester = digestWatcher(() => digestLink ?? null, { log: (msg) => log({ event: "digest-unreachable", error: msg }) });
   const listeners = new Set<(deck: Deck) => void>();
   let last = "";
-  let wake = loadWake(opts.wakeFile, (line) => log({ event: "wake", error: line }));
+  const wake = wakeStore(opts.wakeFile, (line) => log({ event: "wake", detail: line }));
 
   const current = () => deckOf({ shell, reads, suggestions, digests, status }, Date.now());
 
@@ -213,7 +213,7 @@ export function startGateway(opts: GatewayOptions): Gateway {
    * rest comes back untouched and nothing is sent. Unaddressed text is never logged.
    */
   async function door(text: string): Promise<{ routed: "t3po" | "none"; text: string; sent: boolean }> {
-    const addressed = addressOf(text, wake);
+    const addressed = addressOf(text, wake.phrases());
     if (addressed.to === "none") return { routed: "none", text, sent: false };
     if (!addressed.text) return { routed: "t3po", text: "", sent: false };
     await sayT3po(addressed.text);
@@ -305,15 +305,7 @@ export function startGateway(opts: GatewayOptions): Gateway {
       try {
         if (req.method === "GET" && path === "/v1/deck") return Response.json(current(), { headers: { "cache-control": "no-store" } });
         if (req.method === "GET" && path === "/v1/events") return events();
-        if (req.method === "GET" && path === "/v1/wake") return Response.json({ phrases: wake });
-        if (req.method === "PUT" && path === "/v1/wake") {
-          const parsed = parseWakePhrases(((await req.json().catch(() => null)) as { phrases?: unknown } | null)?.phrases);
-          if (!parsed.ok) throw new HttpError(400, parsed.reason);
-          saveWake(opts.wakeFile, parsed.phrases);
-          wake = parsed.phrases;
-          log({ event: "wake.set", phrases: wake.length });
-          return Response.json({ phrases: wake });
-        }
+        if (path === "/v1/wake") return wake.route(req);
         if (req.method === "POST" && path === "/v1/say") {
           const out = await door(await textOf(req, { asSaid: true }));
           log({ event: "say", routed: out.routed, sent: out.sent });
