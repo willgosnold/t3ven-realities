@@ -190,11 +190,9 @@ export function forTake(session: readonly string[], entries: readonly Entry[], l
   const room = Math.max(0, limits.terms - own.length);
   const sessionRoom = room - Math.min(rest.length, Math.floor(room / 2));
   const spelled = new Set<string>();
-  const terms = new Set<string>();
   const out: Word[] = [];
   const add = (term: string, aliases: readonly string[]) => {
-    if (out.length >= limits.terms || term.length > limits.length || !sound(term) || terms.has(sound(term)) || spelled.has(keyOf(term))) return false;
-    terms.add(sound(term));
+    if (out.length >= limits.terms || term.length > limits.length || !sound(term) || spelled.has(keyOf(term))) return false;
     spelled.add(keyOf(term));
     const taken: string[] = [];
     for (const a of aliases) {

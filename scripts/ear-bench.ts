@@ -87,7 +87,6 @@ function corpusDir(name: string): string {
 
 const SESSION_WORDS = vocabulary(SESSION);
 const HINTS: Record<string, readonly string[]> = { none: [], titles: SESSION.names, vocabulary: SESSION_WORDS };
-const NAMES = values.corpus === "heldout" ? HELD_OUT.map((h) => h.term) : SESSION_WORDS;
 const LEXICON = values.lexicon ? decodeLexicon(JSON.parse(readFileSync(values.lexicon, "utf8"))).entries : null;
 
 function loadCorpus(dir: string, hints: readonly Word[]): Clip[] {
@@ -192,6 +191,7 @@ const hints = LEXICON ? forTake(HINTS[hintMode]!, LEXICON, EAR_LIMITS) : asWords
 const clips = loadCorpus(dir, hints)
   .filter((c) => c.seconds >= Number(values["min-seconds"]))
   .slice(0, values.limit ? Number(values.limit) : undefined);
+const NAMES = clips.some((c) => c.set === "heldout") ? HELD_OUT.map((h) => h.term) : SESSION_WORDS;
 const engine = await sherpaEngine({ engine: values.engine, threads, silenceMs: 2000, hotwordScore: Number(values["hotword-score"]), correct: !values["no-correct"] });
 const final: Decode = values["whisper-port"] ? whisperServer(Number(values["whisper-port"])) : engine.final;
 const name = values["whisper-port"] ? `whisper:${values["whisper-port"]}` : values.engine!;

@@ -17,7 +17,7 @@ export const VOICES = [
 
 /** Voices no probe uses, for testing on speech the lexicon never heard. */
 export const OTHER_VOICES = [
-  ["ryan", "vits-piper-en_US-ryan-medium-fp16", "en_US-ryan-medium"],
+  ["amy", "vits-piper-en_US-amy-medium", "en_US-amy-medium"],
   ["jenny", "vits-piper-en_GB-jenny_dioco-medium-fp16", "en_GB-jenny_dioco-medium"],
 ] as const;
 

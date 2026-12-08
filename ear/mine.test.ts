@@ -2,8 +2,8 @@ import { expect, test } from "bun:test";
 import { parseEnglish } from "./english.ts";
 import { build, candidates, goodAlias, heardAs, isCandidate, sayOf, type World } from "./mine.ts";
 
-// A stand-in for the frequency list: these words, most common first.
-const ENGLISH = parseEnglish(["the", "when", "tail", "scale", "check", "deploy", "graph", "will", "files", "my"].join("\n"));
+// A stand-in for the frequency list, most common first: a few little words, then filler, then everyday words past the top 100.
+const ENGLISH = parseEnglish(["the", "to", "my", "when", ...Array.from({ length: 120 }, (_, i) => `filler${i}`), "tail", "scale", "check", "deploy", "graph", "will", "files", "bounce"].join("\n"));
 const NOW = new Date("2026-12-08T00:00:00.000Z");
 const EMPTY: World = { messages: [], people: [], projects: [], t3: [], corrections: [] };
 
@@ -28,7 +28,10 @@ test("the word comes back out of its carrier sentence, or not at all when the ca
 
 test("one plain word is never an alias, or every 'when' would become Qwen", () => {
   expect(goodAlias("when", "Qwen", ENGLISH)).toBe(false);
-  expect(goodAlias("tail scale", "Tailscale", ENGLISH)).toBe(true);
+  expect(goodAlias("tail scale", "Tailscale", ENGLISH, 2)).toBe(true);
+  expect(goodAlias("tail scale", "Tailscale", ENGLISH, 1)).toBe(false); // everyday words need to come back twice
+  expect(goodAlias("to bounce", "debounce", ENGLISH, 3)).toBe(false); // starts on a little word: everyday speech
+  expect(goodAlias("graph ana", "Grafana", ENGLISH, 1)).toBe(true);
   expect(goodAlias("Shivon", "Siobhan", ENGLISH)).toBe(true);
   expect(goodAlias("Tailscale", "Tailscale", ENGLISH)).toBe(false);
   expect(goodAlias("tailscale.", "Tailscale", ENGLISH)).toBe(false);

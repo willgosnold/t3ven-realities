@@ -9,7 +9,7 @@ import type { English } from "./english.ts";
 import { squash } from "./hints.ts";
 
 /** A word ranked above this in spoken English is plain English: the recogniser knows it. */
-export const COMMON = 10_000;
+export const COMMON = 20_000;
 /** The most entries a lexicon keeps. */
 export const MAX_ENTRIES = 300;
 
@@ -68,13 +68,21 @@ export function tokensOf(text: string): string[] {
  * Whether a general recogniser might not know `token`: a code-shaped token, an acronym, or a word
  * outside the COMMON most frequent words of spoken English. Paths, numbers and hashes are not.
  */
-export function isCandidate(token: string, english: English): boolean {
+export function isCandidate(token: string, english: English, common = COMMON): boolean {
   if (token.length < 3 || token.length > 40 || !/[a-z]/i.test(token) || token.includes("/")) return false;
   if (/^[0-9a-f]{7,}$/i.test(token) || /^v?\d/.test(token)) return false;
   if (FILE.test(token) || isCode(token) || ACRONYM.test(token)) return true;
   if (!WORD.test(token)) return false;
-  const rank = english.get(token.toLowerCase());
-  return rank === undefined || rank > COMMON;
+  return !forms(token.toLowerCase()).some((f) => (english.get(f) ?? Infinity) <= common);
+}
+
+/** A word and the stems it may be inflected from: "tackled" is "tackle", "don't" is "don". */
+function forms(w: string): string[] {
+  const base = w.split("'")[0]!;
+  const out = [w, base];
+  for (const [end, put] of [["ies", "y"], ["es", ""], ["s", ""], ["ed", ""], ["ed", "e"], ["ing", ""], ["ing", "e"], ["ly", ""], ["ally", ""], ["er", ""], ["ers", ""]] as const)
+    if (base.endsWith(end) && base.length - end.length >= 3) out.push(base.slice(0, -end.length) + put);
+  return out;
 }
 
 /** How a synthetic voice is told to say a term: `earClient.ts` as "ear client dot ts", `OIDC` as "O I D C". */
@@ -193,14 +201,22 @@ export function heardRight(span: string, term: string): boolean {
   return norm(span) === norm(term);
 }
 
+/** The most common words: a phrase that starts or ends on one ("to bounce") is everyday speech. */
+const GLUE = 100;
+
 /**
- * Whether a spelling the recogniser wrote can be an alias. One plain English word cannot: "when"
- * for Qwen would turn every "when" into Qwen. Nor can the term itself.
+ * Whether a spelling the recogniser wrote can be an alias, given how many times it came back.
+ * Each one is a phrase the hints will snap exactly, so everyday speech must not hold it. One plain
+ * English word cannot: "when" for Qwen would turn every "when" into Qwen. A phrase that starts or
+ * ends on a common little word cannot ("to bounce" for debounce, "tail it" for tailnet). A phrase
+ * of only common words ("tail scale") must have come back twice. Nor can the term itself.
  */
-export function goodAlias(alias: string, term: string, english: English): boolean {
+export function goodAlias(alias: string, term: string, english: English, seen = 1): boolean {
   if (squash(alias).length < 3 || alias.length > 50 || heardRight(alias, term)) return false;
-  const ws = words(alias);
-  return ws.length > 1 || isCandidate(ws[0]!, english);
+  const ws = words(alias).map((w) => w.toLowerCase());
+  if (ws.length === 1) return isCandidate(alias, english);
+  if ([ws[0]!, ws.at(-1)!].some((w) => (english.get(w) ?? Infinity) <= GLUE)) return false;
+  return seen >= 2 || ws.some((w) => isCandidate(w, english));
 }
 
 const DAY = 86_400_000;
@@ -222,14 +238,15 @@ export function build(cs: readonly Candidate[], heard: ReadonlyMap<string, Heard
     const spans = heard.get(c.say) ?? null;
     const right = spans?.filter((s) => s !== null && heardRight(s, c.term)).length ?? 0;
     const h = spans && { right, of: spans.length };
-    const misheard = [...c.misheard, ...(spans ?? []).filter((s): s is string => s !== null && !heardRight(s, c.term))];
+    // A real correction weighs as two synthetic sightings: it is the operator's own voice.
+    const misheard = [...c.misheard, ...c.misheard, ...(spans ?? []).filter((s): s is string => s !== null && !heardRight(s, c.term))];
     const counts = new Map<string, { alias: string; n: number }>();
     for (const m of misheard) {
-      if (!goodAlias(m, c.term, english)) continue;
       const k = keyOf(m);
       counts.set(k, { alias: counts.get(k)?.alias ?? m, n: (counts.get(k)?.n ?? 0) + 1 });
     }
-    const aliases = [...new Set([...c.aliases, ...[...counts.values()].sort((a, b) => b.n - a.n).map((x) => x.alias)])].slice(0, 8);
+    const good = [...counts.values()].filter((x) => goodAlias(x.alias, c.term, english, x.n));
+    const aliases = [...new Set([...c.aliases, ...good.sort((a, b) => b.n - a.n).map((x) => x.alias)])].slice(0, 8);
     const entry: Entry = { term: c.term, aliases, sources: c.sources, said: c.said, lastSeen: c.lastSeen, heard: h, corrected: c.corrected, pinned: false };
     if (kept(entry) || c.corrected || (h && h.right < h.of)) entries.push(entry);
   }

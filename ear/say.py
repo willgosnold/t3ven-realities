@@ -6,10 +6,26 @@
 # {"text": ..., "out": ...} on stdin and writes each as a WAV at the voice's own rate. Prints
 # nothing; the texts can be the operator's words.
 import json
+import os
 import sys
 import wave
 
-from piper import PiperVoice
+import onnxruntime
+
+# Two threads a voice, not every core: bob is shared, and five voices run at once.
+_session = onnxruntime.InferenceSession
+
+
+def _few_threads(path, sess_options=None, **kw):
+    options = sess_options or onnxruntime.SessionOptions()
+    options.intra_op_num_threads = int(os.environ.get("SAY_THREADS", "2"))
+    options.inter_op_num_threads = 1
+    return _session(path, sess_options=options, **kw)
+
+
+onnxruntime.InferenceSession = _few_threads
+
+from piper import PiperVoice  # noqa: E402
 
 voice = PiperVoice.load(sys.argv[1])
 for line in sys.stdin:

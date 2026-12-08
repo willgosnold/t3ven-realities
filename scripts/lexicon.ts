@@ -7,6 +7,8 @@
 //
 //   nice bun scripts/lexicon.ts [--data dir] [--budget 600] [--threads 2]
 //   bun scripts/lexicon.ts --world names|heldout [--data dir]     a made-up world, for the benches
+//   bun scripts/lexicon.ts --rule        how the candidate rule does on plain English and the held-out words
+//   bun scripts/lexicon.ts --cost <lexicon.json>   what a take pays: the merge, and snapping with and without it
 //
 // <data> is EAR_DATA or ~/.local/share/t3ven-ear, beside the ear's other data; a made-up world
 // defaults to /tmp/t3ven-lexicon-<world>. T3 is T3VEN_LEXICON_ORIGIN and T3VEN_LEXICON_TOKEN
@@ -20,7 +22,7 @@ import { basename, join } from "node:path";
 import { parseArgs } from "node:util";
 import { english } from "../ear/english.ts";
 import { lexiconFiles, writePrivate } from "../ear/lexicon.ts";
-import { build, candidates, probeOrder, type Candidate, type Dated, type World } from "../ear/mine.ts";
+import { build, candidates, isCandidate, probeOrder, tokensOf, type Candidate, type Dated, type World } from "../ear/mine.ts";
 import { dataDir } from "../ear/models.ts";
 import { probe, probeCache, rawRecogniser } from "../ear/probe.ts";
 import { HELD_OUT } from "../src/labs/ear/heldout.ts";
@@ -35,8 +37,52 @@ const { values } = parseArgs({
     data: { type: "string" },
     budget: { type: "string", default: "600" },
     threads: { type: "string", default: "2" },
+    rule: { type: "boolean", default: false },
+    cost: { type: "string" },
   },
+  allowPositionals: true,
 });
+
+if (values.cost) {
+  // A 25-word final, the names corpus's 102 session hints, and the lexicon's first 100 entries.
+  const { asWords, correctWithHints } = await import("../ear/hints.ts");
+  const { decodeLexicon, EAR_LIMITS, forTake } = await import("../src/voice/lexicon.ts");
+  const session = vocabulary(SESSION);
+  const entries = decodeLexicon(JSON.parse(readFileSync(values.cost, "utf8"))).entries.slice(0, 100);
+  const final = "so I think we should open the ear client and check how it reconnects then tell the parakeet thread to drop the whisper fallback before lunch";
+  const time = (f: () => unknown, n = 300) => {
+    for (let i = 0; i < 20; i++) f();
+    const t0 = performance.now();
+    for (let i = 0; i < n; i++) f();
+    return +((performance.now() - t0) / n).toFixed(3);
+  };
+  const merged = forTake(session, entries, EAR_LIMITS);
+  console.log(JSON.stringify({
+    finalWords: final.split(" ").length, sessionHints: session.length, lexiconEntries: entries.length, mergedWords: merged.length,
+    aliases: merged.reduce((a, w) => a + w.aliases.length, 0),
+    mergeMs: time(() => forTake(session, entries, EAR_LIMITS)),
+    snapSessionMs: time(() => correctWithHints(final, asWords(session))),
+    snapMergedMs: time(() => correctWithHints(final, merged)),
+  }, null, 1));
+  process.exit(0);
+}
+
+if (values.rule) {
+  // Plain English: the references of the real-speech stand-in (scripts/ear-public.py).
+  const eng = await english();
+  const pub = join(dataDir(), "public");
+  const refs = [...new Set((JSON.parse(readFileSync(join(pub, "index.json"), "utf8")) as { text: string }[]).map((c) => c.text))];
+  const toks = refs.flatMap(tokensOf).filter((t) => /[a-z]/i.test(t));
+  const common = Number(process.env.COMMON ?? 10_000);
+  const flagged = toks.filter((t) => isCandidate(t, eng, common));
+  const held = HELD_OUT.filter((h) => h.kind === "person" || isCandidate(h.term, eng, common));
+  console.log(JSON.stringify({
+    common,
+    plainEnglish: { sentences: refs.length, tokens: toks.length, flagged: flagged.length, percent: +((100 * flagged.length) / toks.length).toFixed(1), flaggedWords: [...new Set(flagged.map((t) => t.toLowerCase()))].sort() },
+    heldOut: { words: HELD_OUT.length, candidates: held.length, missed: HELD_OUT.filter((h) => !held.includes(h)).map((h) => h.term) },
+  }, null, 1));
+  process.exit(0);
+}
 
 /** Facts about the sources, as counts. */
 const facts: Record<string, number | string> = {};
