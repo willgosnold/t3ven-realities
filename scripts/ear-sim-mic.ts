@@ -37,30 +37,40 @@ async function serve() {
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "asound.conf"), config(fifo));
   if (!existsSync(fifo) && spawnSync("mkfifo", [fifo]).status !== 0) throw new Error("mkfifo failed");
-  console.log(`mic: config in ${join(dir, "asound.conf")}, waiting for the simulator to open ${fifo}`);
-  const fd = openSync(fifo, "w"); // blocks until a reader opens the FIFO
-  console.log("mic: simulator connected");
+  console.log(`mic: config in ${join(dir, "asound.conf")}`);
   let playing: Uint8Array | null = null;
   let at = 0;
-  const t0 = performance.now();
-  for (let i = 0; ; i++) {
-    if (!playing && existsSync(queue)) {
-      const file = readFileSync(queue, "utf8").trim();
-      rmSync(queue);
-      playing = wavPcm16(new Uint8Array(readFileSync(file)));
-      at = 0;
-      console.log(`mic: playing ${file}`);
+  for (;;) {
+    // The simulator opens the device when the app turns the mic on and closes it when the app
+    // turns it off. Opening the FIFO blocks until it does.
+    const fd = openSync(fifo, "w");
+    console.log("mic: open");
+    const t0 = performance.now();
+    try {
+      for (let i = 0; ; i++) {
+        if (!playing && existsSync(queue)) {
+          const file = readFileSync(queue, "utf8").trim();
+          rmSync(queue);
+          playing = wavPcm16(new Uint8Array(readFileSync(file)));
+          at = 0;
+          console.log(`mic: playing ${file}`);
+        }
+        const frame = new Uint8Array(FRAME);
+        if (playing) {
+          frame.set(playing.subarray(at, at + FRAME));
+          at += FRAME;
+          if (at >= playing.length) playing = null;
+        }
+        writeSync(fd, frame);
+        await Bun.sleep(Math.max(0, t0 + (i + 1) * 100 - performance.now()));
+      }
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== "EPIPE") throw e;
+      console.log("mic: closed");
+    } finally {
+      closeSync(fd);
     }
-    const frame = new Uint8Array(FRAME);
-    if (playing) {
-      frame.set(playing.subarray(at, at + FRAME));
-      at += FRAME;
-      if (at >= playing.length) playing = null;
-    }
-    writeSync(fd, frame);
-    await Bun.sleep(Math.max(0, t0 + (i + 1) * 100 - performance.now()));
   }
-  closeSync(fd);
 }
 
 const [cmd, arg] = process.argv.slice(2);
