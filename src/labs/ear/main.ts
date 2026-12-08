@@ -35,7 +35,7 @@ const params = new URLSearchParams(location.search);
 const wavUrl = params.get("wav");
 const hints = params.get("hints")?.split(",") ?? ["T-3PO", "t3ven-realities", "worktree", "Jarvis", "OAuth"];
 const earUrl = params.get("ear") ?? (import.meta.env.VITE_EAR_URL as string | undefined);
-const secret = import.meta.env.VITE_EAR_SECRET as string | undefined;
+const secret = import.meta.env.DEV ? (import.meta.env.VITE_EAR_SECRET as string | undefined) : undefined;
 
 /** HUD text is ASCII, and a long utterance keeps only its tail so the page stays under 999 bytes. */
 const hud = (s: string) => {

@@ -1,8 +1,8 @@
-#!/usr/bin/env bun
-// Builds the app as for production and fails if the build carries the dev token, origin or
-// title filter. Bun loads .env.local, so on a dev machine this checks the real token. In CI, or
-// with no .env.local, it checks a made-up one. The origin and filter are always made up, because
-// the real dev origin is also in app.json's whitelist and so belongs in the build.
+// Builds the app as for production and fails if the build carries the dev token, origin,
+// title filter or ear secret. Bun loads .env.local, so on a dev machine this checks the real
+// token. In CI, or with no .env.local, it checks a made-up one. The origin, filter and ear secret
+// are always made up: the real dev origin is also in app.json's whitelist and so belongs in the
+// build, and a made-up secret proves the ear's is left out without reading the real one.
 //
 //   bun scripts/check-build.ts
 import { spawnSync } from "node:child_process";
@@ -16,6 +16,7 @@ const secrets = {
   [realToken ? "token from .env.local" : "made-up token"]: realToken || canary,
   "made-up origin": `https://${canary}.invalid`,
   "made-up title filter": `${canary}-filter`,
+  "made-up ear secret": `${canary}-ear`,
 };
 
 const env = {
@@ -23,6 +24,7 @@ const env = {
   VITE_T3_TOKEN: secrets[realToken ? "token from .env.local" : "made-up token"],
   VITE_T3_ORIGIN: secrets["made-up origin"],
   VITE_T3_TITLE_FILTER: secrets["made-up title filter"],
+  VITE_EAR_SECRET: secrets["made-up ear secret"],
 };
 const build = spawnSync("bun", ["x", "vite", "build"], { cwd: repoRoot, env, encoding: "utf8" });
 if (build.status !== 0) {
