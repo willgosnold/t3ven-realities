@@ -63,11 +63,14 @@ model wrote one.
   current ones first), each digest `{threadId, runId, lines, source}` with `source` one of
   `model`, `fits`, `block`. `GET` and `PUT /v1/settings` read and set the model: `haiku`,
   `sonnet`, `opus` or `off`.
-- **Who may read.** The caller's own T3 bearer token, checked once against T3's
-  `GET /api/auth/session` (it must say `authenticated` with the `orchestration:read` scope) and
-  cached by hash for five minutes, or thirty seconds when refused. T3 offers that check, so the
-  ear's secret is not needed and nothing new is paired. The app sends its session's token; the
-  gateway sends its own over loopback. Nothing is served without one.
+- **Who may read.** The operator's login through Tailscale Serve (`tailnet/trust.ts`), or the
+  caller's own T3 bearer token, checked once against T3's `GET /api/auth/session` (it must say
+  `authenticated` with the `orchestration:read` scope) and cached by hash for five minutes, or
+  thirty seconds when refused. T3 offers that check, so the ear's secret is not needed and
+  nothing new is paired. The app sends its session's token; the gateway sends its own over
+  loopback. Any of these may also change the model with `PUT /v1/settings`: they all stay on bob
+  and the tailnet. `GET /v1/status` alone answers anyone, on purpose: it holds counts and no
+  thread text, so `scripts/services.sh status` can read it. Funnel traffic is always refused.
 - **Off** means no model call: cards keep their first lines, and replies that fit or hold a
   block still get their free digest.
 
