@@ -70,6 +70,8 @@ export interface Take {
   to: Destination;
   /** Names the ear should spell right, taken once when the take starts. */
   hints: readonly string[];
+  /** The destination thread's last lines, which help the ear correct the final. Absent: none. */
+  context?: readonly string[];
   phase: TakePhase;
 }
 
@@ -122,6 +124,8 @@ export type Msg =
   | { type: "voice.final"; take: number; text: string; autoSend: boolean }
   | { type: "voice.failed"; take: number; problem: VoiceProblem }
   | { type: "voice.partial"; take: number; text: string }
+  /** The final, corrected by the ear a moment later. It replaces the text on screen. */
+  | { type: "voice.revised"; take: number; text: string }
   /** A second of the countdown to sending passed. */
   | { type: "voice.tick"; take: number };
 
@@ -129,7 +133,7 @@ export type Msg =
  * Msgs that paint at once. The final text answers the operator's release, and a notice says how
  * their send landed (`Steered`), so both paint at once too rather than on the data paint window.
  */
-export const INPUT_MSGS: ReadonlySet<Msg["type"]> = new Set(["double", "hold.end", "hold.start", "notice", "scroll", "tap", "typed", "voice.final"]);
+export const INPUT_MSGS: ReadonlySet<Msg["type"]> = new Set(["double", "hold.end", "hold.start", "notice", "scroll", "tap", "typed", "voice.final", "voice.revised"]);
 
 /** Plain data. A driver in src/app/drivers.ts runs each type. */
 export type Effect =
@@ -163,7 +167,8 @@ export type Effect =
   /** Stop the take's mic and ask the ear for its final text. */
   | { type: "voice.end"; take: number }
   /** While wanted, the mic is open and its frames go to the ear. Cancelled, the mic closes and the take is dropped. */
-  | { type: "voice.listen"; take: number; hints: readonly string[] };
+  /** `revise`: ask the ear to correct the final, for words to a thread. */
+  | { type: "voice.listen"; take: number; hints: readonly string[]; context: readonly string[]; revise: boolean };
 
 /** Two effects with the same key are the same want. */
 export const effectKey = (e: Effect): string => JSON.stringify(e);

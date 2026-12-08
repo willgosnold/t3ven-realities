@@ -129,6 +129,7 @@ export function decodeThread(v: unknown): ThreadShell | null {
     createdAt: strOrNull(v.createdAt),
     tags: Array.isArray(v.tags) ? v.tags.filter((tag): tag is string => typeof tag === "string") : [],
     pullRequest: currentPullRequest(v),
+    branch: strOrNull(v.branch),
   };
 }
 

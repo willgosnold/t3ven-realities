@@ -61,10 +61,19 @@ export function voiceDrivers(ctx: VoiceContext, keep: (e: Effect, stop: () => vo
         return keep(e, () => void (live = false));
       }
 
+      let finalSeen = false;
       const session = ctx.transcriber(ear).open({
         hints: e.hints,
+        context: e.context,
+        revise: e.revise,
         onPartial: (text) => live && ctx.dispatch({ type: "voice.partial", take, text }),
-        onFinal: (text) => live && ctx.dispatch({ type: "voice.final", take, text, autoSend: ctx.autoSend }),
+        onFinal: (text) => {
+          finalSeen = true;
+          if (live) ctx.dispatch({ type: "voice.final", take, text, autoSend: ctx.autoSend });
+        },
+        // The listen ends with the final, so a revision comes after it. The voice screen applies it
+        // only while it still shows that take's text.
+        onRevised: (text) => ctx.dispatch({ type: "voice.revised", take, text }),
         onError: (err) => err.kind !== "cancelled" && fail(problemOf(err.kind)),
       });
       const unsubscribe = ctx.streams.audio.subscribe((pcm) => session.push(pcm));
@@ -97,7 +106,7 @@ export function voiceDrivers(ctx: VoiceContext, keep: (e: Effect, stop: () => vo
         ending.delete(take);
         clearTimeout(waiting);
         closeMic();
-        session.cancel();
+        if (!finalSeen) session.cancel(); // after the final the session only waits for its revision
       });
     },
   };
