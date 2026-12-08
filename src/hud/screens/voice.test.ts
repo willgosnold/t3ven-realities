@@ -243,7 +243,7 @@ describe("sending without confirming", () => {
     expect(screen(one)).toEndWith("Sends in 1. Double tap cancels.");
     const sent = run(one, tick);
     expect(says(sent.effects)).toEqual([{ type: "say", to: { kind: "thread", threadId: "a" }, text: "Run the tests." }]);
-    expect(sent.effects).toContainEqual({ type: "cancel", effect: { type: "voice.countdown", take: 1 } });
+    expect(sent.effects).toContainEqual({ type: "cancel", effect: { type: "voice.countdown", take: 1, text: "Run the tests." } });
     expect(top(sent.state).kind).toBe("card");
   });
 
@@ -256,7 +256,10 @@ describe("sending without confirming", () => {
 
   test("a correction that changes the words starts the countdown again, so they show two seconds before they go", () => {
     const one = run(heard("thread").state, tick).state;
-    const fixed = run(one, revised("Run the tests again.")).state;
+    const corrected = run(one, revised("Run the tests again."));
+    // The timer starts over with the new words, not on the old one's next second.
+    expect(corrected.effects.filter((e) => e.type === "voice.countdown")).toHaveLength(1);
+    const fixed = corrected.state;
     expect(screen(fixed)).toBe("Run the tests again.\n\nSends in 2. Double tap cancels.");
     expect(says(run(fixed, tick).effects)).toEqual([]);
     expect(says(run(fixed, tick, tick).effects)).toEqual([{ type: "say", to: { kind: "thread", threadId: "a" }, text: "Run the tests again." }]);
