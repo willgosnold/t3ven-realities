@@ -5,9 +5,9 @@
 // header from the operator's own login is the credential, and a service's secret is the fallback.
 // A local process on bob can forge the header; bob is the operator's machine, so that is accepted.
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 export const LOGIN_HEADER = "tailscale-user-login";
 export const FUNNEL_HEADER = "tailscale-funnel-request";
@@ -15,7 +15,10 @@ export const FUNNEL_HEADER = "tailscale-funnel-request";
 /** Whom the services trust without a secret: one login, and the pages that may ask for it. */
 export interface Trust {
   readonly login: string;
-  /** Browser origins, beyond local ones, whose pages may use the operator's tailnet identity. */
+  /**
+   * Browser origins, beyond local ones, whose pages may use the operator's tailnet identity. From
+   * `liveTrust`, read again whenever tailnet.json changes, so an allowed origin needs no restart.
+   */
   readonly origins: readonly string[];
 }
 
@@ -61,6 +64,17 @@ export function caller(headers: Headers, trust: Trust | null): Caller {
   return { kind: "operator", login: trust.login };
 }
 
+/**
+ * The page's origin when the operator's own login came from a page they have not allowed: the one
+ * refusal the operator can fix, by allowing the origin. Null for any other caller.
+ */
+export function refusedOrigin(headers: Headers, trust: Trust | null): string | null {
+  const login = headers.get(LOGIN_HEADER);
+  const origin = headers.get("origin");
+  if (!trust || !login || origin === null || headers.has(FUNNEL_HEADER) || decodeQ(login) !== trust.login) return null;
+  return pageMayAsk(origin, trust) ? null : origin;
+}
+
 /** The shared check: the operator over the tailnet, else the service's own secret. Funnel never. */
 export async function admit(req: Request, trust: Trust | null, secretOk: () => boolean | Promise<boolean>): Promise<boolean> {
   const who = caller(req.headers, trust);
@@ -73,6 +87,47 @@ export const funnelRefused = () => Response.json({ error: "this service is tailn
 
 export const trustFile = (): string =>
   process.env.T3VEN_TAILNET_FILE ?? join(process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config"), "t3ven", "tailnet.json");
+
+const fileOrigins = (file: string): string[] => {
+  try {
+    const v = (JSON.parse(readFileSync(file, "utf8")) as { origins?: unknown }).origins;
+    return Array.isArray(v) ? v.filter((o): o is string => typeof o === "string") : [];
+  } catch {
+    return [];
+  }
+};
+
+/** The operator, with `own` origins and those in `file`, read again whenever the file changes. */
+export function liveTrust(login: string, own: readonly string[], file = trustFile()): Trust {
+  let seen = "";
+  let extra: string[] = [];
+  return {
+    login,
+    get origins() {
+      let now = "none";
+      try {
+        const st = statSync(file);
+        now = `${st.ino}:${st.mtimeMs}:${st.size}`;
+      } catch {}
+      if (now !== seen) [seen, extra] = [now, fileOrigins(file)];
+      return [...own, ...extra];
+    },
+  };
+}
+
+/** Adds `origin` to tailnet.json's `origins`, keeping all else in it: a private file, replaced whole. */
+export function allowOrigin(origin: string, file = trustFile()): void {
+  let v: Record<string, unknown> = {};
+  try {
+    v = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
+  } catch {}
+  const origins = fileOrigins(file);
+  mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+  const tmp = `${file}.${process.pid}.tmp`;
+  writeFileSync(tmp, JSON.stringify({ ...v, origins: origins.includes(origin) ? origins : [...origins, origin] }, null, 2) + "\n", { mode: 0o600 });
+  chmodSync(tmp, 0o600);
+  renameSync(tmp, file);
+}
 
 interface Status {
   Self?: { UserID?: number; Tags?: string[]; DNSName?: string };
@@ -105,7 +160,6 @@ export function loadTrust(log: (line: string) => void = console.log): Trust | nu
   const owner = self && !self.Tags?.length && self.UserID !== undefined ? status.User?.[String(self.UserID)]?.LoginName : undefined;
   const login = typeof file.login === "string" ? file.login : owner;
   const own = self?.DNSName ? [`https://${self.DNSName.replace(/\.$/, "")}`] : [];
-  const extra = Array.isArray(file.origins) ? file.origins.filter((o): o is string => typeof o === "string") : [];
   if (file.login === "") {
     log(`tailnet: off in ${trustFile()}; secrets only`);
     return null;
@@ -115,5 +169,5 @@ export function loadTrust(log: (line: string) => void = console.log): Trust | nu
     return null;
   }
   log(`tailnet: ${login} needs no secret through Tailscale Serve`);
-  return { login, origins: [...own, ...extra] };
+  return liveTrust(login, own);
 }

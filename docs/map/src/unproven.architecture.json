@@ -90,7 +90,7 @@
         210,
         62
       ],
-      "explanation": "Bridge storage keeps 20 KB under one key: else Default rows; phrases kept in memory. Even app restart keeps the session: else Pair again with one code. Even app's page counts as the operator's own: else The pairing form with a t3 pair code, or its origin in tailnet.json. Page survives a phone lock: else Every wake is a cold start, restored.",
+      "explanation": "Bridge storage keeps 20 KB under one key: else Default rows; phrases kept in memory. Even app restart keeps the session: else Pair again with one code. Even app's page counts as the operator's own: else Allow it on pocket's Settings, or the pairing form with a t3 pair code. Page survives a phone lock: else Every wake is a cold start, restored.",
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
@@ -215,7 +215,7 @@
         210,
         62
       ],
-      "explanation": "Even app's notify poll carries the operator's login: else Its origin in tailnet.json; ntfy, or T-3PO for Android. Even app mirrors phone notifications to the glasses: else Even Hub notifications from the notifier. Notifications arrive while locked: else ntfy, or T-3PO for Android.",
+      "explanation": "Even app's notify poll carries the operator's login: else Allow its origin on pocket's Settings; ntfy, or T-3PO for Android. Even app mirrors phone notifications to the glasses: else Even Hub notifications from the notifier. Notifications arrive while locked: else ntfy, or T-3PO for Android.",
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
@@ -391,7 +391,7 @@
       "items": [
         "Bridge storage keeps 20 KB under one key. Else: Default rows; phrases kept in memory",
         "Even app restart keeps the session. Else: Pair again with one code",
-        "Even app's page counts as the operator's own. Else: The pairing form with a t3 pair code, or its origin in tailnet.json",
+        "Even app's page counts as the operator's own. Else: Allow it on pocket's Settings, or the pairing form with a t3 pair code",
         "Page survives a phone lock. Else: Every wake is a cold start, restored"
       ]
     },
@@ -408,7 +408,7 @@
       "dot": "emerald",
       "title": "Alerts: 3",
       "items": [
-        "Even app's notify poll carries the operator's login. Else: Its origin in tailnet.json; ntfy, or T-3PO for Android",
+        "Even app's notify poll carries the operator's login. Else: Allow its origin on pocket's Settings; ntfy, or T-3PO for Android",
         "Even app mirrors phone notifications to the glasses. Else: Even Hub notifications from the notifier",
         "Notifications arrive while locked. Else: ntfy, or T-3PO for Android"
       ]

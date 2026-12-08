@@ -6,9 +6,10 @@
 //   bun digest/main.ts [--port 8794] [--stub]
 //
 // --stub writes digests with a deterministic stand-in instead of the Claude Code CLI, for journeys.
-// The operator's model choice lives in ~/.config/t3ven/digest.json (DIGEST_SETTINGS overrides).
+// The operator's model choice lives in ~/.config/t3ven/digest.json (DIGEST_SETTINGS overrides), and
+// the digests outlive a restart in digests.json beside it.
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
 import { claudeBin } from "../ear/revise.ts";
 import { demoTag } from "../scripts/lib/tag.ts";
@@ -47,13 +48,16 @@ if (!values.stub) {
   }
 }
 
+const settingsFile = process.env.DIGEST_SETTINGS ?? join(config, "t3ven", "digest.json");
 const service = startDigest({
   t3: { origin, token },
   host: values.host,
   port: Number(values.port),
   only,
   summarize,
-  settingsFile: process.env.DIGEST_SETTINGS ?? join(config, "t3ven", "digest.json"),
+  settingsFile,
+  // Beside the settings, so a journey's service with its own settings never writes the deployed digests.
+  digestsFile: join(dirname(settingsFile), "digests.json"),
   defaultModel: DIGEST_DEFAULT_MODEL,
   trust: loadTrust(console.error),
 });

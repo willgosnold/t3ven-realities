@@ -130,7 +130,8 @@ async function up() {
   if (fake && digest === "stub") {
     const port = await freePort();
     const denv = { ...process.env, VITE_T3_ORIGIN: env.VITE_T3_ORIGIN, VITE_T3_TOKEN: "fake", T3VEN_DIGEST_ALL: "1", DIGEST_STUB_MS: "3000", DIGEST_SETTINGS: join(dir, "digest.json") };
-    rmSync(join(dir, "digest.json"), { force: true });
+    // A fresh service: the fake's threads and runs repeat across runs, so a kept digest would land at once.
+    for (const f of ["digest.json", "digests.json"]) rmSync(join(dir, f), { force: true });
     digestPid = detached("digest", "bun", [join(repoRoot, "digest/main.ts"), "--stub", "--port", String(port)], denv);
     await waitFor("digest", () => fetch(`http://127.0.0.1:${port}/v1/status`).then((r) => r.ok, () => false));
     env = { ...env, VITE_DIGEST_URL: `http://127.0.0.1:${port}` };
