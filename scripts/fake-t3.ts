@@ -14,7 +14,7 @@
 // threads: answer the question, steer or queue a message, stop, approve, settle, snooze, archive,
 // visit, mark unread, launch. Each logs one `[fake-t3]` line, which scripts/verify.ts reads.
 // T-3PO, asked to start something, launches a long thread in web, which its Undo can take back.
-import { withoutHudSuffix } from "../src/t3po/hud.ts";
+import { withoutHudSuffix } from "../src/t3/old-hud.ts";
 import { T3PO_INSTRUCTIONS } from "../src/t3po/prompt.ts";
 import { sessionRoute } from "../tailnet/session.ts";
 import { LOGIN_HEADER } from "../tailnet/trust.ts";

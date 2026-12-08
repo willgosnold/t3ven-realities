@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { ACTIVITY_LIMIT, applyThreadItems, deliveryOf, emptyFeed, lastTurn } from "./feed.ts";
 import { decodeBoundedSnapshot, decodeThreadItem } from "./thread-decode.ts";
 import type { ThreadFeed } from "./types.ts";
-import { OLD_HUD_SUFFIXES } from "../t3po/hud.ts";
+import { OLD_HUD_SUFFIXES } from "./old-hud.ts";
 
 // Wire values shaped like `orchestration.subscribeThread` output from a live 0.1.15 server.
 const T = "thread-1";

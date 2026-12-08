@@ -11,7 +11,7 @@ import type {
   ThreadStatus,
   TurnRecord,
 } from "./types.ts";
-import { withoutHudSuffix } from "../t3po/hud.ts";
+import { withoutHudSuffix } from "./old-hud.ts";
 
 type Obj = Record<string, unknown>;
 

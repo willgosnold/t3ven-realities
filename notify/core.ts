@@ -2,7 +2,7 @@
 import { applyShellItems, emptyShell, threadName, waits, type Shell } from "../src/hud/shell.ts";
 import { asciiLine, asciiOnly, stripMarkdown } from "../src/hud/text.ts";
 import type { ShellItem, ThreadFeed, ThreadId, ThreadShell } from "../src/t3/types.ts";
-import { extractHud, HUD_MAX_LINES } from "../src/t3po/hud.ts";
+import { extractHud, HUD_MAX_LINES } from "../src/t3/old-hud.ts";
 
 /** The three moments the operator wants to hear about, plus the rare approval. */
 export type Moment = "finished" | "failed" | "asking" | "approval";
