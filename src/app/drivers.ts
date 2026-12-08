@@ -35,6 +35,8 @@ export interface DriverContext {
   readonly t3poName: string;
   /** Where the voice code sends audio: the ear or T3, as the phone chose; null until one is set up. */
   transcriber(): Transcriber | null;
+  /** The ear, whatever engine the phone chose: only the ear listens for the name. */
+  ear(): Transcriber | null;
 }
 
 /** The type makes an Effect without a driver a compile error. */
@@ -106,6 +108,21 @@ export function createDrivers(ctx: DriverContext): Drivers {
       keep(e, () => clearInterval(timer));
     },
     "digest.watch": (e) => keep(e, ctx.digests.watch(e.threadId, (digest) => ctx.dispatch({ type: "digest", digest }))),
+    // The first-day check's mic step: the mic open for its minute, counted in 100 ms of audio, whatever size the frames come in.
+    "check.mic": (e) => {
+      let bytes = 0;
+      const frames = () => Math.floor(bytes / 3200);
+      const unsubscribe = ctx.streams.audio.subscribe((pcm) => void (bytes += pcm.length));
+      ctx.mic(true).catch((err) => ctx.log(`mic on failed: ${String(err)}`));
+      const tick = setInterval(() => ctx.dispatch({ type: "check.heard", frames: frames() }), 1000);
+      const done = setTimeout(() => (ctx.dispatch({ type: "check.heard", frames: frames() }), ctx.dispatch({ type: "check.due", step: "mic" })), e.ms);
+      keep(e, () => {
+        clearInterval(tick);
+        clearTimeout(done);
+        unsubscribe();
+        ctx.mic(false).catch((err) => ctx.log(`mic off failed: ${String(err)}`));
+      });
+    },
     "check.timer": (e) => {
       const timer = setTimeout(() => ctx.dispatch({ type: "check.due", step: e.step }), e.ms);
       keep(e, () => clearTimeout(timer));

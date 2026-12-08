@@ -21,13 +21,13 @@ export const activeProfile = (state: State): Profile =>
   state.rest.kind === "awake" && top(state).kind === "check" ? withHardware(state.profile, PROBE_HARDWARE) : state.profile;
 
 export function view(state: State): Page {
-  if (state.rest.kind !== "awake") return restView(state);
+  if (state.rest.kind !== "awake") return marked(state, restView(state));
   const s = top(state);
   const page = moduleOf(s).view(state, s);
   const b = page.body;
-  if (b.kind !== "menu") return withNotice(state, page);
+  if (b.kind !== "menu") return marked(state, withNotice(state, page));
   const body = menusOf(activeProfile(state)) === "list" ? { ...b, items: listOrder(b.items) } : { ...b, cursor: state.cursor };
-  return withNotice(state, { ...page, body });
+  return marked(state, withNotice(state, { ...page, body }));
 }
 
 /**
@@ -43,6 +43,7 @@ export const paintsAtOnce = (prev: State, next: State, msg: Msg): boolean => INP
  */
 export function update(state: State, msg: Msg): Step {
   if (msg.type === "notice") return notify({ state, effects: [] }, msg.text);
+  if (msg.type === "voice.woke") return woke(state);
   if (msg.type === "t3po.undone") return notify({ state: slices(state, msg), effects: [] }, msg.titles.length ? "Undone" : "Nothing to undo");
   const rested = rest(state, prune(slices(state, msg)), msg);
   if (rested.done) return issue(follow(state, prune(rested.state)), rested.effects);
@@ -55,6 +56,33 @@ export function update(state: State, msg: Msg): Step {
   const s = top(before);
   const step = msg.type === "typed" ? typed(before, msg.text) : (moduleOf(s).update(before, s, msg) ?? fallback(before, msg));
   return issue(follow(state, prune(step.state)), step.effects);
+}
+
+/**
+ * While the display is awake, a peek included, and no take has the mic, the ear listens for a
+ * wake phrase: where the phone's setting is on and the mic can stay open. Never on the pair
+ * screen or under the first-day check, which holds the mic itself.
+ */
+export function earWants(state: State): Effect[] {
+  if (!state.listenForName || !state.profile.hardware.openMic || state.rest.kind === "resting" || state.voice) return [];
+  const s = top(state).kind;
+  return s === "voice" || s === "pair" || s === "check" ? [] : [{ type: "voice.wake", phrases: state.wake }];
+}
+
+/** The ear heard the name: a take for T-3PO, on whatever screen, the glasses awake for it. */
+function woke(state: State): Step {
+  if (!earWants(state).length) return { state, effects: [] };
+  const awake: State = state.rest.kind === "awake" ? state : { ...state, rest: { kind: "awake", id: state.rest.id + 1 } };
+  const step = talk(awake, { kind: "t3po" }, { type: "voice.woke" });
+  return issue(follow(state, prune(step.state)), step.effects);
+}
+
+/** The strip's mark while the mic is open for the name: plain, at the end of the aside. */
+const MIC_MARK = "ear";
+function marked(state: State, page: Page): Page {
+  if (!earWants(state).length || !page.strip) return page;
+  const aside = page.strip.aside ? `${page.strip.aside}  ${MIC_MARK}` : MIC_MARK;
+  return { ...page, strip: { ...page.strip, aside } };
 }
 
 /** The rows of the top screen's menu, or null when it shows none. Rest does not hide them. */
@@ -109,6 +137,8 @@ function slices(state: State, msg: Msg): State {
       return { ...state, phrases: msg.phrases };
     case "wake":
       return { ...state, wake: msg.phrases };
+    case "listen.name":
+      return { ...state, listenForName: msg.on };
     case "t3.connection":
       return { ...state, connection: msg.status };
     case "t3.question": {
@@ -201,7 +231,7 @@ function prune(state: State): State {
 function issue(state: State, effects: Effect[]): Step {
   const s = top(state);
   const screen = state.rest.kind === "awake" ? (moduleOf(s).wants?.(state, s) ?? []) : [];
-  const wants = new Map([...screen, ...restWants(state)].map((w) => [effectKey(w), w]));
+  const wants = new Map([...screen, ...restWants(state), ...earWants(state)].map((w) => [effectKey(w), w]));
   const gone = [...state.issued].filter(([key]) => !wants.has(key)).map(([, effect]): Effect => ({ type: "cancel", effect }));
   const fresh = [...wants].filter(([key]) => !state.issued.has(key)).map(([, w]) => w);
   return { state: { ...state, issued: wants }, effects: [...effects, ...gone, ...fresh] };

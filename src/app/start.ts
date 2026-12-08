@@ -192,6 +192,10 @@ export async function startApp(surface: Surface): Promise<App> {
     threads: () => state.shell.threads.values(),
     t3poName,
     transcriber,
+    ear: () => {
+      const ear = phone?.ear() ?? null;
+      return ear ? earTranscriber(ear) : null;
+    },
   });
 
   /**

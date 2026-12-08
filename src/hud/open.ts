@@ -106,7 +106,7 @@ function recentLines(state: State, to: Destination): string[] {
  */
 /** Starts a take. `by`: the msg that started it; a hold's release then ends it. */
 export function talk(state: State, to: Destination, by?: Msg): Step {
-  const take: Take = { id: state.takes + 1, to, hints: hints(state), context: recentLines(state, to), held: by?.type === "hold.start", phase: { kind: "listening", words: "" } };
+  const take: Take = { id: state.takes + 1, to, hints: hints(state), context: recentLines(state, to), held: by?.type === "hold.start", ...(by?.type === "voice.woke" && { woke: true as const }), phase: { kind: "listening", words: "" } };
   const next: State = { ...state, takes: take.id, voice: take };
   const screen: Screen = { kind: "voice", take: take.id };
   return { state: top(state).kind === "voice" ? replace(next, screen) : push(next, screen), effects: [] };

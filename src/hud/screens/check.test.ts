@@ -11,7 +11,7 @@ const tap: Msg = { type: "tap", target: null };
 const hold: Msg = { type: "hold.start" };
 const release: Msg = { type: "hold.end" };
 const painted = (call: "rebuild" | "upgrade", ms: number): Msg => ({ type: "painted", call, ms });
-const due = (step: "release" | "rebuild" | "update"): Msg => ({ type: "check.due", step });
+const due = (step: "release" | "rebuild" | "update" | "mic"): Msg => ({ type: "check.due", step });
 const pick = (state: State, label: RegExp): Msg => ({ type: "tap", target: items(view(state)).find((i) => label.test(i.label))?.target ?? null });
 const step = (state: State) => {
   const s = top(state);
@@ -89,12 +89,27 @@ describe("the first-day check", () => {
     state = run(state, pick(state, /^Yes/)).state;
     expect(step(state)).toBe("levels");
     expect(view(state).hint).toBe("This bottom line is dim.");
-    const end = run(state, pick(state, /^No/));
+    state = run(state, pick(state, /^No/)).state;
+    expect(step(state)).toBe("mic");
+    const end = run(state, { type: "check.heard", frames: 597 }, due("mic"));
     expect(step(end.state)).toBe("done");
     const found = (saved(end.effects) as Extract<Effect, { type: "hardware.save" }>).found;
-    expect(verdict(found, G2.hardware)).toEqual({ glyphs: true, hold: true, levels: false, rebuild: false, release: true, update: false });
+    expect(verdict(found, G2.hardware)).toEqual({ glyphs: true, hold: true, levels: false, openMic: true, rebuild: false, release: true, update: false });
     expect(textOf(view(end.state))).toContain("The switches are set.");
     expect(step(run(end.state, tap).state)).toBe("home");
+  });
+
+  test("it holds the mic open for a minute and counts the frames: most of them is yes, a gap is no", () => {
+    let { state } = toRebuild();
+    state = run(state, due("rebuild"), due("update")).state;
+    state = run(state, pick(state, /^Yes/)).state;
+    state = run(state, pick(state, /^No/)).state;
+    expect([...state.issued.values()]).toContainEqual({ type: "check.mic", ms: CHECK.micMs });
+    expect(textOf(view(run(state, { type: "check.heard", frames: 120 }).state))).toContain("120 of 600 frames");
+    const short = top(run(state, { type: "check.heard", frames: 300 }, due("mic")).state);
+    expect(short.kind === "check" && short.found.openMic).toEqual({ value: false, how: "300 of 600 frames in 60 s; 540 or more is yes" });
+    const none = top(run(state, due("mic")).state);
+    expect(none.kind === "check" && none.found.openMic?.value).toBe(false);
   });
 
   test("a double tap leaves at any step and saves nothing", () => {
@@ -122,6 +137,7 @@ describe("the first-day check", () => {
       "| Text update takes about 59 ms | Not checked |  | `update` unchanged |",
       "| Font has only ASCII | Not checked |  | `glyphs` unchanged |",
       "| Text brightness steps show | Not checked |  | `levels` unchanged |",
+      "| The mic can stay open while the display is awake | Not checked |  | `openMic` unchanged |",
     ]);
   });
 });

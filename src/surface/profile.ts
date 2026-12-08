@@ -22,6 +22,11 @@ export interface Hardware {
   readonly hold: boolean;
   /** `textColor` levels look different. False: every line is drawn at one level. */
   readonly levels: boolean;
+  /**
+   * The mic can stay open, and audio keeps coming, while the display is awake. False: the app
+   * opens the mic only for a take, and never listens for T-3PO's name by itself (docs/WAKE.md).
+   */
+  readonly openMic: boolean;
   /** A page rebuild is quick. False: a rebuild that only data asked for is held back. */
   readonly rebuild: boolean;
   /** The release after a hold arrives. Read for the hint: `Let go when done`, else `Tap when done`. */
@@ -33,10 +38,10 @@ export interface Hardware {
 export type HardwareKey = keyof Hardware;
 
 /** Alphabetical, the order the phone lists them in. */
-export const HARDWARE_KEYS: readonly HardwareKey[] = ["glyphs", "hold", "levels", "rebuild", "release", "update"];
+export const HARDWARE_KEYS: readonly HardwareKey[] = ["glyphs", "hold", "levels", "openMic", "rebuild", "release", "update"];
 
 /** Everything optimistic: the first-day check paints with it, so it can see what really arrives. */
-export const PROBE_HARDWARE: Hardware = { glyphs: true, hold: true, levels: true, rebuild: true, release: true, update: true };
+export const PROBE_HARDWARE: Hardware = { glyphs: true, hold: true, levels: true, openMic: true, rebuild: true, release: true, update: true };
 
 /**
  * How a menu's rows paint. `list`: a firmware list, which moves its own highlight but costs a
@@ -87,7 +92,7 @@ export const withHardware = (profile: Profile, hardware: Hardware): Profile => (
 export function decodeHardware(raw: unknown, fallback: Hardware): Hardware {
   const v = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
   const pick = (k: HardwareKey) => (typeof v[k] === "boolean" ? (v[k] as boolean) : fallback[k]);
-  return { glyphs: pick("glyphs"), hold: pick("hold"), levels: pick("levels"), rebuild: pick("rebuild"), release: pick("release"), update: pick("update") };
+  return { glyphs: pick("glyphs"), hold: pick("hold"), levels: pick("levels"), openMic: pick("openMic"), rebuild: pick("rebuild"), release: pick("release"), update: pick("update") };
 }
 
 /**
@@ -111,7 +116,7 @@ export const G2: Profile = {
     9, 16,
   ],
   gestures: ["double", "hold", "scroll", "tap"],
-  hardware: { glyphs: false, hold: true, levels: false, rebuild: false, release: true, update: false },
+  hardware: { glyphs: false, hold: true, levels: false, openMic: false, rebuild: false, release: true, update: false },
 };
 
 /**
@@ -123,5 +128,5 @@ export const G2: Profile = {
 export const POCKET: Profile = {
   ...G2,
   name: "pocket",
-  hardware: { glyphs: true, hold: true, levels: true, rebuild: true, release: true, update: true },
+  hardware: { glyphs: true, hold: true, levels: true, openMic: true, rebuild: true, release: true, update: true },
 };

@@ -85,6 +85,8 @@ export interface Take {
   context?: readonly string[];
   /** A hold started it, so its release, whenever one arrives, ends it. */
   held?: boolean;
+  /** The ear heard the name with the display awake: the take carries on the speech it already has. */
+  woke?: true;
   /** A row offered the words, too long to show whole there. They teach no phrase. */
   offered?: true;
   phase: TakePhase;
@@ -111,6 +113,8 @@ export type Msg =
   | { type: "away.undo"; threadId: ThreadId }
   /** The first-day check's timer for `step` ran out. */
   | { type: "check.due"; step: CheckStep }
+  /** How many mic frames the first-day check's mic step has heard so far. */
+  | { type: "check.heard"; frames: number }
   /** The phone asked for the first-day check. */
   | { type: "check.start" }
   | { type: "clock"; now: number }
@@ -130,6 +134,10 @@ export type Msg =
   | { type: "phrases"; phrases: Phrases }
   /** The operator's wake phrases, from the gateway, at launch and on every change. */
   | { type: "wake"; phrases: readonly string[] }
+  /** The phone's "Listen for T-3PO while the display is awake", at launch and on every change. */
+  | { type: "listen.name"; on: boolean }
+  /** The ear heard a wake phrase at the start of some speech, and that speech is now a take. */
+  | { type: "voice.woke" }
   /** The rest timer `id` ran out. */
   | { type: "rest.due"; id: number }
   /** The phone's rest settings, at launch and on every change. */
@@ -163,7 +171,7 @@ export type Msg =
  * end says how their action landed (`Steered`, `Undone`), so they paint at once too rather than on
  * the data paint window.
  */
-export const INPUT_MSGS: ReadonlySet<Msg["type"]> = new Set(["check.start", "double", "hold.end", "hold.start", "notice", "scroll", "t3po.undone", "tap", "typed", "voice.final", "voice.revised"]);
+export const INPUT_MSGS: ReadonlySet<Msg["type"]> = new Set(["check.start", "double", "hold.end", "hold.start", "notice", "scroll", "t3po.undone", "tap", "typed", "voice.final", "voice.revised", "voice.woke"]);
 
 /** Plain data. A driver in src/app/drivers.ts runs each type. */
 export type Effect =
@@ -172,6 +180,8 @@ export type Effect =
   | { type: "cancel"; effect: Effect }
   /** A `check.due` msg after `ms`, unless cancelled first. */
   | { type: "check.timer"; step: CheckStep; ms: number }
+  /** Holds the mic open for `ms`, sending `check.heard` with the frames counted, then `check.due` for the mic step. */
+  | { type: "check.mic"; ms: number }
   /** A `clock` msg now and then while wanted. */
   | { type: "clock" }
   /** A `digest` msg with the thread's digest now, if the service has one, and with each new one while wanted. */
@@ -204,7 +214,9 @@ export type Effect =
   | { type: "voice.end"; take: number }
   /** While wanted, the mic is open and its frames go to the ear. Cancelled, the mic closes and the take is dropped. */
   /** `revise`: ask the ear to correct the final, for words to a thread. */
-  | { type: "voice.listen"; take: number; hints: readonly string[]; context: readonly string[]; revise: boolean };
+  | { type: "voice.listen"; take: number; hints: readonly string[]; context: readonly string[]; revise: boolean; woke?: true }
+  /** The mic open while the display is awake, the ear listening for a wake phrase. `voice.woke` when it hears one. */
+  | { type: "voice.wake"; phrases: readonly string[] };
 
 /** Two effects with the same key are the same want. */
 export const effectKey = (e: Effect): string => JSON.stringify(e);
@@ -280,6 +292,8 @@ export interface State {
   voice: Take | null;
   /** The operator's wake phrases: words that start with one go to T-3PO from any screen. */
   wake: readonly string[];
+  /** The phone's setting: listen for a wake phrase while the display is awake, where the mic can stay open. */
+  listenForName: boolean;
 }
 
 export const initialState = (profile: Profile = G2, surface: SurfaceKind = "glasses"): State => ({
@@ -307,6 +321,7 @@ export const initialState = (profile: Profile = G2, surface: SurfaceKind = "glas
   undone: new Map(),
   voice: null,
   wake: WAKE_DEFAULTS,
+  listenForName: false,
 });
 
 export interface Step {
