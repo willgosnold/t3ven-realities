@@ -204,3 +204,12 @@ test("a new thread's first message marks it read, as T3 does, so its finish show
   expect(row.lastVisitedAt).not.toBeNull();
   expect(row.unseen).toBe("finished");
 });
+
+test("T-3PO's first words, queued behind its instructions turn, start the work they ask for", async () => {
+  await boot("finished");
+  const { threadId } = await ensureT3po(client, { threads: shell.values() });
+  const before = shell.size;
+  await client.sendMessage({ threadId, text: "Start a new thread in web and fix the oauth redirect.", mode: "queue" });
+  await until(() => shell.size === before + 1, 5000);
+  expect([...shell.values()].some((t) => t.title === "fix the oauth redirect")).toBe(true);
+});
