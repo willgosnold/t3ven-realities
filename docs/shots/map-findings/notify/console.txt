@@ -1,0 +1,48 @@
+log   [EvenAppBridge] Bridge initialized
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+debug [ShadowTimers] setInterval id=4 delay=30000ms queued (queue=4)
+debug [vite] connected.
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+debug [ShadowTimers] setInterval id=9 delay=10000ms queued (queue=3)
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+error [fetch] 404 Not Found http://127.0.0.1:36539/digest/v1/settings
+debug [ShadowTimers] setInterval id=18 delay=20000ms queued (queue=4)
+log   [t3ven-realities] live
+debug [ShadowTimers] setInterval id=19 delay=10000ms queued (queue=5)
+error [fetch] 404 Not Found http://127.0.0.1:36539/digest/v1/settings
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+error [fetch] 404 Not Found http://127.0.0.1:36539/digest/v1/digest?threads=fake-approval
+error [fetch] 404 Not Found http://127.0.0.1:36539/digest/v1/events
+log   [t3ven-realities] digest service: Error: digest events answered 404
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+error [fetch] 404 Not Found http://127.0.0.1:36539/digest/v1/events
+log   [EvenAppBridge] EvenHub event: {"jsonData":{"eventSource":1},"sysEvent":{"eventSource":1}}
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+debug [ShadowTimers] setInterval id=33 delay=10000ms queued (queue=4)
+log   [EvenAppBridge] EvenHub event: {"jsonData":{"eventSource":1},"sysEvent":{"eventSource":1}}
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+log   [EvenAppBridge] EvenHub event: {"jsonData":{"eventSource":1},"sysEvent":{"eventSource":1}}
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+debug [ShadowTimers] setInterval id=44 delay=10000ms queued (queue=4)
+log   [EvenAppBridge] EvenHub event: {"jsonData":{"eventSource":1},"sysEvent":{"eventSource":1}}
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+error [fetch] 404 Not Found http://127.0.0.1:36539/digest/v1/digest?threads=fake-approval
+error [fetch] 404 Not Found http://127.0.0.1:36539/digest/v1/events
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage

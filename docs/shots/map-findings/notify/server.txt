@@ -1,0 +1,4 @@
+fake T3 (approval) on http://127.0.0.1:36539
+[fake-t3] command thread.visit on migrate staging
+[fake-t3] command runtime-request.respond on migrate staging: "accept"
+[fake-t3] command thread.visit on migrate staging

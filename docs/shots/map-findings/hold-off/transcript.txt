@@ -1,0 +1,75 @@
+journey hold-off: simulator, feature day-one, fake scenario working, ?menus=text&rest=never, ready in 19 s
+= /1 agent working/
+    Now
+    
+    
+    
+                                                    All clear
+    
+                                             1 agent working
+    ____________________________________________________________
+= phone /Rest after\s*The glasses go dark[^\n]*A hold talks at once\./
+> phone: toggle "Hold reaches the app"
+= phone /Rest after\s*The glasses go dark[^\n]*A tap wakes them\. Then Talk, on a card's menu, talks\./
+> phone: scroll to "Hardware"
+# shot docs/shots/map-findings/hold-off/01-phone-hold-off.png (phone)
+> phone: scroll to "Settings"
+# shot docs/shots/map-findings/hold-off/02-phone-rest-after-talk.png (phone)
+> click
+> down
+> choose /^Working$/ (row 2 of the 2 shown, as text)
+> click
+> choose /rotate staging certs/ (row 1 of the 1 shown, as text)
+> click
+= /infra: rotate staging certs/
+    infra: rotate staging certs                                                  > 20m
+    Starting...
+    ____________________________________________________________
+> click
+> choose /^Talk$/ (row 1 of the 4 shown, as text)
+> click
+= /steer -> infra: rotate staging certs +REC[\s\S]*Tap when done\. Double tap cancels\./
+    steer -> infra: rotate staging certs                                      REC
+    Listening...
+    ____________________________________________________________
+    Tap when done. Double tap cancels.
+# shot docs/shots/map-findings/hold-off/03-voice-by-talk-row.png
+    steer -> infra: rotate staging certs                                      REC
+    Listening...
+    ____________________________________________________________
+    Tap when done. Double tap cancels.
+> double_click
+= /^Talk$/m
+    infra: rotate staging certs                                            Cancelled
+    Talk
+    Interrupt
+    Quick reply
+    Settle
+    ____________________________________________________________
+> double_click
+= /infra: rotate staging certs/
+    infra: rotate staging certs                                            Cancelled
+    You: Rotate the staging TLS certificates.
+    Run: kubectl rollout status deploy/edge-0
+    > Run: kubectl rollout status deploy/edge-1
+    ____________________________________________________________
+> long_press
+= /steer -> infra: rotate staging certs +REC/
+    steer -> infra: rotate staging certs                                      REC
+    Listening...
+    ____________________________________________________________
+    Let go when done. Double tap cancels.
+# shot docs/shots/map-findings/hold-off/04-hold-still-talks.png
+    steer -> infra: rotate staging certs                                      REC
+    Listening...
+    ____________________________________________________________
+    Let go when done. Double tap cancels.
+> long_press_release
+> double_click
+= /infra: rotate staging certs/
+    infra: rotate staging certs                                                  > 20m
+    You: Rotate the staging TLS certificates.
+    Run: kubectl rollout status deploy/edge-0
+    > Run: kubectl rollout status deploy/edge-1
+    ____________________________________________________________
+PASS
