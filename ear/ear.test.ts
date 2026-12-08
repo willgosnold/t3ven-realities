@@ -5,7 +5,7 @@ import { afterEach, expect, test } from "bun:test";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { earTranscriber } from "../src/voice/earClient.ts";
+import { earCorrector, earTranscriber } from "../src/voice/earClient.ts";
 import { TranscriberError } from "../src/voice/transcriber.ts";
 import { REVISE_WITHIN_MS } from "../src/voice/protocol.ts";
 import type { Reviser } from "./revise.ts";
@@ -262,3 +262,12 @@ test("a revision later than the deadline is dropped, and none is made unasked", 
   expect(revised).toEqual([]);
   expect(calls.length).toBe(1);
 }, 10_000);
+
+test("the ear revises a final another engine wrote, with the session's words and lines", async () => {
+  const calls: { text: string; recent: readonly string[] }[] = [];
+  const { url } = start({}, { reviser: reviser(50, calls) });
+  const correct = earCorrector({ url, secret: SECRET });
+  expect(await correct("open ear client", { words: [{ term: "earClient.ts", aliases: ["ear client"] }], context: ["Edit earClient.ts"] })).toBe("open ear client, corrected");
+  expect(calls).toEqual([{ text: "open ear client", recent: ["Edit earClient.ts"] }]);
+  expect(await correct("ok", { words: [], context: [] })).toBe("ok, corrected");
+});

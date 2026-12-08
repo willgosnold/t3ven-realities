@@ -132,12 +132,13 @@ export function serveEar({ hostname, port, secret, engine, reviser, partialEvery
     );
   }
 
-  async function finish(ws: Socket) {
+  /** `given` is a final another engine wrote, which this ear only revises. */
+  async function finish(ws: Socket, given?: string) {
     const u = ws.data;
     u.phase = "finishing"; // a partial still decoding finishes on its own and is dropped
     let text: string;
     try {
-      text = await engine.final(audio(u), u.hints);
+      text = given ?? (await engine.final(audio(u), u.hints));
     } catch (e) {
       return fail(ws, `final decode failed: ${String(e)}`);
     }
@@ -211,6 +212,7 @@ export function serveEar({ hostname, port, secret, engine, reviser, partialEvery
           clearTimeout(u.startTimer!);
           if (!authorized(m.secret)) return fail(ws, "unauthorized", CLOSE_UNAUTHORIZED);
           Object.assign(u, { phase: "listening", hints: m.hints, context: m.context, revise: m.revise, speech: engine.speechEnd() });
+          if (m.text !== undefined) void finish(ws, m.text);
         } else if (m?.type === "end") {
           // The ear may have ended the utterance itself a moment before the operator did.
           if (u.phase === "listening") void finish(ws);

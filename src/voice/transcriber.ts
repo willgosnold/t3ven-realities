@@ -4,9 +4,20 @@
 /** 16 kHz, signed 16-bit little-endian, mono PCM: what the glasses mic delivers. */
 export type Pcm16 = Uint8Array;
 
+/**
+ * A word the operator is likely to say, spelled as it should be written. `aliases` are spellings
+ * the recognizer writes for it instead. A plain string is a term with no aliases.
+ */
+export type Word = string | { readonly term: string; readonly aliases: readonly string[] };
+
+export const termOf = (word: Word): string => (typeof word === "string" ? word : word.term);
+
+/** Rewrites a final with what the session knows. Resolves null when it has nothing better. */
+export type Corrector = (text: string, session: { words: readonly Word[]; context: readonly string[] }) => Promise<string | null>;
+
 export interface OpenOptions {
   /** Names the operator is likely to say: project names, thread titles, jargon. */
-  hints?: readonly string[];
+  hints?: readonly Word[];
   /** The best guess so far for everything said since open. Each call replaces the last. */
   onPartial?: (text: string) => void;
   /**
