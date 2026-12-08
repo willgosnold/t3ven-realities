@@ -7,7 +7,8 @@ Working list.
 ## Sub-features
 
 - `now-order`: questions, approvals, failed, finished unseen, finished seen; newest first in each.
-- `now-swipe`: a swipe moves one card; the strip says `N/M` and what the card did.
+- `now-swipe`: a swipe moves one card; the strip says `N/M` and what the card did. The next card
+  is read ahead, so a swipe lands on its reply, never `Loading...`.
 - `now-base`: the base card, `End of the deck` or `All clear`, and `N agents working`.
 - `now-base-menu`: `Talk to T-3PO` and `Working`.
 - `now-working`: the Working list of running threads.
@@ -29,7 +30,7 @@ Preconditions:
 
 - **Question first.** Open the app. The glasses show `1/N  asked` over `? web: which migration first`.
 - **Approval second.** `down`. The strip reads `2/N  asked for OK` and the card `! api: migrate staging`.
-- **Failed third.** `down`. The strip reads `3/N  failed` and the card starts with `x `.
+- **Failed third.** Wait 2 s, `down`. The strip reads `3/N  failed` and the card starts with `x `; no page since the swipe said `Loading...`.
 - **Back.** `up`. The approval card returns.
 - **Base card.** `down` until the end. The glasses show `N waiting`, `End of the deck`, `1 agent working`.
 - **Base menu.** `click`. The list is `Talk to T-3PO`, `Working`.

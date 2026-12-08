@@ -54,11 +54,12 @@ const cut = (text: string, prefix = ""): boolean => fitRow(asciiLine(text), `${p
 
 /**
  * A tap on a row that sends `text` to the thread: at once, landing on `back(state)`, or, when the
- * row could not show all of it, on the confirm page first, so nothing goes out unread.
+ * row could not show all of it, on the confirm page first, so nothing goes out unread. The words
+ * are offered, not the operator's own, so they teach no phrase.
  */
 export function sendRow(state: State, threadId: ThreadId, text: string, prefix: string, back: (state: State) => State): Step {
   const to = { kind: "thread" as const, threadId };
-  return cut(text, prefix) ? confirm(state, to, text) : notify({ state: back(state), effects: [{ type: "say", to, text }] }, "Sent");
+  return cut(text, prefix) ? confirm(state, to, text, true) : notify({ state: back(state), effects: [{ type: "say", to, text, offered: true }] }, "Sent");
 }
 
 export const quick: ScreenModule<Quick> = {

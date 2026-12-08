@@ -320,13 +320,13 @@ function phrasesCard(phrases: Phrases, suggestions: boolean | null): string {
         <button class="chip" data-action="phrase-remove" data-key="${esc(x.key)}">Remove</button>
       </div>`,
   );
-  const empty = `<p class="meta">None yet. A short message you send from the glasses to two threads becomes a phrase.</p>`;
+  const empty = `<p class="meta">None yet. A short message you say or type on the glasses to two threads becomes a phrase.</p>`;
   return `
     <section class="card settings" aria-label="Quick reply phrases">
       <h2>Quick reply</h2>
       ${suggestionsLine(suggestions)}
       <label class="row toggle" data-slot="learn">
-        <div><div class="row-title">Learn my phrases</div><div class="row-sub">Quick reply leads with the short messages you send most from the glasses, after a failure, a finished run, or into work. They stay on this phone. Turning this off forgets them.</div></div>
+        <div><div class="row-title">Learn my phrases</div><div class="row-sub">Quick reply leads with the short messages you say or type most on the glasses, after a failure, a finished run, or into work. They stay on this phone. Turning this off forgets them.</div></div>
         <input type="checkbox" data-action="learn"${phrases.learning ? " checked" : ""} />
       </label>
       ${phrases.learning ? (rows.length ? rows.join("") : empty) : ""}

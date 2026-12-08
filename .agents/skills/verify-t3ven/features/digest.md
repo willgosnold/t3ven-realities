@@ -32,7 +32,7 @@ Preconditions:
 - **First lines.** Card `1/1  done just now`, `api: add rate limit to the public api`, then `Rate limit added to the public API. Each token gets 100 ...` wrapped. Shot `first-lines`.
 - **Digest.** About 3 s later the body reads `Rate limit added to the public API`, `Each token gets 100 requests a minute`, `Four new tests pass`. Shot `digest`.
 - **Menu.** `click`: `Send "commit this"` leads. Choose `Open`: the digest's lines, then `The bucket lives ...`. Shot `thread-leads-with-digest`.
-- **Down.** In `digest-down` the first lines are still on the card 8 s after the stop; `click` still shows `Send "commit this"`, `Open`. Shots `unreachable-first-lines`, `unreachable-menu`.
+- **Down.** In `digest-down` the first lines are still on the card 8 s after the stop; `click` still shows `Send "commit this"` and `Open`, the suggestion above as text and under `Open` as a list. Shots `unreachable-first-lines`, `unreachable-menu`.
 
 ## Gotchas
 

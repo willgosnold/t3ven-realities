@@ -84,10 +84,13 @@ uses the `Driver` in `scripts/lib/journey.ts`:
 | `j.shot("name")`, `j.phoneShot("name")` | `NN-name.png` of the glasses, or of the phone page |
 | `j.tapPhone("Pair")`, `j.fillPhone("Pairing code", v)`, `j.togglePhone(label)`, `j.seePhone(/re/)` | the phone page, by visible label |
 | `j.server(/re/)` | waits for the fake's `[fake-t3] command ...` line: the side effect |
+| `j.never(/re/, ms)` | waits `ms` and fails if the fake logged a matching line since the last match: an effect that must not happen |
+| `j.glassesHistorySince()` | the text of every page painted since the last gesture, to catch a page that flashed by |
 | `j.say("ear/fixtures/x.wav")` | plays speech into the simulator's mic (ear journeys) |
 | `j.background(name, args, env)`, `j.logged(name, /re/)`, `j.fakeOrigin()` | a helper process, such as the notifier |
 | `j.reload()` | loads the app's page again and waits for its first paint: a cold start mid-session |
 | `j.evaluate(js, what)` | pocket only: runs `js` in a page with no hand, such as the ear's recorder (`path: "@ear/record"`) |
+| `j.type("words")` | pocket only: types into the words field and taps Send, the operator's own words |
 
 The page text comes from `dev/journey.html`: the real app, whose bridge calls are tapped and
 reported to the runner. Input still goes only through the simulator, so the app sees exactly

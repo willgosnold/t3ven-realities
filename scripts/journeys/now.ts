@@ -9,8 +9,11 @@ export const now: Journey = {
     await j.shot("question-first");
     await j.press("down");
     await j.see(/^2\/\d+ +asked for OK/);
+    // The card after the one on screen is read ahead, so a swipe lands on its reply, never Loading.
+    await j.wait(2_000);
     await j.press("down");
     await j.see(/^3\/\d+ +failed[\s\S]*\nx /);
+    if (j.glassesHistorySince().some((t) => /^3\/[\s\S]*Loading\.\.\./.test(t))) throw new Error("the third card showed Loading... after the swipe");
     await j.shot("failed-third");
     await j.press("up");
     await j.see(/^2\/\d+ +asked for OK/);

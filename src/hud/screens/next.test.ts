@@ -27,7 +27,7 @@ describe("the card's menu", () => {
     const state = menu(done, DONE, suggest("commit this"));
     expect(labels(view(state))).toEqual(['Send "commit this"', ...plain]);
     const out = tapLabel(state, 'Send "commit this"', view);
-    expect(out.effects).toContainEqual({ type: "say", to: { kind: "thread", threadId: "a" }, text: "commit this" });
+    expect(out.effects).toContainEqual({ type: "say", to: { kind: "thread", threadId: "a" }, text: "commit this", offered: true });
     expect(top(out.state).kind).toBe("home");
     expect(view(out.state).strip?.aside).toBe("Sent");
   });
@@ -55,7 +55,7 @@ describe("the card's menu", () => {
     const shown = tapLabel(state, row, view);
     expect(shown.effects.filter((e) => e.type === "say")).toEqual([]);
     expect(textOf(view(shown.state))).toContain("stripe and github");
-    expect(run(shown.state, tap).effects).toContainEqual({ type: "say", to: { kind: "thread", threadId: "a" }, text });
+    expect(run(shown.state, tap).effects).toContainEqual({ type: "say", to: { kind: "thread", threadId: "a" }, text, offered: true });
   });
 
   test("the suggestion goes once the thread works again", () => {

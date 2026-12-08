@@ -88,11 +88,11 @@ export function createDrivers(ctx: DriverContext): Drivers {
     if (delivery !== "unknown") ctx.dispatch({ type: "notice", text: DELIVERED[delivery] });
     return messageId;
   };
-  /** Words to a thread count toward Quick reply's phrases, in the situation the thread was in when sent. */
-  const reply = async (threadId: ThreadId, text: string) => {
+  /** Words the operator said or typed to a thread count toward Quick reply's phrases, in the situation the thread was in when sent. Words a row offered do not. */
+  const reply = async (threadId: ThreadId, text: string, offered: boolean) => {
     const status = [...ctx.threads()].find((t) => t.id === threadId)?.status ?? "idle";
     const id = await deliver(threadId, text, "auto");
-    ctx.learn?.({ id, threadId, text, situation: SITUATION[status], at: new Date().toISOString() });
+    if (!offered) ctx.learn?.({ id, threadId, text, situation: SITUATION[status], at: new Date().toISOString() });
   };
 
   return {
@@ -119,9 +119,9 @@ export function createDrivers(ctx: DriverContext): Drivers {
       keep(e, () => clearTimeout(timer));
     },
     // Every destination gets the operator's words as said, with nothing added.
-    say: ({ to, text }) => {
+    say: ({ to, text, offered }) => {
       if (to.kind === "answer") return void answer(to.threadId, to.requestId, { [to.questionId]: text });
-      if (to.kind === "thread") return void reply(to.threadId, text).catch(failed("Send failed"));
+      if (to.kind === "thread") return void reply(to.threadId, text, !!offered).catch(failed("Send failed"));
       // A T-3PO made just now is still reading its instructions, so the words wait for that turn.
       void ensureT3po(ctx.client, { threads: ctx.threads(), name: ctx.t3poName })
         .then(({ threadId, created }) => deliver(threadId, text, created ? "queue" : "auto"))
@@ -146,8 +146,9 @@ export function createDrivers(ctx: DriverContext): Drivers {
     "t3po.undo": (e) => {
       const t3po = [...ctx.threads()].find((t) => t.id === e.threadId);
       if (!t3po) return ctx.dispatch({ type: "notice", text: "Nothing to undo" });
-      void undoLaunches(ctx.client, t3po, ctx.threads())
-        .then((ids) => ctx.dispatch({ type: "notice", text: ids.length ? "Undone" : "Nothing to undo" }))
+      const threads = [...ctx.threads()];
+      void undoLaunches(ctx.client, t3po, threads)
+        .then((ids) => ctx.dispatch({ type: "t3po.undone", threadId: t3po.id, titles: ids.map((id) => threads.find((t) => t.id === id)?.title ?? "a thread") }))
         .catch(failed("Undo failed"));
     },
   };

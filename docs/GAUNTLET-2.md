@@ -56,40 +56,52 @@ The ear drops a correction later than 1.5 s, so a slow Claude CLI turn shows up 
 - **A cold start in the middle.** A reload on a card's menu and on an approval card's menu came
   back to the same screen, cursor on its first row.
 
-## Judgment calls, not changed
+## Judgment calls, decided
 
-- **A card's menu starts on a row that sends.** Tap, tap on a card sends its first reply row;
-  with lists, every rebuild puts the highlight back there (`05`). Recommend: start the cursor on
-  `Answer` or `Open`, with the replies above it, one swipe up. Costs a swipe per sent reply.
-- **When the row under the cursor leaves, the cursor takes its place.** Undo goes when T-3PO's
-  launch stops, and a tap meant for Undo lands on the next row, which sends when the card offers
-  a reply (`03`). Recommend: land on `Open`. Small change in `follow` (`src/hud/loop.ts`).
+The operator decided each one. The rule under the first three is now in `docs/SPECS.md`: a tap
+sends only what the operator moved the cursor onto.
+
+- **A card's menu starts on a row that sends.** Tap, tap on a card sent its first reply row;
+  with lists, every rebuild put the highlight back there (`05`). **Done:** the menu opens on
+  `Answer` or `Open`, the rows that send above it, one swipe up. As a firmware list `Answer` or
+  `Open` is drawn first and the rows that send come under it, since a rebuild's highlight lands on
+  the first row. Quick reply still starts on its first row. Journeys `menus-sends` and
+  `menus-sends-list`.
+- **When the row under the cursor leaves, the cursor takes its place.** Undo went when T-3PO's
+  launch stopped, and a tap meant for Undo sent the reply under it (`03`). **Done:** the cursor
+  takes the place only of a row that does not send; else it goes to `Answer` or `Open`.
+- **A row that arrives moves a row that sends under the cursor.** **Done, and held:** T3's
+  suggestion landing after the menu opened leaves the cursor on `Open` as text, and `Open` first
+  as a list; a tap then opens and sends nothing (`menus-sends`, `menus-sends-list`, on a fake
+  scenario `late` whose suggestion comes 45 s after its run).
 - **A correction that lands as the operator taps sends the corrected words.** It lands about
-  1.0 to 1.3 s after the raw final (`01`, `02`), when a tap is likely, and is painted at once.
-  Recommend: a tap within 0.5 s of a correction sends what was there before it. Costs a little
-  state per take; the words differ only by the correction.
+  1.0 to 1.3 s after the raw final (`01`, `02`), when a tap is likely. **Decided, not built:** the
+  tap sends the corrected words. The correction is the ear's better answer, and sending the worse
+  text on purpose helps nobody.
 - **After Undo, T-3PO's card still says `Started: fix the oauth redirect`** under `Undone` (`04`).
-  Recommend: Undo also settles that card, or it reads `Undone`.
+  **Done, the fallback:** the card reads `Undone: fix the oauth redirect` until T-3PO stops again.
+  Settling it was the first choice, but T3's `thread.settle` clears `pinnedAt` (the Orchestrator's
+  settle case), so T-3PO would leave the operator's pinned threads, and pinning it again
+  un-settles it, which would bring the card back.
 - **The voice page rebuilds on the way in and out,** two flickers per spoken message, because its
-  hint is a container of its own. Recommend: measure on glasses first; the fix needs a hint
-  container on every page or overlapping containers, both unverified on hardware.
+  hint is a container of its own. **Decided: waits for glasses.** A row in `docs/ASSUMPTIONS.md`.
 - **Learned phrases learn words the app offered:** T3's suggestion or `Merge it`, sent from its
-  row to two threads, becomes "your" phrase on Quick reply. Recommend: learn only words the
-  operator said or typed.
-- **The countdown blinks back one second for a moment:** when a correction lands, the body and the
-  hint are two text updates, so `Sends in 1` shows over the new words for one paint before
-  `Sends in 2`. Recommend: nothing until glasses show it matters.
-- **A peek shows about 4.2 s, not 5:** its timer starts with the stop, its paint waits out the 1 s
-  data pace. Recommend: paint a peek as input paints.
+  row to two threads, became "your" phrase on Quick reply. **Done:** only words the operator said
+  or typed teach; a tap on any row, and a row's words confirmed on the voice page, teach nothing.
+- **The countdown blinks back one second for a moment** when a correction lands. **Decided:
+  waits for glasses.** A row in `docs/ASSUMPTIONS.md`.
+- **A peek shows about 4.2 s, not 5:** its timer started with the stop, its paint waited out the
+  1 s data pace. **Done:** a change of rest paints at once, as input does. On the fake at rest
+  the peek measured 5.0 s both before and after, since nothing had painted in the second before
+  the stop; the kernel test holds the rule.
 - **An answered question's card reads `Loading...` for about a second** before it leaves, and a
-  fast swipe shows `Loading...` on each card until its read lands. Recommend: keep the question
-  text until the card leaves; read the next card ahead.
-- **Pocket on the phone:** HUD on top, a large pad, Mic and Send at thumb reach, and Send closes
-  the keyboard before the confirm tap (`06`). But `Settings` is 36 px tall, under Android's 48 dp,
-  and `Back to the HUD` sits only at the top of a 2690 px sheet (`07`). Recommend: 48 px, and a
-  back button that stays. An installed pocket opens on `Connecting to T3`, never blank. At laptop
-  size the keys drive it as the pad does (`08`), and the mic shows the correction in place (`09`).
-- **`Reset T-3PO` on the phone page has no journey.** Recommend one on the fake beside `t3po-model`.
+  fast swipe showed `Loading...` on each card until its read landed. **Done:** an answered
+  request keeps its questions, so the card keeps its text until it leaves; the next card is read
+  ahead, one card only.
+- **Pocket on the phone:** `Settings` was 36 px tall, under Android's 48 dp, and `Back to the
+  HUD` sat only at the top of a 2690 px sheet (`07`). **Done:** `Settings` is 48 px, and `Back to
+  the HUD` sticks to the top of the sheet; the `pocket` journey measures both.
+- **`Reset T-3PO` on the phone page had no journey.** **Done:** `t3po-reset` on the fake.
 
 ## Superseded
 
@@ -98,7 +110,8 @@ The ear drops a correction later than 1.5 s, so a slow Claude CLI turn shows up 
 - A cold start on a card's menu or Quick reply lost the agent's `NEXT` rows; fixed, then reverted.
 - T3's two-word suggestion repeated an agent row, live: `Send "push it"` under `Send "push it to origin"`.
 - Learned phrases also learned the agent's rows sent to two threads (the general case is above).
-- The `next` journey asserts the suffix on a sent row (`next.ts:22`), so it fails since `e04666b`.
+- The `next` journey asserted the suffix on a sent row (`next.ts:22`), so it failed from `e04666b`
+  until `feat/digest` rewrote it; it passes again, on both menu paths.
 
 ## Bob's services, read only
 

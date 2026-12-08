@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { view } from "../hud/loop.ts";
-import { finished, iso, labels, live, run, T0, tapLabel, working } from "../hud/screens/fixtures.ts";
-import { top } from "../hud/state.ts";
+import { changed, finished, iso, labels, live, readOf, run, T0, tapLabel, textOf, working } from "../hud/screens/fixtures.ts";
+import { stoppedAt } from "../hud/shell.ts";
+import { top, type Msg } from "../hud/state.ts";
 import type { T3Request } from "../t3/commands.ts";
 import type { ThreadShell } from "../t3/types.ts";
 import { launchCandidates, launcherOf, undoLaunches, type UndoClient } from "./undo.ts";
@@ -92,5 +93,24 @@ describe("Undo on T-3PO's card", () => {
     expect(top(undone.state).kind).toBe("home");
     expect(view(undone.state).strip?.aside).toBe("Undoing");
     expect(undone.effects).toContainEqual({ type: "t3po.undo", threadId: "t3po" });
+  });
+
+  test("once undone, T-3PO's card reads Undone with the title, not the Started its reply said, and the strip says Undone", () => {
+    const read: Msg = { type: "t3.read", threadId: "t3po", stop: stoppedAt(t3po), feed: readOf(t3po, "HUD:\nStarted: fix the oauth redirect\nin web.") };
+    const onCard = run(live([t3po, launched]), read).state;
+    expect(textOf(view(onCard))).toContain("Started: fix the oauth redirect");
+    const undoing = tapLabel(run(onCard, tap).state, "Undo", view).state;
+    const undone = run(undoing, { type: "t3po.undone", threadId: "t3po", titles: ["fix the oauth redirect"] }, changed({ ...launched, status: "interrupted", archivedAt: iso(T0) })).state;
+    expect(view(undone).strip?.aside).toBe("Undone");
+    expect(textOf(view(undone))).toContain("Undone: fix the oauth redirect");
+    expect(textOf(view(undone))).not.toContain("Started");
+    const again = run(undone, changed({ ...t3po, latestRunCompletedAt: iso(T0 + MIN), updatedAt: iso(T0 + MIN) }), { ...read, stop: iso(T0 + MIN), feed: readOf(t3po, "HUD:\nA rebase replays commits.") }).state;
+    expect(textOf(view(again))).toContain("A rebase replays commits.");
+  });
+
+  test("nothing undone says so, and the card keeps its reply", () => {
+    const state = run(live([t3po]), { type: "t3po.undone", threadId: "t3po", titles: [] }).state;
+    expect(view(state).strip?.aside).toBe("Nothing to undo");
+    expect(textOf(view(state))).not.toContain("Undone");
   });
 });

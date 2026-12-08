@@ -15,7 +15,7 @@ describe("the card's menu", () => {
     const state = menu(suggest("commit this"));
     expect(labels(view(state))).toEqual(['Send "commit this"', "Open", "Talk", "Snooze", "Settle"]);
     const out = tapLabel(state, 'Send "commit this"', view);
-    expect(out.effects).toContainEqual({ type: "say", to: { kind: "thread", threadId: "a" }, text: "commit this" });
+    expect(out.effects).toContainEqual({ type: "say", to: { kind: "thread", threadId: "a" }, text: "commit this", offered: true });
     expect(top(out.state).kind).toBe("home");
     expect(view(out.state).strip?.aside).toBe("Sent");
   });
@@ -41,7 +41,7 @@ describe("the card's menu", () => {
     expect(shown.effects.filter((e) => e.type === "say")).toEqual([]);
     expect(textOf(view(shown.state))).toBe("apply the same rate limit to the stripe and github webhook\nhandlers and add a test for each");
     expect(view(shown.state).hint).toStartWith("Tap sends.");
-    expect(run(shown.state, tap).effects).toContainEqual({ type: "say", to: { kind: "thread", threadId: "a" }, text });
+    expect(run(shown.state, tap).effects).toContainEqual({ type: "say", to: { kind: "thread", threadId: "a" }, text, offered: true });
   });
 
   test("the suggestion is asked for while the card is on Now, and kept while its menu is open", () => {
@@ -64,14 +64,14 @@ describe("quick reply", () => {
   test("puts the suggestion first, quoted, above the canned replies, five rows in all", () => {
     const state = onQuick(suggest("do step 3"));
     expect(labels(view(state))).toEqual(['"do step 3"', "Continue", "Run the tests", "Commit it", "Explain briefly"]);
-    expect(tapLabel(state, '"do step 3"', view).effects).toContainEqual({ type: "say", to: { kind: "thread", threadId: "a" }, text: "do step 3" });
+    expect(tapLabel(state, '"do step 3"', view).effects).toContainEqual({ type: "say", to: { kind: "thread", threadId: "a" }, text: "do step 3", offered: true });
   });
 
   test("a long suggestion shows whole before it goes", () => {
     const text = "apply the same rate limit to the stripe and github webhook handlers and add a test for each";
     const shown = tapLabel(onQuick(suggest(text)), labels(view(onQuick(suggest(text))))[0]!, view);
     expect(shown.effects.filter((e) => e.type === "say")).toEqual([]);
-    expect(run(shown.state, tap).effects).toContainEqual({ type: "say", to: { kind: "thread", threadId: "a" }, text });
+    expect(run(shown.state, tap).effects).toContainEqual({ type: "say", to: { kind: "thread", threadId: "a" }, text, offered: true });
   });
 
   test("a canned reply that says what the suggestion says is left out", () => {

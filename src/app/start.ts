@@ -2,10 +2,10 @@
 // the one State, runs effects, paints pages. The surface is the only thing it knows of the device.
 import type { Ear } from "../config/ear.ts";
 import type { DevEnv } from "../config/session.ts";
-import { activeProfile, update, view } from "../hud/loop.ts";
+import { activeProfile, paintsAtOnce, update, view } from "../hud/loop.ts";
 import { layout, PACE, paintWait, type Container, type Page } from "../hud/page.ts";
 import type { Profile } from "../surface/profile.ts";
-import { INPUT_MSGS, initialState, top, type Msg, type Screen, type State } from "../hud/state.ts";
+import { initialState, top, type Msg, type Screen, type State } from "../hud/state.ts";
 import { startPhone, type PhoneApp } from "../phone/app.ts";
 import { saveRest } from "../phone/rest.ts";
 import { saveVoice } from "../phone/voice.ts";
@@ -92,6 +92,7 @@ export async function startApp(surface: Surface): Promise<App> {
   };
 
   function dispatch(msg: Msg) {
+    const prev = state;
     const step = update(state, msg);
     state = step.state;
     for (const effect of step.effects) {
@@ -101,7 +102,7 @@ export async function startApp(surface: Surface): Promise<App> {
         log(`${effect.type} failed: ${String(e)}`);
       }
     }
-    if (INPUT_MSGS.has(msg.type)) paint();
+    if (paintsAtOnce(prev, state, msg)) paint();
     else paintSoon();
     if (msg.type === "voice.failed") phone?.earProblem(msg.problem);
     if (msg.type === "voice.final") phone?.earProblem(null);
