@@ -8,6 +8,7 @@ import { T3PO_NAME } from "../src/t3po/t3po.ts";
 import { demoTag } from "../scripts/lib/tag.ts";
 import { startGateway } from "./gateway.ts";
 import { gatewaySecret, secretFile } from "./secret.ts";
+import { wakeFile } from "./wake.ts";
 import { loadTrust } from "../tailnet/trust.ts";
 
 const origin = process.env.VITE_T3_ORIGIN;
@@ -26,6 +27,7 @@ const gateway = startGateway({
   t3poName: all ? T3PO_NAME : `${only}: ${T3PO_NAME}`,
   // The digest service checks the caller's T3 token; the gateway's own reads threads.
   digest: { url: process.env.DIGEST_URL ?? "http://127.0.0.1:8794", token },
+  wakeFile: wakeFile(),
 });
 console.error(
   `gateway on ${gateway.url}: ${only ? `threads titled "${only}..."` : "all threads"}; ` +

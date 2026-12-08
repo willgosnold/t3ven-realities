@@ -12,6 +12,8 @@ const SECRET = "test-secret";
 let fake: FakeT3;
 let gw: Gateway;
 let digest: DigestService;
+let t3poId = "";
+const wakeFile = join(mkdtempSync(join(tmpdir(), "gw-wake-")), "wake.json");
 
 const call = (path: string, init: RequestInit & { json?: unknown } = {}, secret = SECRET) =>
   fetch(gw.url + path, {
@@ -40,7 +42,7 @@ beforeAll(async () => {
   await fake.ready;
   const settingsFile = join(mkdtempSync(join(tmpdir(), "gw-digest-")), "digest.json");
   digest = startDigest({ t3: { origin: fake.origin, token: "fake" }, only: "", summarize: stubSummarize, settingsFile, defaultModel: "haiku", log: () => {} });
-  gw = startGateway({ t3: { origin: fake.origin, token: "fake" }, secret: SECRET, trust: { login: "op@github", origins: [] }, only: "", t3poName: "T-3PO", digest: { url: digest.url, token: "fake" }, log: () => {} });
+  gw = startGateway({ t3: { origin: fake.origin, token: "fake" }, secret: SECRET, trust: { login: "op@github", origins: [] }, only: "", t3poName: "T-3PO", digest: { url: digest.url, token: "fake" }, wakeFile, log: () => {} });
   await until((d) => d.cards.length >= 6 && d.cards.some((c) => c.suggestion) && card(d, "fake-next-done")?.lines[0] === "Rate limit added to the public API");
 });
 afterAll(() => {
@@ -166,6 +168,7 @@ describe("gateway", () => {
     expect(["steered", "started", "queued"]).toContain(String(first.body.result));
     const again = await post("/v1/t3po/say", { text: "and a merge?" });
     expect(again.body).toMatchObject({ created: false, threadId: first.body.threadId });
+    t3poId = String(first.body.threadId);
   });
 
   test("rejects empty words and unknown routes", async () => {
@@ -175,6 +178,74 @@ describe("gateway", () => {
 
   test("routes under a mount path, as Tailscale Serve may leave it", async () => {
     expect((await call("/t3po/v1/deck")).status).toBe(200);
+  });
+});
+
+describe("the door: dictated text from anything on the tailnet", () => {
+  const lastToT3po = async () => {
+    const body = (await (await fetch(`${fake.origin}/api/orchestration/threads/${t3poId}/transcript`)).json()) as { items: { item: { type: string; text?: string } }[] };
+    return body.items.filter((i) => i.item.type === "user_message").at(-1)?.item.text;
+  };
+
+  test("serves the wake phrases, defaults first", async () => {
+    expect(await (await call("/v1/wake")).json()).toEqual({ phrases: ["Hey T-3PO", "T-3PO"] });
+  });
+
+  test("an addressed sentence goes to T-3PO without its phrase, and the answer says what was sent", async () => {
+    const { status, body } = await post("/v1/say", { text: "Hey T-3PO, what is running?" });
+    expect(status).toBe(200);
+    expect(body).toEqual({ routed: "t3po", text: "what is running?", sent: true });
+    expect(await lastToT3po()).toBe("what is running?");
+  });
+
+  test("a sentence with no address sends nothing and comes back untouched", async () => {
+    const before = await lastToT3po();
+    expect((await post("/v1/say", { text: "Tell T-3PO to stop. " })).body).toEqual({ routed: "none", text: "Tell T-3PO to stop. ", sent: false });
+    expect((await post("/v1/say", { text: "Dear Sam, the build is green." })).body).toMatchObject({ routed: "none", sent: false });
+    await Bun.sleep(100);
+    expect(await lastToT3po()).toBe(before);
+  });
+
+  test("a bare address is addressed but sends nothing: the door cannot open a take", async () => {
+    expect((await post("/v1/say", { text: "Hey T-3PO." })).body).toEqual({ routed: "t3po", text: "", sent: false });
+  });
+
+  test("the phone edits the phrases, which then route, and they survive a restart", async () => {
+    const put = await call("/v1/wake", { method: "PUT", json: { phrases: ["Hey Jarvis", " T-3PO "] } });
+    expect(await put.json()).toEqual({ phrases: ["Hey Jarvis", "T-3PO"] });
+    expect((await post("/v1/say", { text: "Hey Jarvis, what is running?" })).body).toMatchObject({ routed: "t3po", sent: true });
+    const bad = await call("/v1/wake", { method: "PUT", json: { phrases: ["Hey"] } });
+    expect(bad.status).toBe(400);
+    expect(await bad.json()).toEqual({ error: '"Hey" names no one: add a name after it.' });
+    const again = startGateway({ t3: { origin: fake.origin, token: "fake" }, secret: SECRET, only: "", t3poName: "T-3PO", wakeFile, log: () => {} });
+    try {
+      expect(await (await fetch(again.url + "/v1/wake", { headers: { authorization: `Bearer ${SECRET}` } })).json()).toEqual({ phrases: ["Hey Jarvis", "T-3PO"] });
+    } finally {
+      again.stop();
+    }
+    await call("/v1/wake", { method: "PUT", json: { phrases: ["Hey T-3PO", "T-3PO"] } });
+  });
+
+  test("Undo after a send through the door takes back what T-3PO launched, through T-3PO's own Undo", async () => {
+    // T-3PO idle, so the words start a turn rather than steer the last one.
+    await until((d) => !!card(d, t3poId));
+    expect((await post("/v1/say", { text: "T-3PO start a new thread to fix the oauth redirect" })).body).toMatchObject({ routed: "t3po", sent: true });
+    let undone: unknown[] = [];
+    for (const end = Date.now() + 5000; !undone.length && Date.now() < end; await Bun.sleep(50)) {
+      undone = ((await post("/v1/t3po/undo")).body.undone as unknown[]) ?? [];
+    }
+    expect(undone).toEqual([expect.objectContaining({ title: "fix the oauth redirect" })]);
+    expect((await post("/v1/t3po/undo")).body).toEqual({ undone: [] });
+  }, 15_000);
+
+  test("a browser page may ask: the preflight is answered", async () => {
+    const res = await fetch(gw.url + "/t3po/v1/wake", { method: "OPTIONS" });
+    expect(res.status).toBe(204);
+    expect(res.headers.get("access-control-allow-methods")).toContain("PUT");
+  });
+
+  test("words with no secret off the tailnet are turned away", async () => {
+    expect((await fetch(gw.url + "/v1/say", { method: "POST", body: JSON.stringify({ text: "Hey T-3PO, go" }) })).status).toBe(401);
   });
 });
 
