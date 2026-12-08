@@ -1,0 +1,3 @@
+fake T3 (working) on http://127.0.0.1:45723
+[fake-t3] command message.dispatch on rotate staging certs: "So I'll rotate the staging certs first, and then I'll run the tests again.\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>)"
+[fake-t3] message to rotate staging certs: "So I'll rotate the staging certs first, and then I'll run the tests again.\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>)"

@@ -1,0 +1,63 @@
+journey voice-revise: feature voice, fake scenario working, ready in 32 s
+= /1 agent working/
+    Now
+    
+    
+    
+                                                    All clear
+    
+                                             1 agent working
+    ____________________________________________________________
+> click
+> choose /^Working$/ (row 2 of 2)
+> down
+> click
+> choose /rotate staging certs/ (row 1 of 1)
+> click
+= /infra: rotate staging certs/
+    infra: rotate staging certs                                                  > 20m
+    You: Rotate the staging TLS certificates.
+    Run: kubectl rollout status deploy/edge-0
+    Run: kubectl rollout status deploy/edge-1
+    > Run: kubectl rollout status deploy/edge-2
+    ____________________________________________________________
+> long_press
+= /steer -> infra: rotate staging certs +REC/
+    steer -> infra: rotate staging certs                                      REC
+    Listening...
+    ____________________________________________________________
+    Tap when done. Double tap cancels.
+> mic: ear/fixtures/fillers-staging-certs.wav
+= /REC\n(?!Listening)\S+ \S+ \S+/
+    steer -> infra: rotate staging certs                                      REC
+    Um, so what?
+    ____________________________________________________________
+    Tap when done. Double tap cancels.
+= /^Um,? so .*staging certs[\s\S]*Tap sends\./m
+    steer -> infra: rotate staging certs
+    Um, so I'll rotate the staging certs first, and then I'll run the
+    tests again.
+    ____________________________________________________________
+    Tap sends. Double tap cancels.
+# shot docs/shots/ear2/01-raw-final.png
+    steer -> infra: rotate staging certs
+    Um, so I'll rotate the staging certs first, and then I'll run the
+    tests again.
+    ____________________________________________________________
+    Tap sends. Double tap cancels.
+= /^So .*staging certs[\s\S]*Tap sends\./m
+    steer -> infra: rotate staging certs
+    So I'll rotate the staging certs first, and then I'll run the tests
+    again.
+    ____________________________________________________________
+    Tap sends. Double tap cancels.
+# shot docs/shots/ear2/02-revised.png
+    steer -> infra: rotate staging certs
+    So I'll rotate the staging certs first, and then I'll run the tests
+    again.
+    ____________________________________________________________
+    Tap sends. Double tap cancels.
+> click
+= server: [fake-t3] command message.dispatch on rotate staging certs: "So I'll rotate the staging certs first, and then I'll run the tests again.\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>)"
+= since the last gesture: /Steered/
+PASS
