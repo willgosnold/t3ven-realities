@@ -25,8 +25,10 @@ The rules every screen follows. The numbers live in `LOOK` and the layout consta
   notice (`Sent`), which takes the aside's place for three seconds. A long strip cuts the title,
   never the aside.
 - **Fixed shapes.** Containers never move or change style as their text changes, so every change
-  within a screen is a text update in place. A page rebuild only comes with a new kind of screen,
-  and with menus painted as text not even then.
+  within a screen is a text update in place. A page rebuild only comes with a new kind of screen.
+  With menus painted as text, only a page with a different set of containers rebuilds: the voice
+  page and the first-day check's brightness step, whose hint is a container of its own, on the
+  way in and out, and a list or the pair screen. So a spoken message costs two rebuilds.
 - **Menus.** A screen describes its rows once. While rebuilds count as slow (`hardware.rebuild` in
   the profile), the rows are lines of the body: `> ` marks the cursor's row and the rest are
   indented to line up. A swipe moves the cursor a row, a tap does its row, and the menu never
@@ -178,8 +180,9 @@ first. A phrase is a short message the glasses sent to two or more threads, with
 - Tap sends. Double tap cancels. Hold again records over it. The confirm is the same text page
   as the listening one, not a list, so the final text lands as a text update in place.
 - Send without confirming, a phone setting that is off by default, shows the final text with
-  `Sends in 2` counting down, then sends it. A double tap cancels. Words to T-3PO always wait
-  for a tap.
+  `Sends in 2` counting down, then sends it. A double tap cancels. A correction that changes the
+  words starts the count again, so no words go out that showed for less than two seconds. Words
+  to T-3PO always wait for a tap.
 - Nothing heard, or only noise: it says so and sends nothing. A tap tries again.
 - Destination: Thread sends to that thread, a question on Decision answers it. On Now, a card,
   its menu and its snooze choices send to its thread (answering its question when it asks one
@@ -187,7 +190,7 @@ first. A phrase is a short message the glasses sent to two or more threads, with
 - Steering: words sent to a working thread go into its running turn, the way a message typed
   into T3 Code mid-run does. An idle thread starts a new turn. Nothing is queued silently. The
   strip says which will happen before sending (`steer ->` or `->`), and the thread's ticker
-  then shows the operator's own line (`you: also add a test`), so they can see it landed.
+  then shows the operator's own line (`You: also add a test`), so they can see it landed.
 - T-3PO relays too. "Tell the billing thread to skip the migration" from the home screen
   steers that thread without opening it.
 - Every message sent from the glasses carries a short hidden suffix asking for a `HUD:` block

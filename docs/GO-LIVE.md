@@ -18,14 +18,22 @@ Simulate group makes pocket behave like the bad case of a guess, to feel a fallb
 glasses arrive. The pad takes tap, double tap, swipe and hold; a laptop's arrows, Enter, Escape and a held Space do the same. Words typed or
 dictated into the field (Wispr Flow works there) wait on the confirm page like spoken ones.
 
+T-3PO for Android is the other way in before the glasses: notifications for every waiting card
+and a talk sheet on long-press power. It talks to the gateway that step 2 installs; build,
+install and pair it with [ANDROID.md](ANDROID.md).
+
 ## On bob, once
 
 1. **Update.** `git pull && bun install --ignore-scripts`.
 2. **Services.** `scripts/services.sh install`, then ten seconds later `scripts/services.sh status`
-   shows three `Active: active (running)` lines, `ear  t3ven ear: connect with a WebSocket`,
-   `notifier  {"status":"All clear"}` and `pocket    HTTP 200`. All three restart after a crash and
-   start at boot. Pocket rebuilds `dist/` each time it starts. The notifier
-   gets its own read-only T3 session, `t3ven-notify`, for 365 days. Logs: `scripts/services.sh logs`.
+   shows four `Active: active (running)` lines (ear, notifier, pocket, gateway), then
+   `ear       t3ven ear: connect with a WebSocket`, `notifier  {"status":"All clear"}` (or
+   `N to look at`, one per thread waiting since it started), `pocket    HTTP 200` and
+   `gateway   401 (401 without the secret is up)`. All four restart after a crash and start at
+   boot. Pocket rebuilds `dist/` each time it starts. The notifier gets its own read-only T3
+   session, `t3ven-notify`, and the gateway one that can act, `t3ven-gateway`, each for 365 days.
+   The ear corrects what it hears with Claude Haiku through this machine's Claude Code login
+   (`ear: corrections by claude-haiku-5-5` in the logs). Logs: `scripts/services.sh logs`.
 3. **One address.** Mount both under T3's HTTPS name, tailnet only, then check them:
 
        tailscale serve --bg --set-path /ear http://127.0.0.1:8765
@@ -37,8 +45,8 @@ dictated into the field (Wispr Flow works there) wait on the confirm page like s
    they pass.` `/ear` needs the ear's secret. `/even/notify` and `/even/widget`, which the Even app
    polls, show alert text to anyone on the tailnet. `tailscale serve status` lists every path.
 
-4. **Pack.** `bun scripts/pack.ts` says `not in the package` for the T3 token and the ear secret,
-   lists 34 files from `widget/manifest.json` to `pocket/manifest.webmanifest`, and ends with
+4. **Pack.** `bun scripts/pack.ts` says `not in the package` for the T3 token, the ear secret and
+   the notifier token, lists 44 files from `widget/manifest.json` to `pocket/manifest.webmanifest`, and ends with
    `t3ven-0.2.0.ehpk (... bytes, dev.willgosnold.t3venrealities 0.2.0, min app 2.5.0)`.
 
 ## Your Even account, once
@@ -89,7 +97,8 @@ dictated into the field (Wispr Flow works there) wait on the confirm page like s
 
 To ship a change: bump `version` in `app.json`, `bun scripts/pack.ts`, `bunx evenhub upload t3ven-<version>.ehpk -m "<what>"`,
 `bunx evenhub promote <version> --to beta`, reinstall. To undo bob's side: `scripts/services.sh remove`,
-then `tailscale serve --https=443 --set-path /ear off` and the same for `/even`.
+then `tailscale serve --https=443 --set-path /ear off` and the same for `/even`, `/t3ven` and,
+if you mounted the gateway for Android, its path.
 
 ## Hardware checks
 

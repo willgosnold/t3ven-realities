@@ -8,7 +8,8 @@ export type Shown = { id: number; name: string; capture: boolean } & ({ kind: "t
 const ctl = `http://127.0.0.1:${new URLSearchParams(location.search).get("ctl")}`;
 const post = (path: string, body: unknown) => fetch(`${ctl}${path}`, { method: "POST", body: JSON.stringify(body) }).catch(() => undefined);
 
-let seq = 0;
+/** Counts on from the page's load time, so a reloaded page's paints still come after the old ones. */
+let seq = Date.now() * 1000;
 /** Tells the runner what is on the glasses now, and by which call it got there. */
 export const report = (call: string, containers: Shown[]) => void post("/paint", { seq: ++seq, call, containers: [...containers].sort((a, b) => a.id - b.id) });
 
@@ -49,6 +50,11 @@ export async function hand(root: () => HTMLElement): Promise<never> {
       if (!hit) throw new Error(`nothing shown starts "${arg.name}"`);
       hit.scrollIntoView({ block: "start" });
       return "shown";
+    },
+    /** A cold start: the page loads again, and the app restores from the bridge's storage. */
+    reload() {
+      setTimeout(() => location.reload(), 200);
+      return "reloading";
     },
     toggle(arg) {
       const input = field(arg.label!) as HTMLInputElement;

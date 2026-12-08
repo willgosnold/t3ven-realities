@@ -72,7 +72,7 @@ export const SWITCHES: Record<HardwareKey, { title: string; sub: string }> = {
   glyphs: { title: "Font draws accents", sub: "Accents and curly quotes show as written. Off: all text folds to plain ASCII." },
   hold: { title: "Hold reaches the app", sub: "A plain hold talks. Off: the check found holds never arrive, so use the Talk rows." },
   levels: { title: "Dim text looks dimmer", sub: "The strip and hints are dim. Off: every line is drawn at full brightness." },
-  rebuild: { title: "Page rebuilds are quick", sub: "A menu that changes on its own redraws at once. Off: it waits up to 2 s and redraws once." },
+  rebuild: { title: "Page rebuilds are quick", sub: "Menus are the glasses' own lists, and a new list's highlight starts on its first row. Off: menus are text with a cursor, and a page that changes on its own redraws within 2 s." },
   release: { title: "Letting go arrives", sub: "The voice page says let go when done. Off: it says tap; a tap or 2 s of silence ends it." },
   update: { title: "Text updates are quick", sub: "Tickers and your words while you speak move every 0.3 s. Off: once a second." },
 };

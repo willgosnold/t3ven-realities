@@ -1,5 +1,5 @@
 // Pure core of the notifier: shell stream in, alerts out, alert plus thread feed in, push out.
-import { applyShellItems, emptyShell, threadName, type Shell } from "../src/hud/shell.ts";
+import { applyShellItems, emptyShell, threadName, waits, type Shell } from "../src/hud/shell.ts";
 import { asciiLine, asciiOnly, stripMarkdown } from "../src/hud/text.ts";
 import type { ShellItem, ThreadFeed, ThreadId, ThreadShell } from "../src/t3/types.ts";
 import { extractHud, HUD_MAX_LINES } from "../src/t3po/hud.ts";
@@ -128,7 +128,8 @@ export interface EvenEvent {
 }
 
 export interface Outbox {
-  pending: readonly { key: string; push: Push }[];
+  /** At most one alert per thread, its latest. */
+  pending: readonly { key: string; threadId: ThreadId; push: Push }[];
   /** The event last returned and the keys it carried. Its id in `receivedIds` clears those keys. */
   offered: { id: string; keys: readonly string[] } | null;
 }
@@ -137,9 +138,26 @@ export type EvenReply = { notification: { available: true } & EvenEvent } | { no
 
 export const emptyOutbox = (): Outbox => ({ pending: [], offered: null });
 
-export function enqueue(outbox: Outbox, key: string, push: Push): Outbox {
-  return { ...outbox, pending: [...outbox.pending.filter((p) => p.key !== key), { key, push }] };
+/** Adds the alert. A thread's newer alert replaces its older one, so a card says where the thread is now. */
+export function enqueue(outbox: Outbox, alert: Alert, push: Push): Outbox {
+  return { ...outbox, pending: [...outbox.pending.filter((p) => p.threadId !== alert.threadId), { key: alert.key, threadId: alert.threadId, push }] };
 }
+
+/**
+ * Keeps the alerts whose thread still waits for the operator, as the deck on Now counts it. One
+ * settled, archived, snoozed or working again since its alert is not news any more, so the glasses
+ * never hear about it, however long the Even app went without polling.
+ */
+export function still(outbox: Outbox, watch: Watch, now: number): Outbox {
+  const pending = outbox.pending.filter((p) => {
+    const t = watch.shell.threads.get(p.threadId);
+    return t !== undefined && waits(t, now);
+  });
+  return pending.length === outbox.pending.length ? outbox : { ...outbox, pending };
+}
+
+/** The Even widget's line: how many alerts wait for the glasses. */
+export const widget = (outbox: Outbox): string => (outbox.pending.length ? `${outbox.pending.length} to look at` : "All clear");
 
 function fnv(s: string): string {
   let h = 0x811c9dc5;

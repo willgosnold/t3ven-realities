@@ -45,6 +45,7 @@ For a screen no journey reaches, launch by hand:
 
 Scenarios are listed in `scripts/fake-t3.ts`'s header. Without `--fake` the app talks to the
 real server, fenced as above. Pocket has its own harness: see [`features/pocket.md`](features/pocket.md).
+T-3PO for Android runs on an Android emulator, not here: see [`features/android.md`](features/android.md).
 
 ## Doctor
 
@@ -85,6 +86,8 @@ uses the `Driver` in `scripts/lib/journey.ts`:
 | `j.server(/re/)` | waits for the fake's `[fake-t3] command ...` line: the side effect |
 | `j.say("ear/fixtures/x.wav")` | plays speech into the simulator's mic (ear journeys) |
 | `j.background(name, args, env)`, `j.logged(name, /re/)`, `j.fakeOrigin()` | a helper process, such as the notifier |
+| `j.reload()` | loads the app's page again and waits for its first paint: a cold start mid-session |
+| `j.evaluate(js, what)` | pocket only: runs `js` in a page with no hand, such as the ear's recorder (`path: "@ear/record"`) |
 
 The page text comes from `dev/journey.html`: the real app, whose bridge calls are tapped and
 reported to the runner. Input still goes only through the simulator, so the app sees exactly

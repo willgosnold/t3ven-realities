@@ -105,8 +105,13 @@ function heard(state: State, take: Take, msg: Msg): Step | null {
       const sendsIn = msg.autoSend && take.to.kind !== "t3po" ? COUNTDOWN_S : null;
       return { state: withPhase(state, take, { kind: "heard", text: msg.text.trim(), sendsIn }), effects: [] };
     }
-    case "voice.revised":
-      return phase.kind === "heard" && !heardNothing(msg.text) ? { state: withPhase(state, take, { ...phase, text: msg.text.trim() }), effects: [] } : null;
+    case "voice.revised": {
+      if (phase.kind !== "heard" || heardNothing(msg.text)) return null;
+      const text = msg.text.trim();
+      // New words get the whole countdown, so nothing sends that showed for less than it.
+      const sendsIn = phase.sendsIn !== null && text !== phase.text ? COUNTDOWN_S : phase.sendsIn;
+      return { state: withPhase(state, take, { ...phase, text, sendsIn }), effects: [] };
+    }
     case "voice.failed":
       return recording ? { state: withPhase(state, take, { kind: "failed", problem: msg.problem }), effects: [] } : null;
     case "voice.tick":
@@ -159,7 +164,7 @@ export const voice: ScreenModule<Voice> = {
     const take = state.voice!;
     const phase = take.phase;
     if (phase.kind === "listening" || phase.kind === "ending") return [{ type: "voice.listen", take: take.id, hints: take.hints, context: take.context ?? [], revise: take.to.kind !== "t3po" }];
-    if (phase.kind === "heard" && phase.sendsIn !== null) return [{ type: "voice.countdown", take: take.id }];
+    if (phase.kind === "heard" && phase.sendsIn !== null) return [{ type: "voice.countdown", take: take.id, text: phase.text }];
     return [];
   },
 

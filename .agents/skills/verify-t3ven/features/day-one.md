@@ -38,6 +38,8 @@ Preconditions:
 
 ## Gotchas
 
+- `hold` changes nothing the app does: a hold that arrives always talks. Its switch only records
+  what the check found, for the copy and the table.
 - Bridge storage does not survive a simulator restart, so each run starts on the G2's own answers.
 - Pocket's hold is press and release in one (`pocket.ts input hold=1200`), so its
   `long_press_release` does nothing; with Drop releases on, the release step waits its 3 s.
