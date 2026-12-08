@@ -1,4 +1,4 @@
-journey voice-t3: simulator, feature voice, fake scenario working, ?speech=t3&correction=t3, ready in 31 s
+journey voice-t3: simulator, feature voice, fake scenario working, ?speech=t3&correctedBy=t3, ready in 31 s
 = /1 agent working/
     Now
     

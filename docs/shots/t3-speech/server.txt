@@ -1,4 +1,4 @@
-fake T3 (working) on http://127.0.0.1:35839
+fake T3 (working) on http://127.0.0.1:46327
 [fake-t3] voice start with 6 custom words
 [fake-t3] voice finished: "run the tests again and commit if they pass"
 [fake-t3] voice cleanup: "run the tests again and commit if they pass"
