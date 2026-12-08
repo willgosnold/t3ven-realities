@@ -1,0 +1,187 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "t3ven-realities: the maps",
+    "output": "docs/map/maps.html",
+    "quality_profile": "showcase",
+    "locale": "en",
+    "feedback_links": false,
+    "legend": {
+      "mode": "hidden"
+    }
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 2,
+    "gapX": 40,
+    "gapY": 40,
+    "cellW": 190,
+    "cellH": 60
+  },
+  "components": [
+    {
+      "id": "system",
+      "type": "cloud",
+      "label": "The whole system",
+      "sublabel": "surfaces, kernel, T3, bob",
+      "emphasis": true,
+      "href": "system.html?theme=dark",
+      "row": 0,
+      "col": 0,
+      "size": [
+        190,
+        60
+      ]
+    },
+    {
+      "id": "unproven",
+      "type": "security",
+      "label": "What is unproven",
+      "sublabel": "32 guesses, each with a fallback",
+      "emphasis": true,
+      "href": "unproven.html?theme=dark",
+      "row": 0,
+      "col": 1,
+      "size": [
+        190,
+        60
+      ]
+    },
+    {
+      "id": "voice",
+      "type": "frontend",
+      "label": "A spoken message",
+      "sublabel": "hold to card, as a sequence",
+      "href": "voice.html?theme=dark",
+      "row": 1,
+      "col": 0,
+      "size": [
+        190,
+        60
+      ]
+    },
+    {
+      "id": "kernel",
+      "type": "backend",
+      "label": "The kernel",
+      "sublabel": "update, view, effects, answers",
+      "href": "kernel.html?theme=dark",
+      "row": 1,
+      "col": 1,
+      "size": [
+        190,
+        60
+      ]
+    },
+    {
+      "id": "bob",
+      "type": "backend",
+      "label": "What runs on bob",
+      "sublabel": "units, ports, files, sessions",
+      "href": "bob.html?theme=dark",
+      "row": 2,
+      "col": 0,
+      "size": [
+        190,
+        60
+      ]
+    },
+    {
+      "id": "models",
+      "type": "cloud",
+      "label": "Where the model calls are",
+      "sublabel": "defaults and where to change",
+      "href": "models.html?theme=dark",
+      "row": 2,
+      "col": 1,
+      "size": [
+        190,
+        60
+      ]
+    },
+    {
+      "id": "screens",
+      "type": "backend",
+      "label": "The screens",
+      "sublabel": "how navigation moves",
+      "href": "screens.html?theme=dark",
+      "row": 3,
+      "col": 1,
+      "size": [
+        190,
+        60
+      ]
+    },
+    {
+      "id": "diagnosis",
+      "type": "external",
+      "label": "Archify's diagnosis",
+      "sublabel": "61 findings, as given",
+      "href": "diagnosis.html",
+      "row": 4,
+      "col": 0,
+      "size": [
+        190,
+        60
+      ]
+    },
+    {
+      "id": "review",
+      "type": "external",
+      "label": "The diagnosis, checked",
+      "sublabel": "which findings hold up",
+      "href": "diagnosis-review.html",
+      "row": 4,
+      "col": 1,
+      "size": [
+        190,
+        60
+      ]
+    },
+    {
+      "id": "phone",
+      "type": "frontend",
+      "label": "On a phone",
+      "sublabel": "the maps as tables",
+      "href": "phone.html",
+      "row": 3,
+      "col": 0,
+      "size": [
+        190,
+        60
+      ]
+    }
+  ],
+  "connections": [],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "What this is and where it stands",
+      "items": [
+        "t3ven-realities puts the operator's T3 Code agents on Even Realities G2 glasses: see what finished, read the outcome in four lines, hold and speak to steer.",
+        "One pure HUD kernel serves three ways in: the glasses through the Even app, pocket in any browser, and T-3PO for Android through a gateway.",
+        "Five small services on bob sit beside T3 Code behind one tailnet name: the ear, the notifier, pocket's page, the gateway and the digest.",
+        "40 pull requests merged since 2026-12-07. Tests, simulator journeys and runs against bob's T3 back each feature.",
+        "Nobody has worn it yet. 28 guesses are written down, each with a fallback that already works."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "In flight, so not on these maps",
+      "items": [
+        "lab/t3-speech: T3 Code's own speech-to-text as a second ear, behind the same port",
+        "feat/tailnet-key merged while these maps were drawn, and they show it"
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "How to read them",
+      "items": [
+        "Tap a box to open its map; tap a box on a map for its explanation and source lines at commit 8c2b820",
+        "On a phone, pinch or use + to zoom, or open On a phone",
+        "The theme switch is at the top right of each map"
+      ]
+    }
+  ]
+}

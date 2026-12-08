@@ -1,0 +1,437 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "What is unproven: 28 guesses, 4 more for Android",
+    "output": "docs/map/unproven.html",
+    "quality_profile": "showcase",
+    "locale": "en",
+    "feedback_links": false,
+    "parentHref": "maps.html?theme=dark",
+    "repository": {
+      "url": "https://github.com/willgosnold/t3ven-realities.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "8c2b82019747fe42ca20304e10d815ed38f7c873"
+    },
+    "legend": {
+      "entries": {
+        "security": {
+          "label": "Unproven: guesses (count)"
+        },
+        "backend": {
+          "label": "No hardware guess"
+        }
+      }
+    }
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 3,
+    "gapX": 120,
+    "gapY": 46,
+    "cellW": 210,
+    "cellH": 62
+  },
+  "components": [
+    {
+      "id": "gestures",
+      "type": "security",
+      "label": "Gestures (4)",
+      "sublabel": "ring and temples",
+      "row": 0,
+      "col": 0,
+      "size": [
+        210,
+        62
+      ],
+      "explanation": "One swipe sends one scroll event: else Firmware lists move their own highlight. Plain hold reaches the app: else Talk rows on every screen (switch hold). Release event can go missing: else Silence or a tap ends the take (switch release). Ring and temples send the same gestures: else Each msg carries its source.",
+      "sources": [
+        {
+          "path": "docs/ASSUMPTIONS.md",
+          "line": 35,
+          "end_line": 35
+        },
+        {
+          "path": "docs/ASSUMPTIONS.md",
+          "line": 38,
+          "end_line": 40
+        }
+      ]
+    },
+    {
+      "id": "display",
+      "type": "security",
+      "label": "G2 display (7)",
+      "sublabel": "font, light, sleep",
+      "row": 0,
+      "col": 2,
+      "size": [
+        210,
+        62
+      ],
+      "explanation": "Empty page is dark: else Rest after: never. Even's system does not dim or sleep the display: else Rest after: never. Font has only ASCII: else ASCII text (switch glyphs). Font widths match pretext: else Left-aligned text, no rule. Image tiles are slow: else Text containers only. Lit count at rest is cheap: else Count while resting off. Text brightness steps show: else One level, bands by position (switch levels).",
+      "sources": [
+        {
+          "path": "docs/ASSUMPTIONS.md",
+          "line": 22,
+          "end_line": 44
+        }
+      ]
+    },
+    {
+      "id": "evenapp",
+      "type": "security",
+      "label": "Even app + phone (4)",
+      "sublabel": "storage, restarts, lock",
+      "row": 1,
+      "col": 0,
+      "size": [
+        210,
+        62
+      ],
+      "explanation": "Bridge storage keeps 20 KB under one key: else Default rows; phrases kept in memory. Even app restart keeps the session: else Pair again with one code. Even app's page counts as the operator's own: else The pairing form with a t3 pair code, or its origin in tailnet.json. Page survives a phone lock: else Every wake is a cold start, restored.",
+      "sources": [
+        {
+          "path": "docs/ASSUMPTIONS.md",
+          "line": 19,
+          "end_line": 34
+        }
+      ]
+    },
+    {
+      "id": "hud",
+      "type": "backend",
+      "label": "HUD kernel",
+      "sublabel": "pure; no guess inside",
+      "row": 1,
+      "col": 1,
+      "size": [
+        210,
+        62
+      ],
+      "sources": [
+        {
+          "path": "src/surface/profile.ts",
+          "line": 14,
+          "end_line": 27
+        }
+      ],
+      "href": "kernel.html?theme=dark"
+    },
+    {
+      "id": "paint",
+      "type": "security",
+      "label": "Paint path (4)",
+      "sublabel": "rebuilds, updates",
+      "row": 1,
+      "col": 2,
+      "size": [
+        210,
+        62
+      ],
+      "explanation": "Countdown and corrected words land as one: else The count restarts on every correction. Rebuild is slow and flickers: else Text menus, data rebuilds wait 2 s (switch rebuild). Text update takes about 59 ms: else Data paints once a second (switch update). Two rebuilds per spoken message go unnoticed: else Two flickers; every word still lands.",
+      "sources": [
+        {
+          "path": "docs/ASSUMPTIONS.md",
+          "line": 20,
+          "end_line": 20
+        },
+        {
+          "path": "docs/ASSUMPTIONS.md",
+          "line": 37,
+          "end_line": 37
+        },
+        {
+          "path": "docs/ASSUMPTIONS.md",
+          "line": 45,
+          "end_line": 46
+        }
+      ]
+    },
+    {
+      "id": "network",
+      "type": "security",
+      "label": "Tailnet and network (3)",
+      "sublabel": "Serve, origin, /digest",
+      "row": 2,
+      "col": 1,
+      "size": [
+        210,
+        62
+      ],
+      "explanation": "Digest service is reachable from the app: else Cards keep the reply's first lines. Tailnet HTTPS origin is allowed in a packaged build: else Pocket in the phone browser. Tailscale Serve vouches for the operator: else The ear secret, the pairing form, the t3po://pair link.",
+      "sources": [
+        {
+          "path": "docs/ASSUMPTIONS.md",
+          "line": 21,
+          "end_line": 21
+        },
+        {
+          "path": "docs/ASSUMPTIONS.md",
+          "line": 42,
+          "end_line": 43
+        }
+      ]
+    },
+    {
+      "id": "pocket",
+      "type": "security",
+      "label": "Pocket (3)",
+      "sublabel": "the browser stand-in",
+      "row": 2,
+      "col": 2,
+      "size": [
+        210,
+        62
+      ],
+      "explanation": "List highlight survives a text update: else The simulator. Long lists scroll to keep the highlight in view: else The simulator. Pocket text is as wide as on the glasses: else None needed: layout never overflows.",
+      "sources": [
+        {
+          "path": "docs/ASSUMPTIONS.md",
+          "line": 30,
+          "end_line": 30
+        },
+        {
+          "path": "docs/ASSUMPTIONS.md",
+          "line": 32,
+          "end_line": 32
+        },
+        {
+          "path": "docs/ASSUMPTIONS.md",
+          "line": 36,
+          "end_line": 36
+        }
+      ]
+    },
+    {
+      "id": "alerts",
+      "type": "security",
+      "label": "Alerts (2)",
+      "sublabel": "Even Hub, phone mirror",
+      "row": 2,
+      "col": 0,
+      "size": [
+        210,
+        62
+      ],
+      "explanation": "Even app mirrors phone notifications to the glasses: else Even Hub notifications from the notifier. Notifications arrive while locked: else ntfy, or T-3PO for Android.",
+      "sources": [
+        {
+          "path": "docs/ASSUMPTIONS.md",
+          "line": 24,
+          "end_line": 24
+        },
+        {
+          "path": "docs/ASSUMPTIONS.md",
+          "line": 33,
+          "end_line": 33
+        }
+      ]
+    },
+    {
+      "id": "ear",
+      "type": "security",
+      "label": "ear (1)",
+      "sublabel": "tested: mostly wrong",
+      "row": 3,
+      "col": 1,
+      "size": [
+        210,
+        62
+      ],
+      "explanation": "Synthetic voices mishear a word as the operator's voice does: else Correction pass; real corrections outrank; Words page. Measured 2026-12-08: mostly wrong.",
+      "emphasis": true,
+      "sources": [
+        {
+          "path": "docs/ASSUMPTIONS.md",
+          "line": 41,
+          "end_line": 41
+        }
+      ]
+    },
+    {
+      "id": "android",
+      "type": "security",
+      "label": "T-3PO for Android (4)",
+      "sublabel": "docs/ANDROID.md",
+      "row": 3,
+      "col": 0,
+      "size": [
+        210,
+        62
+      ],
+      "explanation": "The Pixel's recogniser hears the operator in the sheet: else Type on the sheet. A specialUse foreground service keeps its socket through Doze: else Even Hub notifications; reopening reconnects. The camera opens a t3po:// link from a QR: else Paste pair link. Tailscale Serve streams server-sent events without buffering: else Own port, or poll /v1/deck.",
+      "sources": [
+        {
+          "path": "docs/ANDROID.md",
+          "line": 125,
+          "end_line": 139
+        }
+      ]
+    },
+    {
+      "id": "bob",
+      "type": "backend",
+      "label": "bob services + T3",
+      "sublabel": "running today",
+      "row": 3,
+      "col": 2,
+      "size": [
+        210,
+        62
+      ],
+      "href": "bob.html?theme=dark"
+    }
+  ],
+  "connections": [
+    {
+      "id": "gestures-evenapp",
+      "from": "gestures",
+      "to": "evenapp",
+      "label": "events"
+    },
+    {
+      "id": "evenapp-hud",
+      "from": "evenapp",
+      "to": "hud",
+      "label": "bridge"
+    },
+    {
+      "id": "hud-paint",
+      "from": "hud",
+      "to": "paint",
+      "label": "pages"
+    },
+    {
+      "id": "paint-display",
+      "from": "paint",
+      "to": "display",
+      "label": "containers"
+    },
+    {
+      "id": "hud-network",
+      "from": "hud",
+      "to": "network",
+      "label": "fetch, WSS"
+    },
+    {
+      "id": "network-bob",
+      "from": "network",
+      "to": "bob",
+      "label": "Tailscale"
+    },
+    {
+      "id": "network-ear",
+      "from": "network",
+      "to": "ear",
+      "label": "/ear"
+    },
+    {
+      "id": "pocket-hud",
+      "from": "pocket",
+      "to": "hud",
+      "label": "same kernel"
+    },
+    {
+      "id": "alerts-evenapp",
+      "from": "alerts",
+      "to": "evenapp",
+      "label": "poll, mirror"
+    },
+    {
+      "id": "android-alerts",
+      "from": "android",
+      "to": "alerts",
+      "label": "notifications"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "G2 display: 7",
+      "items": [
+        "Empty page is dark. Else: Rest after: never",
+        "Even's system does not dim or sleep the display. Else: Rest after: never",
+        "Font has only ASCII. Else: ASCII text (switch glyphs)",
+        "Font widths match pretext. Else: Left-aligned text, no rule",
+        "Image tiles are slow. Else: Text containers only",
+        "Lit count at rest is cheap. Else: Count while resting off",
+        "Text brightness steps show. Else: One level, bands by position (switch levels)"
+      ]
+    },
+    {
+      "dot": "orange",
+      "title": "Paint path: 4",
+      "items": [
+        "Countdown and corrected words land as one. Else: The count restarts on every correction",
+        "Rebuild is slow and flickers. Else: Text menus, data rebuilds wait 2 s (switch rebuild)",
+        "Text update takes about 59 ms. Else: Data paints once a second (switch update)",
+        "Two rebuilds per spoken message go unnoticed. Else: Two flickers; every word still lands"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Gestures: 4",
+      "items": [
+        "One swipe sends one scroll event. Else: Firmware lists move their own highlight",
+        "Plain hold reaches the app. Else: Talk rows on every screen (switch hold)",
+        "Release event can go missing. Else: Silence or a tap ends the take (switch release)",
+        "Ring and temples send the same gestures. Else: Each msg carries its source"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Even app + phone: 4",
+      "items": [
+        "Bridge storage keeps 20 KB under one key. Else: Default rows; phrases kept in memory",
+        "Even app restart keeps the session. Else: Pair again with one code",
+        "Even app's page counts as the operator's own. Else: The pairing form with a t3 pair code, or its origin in tailnet.json",
+        "Page survives a phone lock. Else: Every wake is a cold start, restored"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Tailnet and network: 3",
+      "items": [
+        "Digest service is reachable from the app. Else: Cards keep the reply's first lines",
+        "Tailnet HTTPS origin is allowed in a packaged build. Else: Pocket in the phone browser",
+        "Tailscale Serve vouches for the operator. Else: The ear secret, the pairing form, the t3po://pair link"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Alerts: 2",
+      "items": [
+        "Even app mirrors phone notifications to the glasses. Else: Even Hub notifications from the notifier",
+        "Notifications arrive while locked. Else: ntfy, or T-3PO for Android"
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "Pocket: 3",
+      "items": [
+        "List highlight survives a text update. Else: The simulator",
+        "Long lists scroll to keep the highlight in view. Else: The simulator",
+        "Pocket text is as wide as on the glasses. Else: None needed: layout never overflows"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "ear: 1",
+      "items": [
+        "Synthetic voices mishear a word as the operator's voice does. Else: Correction pass; real corrections outrank; Words page. Measured 2026-12-08: mostly wrong"
+      ]
+    },
+    {
+      "dot": "orange",
+      "title": "T-3PO for Android: 4",
+      "items": [
+        "The Pixel's recogniser hears the operator in the sheet. Else: Type on the sheet",
+        "A specialUse foreground service keeps its socket through Doze. Else: Even Hub notifications; reopening reconnects",
+        "The camera opens a t3po:// link from a QR. Else: Paste pair link",
+        "Tailscale Serve streams server-sent events without buffering. Else: Own port, or poll /v1/deck"
+      ]
+    }
+  ]
+}
