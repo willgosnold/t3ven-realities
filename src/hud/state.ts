@@ -116,8 +116,11 @@ export type Msg =
   /** A second of the countdown to sending passed. */
   | { type: "voice.tick"; take: number };
 
-/** Msgs that paint at once. The final text answers the operator's release, so it paints at once too. */
-export const INPUT_MSGS: ReadonlySet<Msg["type"]> = new Set(["double", "hold.end", "hold.start", "scroll", "tap", "voice.final"]);
+/**
+ * Msgs that paint at once. The final text answers the operator's release, and a notice says how
+ * their send landed (`Steered`), so both paint at once too rather than on the data paint window.
+ */
+export const INPUT_MSGS: ReadonlySet<Msg["type"]> = new Set(["double", "hold.end", "hold.start", "notice", "scroll", "tap", "voice.final"]);
 
 /** Plain data. A driver in src/app/drivers.ts runs each type. */
 export type Effect =
