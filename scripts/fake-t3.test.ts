@@ -104,7 +104,7 @@ test("finished: a visit clears unseen and mark-unread brings it back", async () 
   await boot("finished");
   const row = await until(() => shell.get("fake-finished"));
   expect(row.unseen).toBe("finished");
-  expect((await client.latestReply("fake-finished"))?.text).toStartWith("HUD: redirect loop fixed.");
+  expect((await client.readThread("fake-finished")).reply?.text).toStartWith("HUD: redirect loop fixed.");
   await client.run(markVisited("fake-finished", row.updatedAt));
   await until(() => shell.get("fake-finished")!.unseen === null);
   await client.run(markUnread("fake-finished"));

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ACTIVITY_LIMIT, applyThreadItems, deliveryOf, emptyFeed, latestMessage } from "./feed.ts";
+import { ACTIVITY_LIMIT, applyThreadItems, deliveryOf, emptyFeed } from "./feed.ts";
 import { decodeBoundedSnapshot, decodeThreadItem } from "./thread-decode.ts";
 import type { ThreadFeed } from "./types.ts";
 
@@ -148,11 +148,6 @@ describe("reply", () => {
     expect(f.reply?.text).toBe("new");
   });
 
-  test("latestMessage returns the newest user or assistant text from a bounded read", () => {
-    const body = { ...snapshot({ messages: [message("a", "assistant", "answer", "2026-12-07T10:00:01Z"), message("u", "user", "follow-up", "2026-12-07T10:00:02Z"), message("s", "system", "sys", "2026-12-07T10:00:03Z")] }) };
-    delete (body as { kind?: string }).kind;
-    expect(latestMessage(decodeBoundedSnapshot(body)!)).toEqual({ role: "user", text: "follow-up" });
-  });
 });
 
 describe("pending", () => {

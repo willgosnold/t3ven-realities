@@ -33,12 +33,6 @@ export interface PendingRuntimeRequest {
   createdAt?: string | null;
 }
 
-/** The newest message in a thread's transcript. The shell never carries message text. */
-export interface Reply {
-  role: "assistant" | "user";
-  text: string;
-}
-
 export interface ThreadShell {
   id: ThreadId;
   projectId: ProjectId;

@@ -39,10 +39,7 @@ function moment(prev: ThreadShell | undefined, next: ThreadShell): { moment: Mom
 
 /** Folds shell items into the watch and returns the alerts they raise for top-level threads. */
 export function step(watch: Watch, items: readonly ShellItem[], only = ""): { watch: Watch; alerts: Alert[] } {
-  const merged = applyShellItems(watch.shell, items);
-  // WORKAROUND: applyShellItems (src/hud/shell.ts) lets an enrichment snapshot, which carries only
-  // some projects, replace the whole project map. Keep known names. Delete once it merges them.
-  const shell = { ...merged, projects: new Map([...watch.shell.projects, ...merged.projects]) };
+  const shell = applyShellItems(watch.shell, items);
   const seeded = watch.seeded || items.some((i) => i.kind === "snapshot" && !i.enrichment);
   if (!watch.seeded) return { watch: { ...watch, shell, seeded }, alerts: [] };
 

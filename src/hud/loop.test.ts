@@ -3,7 +3,6 @@ import { update, view } from "./loop.ts";
 import { initialState, pop, push, replace, top, type Effect, type Msg, type State } from "./state.ts";
 import type { Item, Page } from "./page.ts";
 import type { ShellItem, ThreadShell } from "../t3/types.ts";
-import { decodeLatestReply } from "../t3/decode.ts";
 import { openFromNow } from "./screens/fixtures.ts";
 
 /** Now, whichever card it holds. */
@@ -94,16 +93,6 @@ describe("navigation", () => {
     const gone = run(opened, { type: "t3.shell", items: [{ kind: "thread.removed", sequence: 11, location: "active", threadId: "a" }] }).state;
     expect(gone.nav).toEqual([HOME]);
     expect(textOf(view(gone))).toStartWith("All clear");
-  });
-});
-
-describe("latestReply", () => {
-  test("the transcript decoder picks the newest assistant or user message", () => {
-    const entry = (type: string, text = "") => ({ position: 0, item: { type, text } });
-    const transcript = { items: [entry("user_message", "q"), entry("assistant_message", "answer"), entry("command_execution"), entry("reasoning", "hmm")] };
-    expect(decodeLatestReply(transcript)).toEqual({ role: "assistant", text: "answer" });
-    expect(decodeLatestReply({ items: [entry("user_message", "only me")] })).toEqual({ role: "user", text: "only me" });
-    expect(decodeLatestReply({ items: [] })).toBeNull();
   });
 });
 

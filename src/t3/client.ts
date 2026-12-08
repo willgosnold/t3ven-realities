@@ -1,9 +1,9 @@
 // The only module that touches fetch/WebSocket. Runs in the browser and under bun.
 import { sendMessage, type SendMessageInput, type T3Request } from "./commands.ts";
 import { decodeProject, decodeShellItem } from "./decode.ts";
-import { applyThreadItems, BOUNDED_QUERY, deliveryOf, emptyFeed, latestMessage, THREAD_FEED_OPTIONS } from "./feed.ts";
+import { applyThreadItems, BOUNDED_QUERY, deliveryOf, emptyFeed, THREAD_FEED_OPTIONS } from "./feed.ts";
 import { decodeBoundedSnapshot, decodeThreadItem } from "./thread-decode.ts";
-import type { ConnectionStatus, Delivery, ProjectShell, Reply, ShellItem, ThreadFeed, ThreadId } from "./types.ts";
+import type { ConnectionStatus, Delivery, ProjectShell, ShellItem, ThreadFeed, ThreadId } from "./types.ts";
 
 export interface T3Options {
   origin: string;
@@ -38,7 +38,6 @@ export interface T3Client {
   listProjects(): Promise<ProjectShell[]>;
   dispatch(payload: Record<string, unknown>): Promise<unknown>;
   launchThread(payload: Record<string, unknown>): Promise<unknown>;
-  latestReply(threadId: ThreadId): Promise<Reply | null>;
   /**
    * The page woke up. Reconnects now if the socket is down, or pings an open socket and replaces
    * it if nothing comes back within a few seconds.
@@ -277,10 +276,6 @@ export function connectT3(opts: T3Options): T3Client {
     },
     dispatch: (payload) => request("orchestration.dispatchCommand", payload),
     launchThread: (payload) => request("orchestration.launchThread", payload),
-    async latestReply(threadId) {
-      const snapshot = await readBounded(threadId);
-      return snapshot ? latestMessage(snapshot) : null;
-    },
     wake() {
       if (closed) return;
       if (retryTimer === undefined) return probe();
