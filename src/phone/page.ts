@@ -1,5 +1,6 @@
 // The phone page: renders a PhoneState into a root element and reports what the operator taps.
 import "./phone.css";
+import { defaultEarUrl, earAllowed, earFor, type EarSetting } from "../config/ear.ts";
 import { ALLOWED_ORIGINS, type PairError } from "../config/pairing.ts";
 import { sessionClock } from "../config/session.ts";
 import { hostOf, type PhoneState } from "./state.ts";
@@ -11,13 +12,21 @@ export interface PageHandlers {
   /** Back to the session that still works, from a pairing started early. */
   keep(): void;
   forget(): void;
+  /** True when the form was good and the setting is saved. False leaves the form open. */
+  saveEar(address: string, secret: string): boolean;
+  clearEar(): void;
 }
 
+export type Field = "address" | "code" | "ear-address" | "ear-secret";
+
 export interface PhonePage {
-  render(state: PhoneState, now: number): void;
+  render(state: PhoneState, now: number, ear?: EarSetting | null): void;
   /** Marks a form field with a plain reason, without leaving the form. */
-  fieldError(field: "address" | "code", reason: string): void;
+  fieldError(field: Field, reason: string): void;
 }
+
+/** A section of the page. Only sections whose markup changed are replaced, so a form being typed in survives a live update. */
+type Part = readonly [key: string, html: string];
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const day = (ms: number) => new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric" });
@@ -82,7 +91,41 @@ function form(address: string, notice: string | null, keep: string | null): stri
     </form>`;
 }
 
-function paired(state: Extract<PhoneState, { kind: "paired" }>, now: number): string {
+function earRow(state: Extract<PhoneState, { kind: "paired" }>, setting: EarSetting | null, open: boolean): string {
+  const fallback = defaultEarUrl(state.session.origin);
+  const ear = earFor(setting, state.session.origin);
+  const blocked = (url: string) =>
+    earAllowed(url) ? "" : `<p class="note">This build can't reach ${esc(hostOf(url.replace(/^ws/, "http")).split("/")[0]!)}. Add its origin to app.json and reinstall.</p>`;
+  if (!open) {
+    return `
+      <div class="row" data-slot="ear">
+        <div><div class="row-title">Ear</div><div class="row-sub">${ear ? `${esc(ear.url)} &middot; secret set` : "Speech-to-text for talking to the glasses"}</div></div>
+        <button class="chip" data-action="ear-edit">${ear ? "Edit" : "Set up"}</button>
+      </div>
+      ${ear ? blocked(ear.url) : ""}`;
+  }
+  return `
+    <form class="row ear" data-ear novalidate>
+      <div class="row-title">Ear</div>
+      <p class="row-sub">Speech-to-text for talking to the glasses. Leave the address empty to use <code>${esc(fallback)}</code>.</p>
+      <label class="field">
+        <span>Address</span>
+        <input name="ear-address" value="${esc(setting?.address ?? "")}" placeholder="${esc(fallback)}" inputmode="url"
+          autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" />
+        <small data-error="ear-address"></small>
+      </label>
+      <label class="field">
+        <span>Shared secret</span>
+        <input name="ear-secret" type="password" placeholder="${setting ? "Unchanged" : ""}" autocomplete="off" />
+        <small data-error="ear-secret"></small>
+      </label>
+      <button class="primary" type="submit">Save</button>
+      ${setting ? `<button class="quiet" type="button" data-action="ear-clear">Remove</button>` : ""}
+      <button class="quiet" type="button" data-action="ear-cancel">Cancel</button>
+    </form>`;
+}
+
+function paired(state: Extract<PhoneState, { kind: "paired" }>, now: number, ear: EarSetting | null, earOpen: boolean): Part[] {
   const { session, live } = state;
   const clock = sessionClock(session, now);
   const needs =
@@ -97,7 +140,7 @@ function paired(state: Extract<PhoneState, { kind: "paired" }>, now: number): st
       : session.expiresAt
         ? `Paired${session.pairedAt ? ` ${day(session.pairedAt)}` : ""} &middot; good until ${day(session.expiresAt)}`
         : "Paired";
-  return `
+  const server = `
     <section class="card server">
       <div class="server-name">${esc(session.serverName)}</div>
       <div class="server-host">${esc(hostOf(session.origin))}</div>
@@ -109,22 +152,30 @@ function paired(state: Extract<PhoneState, { kind: "paired" }>, now: number): st
           : ""
       }
       <p class="meta">${lifetime}</p>
-    </section>
+    </section>`;
+  const settings = `
     <section class="card settings" aria-label="Settings">
       <h2>Settings</h2>
-      <div class="row" data-slot="ear">
-        <div><div class="row-title">Ear</div><div class="row-sub">Speech-to-text address for talking to the glasses</div></div>
-        <span class="soon">Soon</span>
-      </div>
+      ${earRow(state, ear, earOpen)}
       <div class="row" data-slot="reset-t3po">
         <div><div class="row-title">Reset T-3PO</div><div class="row-sub">Start the concierge thread fresh</div></div>
         <span class="soon">Soon</span>
       </div>
-    </section>
-    <button class="danger" data-action="forget">Forget ${esc(session.serverName)}</button>`;
+    </section>`;
+  const forget = `<button class="danger" data-action="forget">Forget ${esc(session.serverName)}</button>`;
+  return [
+    ["server", server],
+    ["settings", settings],
+    ["forget", forget],
+  ];
 }
 
-function body(state: PhoneState, now: number): string {
+function body(state: PhoneState, now: number, ear: EarSetting | null, earOpen: boolean): Part[] {
+  if (state.kind === "paired") return paired(state, now, ear, earOpen);
+  return [[state.kind, single(state)]];
+}
+
+function single(state: Exclude<PhoneState, { kind: "paired" }>): string {
   switch (state.kind) {
     case "unpaired":
       return form(state.address, state.notice, state.keep?.serverName ?? null);
@@ -135,8 +186,6 @@ function body(state: PhoneState, now: number): string {
           <h1>Pairing</h1>
           <p class="lead">Checking the code with <strong>${esc(hostOf(state.origin))}</strong>&hellip;</p>
         </section>`;
-    case "paired":
-      return paired(state, now);
     case "failed": {
       const copy = errorCopy(state.error);
       return `
@@ -165,15 +214,59 @@ function body(state: PhoneState, now: number): string {
 }
 
 export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): PhonePage {
-  let forgetArmed: ReturnType<typeof setTimeout> | undefined;
+  let armed: { button: HTMLElement; label: string; timer: ReturnType<typeof setTimeout> } | null = null;
+  let earOpen = false;
+  let last: { state: PhoneState; now: number; ear: EarSetting | null } | null = null;
+  const shown = new Map<string, string>();
 
   root.classList.add("phone");
+  root.innerHTML = `<header class="top"></header><main></main>`;
+  const top = root.querySelector("header")!;
+  const main = root.querySelector("main")!;
+
+  function draw() {
+    if (!last) return;
+    const { state } = last;
+    if (state.kind !== "paired") earOpen = false;
+    const pill = state.kind === "paired" ? state.live.connection : state.kind !== "ended" && state.keep ? "kept" : state.kind;
+    const [tone, text] = PILL[pill] ?? PILL.unpaired!;
+    top.innerHTML = `
+      <div class="brand">T3ven <span>Realities</span></div>
+      <div class="pill ${tone}"><i></i>${text}</div>`;
+    const parts = body(state, last.now, last.ear, earOpen);
+    const sections = [...main.children] as HTMLElement[];
+    if (sections.length !== parts.length || parts.some(([key], i) => sections[i]!.dataset.part !== key)) {
+      shown.clear();
+      main.innerHTML = parts.map(([key]) => `<div class="part" data-part="${key}"></div>`).join("");
+    }
+    parts.forEach(([key, html], i) => {
+      if (shown.get(key) === html) return;
+      shown.set(key, html);
+      (main.children[i] as HTMLElement).innerHTML = html;
+    });
+  }
+
+  function disarm() {
+    if (!armed) return;
+    clearTimeout(armed.timer);
+    armed.button.textContent = armed.label;
+    armed.button.classList.remove("armed");
+    armed = null;
+  }
+
   root.addEventListener("submit", (e) => {
-    const formEl = (e.target as HTMLElement).closest("form[data-form]") as HTMLFormElement | null;
-    if (!formEl) return;
-    e.preventDefault();
+    const formEl = e.target as HTMLFormElement;
     const data = new FormData(formEl);
-    handlers.pair(String(data.get("address") ?? ""), String(data.get("code") ?? ""));
+    const field = (name: string) => String(data.get(name) ?? "");
+    if (formEl.matches("form[data-form]")) {
+      e.preventDefault();
+      handlers.pair(field("address"), field("code"));
+    } else if (formEl.matches("form[data-ear]")) {
+      e.preventDefault();
+      if (!handlers.saveEar(field("ear-address"), field("ear-secret"))) return;
+      earOpen = false;
+      draw();
+    }
   });
   root.addEventListener("click", (e) => {
     const button = (e.target as HTMLElement).closest("[data-action]") as HTMLButtonElement | null;
@@ -181,35 +274,32 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
     if (!button || !action) return;
     if (action === "pair-again") return handlers.pairAgain();
     if (action === "keep") return handlers.keep();
+    if (action === "ear-edit" || action === "ear-cancel") {
+      earOpen = action === "ear-edit";
+      draw();
+      if (earOpen) (main.querySelector("input[name=ear-address]") as HTMLInputElement | null)?.focus();
+      return;
+    }
+    if (action === "ear-clear") {
+      earOpen = false;
+      return handlers.clearEar();
+    }
     if (action !== "forget") return;
-    // Forgetting is destructive: the first tap asks, a second tap within 4 s does it.
-    if (forgetArmed) {
-      clearTimeout(forgetArmed);
-      forgetArmed = undefined;
+    // Forgetting is destructive: the first tap asks, a second tap on the same button within 4 s does it.
+    if (armed?.button === button) {
+      disarm();
       return handlers.forget();
     }
-    const label = button.textContent ?? "";
+    disarm();
+    armed = { button, label: button.textContent ?? "", timer: setTimeout(disarm, 4000) };
     button.textContent = "Tap again to forget";
     button.classList.add("armed");
-    forgetArmed = setTimeout(() => {
-      forgetArmed = undefined;
-      button.textContent = label;
-      button.classList.remove("armed");
-    }, 4000);
   });
 
   return {
-    render(state, now) {
-      clearTimeout(forgetArmed);
-      forgetArmed = undefined;
-      const pill = state.kind === "paired" ? state.live.connection : state.kind !== "ended" && state.keep ? "kept" : state.kind;
-      const [tone, text] = PILL[pill] ?? PILL.unpaired!;
-      root.innerHTML = `
-        <header class="top">
-          <div class="brand">T3ven <span>Realities</span></div>
-          <div class="pill ${tone}"><i></i>${text}</div>
-        </header>
-        <main>${body(state, now)}</main>`;
+    render(state, now, ear = null) {
+      last = { state, now, ear };
+      draw();
     },
     fieldError(field, reason) {
       root.querySelectorAll<HTMLElement>("[data-error]").forEach((el) => (el.textContent = el.dataset.error === field ? reason : ""));

@@ -300,7 +300,7 @@ button:active {
   padding: 12px 0;
 }
 
-.row:first-of-type {
+h2 + .row {
   border-top: 0;
 }
 
@@ -348,13 +348,6 @@ button:active {
   animation: spin 0.9s linear infinite;
 }
 
-#status {
-  color: #3c4540;
-  font-size: 12px;
-  text-align: center;
-  margin: 24px 16px;
-}
-
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
@@ -365,4 +358,28 @@ button:active {
 
 @media (prefers-reduced-motion: reduce) {
   .spinner, .pill.busy i { animation: none; }
+}
+
+.part {
+  display: contents;
+}
+
+.chip {
+  flex: none;
+  width: auto;
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 14px;
+  background: transparent;
+  color: var(--green);
+  border-color: rgba(74, 222, 128, 0.4);
+  border-radius: 999px;
+}
+
+.row.ear {
+  display: block;
+}
+
+.row.ear .row-sub {
+  margin: 4px 0 12px;
 }
