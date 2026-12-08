@@ -63,7 +63,7 @@ From this repo to talking to your agents through the G2 glasses. Run bob's steps
     drops its steps and its reply comes back as a `+` page.
 14. **First T-3PO request.** Double tap back to Now, swipe past the last card, hold, ask "Which
     projects do I have?" (or tap, `Talk to T-3PO`) and tap to send. The first time, the app makes
-    T-3PO on Claude Sonnet 5.5. A `+ No project: T-3PO` card answers in a few short lines.
+    T-3PO on Claude Sonnet 5.5. A `+ T-3PO` card answers in a few short lines.
 15. **Notifications.** Missed the prompt? Even app > Settings > General > Notifications >
     Glasses: turn on Glasses notifications, Sources > Plugins > T3ven Realities, and Display >
     Notification pop-ups. Leave the app, lock the phone, and on bob run
