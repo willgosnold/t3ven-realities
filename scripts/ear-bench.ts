@@ -4,7 +4,7 @@
 // and the worker is free, and each decode is timed for real. Release is the end of the file.
 //
 //   bun scripts/ear-bench.ts <engine> [--corpus dir] [--rounds n] [--threads n] [--every ms] [--whisper-port p]
-//   bun scripts/ear-bench.ts ear --named [--decoding greedy_search] [--hotword-score 0] [--no-correct]
+//   bun scripts/ear-bench.ts ear --named [--hotword-score 2] [--no-correct]
 //
 // Engines: ear (ear/engine.ts, exactly what the service runs, with hints when --named),
 // moonshine+parakeet, parakeet, moonshine, kroko, nemotron, parakeet-stream, and whisper (a
@@ -38,8 +38,7 @@ const { values, positionals } = parseArgs({
     every: { type: "string", default: "300" },
     "whisper-port": { type: "string" },
     named: { type: "boolean", default: false },
-    decoding: { type: "string", default: "modified_beam_search" },
-    "hotword-score": { type: "string", default: "2" },
+    "hotword-score": { type: "string", default: "0" },
     "no-correct": { type: "boolean", default: false },
   },
 });
@@ -172,7 +171,6 @@ const ENGINES: Record<string, () => Promise<Engine>> = {
     const e = await sherpaEngine({
       threads,
       silenceMs: 2000,
-      decoding: values.decoding as "greedy_search" | "modified_beam_search",
       hotwordScore: Number(values["hotword-score"]),
       correct: !values["no-correct"],
     });
