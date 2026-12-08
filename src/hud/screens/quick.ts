@@ -7,7 +7,7 @@ import { suggestionFor } from "../../t3/suggestion.ts";
 import { notify } from "../notice.ts";
 import { backToThread, confirm } from "../open.ts";
 import { phraseKey, QUICK_ROWS, replies, SITUATION } from "../phrases.ts";
-import { agentOptions, attention, isWorking, stoppedAt, threadName } from "../shell.ts";
+import { agentOptions, attention, stoppedAt, threadName } from "../shell.ts";
 import { fitRow } from "../page.ts";
 import type { Effect, Screen, ScreenModule, State, Step } from "../state.ts";
 import { asciiLine } from "../text.ts";
@@ -67,7 +67,7 @@ export const wantSuggestion = (threadId: ThreadId): Effect => ({ type: "t3.subsc
  */
 export function wantReply(state: State, threadId: ThreadId): Effect[] {
   const t = state.shell.threads.get(threadId);
-  if (!t || isWorking(t) || state.connection !== "live" || state.reads.get(t.id) === stoppedAt(t)) return [];
+  if (!t || attention(t).glyph === ">" || state.connection !== "live" || state.reads.get(t.id) === stoppedAt(t)) return [];
   return [{ type: "t3.read", threadId: t.id, stop: stoppedAt(t) }];
 }
 
