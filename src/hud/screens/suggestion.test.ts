@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { view } from "../loop.ts";
 import { top, type Msg, type State } from "../state.ts";
-import { changed, finished, labels, live, openFromNow, run, tapLabel, thread } from "./fixtures.ts";
+import { changed, finished, labels, live, openFromNow, run, tapLabel, textOf, thread } from "./fixtures.ts";
 
 const tap: Msg = { type: "tap", target: null };
 const suggest = (text: string, runId = "r1"): Msg => ({ type: "t3.suggestion", threadId: "a", suggestion: { runId, text } });
@@ -30,14 +30,17 @@ describe("the card's menu", () => {
     expect(labels(view(state))).not.toContain('Send "commit this"');
   });
 
-  test("a long suggestion fits its row and is sent whole", () => {
+  test("a suggestion cut to fit its row shows whole before it goes, and a tap there sends it", () => {
     const text = "apply the same rate limit to the stripe and github webhook handlers and add a test for each";
     const state = menu(suggest(text));
     const row = labels(view(state))[0]!;
     expect(row.length).toBeLessThanOrEqual(63);
     expect(row).toStartWith('Send "apply the same');
     expect(row).toEndWith('..."');
-    expect(tapLabel(state, row, view).effects).toContainEqual({ type: "say", to: { kind: "thread", threadId: "a" }, text });
+    const shown = tapLabel(state, row, view);
+    expect(shown.effects.filter((e) => e.type === "say")).toEqual([]);
+    expect(textOf(view(shown.state))).toStartWith("apply the same rate limit to the stripe and github webhook\nhandlers and add a test for each\n\nTap sends.");
+    expect(run(shown.state, tap).effects).toContainEqual({ type: "say", to: { kind: "thread", threadId: "a" }, text });
   });
 
   test("the suggestion is asked for while the card is on Now, and kept while its menu is open", () => {
@@ -61,6 +64,13 @@ describe("quick reply", () => {
     const state = onQuick(suggest("do step 3"));
     expect(labels(view(state))).toEqual(['"do step 3"', "Continue", "Run the tests", "Commit it", "Explain briefly", "Stop and summarize"]);
     expect(tapLabel(state, '"do step 3"', view).effects).toContainEqual({ type: "say", to: { kind: "thread", threadId: "a" }, text: "do step 3" });
+  });
+
+  test("a long suggestion shows whole before it goes", () => {
+    const text = "apply the same rate limit to the stripe and github webhook handlers and add a test for each";
+    const shown = tapLabel(onQuick(suggest(text)), labels(view(onQuick(suggest(text))))[0]!, view);
+    expect(shown.effects.filter((e) => e.type === "say")).toEqual([]);
+    expect(run(shown.state, tap).effects).toContainEqual({ type: "say", to: { kind: "thread", threadId: "a" }, text });
   });
 
   test("falls back to the canned replies alone", () => {

@@ -95,6 +95,15 @@ export function talk(state: State, to: Destination): Step {
   return { state: top(state).kind === "voice" ? replace(next, screen) : push(next, screen), effects: [] };
 }
 
+/**
+ * Shows words the operator did not say, such as a suggestion too long for its row, on the voice
+ * screen's confirm page before they go: a tap sends them, a double tap cancels, a hold records over them.
+ */
+export function confirm(state: State, to: Destination, text: string): Step {
+  const take: Take = { id: state.takes + 1, to, hints: [], phase: { kind: "heard", text, sendsIn: null } };
+  return { state: push({ ...state, takes: take.id, voice: take }, { kind: "voice", take: take.id }), effects: [] };
+}
+
 /** Where the words will go, as a screen names it: `web: refactor billing`, or `T-3PO`. */
 export function destinationLabel(state: State, to: Destination): string {
   if (to.kind === "t3po") return "T-3PO";
