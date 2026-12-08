@@ -35,6 +35,7 @@ Rules for a row:
 | One swipe sends one scroll event | A text menu moves its cursor one row per `textEvent` | The cursor skips rows on a long swipe, or lags | `rebuild` on: firmware lists move their own highlight | On a card menu, swipe once slowly and once long; count the rows the cursor moves |
 | Release event can go missing | No: letting go ends a held take; a tap or 2 s of silence also do | The hint says `Let go` and the take ends on silence instead | Silence and tap end it | The first-day check waits 3 s for the release after the hold |
 | Ring and temples send the same gestures | One grammar for both | Ring-only or temple-only gestures | Each `Msg` carries its source | Repeat tap, double, hold, scroll on each |
+| Synthetic voices mishear a word as the operator's voice does | The lexicon gives a slot only to words five Piper voices get wrong, and takes its aliases from what the recogniser wrote for them | Words the operator's voice gets wrong get no slot, and aliases never match what the ear hears from them | The correction pass still fixes names from the session; each correction it makes in real use becomes evidence that outranks the synthetic probe and brings the operator's own mishearing as an alias; Pin and Add on the Words page | Say three words from the Words page to a thread and compare the voice page with their `Heard as`; then the recorder's 40 sentences and `bun scripts/ear-bench.ts --corpus operator --lexicon <file>` against without |
 | Tailnet HTTPS origin is allowed in a packaged build | `https://bob.tail3b824a.ts.net` is whitelisted | The app cannot reach T3 from the Even app | Pocket surface in the phone browser | Pair on the phone page |
 | Text brightness steps show | No: every line at `textColor` 4 | The strip and hints do not look dim | Position alone tells the bands apart | The first-day check asks whether its dim lines look dimmer |
 | Text update takes about 59 ms | No: tickers and live partials repaint once a second | Live text moves slower than it could | Once a second | The first-day check times eight text updates |
@@ -74,3 +75,5 @@ The other rows need no switch:
 - **Font widths, Pocket width, List highlight, Long lists scroll, Ring and temples**: they decide
   where pocket and the glasses differ by a few pixels or a row, and nothing in the app branches on them.
 - **Image tiles are slow**: the canvas lab measures it; the app uses no images.
+- **Synthetic voices mishear as the operator does**: not hardware; the Words page's Pin, Remove
+  and Add are its switch, word by word, and real corrections outrank the probe by construction.
