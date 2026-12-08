@@ -1,6 +1,6 @@
 # Archify's diagnosis, checked against the code {#diagnosis-review}
 
-One finding is a real tangle: `src/t3po/hud.ts`, a parser kept for the retired `HUD:` block, is imported by `src/t3` and `src/digest`, so `src/t3` and `src/t3po` depend on each other. The other findings are true facts about a kernel-shaped app. They are not problems.
+One finding was a real tangle: `src/t3po/hud.ts`, a parser kept for the retired `HUD:` block, was imported by `src/t3` and `src/digest`, so `src/t3` and `src/t3po` depended on each other. It is fixed since: the parser moved to `src/t3/old-hud.ts`, beside its readers, and a test keeps `src/t3` from importing `src/t3po`. The other findings are true facts about a kernel-shaped app. They are not problems. This review reads the analysis at commit 8c2b820; `diagnosis.html` is rebuilt from the current tree.
 
 - The error-level cycle rests on one import of one legacy helper.[](source:thread-decode)
 - The hub and concentration warnings describe the pure kernel, which the design puts at the centre.[](source:architecture)

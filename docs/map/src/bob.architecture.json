@@ -145,7 +145,7 @@
       "type": "backend",
       "label": "t3ven-notify",
       "sublabel": ":8791, notify-watch.ts",
-      "explanation": "GET /widget and POST /notify, no secret, Funnel refused. Would also post to ntfy if NTFY_TOPIC were set; install sets none.",
+      "explanation": "GET /widget, a count, open to the tailnet. POST /notify takes alerts off the queue, so only the operator's tailnet login may poll; a refusal is logged as even-poll-refused with why. No secret, Funnel refused. Would also post to ntfy if NTFY_TOPIC were set; install sets none.",
       "sources": [
         {
           "path": "deploy/systemd/t3ven-notify.service",
@@ -170,7 +170,7 @@
       "type": "backend",
       "label": "t3ven-pocket",
       "sublabel": ":8792, page + sessions",
-      "explanation": "ExecStartPre runs bun run build, so every start rebuilds dist/. Serves it with no auth under /t3ven, and issues 30-day T3 sessions to the operator's own pages through POST /t3ven/v1/session, with the t3 CLI.",
+      "explanation": "Two jobs. ExecStartPre runs bun run build, so every start rebuilds dist/. Serves it with no auth under /t3ven, and issues 30-day T3 sessions to the operator's own pages through POST /t3ven/v1/session, with the t3 CLI.",
       "sources": [
         {
           "path": "deploy/systemd/t3ven-pocket.service",
@@ -486,7 +486,8 @@
         "t3ven-notify: read, 365 days, also used by the lexicon",
         "t3ven-digest: read, 365 days",
         "t3ven-gateway: read + operate, 365 days",
-        "Each glasses or pocket device: read + operate, 30 days, issued by pocket over the tailnet or paired with a code"
+        "Each glasses or pocket device: read + operate, 30 days, issued by pocket over the tailnet or paired with a code",
+        "services.sh remove deletes the units, then prints a t3 auth session revoke for each of these and an rm for each env file and secret"
       ]
     },
     {
@@ -497,9 +498,9 @@
         "lexicon: writes lexicon.json and lexicon-probes.json beside the ear's data",
         "notify, digest, gateway: tokens in ~/.config/t3ven/*.env, written by services.sh install",
         "gateway: ~/.config/t3ven/gateway-secret, mode 600",
-        "digest: ~/.config/t3ven/digest.json (the model) and an empty ~/.cache/t3ven-digest/cwd",
+        "digest: ~/.config/t3ven/digest.json (the model and effort) and an empty ~/.cache/t3ven-digest/cwd",
         "pocket: dist/, rebuilt from the checkout",
-        "ear, gateway, digest, pocket: ~/.config/t3ven/tailnet.json, optional, overrides the login and adds page origins"
+        "ear, notify, gateway, digest, pocket: ~/.config/t3ven/tailnet.json, optional, overrides the login and adds page origins"
       ]
     },
     {

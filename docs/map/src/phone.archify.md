@@ -22,7 +22,7 @@ The HUD is one pure kernel. It runs in the Even app for the glasses and in a bro
 | HUD to T3 Code | WSS and HTTPS on `/`, that T3 token, or one paired with a code |
 | HUD to ear | WSS on `/ear`, the tailnet login, else the ear's secret |
 | HUD to digest | Server-sent events on `/digest`, the login or the T3 token |
-| Even app to notifier | A poll of `/even/notify` every 60 s, no secret, Funnel refused |
+| Even app to notifier | A poll of `/even/notify` every 60 s with the tailnet login, since a poll takes alerts; no secret, Funnel refused |
 | Browser to pocket | `GET /t3ven/pocket.html`, no auth, no token in the page |
 | Android to gateway | HTTPS on `/t3po`, the tailnet login, else the gateway's secret |
 | Gateway to T3 Code | The `t3ven-gateway` token: read and operate, 365 days |
@@ -47,12 +47,12 @@ The HUD is one pure kernel. It runs in the Even app for the glasses and in a bro
 | --- | --- |
 | `t3ven-ear` | 8765, `/ear`, no T3 session |
 | `t3ven-notify` | 8791, `/even`, `t3ven-notify` read |
-| `t3ven-pocket` | 8792, `/t3ven`, issues device sessions with the `t3` CLI; rebuilds `dist/` at start |
+| `t3ven-pocket` | 8792, `/t3ven`. Two jobs: serves `dist/`, rebuilt at start, and issues device sessions with the `t3` CLI |
 | `t3ven-gateway` | 8793, `/t3po`, `t3ven-gateway` read and operate |
 | `t3ven-digest` | 8794, `/digest`, `t3ven-digest` read |
 | `t3ven-lexicon` | Timer at 04:00, the notifier's read token |
 
-`scripts/services.sh install` restarts all five services. `git pull` alone restarts nothing.
+`scripts/services.sh install` restarts all five services. `git pull` alone restarts nothing. `scripts/services.sh remove` deletes the units and prints the sessions, env files and secrets left, with the command that ends each.
 
 ## Where the models run {#models}
 
@@ -60,10 +60,10 @@ The HUD is one pure kernel. It runs in the Even app for the glasses and in a bro
 | --- | --- |
 | Speech, in the ear | Parakeet v2 finals; Models, Voice engine |
 | Correction | Haiku 5.5 low; Models, Voice correction |
-| Digest | Sonnet 5.5 low; Models, Card summaries |
+| Digest | Sonnet 5.5 low; Models, Card summaries (model and effort) |
 | T-3PO | Opus 5.5 medium, full access; Models, T-3PO model |
 | T3's suggestion | T3 Code's own; T3 Code Settings, Labs |
-| Lexicon probe | Piper and Parakeet, nightly; no row |
+| Partials, end of speech, lexicon probe | Moonshine, Silero VAD, Piper voices; no choice, named on Models' Fixed line |
 
 ## What is unproven {#unproven}
 
@@ -74,7 +74,7 @@ The HUD is one pure kernel. It runs in the Even app for the glasses and in a bro
 | Gestures | 4: Talk rows, silence ends a take, firmware lists |
 | Even app and phone | 4: cold-start restore, pair again, phrases in memory, the pairing form |
 | Tailnet and network | 3: secrets and codes, pocket in the browser, first lines |
-| Alerts | 2: Even Hub notifications, ntfy, Android |
+| Alerts | 3: Even Hub notifications, ntfy, Android, the poll's origin in `tailnet.json` |
 | Pocket | 3: the simulator is the reference |
 | Ear | 1: measured mostly wrong; real corrections outrank it |
 | Android | 4: typing, reconnect on open, paste the pair link, polling |

@@ -51,7 +51,7 @@
           "screens",
           "cursor"
         ],
-        "note": "glyphs, levels, rebuild in layout; update and rebuild in pacing; release in the voice hint; hold nowhere."
+        "note": "glyphs, levels, rebuild in layout; update and rebuild in pacing; release in the voice hint; hold in the phone's and pocket's copy."
       }
     ]
   },
@@ -207,7 +207,7 @@
       "label": "Hardware answers",
       "sublabel": "6 switches, src/surface/profile.ts",
       "tag": "G2 starts pessimistic",
-      "explanation": "glyphs off, hold on, levels off, rebuild off, release on, update off on the G2; all on for pocket. Set on the phone's Hardware card or by the first-day check. hold changes no paint: holds that arrive always talk.",
+      "explanation": "glyphs off, hold on, levels off, rebuild off, release on, update off on the G2; all on for pocket. Set on the phone's Hardware card or by the first-day check. hold changes no glasses paint: it decides whether the phone's Rest after row and pocket's pad offer a hold or point at the Talk rows. Holds that arrive always talk.",
       "href": "unproven.html?theme=dark",
       "sources": [
         {
@@ -440,7 +440,7 @@
         "rebuild: list or text menus; 2 s wait for data rebuilds",
         "update: data paints at 0.3 s or 1 s",
         "release: Let go or Tap when done",
-        "hold: changes no paint"
+        "hold: Rest after and pocket's pad offer a hold, or the Talk rows"
       ]
     }
   ]

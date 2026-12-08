@@ -56,7 +56,7 @@
       "label": "Speech models",
       "sublabel": "local CPU in the ear",
       "tag": "Parakeet v2",
-      "explanation": "Reads the PCM audio and the hints. Moonshine writes partials and Silero hears the end of speech; both are fixed. Parakeet TDT 0.6B v2 writes finals; parakeet-unified is the other choice, applied when the ear restarts. Writes text only.",
+      "explanation": "Reads the PCM audio and the hints. Moonshine writes partials and Silero hears the end of speech; both are fixed, and the phone's Fixed line names them. Parakeet TDT 0.6B v2 writes finals; parakeet-unified is the other choice, applied when the ear restarts. Writes text only.",
       "sources": [
         {
           "path": "ear/engine.ts",
@@ -106,9 +106,9 @@
       "id": "digestm",
       "type": "cloud",
       "label": "Digest",
-      "sublabel": "Sonnet 5.5, low",
+      "sublabel": "Sonnet 5.5, low effort",
       "tag": "no tools",
-      "explanation": "Reads the request that started the run and the agent's last reply, clipped to 12k characters. Writes up to four lines of 40. Haiku, Opus or Off on the phone; stored in ~/.config/t3ven/digest.json. Effort is fixed at low.",
+      "explanation": "Reads the request that started the run and the agent's last reply, clipped to 12k characters. Writes up to four lines of 40. Model (Haiku, Sonnet, Opus or Off) and effort (low, medium, high) on the phone, both stored in ~/.config/t3ven/digest.json.",
       "sources": [
         {
           "path": "digest/model.ts",
@@ -187,7 +187,7 @@
       "type": "backend",
       "label": "Lexicon probe",
       "sublabel": "Piper voices + Parakeet",
-      "explanation": "Nightly. Speaks each candidate word in five Piper voices and decodes it with Parakeet, no hints. Writes lexicon.json only. No phone row.",
+      "explanation": "Nightly. Speaks each candidate word in five Piper voices and decodes it with Parakeet, no hints. Writes lexicon.json only. No choice; the phone's Fixed line names its voices.",
       "sources": [
         {
           "path": "ear/probe.ts",
@@ -359,11 +359,10 @@
     },
     {
       "dot": "amber",
-      "title": "Runs without a phone row",
+      "title": "Runs with no choice",
       "items": [
-        "Moonshine partials and Silero end of speech",
-        "The lexicon's Piper voices and Parakeet probe",
-        "The digest's effort, fixed at low",
+        "Moonshine partials and Silero end of speech: named on the phone's Fixed line",
+        "The lexicon's Piper voices: named on the phone's Fixed line; its Parakeet probe uses the ear's engine",
         "The Android recogniser",
         "T3's suggestion: a note on the phone, switched in T3 Code"
       ]

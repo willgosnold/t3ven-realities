@@ -149,7 +149,7 @@ def main() -> None:
         "schema_version": 1,
         "diagram_type": "architecture",
         "meta": {
-            "title": "What is unproven: 28 guesses, 4 more for Android",
+            "title": f"What is unproven: {len(placed)} guesses, {len(ANDROID)} more for Android",
             "output": "docs/map/unproven.html",
             "quality_profile": "showcase",
             "locale": "en",
