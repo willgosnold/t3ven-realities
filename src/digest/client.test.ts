@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { digestWatcher, parseSse } from "./client.ts";
+import { digestWatcher, parseSse, readDigestSettings } from "./client.ts";
 import type { Digest } from "./digest.ts";
 
 test("parseSse keeps an event that is still arriving for the next chunk", () => {
@@ -57,4 +57,12 @@ test("with no endpoint, or a service that does not answer, a watch gets nothing 
   await tick();
   stop();
   expect(got).toEqual([]);
+});
+
+test("the digest's settings carry its effort beside its model; a service older than the setting has none", async () => {
+  const endpoint = { url: "https://bob/digest", token: "tok" };
+  const answer = (body: object) => async () => Response.json(body);
+  expect(await readDigestSettings(endpoint, answer({ model: "sonnet", effort: "medium", models: [], efforts: [] }))).toEqual({ model: "sonnet", effort: "medium" });
+  expect(await readDigestSettings(endpoint, answer({ model: "sonnet" }))).toEqual({ model: "sonnet" });
+  expect(await readDigestSettings(endpoint, answer({ model: "sonnet", effort: "max" }))).toEqual({ model: "sonnet" });
 });
