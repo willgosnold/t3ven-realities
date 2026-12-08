@@ -9,7 +9,7 @@ import { keyOf, type Learned } from "../src/voice/lexicon.ts";
 import { wavPcm16 } from "../src/voice/wav.ts";
 import type { English } from "./english.ts";
 import { squash } from "./hints.ts";
-import { goodAlias, heardRight, tokensOf } from "./mine.ts";
+import { goodAlias, heardRight } from "./mine.ts";
 
 /** A recording: the sentence the operator read, and what the recogniser wrote for it with no hints. */
 export interface Recording {
@@ -24,9 +24,18 @@ export interface Mention {
   readonly right: boolean;
 }
 
-/** Hypothesis token index for each reference token the two share, by edit distance on squashed tokens. */
-function matched(ref: readonly string[], hyp: readonly string[]): Map<number, number> {
-  const r = ref.map(squash), h = hyp.map(squash);
+/** A text's words split at every mark, with where each sits: "t3ven-realities" is two parts, "Xiomara's" one. */
+function parts(text: string): { key: string; start: number; end: number }[] {
+  return [...text.matchAll(/[\p{L}\p{N}]+(?:'\p{L}+)?/gu)]
+    .map((m) => {
+      const word = m[0].replace(/'s$/i, "");
+      return { key: squash(word), start: m.index, end: m.index + word.length };
+    })
+    .filter((p) => p.key);
+}
+
+/** For each reference part the hypothesis has too, the index of its part there, by edit distance. */
+function matched(r: readonly string[], h: readonly string[]): Map<number, number> {
   const d = Array.from({ length: r.length + 1 }, (_, i) => Array.from({ length: h.length + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)));
   for (let i = 1; i <= r.length; i++) for (let j = 1; j <= h.length; j++) d[i]![j] = Math.min(d[i - 1]![j]! + 1, d[i]![j - 1]! + 1, d[i - 1]![j - 1]! + (r[i - 1] === h[j - 1] ? 0 : 1));
   const pairs = new Map<number, number>();
@@ -41,32 +50,34 @@ function matched(ref: readonly string[], hyp: readonly string[]): Map<number, nu
 
 /**
  * What the recogniser wrote for each mention of each word in a recording. A mention counts only
- * when the words either side of it came back right, so the span between them is the word's and
- * nothing else's; elsewhere the recording says nothing about it.
+ * when the words either side of it came back right, so the text between them is the word's and
+ * nothing else's; elsewhere the recording says nothing about it. A word inside a longer name
+ * counts too: "onnx" in "sherpa-onnx-node".
  */
 export function mentions(rec: Recording, terms: readonly string[]): Mention[] {
-  const ref = tokensOf(rec.text), hyp = tokensOf(rec.heard);
-  const refSquashed = ref.map(squash);
+  const ref = parts(rec.text), hyp = parts(rec.heard);
+  const r = ref.map((p) => p.key), h = hyp.map((p) => p.key);
+  const between = (from: number, to: number) => (to > from ? rec.heard.slice(hyp[from]!.start, hyp[to - 1]!.end) : "");
   let pairs: Map<number, number> | null = null;
   const out: Mention[] = [];
   for (const term of terms) {
-    const t = tokensOf(term).map(squash);
-    if (!t.length || t.some((x) => !x)) continue;
-    for (let a = 0; a + t.length <= ref.length; a++) {
-      if (!t.every((x, k) => refSquashed[a + k] === x)) continue;
+    const t = parts(term).map((p) => p.key);
+    if (!t.length) continue;
+    for (let a = 0; a + t.length <= r.length; a++) {
+      if (!t.every((x, k) => r[a + k] === x)) continue;
       const b = a + t.length;
-      pairs ??= matched(ref, hyp);
+      pairs ??= matched(r, h);
       const from = a === 0 ? 0 : pairs.has(a - 1) ? pairs.get(a - 1)! + 1 : null;
-      const to = b === ref.length ? hyp.length : pairs.has(b) ? pairs.get(b)! : null;
+      const to = b === r.length ? h.length : pairs.has(b) ? pairs.get(b)! : null;
       if (from !== null && to !== null && to >= from) {
-        const span = hyp.slice(from, to).join(" ");
+        const span = between(from, to);
         out.push({ term, span, right: heardRight(span, term) });
         continue;
       }
       // The neighbours came back wrong, but the word itself may have come back whole.
       const first = pairs.get(a);
       if (first === undefined || !t.every((_, k) => pairs!.get(a + k) === first + k)) continue;
-      const span = hyp.slice(first, first + t.length).join(" ");
+      const span = between(first, first + t.length);
       if (heardRight(span, term)) out.push({ term, span, right: true });
     }
   }

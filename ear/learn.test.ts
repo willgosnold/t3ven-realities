@@ -78,3 +78,11 @@ test("a round covers the words by rank, the unheard first, with sentences that s
   ]);
   expect(roundOf(shown, 1).flatMap((s) => s.terms)).toEqual(["Siobhan", "earClient.ts"]);
 });
+
+test("a word inside a longer name is a mention too, keeps the recogniser's own marks, and owns no 's", () => {
+  expect(mentions({ text: "Pin sherpa-onnx-node in package.json.", heard: "Pin Sherpa Onyx node in package.json." }, ["sherpa-onnx", "package.json"])).toEqual([
+    { term: "sherpa-onnx", span: "Sherpa Onyx", right: false },
+    { term: "package.json", span: "package.json", right: true },
+  ]);
+  expect(mentions({ text: "Ask Xiomara's team.", heard: "Ask Xiomara's team." }, ["Xiomara"])).toEqual([{ term: "Xiomara", span: "Xiomara", right: true }]);
+});
