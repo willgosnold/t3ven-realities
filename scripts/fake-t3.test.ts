@@ -59,6 +59,10 @@ test("the shell holds a thread in every state the HUD shows", async () => {
   expect(row("fake-failure")).toMatchObject({ status: "failed", unseen: "failed", lastError: "pnpm install failed: engine node>=24 not satisfied" });
   expect(row("fake-streaming").status).toBe("running");
   expect(row("fake-approval").pendingRuntimeRequest?.kind).toBe("command");
+  const working = row("fake-working");
+  expect(working.status).toBe("running");
+  const latest = Math.max(...[...shell.values()].map((t) => Date.parse(t.updatedAt)));
+  expect(latest - Date.parse(working.latestRunStartedAt!)).toBeGreaterThanOrEqual(19 * 60_000);
 });
 
 test("question: answering with an option resumes the thread to its reply", async () => {
