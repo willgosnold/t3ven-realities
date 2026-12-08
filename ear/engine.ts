@@ -27,9 +27,11 @@ export interface EngineOptions {
   threads: number;
   /** Silence after speech that ends an utterance. */
   silenceMs: number;
-  /** Parakeet decoding. Hotwords need modified_beam_search. */
-  decoding?: "greedy_search" | "modified_beam_search";
-  /** How hard hotwords pull. 0 turns them off. */
+  /**
+   * How hard hint hotwords pull on Parakeet. 0, the default, turns them off and decodes greedily.
+   * Above 0 Parakeet runs beam search: on the named corpus that spelled 2 more names in 70 and cost
+   * about 90 ms per final (docs/EAR.md).
+   */
   hotwordScore?: number;
   /** Snap near-misses to the hints' spelling. */
   correct?: boolean;
@@ -71,7 +73,8 @@ function hotwordEncoder(tokensFile: string, score: number) {
   };
 }
 
-export async function sherpaEngine({ threads, silenceMs, decoding = "modified_beam_search", hotwordScore = 2, correct = true }: EngineOptions): Promise<Engine> {
+export async function sherpaEngine({ threads, silenceMs, hotwordScore = 0, correct = true }: EngineOptions): Promise<Engine> {
+  const useHotwords = hotwordScore > 0;
   const [moon, para, vad] = await Promise.all([ensureModel(MODELS.moonshine), ensureModel(MODELS.parakeet), ensureFile(MODELS.vad)]);
   const [moonshine, parakeet] = await Promise.all([
     decoder({
@@ -82,7 +85,7 @@ export async function sherpaEngine({ threads, silenceMs, decoding = "modified_be
       },
     }),
     decoder({
-      decodingMethod: decoding,
+      decodingMethod: useHotwords ? "modified_beam_search" : "greedy_search",
       maxActivePaths: 4,
       modelConfig: {
         transducer: { encoder: `${para}/encoder.int8.onnx`, decoder: `${para}/decoder.int8.onnx`, joiner: `${para}/joiner.int8.onnx` },
@@ -94,7 +97,6 @@ export async function sherpaEngine({ threads, silenceMs, decoding = "modified_be
   ]);
   const hotwords = hotwordEncoder(`${para}/tokens.txt`, hotwordScore);
   const fix = (text: string, hints: readonly string[]) => (correct ? correctWithHints(text, hints) : text);
-  const useHotwords = decoding === "modified_beam_search" && hotwordScore > 0;
   const vadDetector = () =>
     new sherpa.Vad(
       { sileroVad: { model: vad, threshold: 0.5, minSilenceDuration: silenceMs / 1000, minSpeechDuration: 0.25, windowSize: 512 }, sampleRate: 16000, numThreads: 1 },
