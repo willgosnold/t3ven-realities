@@ -66,7 +66,13 @@ const broke = failed("broke", {
   lastError: "pnpm test exited 1: 3 tests failed in scheduler.test.ts",
   updatedAt: iso(T0 - 25 * MIN),
 });
-const oauth = finished("oauth", { projectId: "api", title: "fix oauth redirect", updatedAt: iso(T0 - 12 * MIN), latestRunId: "run-oauth" });
+const oauth = finished("oauth", {
+  projectId: "api",
+  title: "fix oauth redirect",
+  updatedAt: iso(T0 - 12 * MIN),
+  latestRunId: "run-oauth",
+  pullRequest: { number: 12, state: "open", checks: "passing", diff: { additions: 120, deletions: 30, files: 4 } },
+});
 const longTitle = finished("long", {
   title: "migrate the billing exports to the new warehouse schema and backfill March",
   updatedAt: iso(T0 - 40 * MIN),
@@ -125,7 +131,7 @@ export const SHEET: SheetState[] = [
   { name: "now-question", label: "Now: question card", state: () => onCard(full(), ask.id) },
   { name: "now-approval", label: "Now: approval card", state: () => onCard(full(), allow.id) },
   { name: "now-failed", label: "Now: failed card", state: () => onCard(full(), broke.id) },
-  { name: "now-finished", label: "Now: finished card", state: () => onCard(full(), oauth.id) },
+  { name: "now-finished", label: "Now: finished, PR facts", state: () => onCard(full(), oauth.id) },
   { name: "now-long-title", label: "Now: long title", state: () => onCard(full(), longTitle.id) },
   { name: "now-seen", label: "Now: seen card", state: () => onCard(full(), seen.id) },
   { name: "now-loading", label: "Now: reply loading", state: () => onCard(live([oauth]), oauth.id) },
@@ -213,6 +219,9 @@ export const SHEET: SheetState[] = [
   { name: "voice-empty", label: "Voice: heard nothing", state: () => voice(full(), toBilling, { kind: "empty" }) },
   { name: "voice-no-ear", label: "Voice: no ear", state: () => voice(full(), toBilling, { kind: "failed", problem: "no-ear" }) },
   { name: "voice-unreachable", label: "Voice: ear unreachable", state: () => voice(full(), toBilling, { kind: "failed", problem: "unreachable" }) },
+  { name: "rest-dark", label: "Rest: all clear", state: () => ({ ...live([]), rest: { kind: "resting", id: 1 } }) },
+  { name: "rest-count", label: "Rest: count", state: () => ({ ...full(), rest: { kind: "resting", id: 1 } }) },
+  { name: "rest-peek", label: "Rest: peek", state: () => ({ ...full(), rest: { kind: "peek", id: 1, threadIds: [oauth.id] } }) },
   { name: "notice-sent", label: "Notice: Sent", state: () => msgs(onCard(full(), oauth.id), { type: "notice", text: "Sent" }) },
   {
     name: "pair",
