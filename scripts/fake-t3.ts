@@ -7,7 +7,7 @@
 //
 // Scenarios: question, finished, failure, streaming, approval, working, all (default).
 // The token is not checked. Commands from the client drive the threads: answer the question,
-// steer or queue a message, stop, approve, settle, archive, visit, mark unread, launch.
+// steer or queue a message, stop, approve, settle, snooze, archive, visit, mark unread, launch.
 
 type Json = Record<string, unknown>;
 type Ws = import("bun").ServerWebSocket<unknown>;
@@ -27,6 +27,8 @@ interface Thread {
   items: Json[];
   lastVisitedAt: string | null;
   settledAt: string | null;
+  snoozedUntil: string | null;
+  snoozedAt: string | null;
   archivedAt: string | null;
   lastError: string | null;
   updatedAt: string;
@@ -104,7 +106,9 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
       lastVisitedAt: t.lastVisitedAt,
       updatedAt: t.updatedAt,
       settledAt: t.settledAt,
-      settledOverride: null,
+      settledOverride: t.settledAt ? "settled" : null,
+      snoozedUntil: t.snoozedUntil,
+      snoozedAt: t.snoozedAt,
       archivedAt: t.archivedAt,
       lineage: { parentThreadId: null },
       latestVisibleMessage: null,
@@ -274,7 +278,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
   function newThread(id: string, projectId: string, title: string): Thread {
     const t: Thread = {
       id, projectId, title, runs: [], messages: [], requests: [], items: [], lastVisitedAt: null, settledAt: null,
-      archivedAt: null, lastError: null, updatedAt: now(), subs: new Set(), generation: 0, steer: null, replies: new Map(),
+      snoozedUntil: null, snoozedAt: null, archivedAt: null, lastError: null, updatedAt: now(), subs: new Set(), generation: 0, steer: null, replies: new Map(),
     };
     threads.set(id, t);
     return t;
@@ -375,6 +379,8 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
     if (!t) throw new Error(`unknown thread ${String(c.threadId)}`);
     switch (c.type) {
       case "message.dispatch": {
+        // As T3 Code does: a message someone sent ends a settle and a snooze.
+        t.settledAt = t.snoozedUntil = t.snoozedAt = null;
         const text = String(c.text);
         const messageId = String(c.messageId);
         const active = activeRun(t);
@@ -408,6 +414,12 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
       }
       case "thread.settle":
         t.settledAt = now();
+        t.snoozedUntil = t.snoozedAt = null;
+        shellChanged(t);
+        break;
+      case "thread.snooze":
+        t.snoozedUntil = String(c.snoozedUntil);
+        t.snoozedAt = now();
         shellChanged(t);
         break;
       case "thread.archive":
@@ -498,6 +510,8 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
       if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
       if (url.pathname === "/api/auth/websocket-ticket/rpc") return json({ ticket: "fake-ticket" });
       if (url.pathname === "/ws") return srv.upgrade(req) ? undefined : new Response("upgrade failed", { status: 400 });
+      // Any token is a live session that ends in 30 days, as a paired one does.
+      if (url.pathname === "/api/auth/session") return json({ authenticated: true, sessionId: "fake-session", expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString() });
       if (url.pathname === "/api/projects") return json({ projects: PROJECTS });
       const m = /^\/api\/orchestration\/threads\/([^/]+)\/bounded$/.exec(url.pathname);
       if (m) {

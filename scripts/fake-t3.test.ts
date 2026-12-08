@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { connectT3, type T3Client } from "../src/t3/client.ts";
-import { answerQuestion, interrupt, launchThread, markUnread, markVisited, respondToApproval } from "../src/t3/commands.ts";
+import { answerQuestion, interrupt, launchThread, markUnread, markVisited, respondToApproval, settleThread, snoozeThread } from "../src/t3/commands.ts";
 import type { ThreadFeed, ThreadShell } from "../src/t3/types.ts";
 import { startFakeT3, type FakeT3 } from "./fake-t3.ts";
 
@@ -109,6 +109,24 @@ test("finished: a visit clears unseen and mark-unread brings it back", async () 
   await until(() => shell.get("fake-finished")!.unseen === null);
   await client.run(markUnread("fake-finished"));
   await until(() => shell.get("fake-finished")!.unseen === "finished");
+});
+
+test("finished: snooze and settle show in the shell as T3 Code shows them, and a message ends both", async () => {
+  await boot("finished");
+  await until(() => shell.get("fake-seen"));
+  await client.run(snoozeThread("fake-finished", "2027-01-01T09:00:00.000Z"));
+  await until(() => shell.get("fake-finished")!.snoozedUntil === "2027-01-01T09:00:00.000Z" && shell.get("fake-finished")!.snoozedAt);
+  await client.run(settleThread("fake-seen"));
+  await until(() => shell.get("fake-seen")!.settledOverride === "settled");
+  await client.sendMessage({ threadId: "fake-seen", text: "one more thing" });
+  await until(() => shell.get("fake-seen")!.settledOverride === null);
+});
+
+test("the phone's session check finds a live session", async () => {
+  await boot("failure");
+  const res = await fetch(`${fake.origin}/api/auth/session`, { headers: { authorization: "Bearer fake" } });
+  expect(res.status).toBe(200);
+  expect(await res.json()).toMatchObject({ authenticated: true, sessionId: "fake-session" });
 });
 
 test("approval: accepting runs the command and completes", async () => {
