@@ -33,8 +33,16 @@ The rules every screen follows. The numbers live in `LOOK` and the layout consta
   the profile), the rows are lines of the body: `> ` marks the cursor's row and the rest are
   indented to line up. A swipe moves the cursor a row, a tap does its row, and the menu never
   outgrows the body, since the firmware would scroll an overflow itself. Rows past the room scroll
-  to keep the cursor in view. A new menu starts on its first row; the cursor stays on its row when
-  rows come and go. With quick rebuilds the rows are a firmware list, as below.
+  to keep the cursor in view. With quick rebuilds the rows are a firmware list, as below.
+- **A tap sends only what the operator moved the cursor onto.** A row that sends words to an
+  agent (a reply, T3 Code's suggestion, `Merge it` and the other facts rows, a phrase) or takes
+  back its work (`Undo`) is never under the cursor unless the operator swiped it there. So a menu
+  starts on its first row that does not send. When the row under the cursor leaves, the cursor
+  takes its place unless the row there sends, and then goes back to that start row. A row that
+  arrives never moves another under the cursor: the cursor stays on its own row. A firmware list
+  puts its highlight on the first row at every rebuild, so as a list the start row is drawn
+  first. A menu the operator opened to send, Quick reply, has no other row, so it starts on its
+  first. A question's choices are answers, not sends: its screen is opened to answer.
 - **Centred** text is for a state, not content: the base card alone.
 - **No images.** A kind mark as an image tile was considered. It would redraw on every swipe, and
   an image tile costs 150 ms at best on glasses, so text stays.
@@ -57,7 +65,10 @@ a time. Working threads are not here.
 - A card is one thread that has stopped and is not settled or snoozed: asking, waiting on an
   approval, failed, or finished. It shows the glyph, the project and title, how long ago it
   stopped, and the outcome: the `HUD:` block, else the first lines of the reply. A question
-  card shows the question. A failure shows the error. So most cards never need opening.
+  card shows the question, still after the operator answered it, until the card leaves. A
+  failure shows the error. So most cards never need opening.
+- The card on screen and the next one are read, once per stop, so a swipe lands on a reply and
+  not on `Loading...`. Only the next: a read per card in the deck would cost a request each.
 - Facts: under the title, one line of what T3 Code's sidebar knows about the thread's PR: its
   number, its checks (`pass`, `fail`, `running`) or its state (`open`, `draft`, `merged`,
   `closed`), and the lines and files it changes. No PR, no line. The facts do not reorder the
@@ -72,7 +83,8 @@ a time. Working threads are not here.
   a text update, never a page rebuild.
 - The card under the operator's eyes does not move when another thread stops. The count
   changes, and the new card is where the order puts it.
-- Tap: the card's menu. Reply rows come first, five at most, in this order: up to three replies
+- Tap: the card's menu, its cursor on `Answer` or `Open`. Reply rows sit above it, one swipe up,
+  five at most, in this order: up to three replies
   the agent offered under `NEXT:` in its reply to the glasses (`Send "Retry on node 24"`), T3
   Code's suggested next message unless it says what an offered reply says, then what the facts
   call for: `Merge it` when a finished thread's PR is open and green, `Fix the checks` when its
@@ -80,7 +92,8 @@ a time. Working threads are not here.
   row shows whole on the voice confirm page first, so nothing goes out unread. A failed card and
   one that asks in prose get the agent's replies too, where T3 Code suggests nothing. Then
   `Answer` for a question and `Open` otherwise, then `Talk`, `Snooze` and `Settle`. T-3PO's card
-  keeps `Undo` above all of them. Snooze offers `1 hour`, `3 hours` and `Tomorrow`. Settle and
+  keeps `Undo` above all of them. As a firmware list, `Answer` or `Open` is the first row and the
+  rows that send come under it, since a list's highlight starts on its first row. Snooze offers `1 hour`, `3 hours` and `Tomorrow`. Settle and
   Snooze take the card away and show the next one. The menu lives only while its card is in the
   deck, so once words sent from it start the thread, the operator is back on Now.
 - After the last card is the base card, centred: `All clear` when nothing waits, else
@@ -143,8 +156,9 @@ a time. Working threads are not here.
   message, in quotes, as on the card's menu, then the operator's own phrases, then Continue, Run
   the tests, Commit it, Explain briefly, Stop and summarize to fill. A tap sends it, and a reply
   too long for its row shows whole
-first. A phrase is a short message the glasses sent to two or more threads, with no digit, path
-  or code in it. Phrases the operator sends in the thread's situation (failed, finished, stopped,
+  first. A phrase is a short message the operator said or typed on the glasses to two or more
+  threads, with no digit, path or code in it. A tap on a row (a suggestion, a facts row, a default
+  or a phrase) teaches nothing: those are words the app offered. Phrases the operator sends in the thread's situation (failed, finished, stopped,
   working) come first, then the rest by how often they are sent. Near duplicates show once:
   "commit", "commit it" and "Commit this" are one row. The phone page lists the phrases, removes
   one, and turns learning off, which forgets them. `docs/research/phrases.md` says why T3's
@@ -208,7 +222,8 @@ first. A phrase is a short message the glasses sent to two or more threads, with
   count of waiting cards when some wait. `Count while resting` on the phone turns the count off.
 - Rest is not a screen. The stack under it stays, so the operator wakes to exactly where they were.
 - Peek: a thread that stops while the glasses rest shows one line for 5 s, `+ web: audit webhooks`,
-  then they rest again. A question (`?`) or a failure (`x`) peeks the same way. Stops in a burst
+  then they rest again. It paints the moment it starts and ends, as input does, never on the
+  data pace, so it shows its full five seconds. A question (`?`) or a failure (`x`) peeks the same way. Stops in a burst
   show `3 new` instead, and the line stays 5 s from the last one.
 - Tap or scroll at rest: wake only. Nothing acts on a screen the operator has not seen. Hold at
   rest: wake and talk at once, to where the screen they left sends words.
@@ -219,7 +234,7 @@ first. A phrase is a short message the glasses sent to two or more threads, with
   in `REST` in `src/hud/rest.ts`.
 - On a text screen, resting, peeking and waking are text updates in place, a menu painted as text
   included, its cursor where it was. A list menu rests and wakes with a rebuild, and the firmware
-  puts its selection back on the first row.
+  puts its selection back on the first row, which is the menu's start row.
 
 ## T-3PO
 
@@ -236,6 +251,9 @@ model and reasoning level are a setting there, kept on the T-3PO thread itself.
   of its card's menu. Once that thread stops, the row goes: finished work is a card of its own,
   and Undo never archives it.
   It stops and archives that thread and goes back to Now. Saying "undo that" does the same.
+  The strip says `Undone`, and T-3PO's card then reads `Undone: fix the oauth redirect` in place
+  of the `Started:` its reply said, until T-3PO stops again. The card stays: settling T-3PO in
+  T3 Code clears its pin, and pinning it again un-settles it.
 
 ## First-day check
 

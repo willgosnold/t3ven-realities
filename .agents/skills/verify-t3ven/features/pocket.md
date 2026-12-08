@@ -9,7 +9,8 @@ deck, menus, the ticker, typed words and speech, with the HUD drawn at phone siz
 - `pocket-ticker`: a working thread's ticker.
 - `pocket-typed`: typed words, confirmed and sent like spoken ones.
 - `pocket-voice`: a hold records through the browser mic and the ear.
-- `pocket-settings`: the settings sheet.
+- `pocket-settings`: the settings sheet. `Settings` is 48 px tall, and `Back to the HUD` stays on
+  screen however far the sheet scrolls.
 - `pocket-parity`: the same three screens on the simulator and in pocket.
 - `pocket-unpaired`: the unpaired screen points at pocket's own Settings.
 
@@ -26,7 +27,7 @@ so the journey asserts on the painted text as it does in the simulator.
 
 - **Now.** `1/1 asked` over `? web: which migration first`. Shot `now`.
 - **Menu.** `click`: `Answer`. Shot `card-menu`. Choose `Answer`: the question and `Keep separate`. Shot `question`.
-- **Settings.** Phone `Settings`: Hardware, `Run the check`, Simulate, `Drop releases`. Shots `settings-hardware`, `settings-simulate`.
+- **Settings.** `Settings` measures at least 48 px tall. Phone `Settings`: Hardware, `Run the check`, Simulate, `Drop releases`. Scrolled to its end (over 1000 px), `Back to the HUD` is still inside the viewport. Shots `settings-scrolled-back-stays`, `settings-hardware`, `settings-simulate`.
 - **Unpaired.** `Forget`, `Back to the HUD`: `T3ven Pocket ... Tap Settings below`. Shot `unpaired-points-at-settings`.
 
 The older harness, `scripts/pocket.ts` on headless Chromium at 412x915, still drives the ear and
