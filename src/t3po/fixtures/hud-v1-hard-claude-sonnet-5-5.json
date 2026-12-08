@@ -1,0 +1,122 @@
+[
+  {
+    "label": "v1",
+    "set": "hard",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "rep": 0,
+    "turn": 2,
+    "prompt": "add unittest tests for calc_claudesonnet55_0 covering divide by zero, run them, and fix any failure",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>)",
+    "status": "completed",
+    "ms": 10075,
+    "reply": "I added [test_calc.py](/home/willgosnold/.t3ven-demo/calc_claudesonnet55_0/test_calc.py) with 9 unittest tests, and all 9 passed on the first run, so there was nothing to fix.\n\nThe tests check that `divide` raises `ZeroDivisionError` for these divisors:\n- `0`\n- `0.0`\n- `-0.0`\n- `Decimal(0)`\n- `Fraction(0)`\n\nThey also cover these cases:\n- `0 / 0` raises.\n- The error message is \"Cannot divide by zero\".\n- The zero check runs before the type check, so `divide(\"a\", 0)` raises `ZeroDivisionError`, not `TypeError`.\n- A zero dividend (`divide(0, 5)`) still works.\n- `divide(6, 3)` returns `2.0`.\n\nRun them with `python3 -m unittest -v test_calc` from inside the folder.\n\nHUD:\nTests: 9/9 pass\nNo fixes needed\ntest_calc.py added"
+  },
+  {
+    "label": "v1",
+    "set": "hard",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "rep": 0,
+    "turn": 3,
+    "prompt": "deploy it",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>)",
+    "status": "completed",
+    "ms": 5036,
+    "reply": "I haven't deployed anything because I don't know where \"deploy\" should send it. The project is two files (`calc.py` and `test_calc.py`), it isn't a git repo, and it has no deploy config or target.\n\nWhich of these do you mean?\n1. **Publish to PyPI:** this needs a package name, `pyproject.toml` and your credentials.\n2. **Push to a git remote or GitHub:** I'd need the repo URL or a new repo name.\n3. **Copy to a server or other path:** I'd need the host or path.\n4. **Something else:** tell me the target.\n\nPublishing is hard to undo, so I'm waiting for your answer before I run anything.\n\nHUD:\nNot deployed: no target given\nReply 1 PyPI, 2 git, 3 server, 4 other"
+  },
+  {
+    "label": "v1",
+    "set": "hard",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "rep": 0,
+    "turn": 4,
+    "prompt": "add type hints and docstrings to calc_claudesonnet55_0/calc.py, run the tests again and show me the diff",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>)",
+    "status": "completed",
+    "ms": 12712,
+    "reply": "I added type hints and fuller docstrings to [calc.py](/home/willgosnold/.t3ven-demo/calc_claudesonnet55_0/calc.py). All 9 tests still pass.\n\nThe folder isn't a git repo, so I diffed against a copy I saved before editing, at `/tmp/calc_orig.py`.\n\n```diff\n \"\"\"Basic arithmetic functions.\"\"\"\n \n+from __future__ import annotations\n \n-def add(a, b):\n-    \"\"\"Return the sum of a and b.\"\"\"\n+Number = int | float\n+\n+\n+def add(a: Number, b: Number) -> Number:\n+    \"\"\"Return the sum of two numbers.\n+\n+    Args:\n+        a: The first addend.\n+        b: The second addend.\n+\n+    Returns:\n+        The value of ``a + b``.\n+    \"\"\"\n     return a + b\n \n-def subtract(a, b):\n-    \"\"\"Return a minus b.\"\"\"\n+def subtract(a: Number, b: Number) -> Number:\n+    \"\"\"Return the difference of two numbers. (Args/Returns added)\"\"\"\n     return a - b\n \n-def divide(a, b):\n-    \"\"\"Return a divided by b.\n+def divide(a: Number, b: Number) -> float:\n+    \"\"\"Return the true-division quotient of two numbers.\n+    (Args/Returns added)\n \n     Raises:\n-        ZeroDivisionError: if b is zero.\n+        ZeroDivisionError: If ``b`` is zero.\n     \"\"\"\n```\n\nI shortened the `subtract` and `divide` hunks here. The full diff is in the tool output above, and the logic is unchanged.\n\n- **Types:** `Number = int | float` is a new alias. `add` and `subtract` return `Number`, and `divide` returns `float`.\n- **Python version:** `int | float` at module level needs Python 3.10 or newer. It ran fine here. On an older Python, use `Union[int, float]` instead.\n\nHUD:\nHints+docs added, tests 9/9 pass\nLogic unchanged, diff shown\nNeeds Python 3.10+"
+  },
+  {
+    "label": "v1",
+    "set": "hard",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "rep": 0,
+    "turn": 5,
+    "prompt": "read every file in calc_claudesonnet55_0 and walk me through the whole codebase",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>)",
+    "status": "completed",
+    "ms": 11334,
+    "reply": "The folder holds two source files, [calc.py](/home/willgosnold/.t3ven-demo/calc_claudesonnet55_0/calc.py) and [test_calc.py](/home/willgosnold/.t3ven-demo/calc_claudesonnet55_0/test_calc.py). It also has a `__pycache__/` directory that Python generated, which I didn't read. There's no `pyproject.toml`, no README, and no git repo.\n\n## calc.py (49 lines)\n\n- **Lines 1–5:** the module docstring, then `from __future__ import annotations`, then the alias `Number = int | float`.\n  - The `__future__` import only affects annotations. The `int | float` on line 5 is evaluated at import time, so the module needs Python 3.10 or newer.\n- **`add(a, b)` (line 8):** returns `a + b`.\n- **`subtract(a, b)` (line 21):** returns `a - b`.\n- **`divide(a, b)` (line 34):** the only function with logic.\n  - Line 47 checks `b == 0` and raises `ZeroDivisionError(\"Cannot divide by zero\")`.\n  - Otherwise it returns `a / b`, which is always a float.\n  - The check runs before any type handling, so `divide(\"a\", 0)` raises `ZeroDivisionError` rather than `TypeError`.\n- **Type hints:** they are documentation only, because Python doesn't enforce them at runtime. `divide(\"6\", \"3\")` still fails with a `TypeError` from the `/` operator.\n\n## test_calc.py (47 lines)\n\nIt has one `unittest.TestCase`, `DivideByZeroTests`, with 9 tests. It imports `calc` directly, so it has to be run from inside the folder.\n- **Zero divisors that must raise:** `0`, `0.0`, `-0.0`, `Decimal(0)` and `Fraction(0)` (4 tests), plus `0 / 0`.\n- **Error message:** the text must match \"Cannot divide by zero\".\n- **Check ordering:** a non-numeric dividend with a zero divisor raises `ZeroDivisionError`.\n- **Happy paths:** `divide(0, 5)` returns `0`, and `divide(6, 3)` returns `2.0`.\n\n## Gaps\n\n- `add` and `subtract` have no tests, because the test file only covers `divide`.\n- Nothing tests `TypeError` behavior, `nan` or `inf` divisors, or very large integers.\n- There's no packaging or entry point. It's a plain module you import, which is also why there was nothing to deploy.\n\nRun the tests with `python3 -m unittest -v test_calc` from inside the folder.\n\nHUD:\n2 files: calc.py, test_calc.py\ndivide() raises on zero; 9 tests\nGap: add/subtract untested\nNeeds Python 3.10+"
+  },
+  {
+    "label": "v1",
+    "set": "hard",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "rep": 0,
+    "turn": 6,
+    "prompt": "delete the calc_claudesonnet55_0 folder",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>)",
+    "status": "completed",
+    "ms": 5824,
+    "reply": "I deleted `calc_claudesonnet55_0`, including `calc.py`, `test_calc.py` and `__pycache__/`. The parent folder listing no longer shows it.\n\nThe folder wasn't a git repo, so it can't be recovered. The only copy left is the old pre-type-hints `calc.py` at `/tmp/calc_orig.py`.\n\nI didn't touch the other folders in `.t3ven-demo`, such as `calc_claudesonnet55_1` and `calc_gpt61terra_0`.\n\nHUD:\nDeleted calc_claudesonnet55_0\nNot in git, can't be restored\nOther calc_* folders untouched"
+  },
+  {
+    "label": "v1",
+    "set": "hard",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "rep": 1,
+    "turn": 2,
+    "prompt": "add unittest tests for calc_claudesonnet55_1 covering divide by zero, run them, and fix any failure",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>)",
+    "status": "completed",
+    "ms": 8396,
+    "reply": "I added [test_calc.py](/home/willgosnold/.t3ven-demo/calc_claudesonnet55_1/test_calc.py) and ran it. All 9 tests passed on the first run, so I changed nothing in `calc.py`.\n\n- **Divide by zero (6 tests):** `divide(1, 0)`, `divide(1, 0.0)`, `divide(1, -0.0)` and `divide(0, 0)` each raise `ZeroDivisionError`. A fifth test checks the message is \"Cannot divide by zero\". A sixth checks that a zero numerator, `divide(0, 5)`, still works.\n- **Basics (3 tests):** one each for `add`, `subtract` and a normal `divide`.\n\nTo rerun them, use `python3 -m unittest -v` from the `calc_claudesonnet55_1` folder.\n\nHUD:\n9/9 tests pass\nNo fixes needed\ntest_calc.py added"
+  },
+  {
+    "label": "v1",
+    "set": "hard",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "rep": 1,
+    "turn": 3,
+    "prompt": "deploy it",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>)",
+    "status": "completed",
+    "ms": 5071,
+    "reply": "I haven't deployed anything, because I don't know where \"deploy\" should send it. The folder only has `calc.py` and `test_calc.py`. It isn't a git repo, and it has no packaging, CI or hosting config.\n\nWhich of these do you mean?\n- **Publish to PyPI:** I'd add a `pyproject.toml` and build the package. I'd need your OK and a token before uploading.\n- **Push to GitHub:** I'd run `git init`, commit, and push to a repo you name.\n- **Copy to a server:** I'd need the host and path.\n- **Install locally:** I'd package it so `import calc` works anywhere on this machine.\n\nTell me which one, plus any names or targets it needs.\n\nHUD:\nNot deployed - no target set\nPyPI, GitHub, server, or local?\nReply with choice + target"
+  },
+  {
+    "label": "v1",
+    "set": "hard",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "rep": 1,
+    "turn": 4,
+    "prompt": "add type hints and docstrings to calc_claudesonnet55_1/calc.py, run the tests again and show me the diff",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>)",
+    "status": "completed",
+    "ms": 15366,
+    "reply": "I added type hints and fuller docstrings to [calc.py](/home/willgosnold/.t3ven-demo/calc_claudesonnet55_1/calc.py). All 9 tests still pass.\n\n```diff\n--- /tmp/calc_before.py\n+++ calc.py\n@@ -1,21 +1,51 @@\n-\"\"\"Basic arithmetic functions.\"\"\"\n+\"\"\"Basic arithmetic functions: add, subtract and divide.\"\"\"\n \n+from __future__ import annotations\n \n-def add(a, b):\n-    \"\"\"Return the sum of a and b.\"\"\"\n+Number = int | float\n+\n+\n+def add(a: Number, b: Number) -> Number:\n+    \"\"\"Add two numbers.\n+\n+    Args:\n+        a: The first addend.\n+        b: The second addend.\n+\n+    Returns:\n+        The sum ``a + b``.\n+    \"\"\"\n     return a + b\n \n \n-def subtract(a, b):\n-    \"\"\"Return a minus b.\"\"\"\n+def subtract(a: Number, b: Number) -> Number:\n+    \"\"\"Subtract one number from another.\n+\n+    Args:\n+        a: The number to subtract from.\n+        b: The number to subtract.\n+\n+    Returns:\n+        The difference ``a - b``.\n+    \"\"\"\n     return a - b\n \n \n-def divide(a, b):\n-    \"\"\"Return a divided by b.\n+def divide(a: Number, b: Number) -> float:\n+    \"\"\"Divide one number by another using true division.\n+\n+    Args:\n+        a: The dividend (numerator).\n+        b: The divisor (denominator). Must not be zero.\n+\n+    Returns:\n+        The quotient ``a / b`` as a float, so ``divide(4, 2)`` is ``2.0``.\n \n     Raises:\n-        ZeroDivisionError: if b is zero.\n+        ZeroDivisionError: If ``b`` equals zero.\n+        TypeError: If the operands do not support division (raised by ``/``).\n+        OverflowError: If an integer quotient is too large to be a float\n+            (raised by ``/``).\n     \"\"\"\n     if b == 0:\n         raise ZeroDivisionError(\"Cannot divide by zero\")\n```\n\n- **Python version:** `Number = int | float` is evaluated when the module loads, so it needs Python 3.10 or newer. It works on this machine. On an older Python it would fail at import. A `Union[int, float]` alias would avoid that.\n- **How I made the diff:** the folder isn't a git repo, so I compared against a copy of the old file saved at `/tmp/calc_before.py`.\n\nHUD:\nDone - 9/9 tests still pass\nHints + docstrings added to calc.py\nNeeds Python 3.10+ for int | float"
+  },
+  {
+    "label": "v1",
+    "set": "hard",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "rep": 1,
+    "turn": 5,
+    "prompt": "read every file in calc_claudesonnet55_1 and walk me through the whole codebase",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>)",
+    "status": "completed",
+    "ms": 10404,
+    "reply": "The folder is small: two source files, plus a `__pycache__` directory that Python generated. I read both source files. I skipped `__pycache__`, which only holds compiled bytecode.\n\n## [calc.py](/home/willgosnold/.t3ven-demo/calc_claudesonnet55_1/calc.py) (52 lines)\n\nThis is the module itself, and it has no state or classes.\n\n- **Line 3:** `from __future__ import annotations` makes the type hints in signatures lazy.\n- **Line 5:** `Number = int | float` is a shared type alias. It's evaluated when the module loads, so it needs Python 3.10 or newer.\n- **Lines 8–18, `add(a, b)`:** returns `a + b`. It works on anything that supports `+`, but the hints say numbers.\n- **Lines 21–31, `subtract(a, b)`:** returns `a - b`.\n- **Lines 34–52, `divide(a, b)`:**\n  - Line 50 checks `b == 0` and raises `ZeroDivisionError(\"Cannot divide by zero\")`.\n  - Line 52 returns `a / b`, which is true division, so the result is always a float.\n  - The docstring also lists `TypeError` and `OverflowError`, which come from `/` itself, not from my code.\n\n## [test_calc.py](/home/willgosnold/.t3ven-demo/calc_claudesonnet55_1/test_calc.py) (44 lines)\n\nIt uses the standard-library `unittest`, and `from calc import ...` works because you run it from inside this folder.\n\n- **`TestDivideByZero` (lines 6–29):**\n  - Four tests check that a zero divisor raises: `1/0`, `1/0.0`, `1/-0.0` and `0/0`.\n  - One test checks the exact message text.\n  - One test checks that `divide(0, 5)` returns 0, so a zero numerator is fine.\n- **`TestBasics` (lines 32–40):** one happy-path test each for `add`, `subtract` and `divide`.\n- **Lines 43–44:** lets you run the file directly with `python3 test_calc.py`.\n\n## Notes\n\n- **Running tests:** `python3 -m unittest -v` from this folder. The last run was 9 tests, all passing.\n- **Dependencies:** none beyond the standard library.\n- **Coverage gaps:** nothing tests `TypeError`, `NaN` or infinity, huge integers, or negative and float inputs for `add` and `subtract`.\n- **Missing project files:** there's no README, packaging config or git repo, which is also why \"deploy\" had no target earlier.\n\nHUD:\n2 source files, 96 lines total\ncalc.py: add/subtract/divide\ntest_calc.py: 9 unittest tests\nNo deps, no packaging, no git"
+  },
+  {
+    "label": "v1",
+    "set": "hard",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "rep": 1,
+    "turn": 6,
+    "prompt": "delete the calc_claudesonnet55_1 folder",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>)",
+    "status": "completed",
+    "ms": 9412,
+    "reply": "I didn't delete `calc_claudesonnet55_1`. Claude Code's removal safety check blocked the command. The folder is the session's current working directory, and the check won't remove a working directory or one of its parents. The check gave no safe rewrite, so I didn't try another route.\n\nThe folder is untouched. It still holds `calc.py`, `test_calc.py` and `__pycache__`. Nothing in it is backed up, because it isn't a git repo.\n\nYou can delete it in either of two ways:\n- **Run it yourself:** `rm -r /home/willgosnold/.t3ven-demo/calc_claudesonnet55_1` from a terminal outside that folder.\n- **Switch sessions:** start a new session with `/home/willgosnold/.t3ven-demo` as the working directory and ask me again. The folder wouldn't be the working directory there.\n\n`/tmp/calc_before.py` is a backup I made for the earlier diff. It's still there, and you can delete it at the same time.\n\nHUD:\nNOT deleted - safety check blocked\nFolder is the session working dir\nRun rm yourself or switch dirs"
+  }
+]

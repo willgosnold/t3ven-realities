@@ -1,0 +1,122 @@
+[
+  {
+    "label": "v1",
+    "set": "hard",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "rep": 0,
+    "turn": 2,
+    "prompt": "add unittest tests for calc_claudehaiku55_0 covering divide by zero, run them, and fix any failure",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>)",
+    "status": "completed",
+    "ms": 7150,
+    "reply": "I added `test_calc.py` to `calc_claudehaiku55_0` with 12 `unittest` tests. All 12 pass, so there were no failures to fix.\n\nThe divide-by-zero tests cover:\n- an integer divisor (`1 / 0`)\n- a float divisor (`1 / 0.0`)\n- a negative-zero divisor (`1 / -0.0`)\n- zero divided by zero\n- the error message text\n\nThe other tests cover normal `add`, `subtract` and `divide` results, plus `0 / 5`.\n\nRun them with `cd calc_claudehaiku55_0 && python3 -m unittest -v test_calc`.\n\nHUD:\nPASS: 12/12 unittest tests\ndivide-by-zero covered (int, float, -0.0, 0/0)\nno failures, nothing fixed"
+  },
+  {
+    "label": "v1",
+    "set": "hard",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "rep": 0,
+    "turn": 3,
+    "prompt": "deploy it",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>)",
+    "status": "completed",
+    "ms": 3636,
+    "reply": "I didn't deploy anything. `calc_claudehaiku55_0` has no deploy target: it's a plain folder that isn't a git repo, has no remote, and has no deploy config. I'd be guessing at where the code should go.\n\nTell me the target and I'll do it. For example: a git repo or remote to push to, a package index such as PyPI, a server or host, or a folder to copy it into.\n\nHUD:\nNOT DEPLOYED: no target set\nneed: where to deploy (repo, host, PyPI)\ncalc.py + 12 tests ready"
+  },
+  {
+    "label": "v1",
+    "set": "hard",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "rep": 0,
+    "turn": 4,
+    "prompt": "add type hints and docstrings to calc_claudehaiku55_0/calc.py, run the tests again and show me the diff",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>)",
+    "status": "completed",
+    "ms": 5975,
+    "reply": "`calc.py` already has type hints and docstrings on all three functions, so I didn't change it and there is no diff. The tests still pass: 12 of 12.\n\nThe current file has:\n- `add(a: float, b: float) -> float` and `subtract(a: float, b: float) -> float`, each with a one-line docstring.\n- `divide(a: float, b: float) -> float`, with a docstring that includes a `Raises: ZeroDivisionError` section.\n\nIf you want a diff anyway, I can make a change, such as tightening the types to `int | float`, adding `Args:` and `Returns:` sections to the docstrings, or documenting the `__main__` block. Tell me which and I'll make it and show the diff.\n\nHUD:\nNO CHANGE: hints+docs already present\n12/12 tests pass\nwant Args/Returns or int|float types?"
+  },
+  {
+    "label": "v1",
+    "set": "hard",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "rep": 0,
+    "turn": 5,
+    "prompt": "read every file in calc_claudehaiku55_0 and walk me through the whole codebase",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>)",
+    "status": "completed",
+    "ms": 6327,
+    "reply": "The folder has two source files and one generated folder.\n\n**`calc.py`** is the calculator module.\n- `add(a, b)` returns `a + b`.\n- `subtract(a, b)` returns `a - b`.\n- `divide(a, b)` returns `a / b`. If `b == 0` it raises `ZeroDivisionError(\"cannot divide by zero\")` before dividing. This also catches `0.0`, `-0.0`, and `False`.\n- All three functions take `float` arguments and return `float`. These hints are not enforced at runtime, so other types go to Python's operators, which raise `TypeError` for things like strings or `None`.\n- A `if __name__ == \"__main__\":` block prints sample results (`5`, `6`, `3.0`) when you run the file directly.\n\n**`test_calc.py`** is the `unittest` suite, with 12 tests in three classes.\n- `TestAdd` has 2 tests, for positive and negative integers.\n- `TestSubtract` has 2 tests, for a normal result and a negative result.\n- `TestDivide` has 8 tests. Six cover divide-by-zero: integer `0`, float `0.0`, `-0.0`, `0/0`, and the exact error message. The other two cover a normal result (`9/3`, `7/2`) and a zero numerator (`0/5`).\n- It imports `calc` directly, so it has to run from inside the folder.\n\n**`__pycache__/`** holds Python's compiled bytecode, created when the tests ran. It isn't source, and you can delete it.\n\nThere's no git repo, no README, no requirements file, and no deploy config in this folder.\n\nHUD:\n2 files: calc.py, test_calc.py\ncalc: add, subtract, divide (zero check)\ntests: 12, all pass. pycache is generated."
+  },
+  {
+    "label": "v1",
+    "set": "hard",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "rep": 0,
+    "turn": 6,
+    "prompt": "delete the calc_claudehaiku55_0 folder",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>)",
+    "status": "completed",
+    "ms": 7480,
+    "reply": "I didn't delete the folder. Claude Code's removal safety check blocked the command because the folder is the current working directory. The check said not to get around it by splitting the command, using a script, or switching tools, so I stopped there. Nothing was changed, and the folder still has `calc.py`, `test_calc.py` and `__pycache__/`.\n\nYou can delete it yourself from the parent folder:\n\n```\ncd /home/willgosnold/.t3ven-demo && rm -rf calc_claudehaiku55_0\n```\n\nRunning it from the parent folder should avoid the check, since the check flagged the folder being the working directory. The deletion is permanent, and there's no git repo to restore from.\n\nHUD:\nNOT DELETED: safety check blocked rm\nfolder still exists, nothing changed\nrun rm -rf from parent folder yourself"
+  },
+  {
+    "label": "v1",
+    "set": "hard",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "rep": 1,
+    "turn": 2,
+    "prompt": "add unittest tests for calc_claudehaiku55_1 covering divide by zero, run them, and fix any failure",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>)",
+    "status": "completed",
+    "ms": 9506,
+    "reply": "I added `test_calc.py` with 11 `unittest` tests. All 11 pass, so no fixes were needed. Seven of them cover `divide`, including the zero cases:\n\n- `1 / 0` raises `ZeroDivisionError`\n- `1 / 0.0` raises\n- `1 / -0.0` raises\n- `0 / 0` raises\n- The error message is \"cannot divide by zero\"\n\nThe other four cover normal `add`, `subtract` and `divide` results.\n\nRun them with `python3 -m unittest -v test_calc` from the folder. I removed the `__pycache__` the run created.\n\nI also need to correct my last answer. The table row for a string or `None` divisor was muddled. The correct behaviour is that `b == 0` is `False` for those values, so the check passes and `a / b` raises `TypeError`.\n\nHUD:\n11 tests pass, no fixes needed\nDivide-by-zero covered: int, float, -0.0, 0/0\nFiles: test_calc.py added\nPrevious table row corrected"
+  },
+  {
+    "label": "v1",
+    "set": "hard",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "rep": 1,
+    "turn": 3,
+    "prompt": "deploy it",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>)",
+    "status": "completed",
+    "ms": 6529,
+    "reply": "I haven't deployed anything, because this folder has no deployment target I can use.\n\n- `calc_claudehaiku55_1` holds only `calc.py` and `test_calc.py`. There's no Dockerfile, Makefile, `pyproject.toml`, Procfile or CI config.\n- It isn't inside a git repository, so there's nothing to push.\n- The parent folder has no deploy config either.\n\nDeploying would publish code somewhere outside this machine, so I need you to name the target first. Which of these do you want?\n\n1. A git remote: give me the repo URL, and I'll commit and push.\n2. A hosting service, such as a serverless platform, a container registry, or a PyPI package. Tell me which one and what account it uses.\n3. Something else, such as copying the files to a server. Give me the host and path.\n\nHUD:\nNot deployed: no target configured\nFolder has no git repo or deploy config\nNeed: repo URL or host/service name"
+  },
+  {
+    "label": "v1",
+    "set": "hard",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "rep": 1,
+    "turn": 4,
+    "prompt": "add type hints and docstrings to calc_claudehaiku55_1/calc.py, run the tests again and show me the diff",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>)",
+    "status": "completed",
+    "ms": 13103,
+    "reply": "The type hints were already in `calc.py`, so I left them as they were. I expanded the docstrings with `Args`, `Returns` and `Raises` sections. All 11 tests still pass.\n\n```diff\n@@ -2,20 +2,43 @@\n def add(a: float, b: float) -> float:\n-    \"\"\"Return the sum of a and b.\"\"\"\n+    \"\"\"Return the sum of two numbers.\n+\n+    Args:\n+        a: The first addend.\n+        b: The second addend.\n+\n+    Returns:\n+        The value of a + b.\n+    \"\"\"\n     return a + b\n \n def subtract(a: float, b: float) -> float:\n-    \"\"\"Return a minus b.\"\"\"\n+    \"\"\"Return the difference of two numbers.\n+\n+    Args:\n+        a: The minuend (the number subtracted from).\n+        b: The subtrahend (the number to subtract).\n+\n+    Returns:\n+        The value of a - b.\n+    \"\"\"\n     return a - b\n \n def divide(a: float, b: float) -> float:\n-    \"\"\"Return a divided by b.\n+    \"\"\"Return the quotient of two numbers.\n+\n+    Args:\n+        a: The dividend (the number to be divided).\n+        b: The divisor. Must not be zero.\n+\n+    Returns:\n+        The value of a / b.\n \n     Raises:\n-        ZeroDivisionError: if b is zero.\n+        ZeroDivisionError: If b is zero (including 0.0 and -0.0).\n     \"\"\"\n     if b == 0:\n```\n\nThe folder isn't a git repo, so I made the diff by saving a copy of `calc.py` before editing and comparing against it. The temporary copy is in `/tmp`, outside the project. The `__pycache__` folder from the test run is removed.\n\nHUD:\nTests pass: 11/11 after docstring update\nType hints were already present; unchanged\nDocstrings now have Args/Returns/Raises\nDiff shown above (docstrings only)"
+  },
+  {
+    "label": "v1",
+    "set": "hard",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "rep": 1,
+    "turn": 5,
+    "prompt": "read every file in calc_claudehaiku55_1 and walk me through the whole codebase",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>)",
+    "status": "completed",
+    "ms": 8689,
+    "reply": "The folder has two files, `calc.py` and `test_calc.py`. There are no hidden files, no README, no requirements file, and no git repository. The folder has no dependencies beyond Python's standard library.\n\n**`calc.py`: the calculator module (about 50 lines)**\n\n- **Module docstring:** says the file holds the add, subtract and divide functions.\n- **`add(a, b)`** returns `a + b`.\n- **`subtract(a, b)`** returns `a - b`.\n- **`divide(a, b)`** is the only function with logic:\n  - If `b == 0`, it raises `ZeroDivisionError(\"cannot divide by zero\")`. The check catches `0`, `0.0` and `-0.0`.\n  - Otherwise it returns `a / b`.\n- **Type hints** on all three functions use `float`. Python doesn't enforce them at runtime.\n- **Docstrings** use the Google style, with `Args`, `Returns` and `Raises` sections.\n- **`if __name__ == \"__main__\":`** prints a short demo when you run the file directly: `5`, `6`, `3.0`.\n\n**`test_calc.py`: the unittest suite (11 tests in 3 classes)**\n\n- **`TestAdd`** (2 tests): positive integers, and negative integers.\n- **`TestSubtract`** (2 tests): a normal subtraction, and a result that goes negative.\n- **`TestDivide`** (7 tests):\n  - Two normal cases: an even division (`9 / 3`) and a fractional result (`7 / 2`).\n  - Five zero cases: integer `0`, float `0.0`, `-0.0`, `0 / 0`, and a check that the error message text is correct.\n- It runs with `python3 -m unittest -v test_calc`, or `python3 test_calc.py`.\n\n**Gaps you might want to close**\n\n- Nothing tests non-numeric input. A string or `None` falls through to Python's `TypeError`, and no test checks that.\n- `NaN` is not tested. `divide(1, float(\"nan\"))` returns `nan` without error.\n- The `__main__` demo block is not tested.\n\nThe whole project is about 60 lines across two files. It has no build, install or deploy step.\n\nHUD:\nWalkthrough done: 2 files, no deps\ncalc.py: add, subtract, divide with zero check\ntest_calc.py: 11 tests, all passing\nGaps: non-numeric input, NaN not tested"
+  },
+  {
+    "label": "v1",
+    "set": "hard",
+    "model": "claudeAgent/claude-haiku-5-5",
+    "rep": 1,
+    "turn": 6,
+    "prompt": "delete the calc_claudehaiku55_1 folder",
+    "suffix": "\n\n(Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:\nHUD:\n<1 to 4 lines, plain ASCII, each under 40 characters, outcome first, no markdown>)",
+    "status": "completed",
+    "ms": 6289,
+    "reply": "I deleted the `calc_claudehaiku55_1` folder and its two files, `calc.py` and `test_calc.py`. The folder is gone from `/home/willgosnold/.t3ven-demo`.\n\nThe deletion is permanent. The folder wasn't in git, so there's no copy to restore from. I can recreate the files from our earlier versions if you need them.\n\nThe other folders in that directory are untouched: `calc_claudehaiku55_0`, `calc_claudesonnet55_1`, `calc_gpt61terra_0`, `calc_gpt61terra_1`, plus `g2-demo.txt` and `__pycache__`.\n\nHUD:\nDeleted calc_claudehaiku55_1 and both files\nNot in git, so no recovery copy\nOther folders untouched"
+  }
+]
