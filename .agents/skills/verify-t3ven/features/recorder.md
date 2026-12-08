@@ -1,12 +1,15 @@
 # The ear's recorder
 
-A page the ear serves at `/record` where the operator reads sentences aloud for the ear's bench.
-Each recording goes to the ear's corpus with its sentence, and `scripts/ear-bench.ts` then scores
-the operator's own voice (`docs/EAR.md`, Record your own voice).
+A page the ear serves at `/record` where the operator reads sentences aloud. Two rounds:
+`Starter sentences`, the 40 public sentences the bench scores, and `Your words`, sentences the ear
+builds from the operator's own lexicon. Each recording goes to the ear's corpus with its sentence
+and teaches the lexicon as it lands (`docs/EAR.md`, Record your own voice; Lexicon, Your own voice).
 
 ## Sub-features
 
-- `recorder-page`: `Ear recorder`, `Sentence N of 40`, the sentence, `Tap to record`, `Back`, `Skip`.
+- `recorder-page`: `Ear recorder`, `Starter sentences` and `Your words`, `Sentence N of 40`, the
+  sentence, `Tap to record`, `Back`, `Skip`.
+- `recorder-words`: the `Your words` round and its end: journey `words-round`, in [words.md](words.md).
 - `recorder-save`: tap, read, tap: `Recording...`, `Saving...`, `Saved sentence N (x.x s).`
 - `recorder-secret`: over the tailnet the page reads `Connected over your tailnet as <login>` and
   asks for nothing (the ear's `GET whoami`); elsewhere uploads need the ear's secret, pasted once
@@ -15,6 +18,7 @@ the operator's own voice (`docs/EAR.md`, Record your own voice).
 ## How to get to it (user POV)
 
 - Chrome on the phone: `https://bob.tail3b824a.ts.net/ear/record`. Off the tailnet, paste the ear's secret.
+- The Words page's `Record your words` link opens `.../record?round=words`.
 
 ## Driving it with verify.ts
 

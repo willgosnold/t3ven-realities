@@ -233,9 +233,13 @@ export function score(e: Pick<Entry, "said" | "lastSeen" | "heard" | "corrected"
   return (e.corrected ? 100 + e.corrected : 0) + miss * Math.log2(2 + e.said) * 0.5 ** (age / 180);
 }
 
-/** The lexicon: every candidate that is misheard, corrected or the operator's own, best first. */
+/**
+ * The lexicon: every candidate that is misheard, corrected or the operator's own, best first; and
+ * the ones the synthetic voices all got right, which take no slot until the operator's voice disagrees.
+ */
 export function build(cs: readonly Candidate[], heard: ReadonlyMap<string, Heard>, english: English, now: Date): Lexicon {
   const entries: Entry[] = [];
+  const fine: Entry[] = [];
   for (const c of cs) {
     const spans = heard.get(c.say) ?? null;
     const right = spans?.filter((s) => s !== null && heardRight(s, c.term)).length ?? 0;
@@ -249,10 +253,12 @@ export function build(cs: readonly Candidate[], heard: ReadonlyMap<string, Heard
     }
     const good = [...counts.values()].filter((x) => goodAlias(x.alias, c.term, english, x.n));
     const aliases = [...new Set([...c.aliases, ...good.sort((a, b) => b.n - a.n).map((x) => x.alias)])].slice(0, 8);
-    const entry: Entry = { term: c.term, aliases, sources: c.sources, said: c.said, lastSeen: c.lastSeen, heard: h, corrected: c.corrected, pinned: false };
+    const entry: Entry = { term: c.term, aliases, sources: c.sources, said: c.said, lastSeen: c.lastSeen, heard: h, voice: null, corrected: c.corrected, pinned: false };
     if (kept(entry) || c.corrected || (h && h.right < h.of)) entries.push(entry);
+    else if (h) fine.push(entry);
   }
   const rank = (e: Entry) => (kept(e) ? Infinity : score(e, now));
   entries.sort((a, b) => rank(b) - rank(a) || a.term.localeCompare(b.term));
-  return { builtAt: now.toISOString(), entries: entries.slice(0, MAX_ENTRIES) };
+  fine.sort((a, b) => b.said - a.said || a.term.localeCompare(b.term));
+  return { builtAt: now.toISOString(), entries: entries.slice(0, MAX_ENTRIES), fine: fine.slice(0, MAX_ENTRIES) };
 }
