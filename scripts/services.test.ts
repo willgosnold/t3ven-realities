@@ -42,5 +42,7 @@ test("remove names every service session it leaves, the gateway's and the pocket
 
 test("remove names every env file and secret it leaves, with the command that deletes it", () => {
   const out = remove();
-  for (const f of ["t3ven/notify.env", "t3ven/gateway.env", "t3ven/digest.env", "t3ven/gateway-secret", "t3ven-ear/secret"]) expect(out).toMatch(new RegExp(`rm \\S*${f.replace(".", "\\.")}`));
+  const rms = out.split("\n").filter((l) => l.trim().startsWith("rm "));
+  for (const name of ["notify.env", "gateway.env", "digest.env", "gateway-secret"]) expect(rms.some((l) => l.endsWith(`/t3ven/${name}`))).toBe(true);
+  expect(rms.some((l) => l.endsWith("/t3ven-ear/secret"))).toBe(true);
 });
