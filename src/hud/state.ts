@@ -138,6 +138,8 @@ export type Msg =
   /** A thread's prompt suggestion, now and on every change while wanted. */
   | { type: "t3.suggestion"; threadId: ThreadId; suggestion: Suggestion | null }
   | { type: "t3.thread"; feed: ThreadFeed }
+  /** T-3PO's Undo finished: the titles of the threads it stopped and archived, none when there was nothing to undo. */
+  | { type: "t3po.undone"; threadId: ThreadId; titles: string[] }
   | { type: "tap"; target: Target | null; source?: Source }
   /** Words the operator typed. They land on the voice screen's confirm page, bound where a hold would send them. */
   | { type: "typed"; text: string }
@@ -151,10 +153,11 @@ export type Msg =
   | { type: "voice.tick"; take: number };
 
 /**
- * Msgs that paint at once. The final text answers the operator's release, and a notice says how
- * their send landed (`Steered`), so both paint at once too rather than on the data paint window.
+ * Msgs that paint at once. The final text answers the operator's release, and a notice or Undo's
+ * end says how their action landed (`Steered`, `Undone`), so they paint at once too rather than on
+ * the data paint window.
  */
-export const INPUT_MSGS: ReadonlySet<Msg["type"]> = new Set(["check.start", "double", "hold.end", "hold.start", "notice", "scroll", "tap", "typed", "voice.final", "voice.revised"]);
+export const INPUT_MSGS: ReadonlySet<Msg["type"]> = new Set(["check.start", "double", "hold.end", "hold.start", "notice", "scroll", "t3po.undone", "tap", "typed", "voice.final", "voice.revised"]);
 
 /** Plain data. A driver in src/app/drivers.ts runs each type. */
 export type Effect =
@@ -257,6 +260,8 @@ export interface State {
   suggestions: ReadonlyMap<ThreadId, Suggestion | null>;
   /** How many takes were started, so each has its own id. */
   takes: number;
+  /** What T-3PO's Undo took back, by T-3PO's thread, for the stop its card showed. A later stop shows its own reply. */
+  undone: ReadonlyMap<ThreadId, { stop: string; titles: readonly string[] }>;
   /** The utterance on the voice screen, or null when there is none. */
   voice: Take | null;
 }
@@ -281,6 +286,7 @@ export const initialState = (profile: Profile = G2, surface: SurfaceKind = "glas
   surface,
   suggestions: new Map(),
   takes: 0,
+  undone: new Map(),
   voice: null,
 });
 

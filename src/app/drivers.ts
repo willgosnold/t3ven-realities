@@ -142,8 +142,9 @@ export function createDrivers(ctx: DriverContext): Drivers {
     "t3po.undo": (e) => {
       const t3po = [...ctx.threads()].find((t) => t.id === e.threadId);
       if (!t3po) return ctx.dispatch({ type: "notice", text: "Nothing to undo" });
-      void undoLaunches(ctx.client, t3po, ctx.threads())
-        .then((ids) => ctx.dispatch({ type: "notice", text: ids.length ? "Undone" : "Nothing to undo" }))
+      const threads = [...ctx.threads()];
+      void undoLaunches(ctx.client, t3po, threads)
+        .then((ids) => ctx.dispatch({ type: "t3po.undone", threadId: t3po.id, titles: ids.map((id) => threads.find((t) => t.id === id)?.title ?? "a thread") }))
         .catch(failed("Undo failed"));
     },
   };

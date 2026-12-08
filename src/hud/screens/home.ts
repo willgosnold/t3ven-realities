@@ -34,8 +34,10 @@ function ago(iso: string, now: number): string {
   return `${Math.floor(m / (24 * 60))}d`;
 }
 
-/** What the card leads with: the question for a thread that asks, else the reply, outcome first. */
+/** What the card leads with: what T-3PO's Undo took back, the question for a thread that asks, else the reply, outcome first. */
 function outcome(state: State, t: ThreadShell, glyphs: boolean): string {
+  const undone = state.undone.get(t.id);
+  if (undone?.stop === stoppedAt(t)) return undone.titles.map((title) => `Undone: ${foldLine(title, glyphs)}`).join("\n");
   const r = t.pendingRuntimeRequest;
   const questions = r?.kind === "user_input" ? state.questions.get(r.id) : null;
   const q = questions?.[0];

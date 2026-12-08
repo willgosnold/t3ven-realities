@@ -7,7 +7,7 @@ import { screens } from "./screens/index.ts";
 import { trackRunStarts } from "./screens/thread.ts";
 import { menusOf, PROBE_HARDWARE, withHardware, type Profile } from "../surface/profile.ts";
 import { startCheck } from "./screens/check.ts";
-import { applyShellItems, waits } from "./shell.ts";
+import { applyShellItems, stoppedAt, waits } from "./shell.ts";
 import { effectKey, pop, push, top, type Destination, type Effect, type Msg, type Screen, type ScreenModule, type State, type Step } from "./state.ts";
 
 const moduleOf = <S extends Screen>(s: S) => screens[s.kind] as unknown as ScreenModule<S>;
@@ -36,6 +36,7 @@ export function view(state: State): Page {
  */
 export function update(state: State, msg: Msg): Step {
   if (msg.type === "notice") return notify({ state, effects: [] }, msg.text);
+  if (msg.type === "t3po.undone") return notify({ state: slices(state, msg), effects: [] }, msg.titles.length ? "Undone" : "Nothing to undo");
   const rested = rest(state, prune(slices(state, msg)), msg);
   if (rested.done) return issue(follow(state, prune(rested.state)), rested.effects);
   const before = rested.state;
@@ -120,6 +121,10 @@ function slices(state: State, msg: Msg): State {
       return { ...state, suggestions: new Map(state.suggestions).set(msg.threadId, msg.suggestion) };
     case "t3.thread":
       return { ...state, feeds: new Map(state.feeds).set(msg.feed.threadId, msg.feed) };
+    case "t3po.undone": {
+      const t = state.shell.threads.get(msg.threadId);
+      return t && msg.titles.length ? { ...state, undone: new Map(state.undone).set(t.id, { stop: stoppedAt(t), titles: msg.titles }) } : state;
+    }
     default:
       return state;
   }

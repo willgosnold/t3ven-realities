@@ -128,3 +128,21 @@ test("an approval goes out as T3 Code's respond command, and one T3 refuses says
   expect(runs.map((r) => r.payload)).toEqual([expect.objectContaining({ type: "runtime-request.respond", threadId: "a", requestId: "r", decision: "accept" })]);
   expect(msgs).toEqual([{ type: "notice", text: "Answer failed" }]);
 });
+
+test("undo tells the loop the titles it undid, so T-3PO's card can say so", async () => {
+  const t3 = { ...t3po("t3po"), status: "completed" as const, latestRunStartedAt: "2026-12-01T00:00:00.000Z", latestRunCompletedAt: "2026-12-01T00:02:00.000Z" };
+  const child: ThreadShell = { ...t3po("child"), tags: [], title: "fix the oauth redirect", status: "running", createdAt: "2026-12-01T00:01:00.000Z" };
+  const msgs: Msg[] = [];
+  const client = {
+    get: async () => ({ items: [{ item: { type: "user_message", senderThreadId: "t3po" } }] }),
+    run: async () => ({}),
+  } as unknown as T3Client;
+  const drivers = createDrivers({
+    autoSend: false, exit: () => {}, client, dispatch: (msg) => msgs.push(msg), ear: null, log: () => {}, mic: async () => true,
+    streams: {} as Streams, threads: () => [t3, child], t3poName: "T-3PO",
+    transcriber: () => ({ open: () => { throw new Error("no ear in this test"); } }),
+  });
+  run(drivers, { type: "t3po.undo", threadId: "t3po" });
+  await new Promise((r) => setTimeout(r, 10));
+  expect(msgs).toEqual([{ type: "t3po.undone", threadId: "t3po", titles: ["fix the oauth redirect"] }]);
+});
