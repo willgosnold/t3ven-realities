@@ -1,0 +1,121 @@
+# scripts/services.sh on bob, 2026-12-08, under systemd --user
+
+# test-only drop-ins move the units off 8765/8791, where the fix/gauntlet worker's hand-run ear listens
+$ cat /home/willgosnold/.config/systemd/user/t3ven-ear.service.d/test-port.conf /home/willgosnold/.config/systemd/user/t3ven-notify.service.d/test-port.conf
+[Service]
+ExecStart=
+ExecStart=/home/willgosnold/.local/share/mise/installs/bun/latest/bin/bun ear/main.ts --host 127.0.0.1 --port 18765
+[Service]
+Environment=NOTIFY_PORT=18791
+
+$ scripts/services.sh install
+wrote /home/willgosnold/.config/t3ven/notify.env: a read-only T3 session for the notifier (t3 auth session list shows t3ven-notify)
+Created symlink '/home/willgosnold/.config/systemd/user/default.target.wants/t3ven-ear.service' → '/home/willgosnold/.config/systemd/user/t3ven-ear.service'.
+Created symlink '/home/willgosnold/.config/systemd/user/default.target.wants/t3ven-notify.service' → '/home/willgosnold/.config/systemd/user/t3ven-notify.service'.
+started t3ven-ear t3ven-notify. The ear loads its models for a few seconds; then: scripts/services.sh status
+
+$ EAR_PORT=18765 NOTIFY_PORT=18791 scripts/services.sh status
+● t3ven-ear.service - t3ven ear: speech-to-text for the glasses (docs/EAR.md)
+     Active: active (running) since Tue 2026-12-08 03:07:48 CET; 12s ago
+● t3ven-notify.service - t3ven notifier: Even Hub notifications for finished, failed and asking threads
+     Active: active (running) since Tue 2026-12-08 03:07:48 CET; 12s ago
+ear       t3ven ear: connect with a WebSocket
+ear secret in /home/willgosnold/.cache/t3ven-ear/secret
+notifier  {"status":"All clear"}
+
+$ cat /home/willgosnold/.config/systemd/user/t3ven-ear.service
+[Unit]
+Description=t3ven ear: speech-to-text for the glasses (docs/EAR.md)
+After=network-online.target
+
+[Service]
+WorkingDirectory=/home/willgosnold/.t3/worktrees/t3ven-realities/feat-go-live-4506f27957a92645
+ExecStart=/home/willgosnold/.local/share/mise/installs/bun/latest/bin/bun ear/main.ts --host 127.0.0.1 --port 8765
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
+
+$ systemctl --user is-enabled t3ven-ear t3ven-notify
+enabled
+enabled
+
+$ loginctl show-user willgosnold -p Linger
+Linger=yes
+
+$ t3 auth session list --json | bun -e 'const s=await Bun.stdin.json(); const l=(Array.isArray(s)?s:s.sessions).filter(x=>JSON.stringify(x).includes("t3ven-notify")); console.log(JSON.stringify(l.map(x=>({id:x.sessionId??x.id,scopes:x.scopes,expiresAt:x.expiresAt}))))'
+[{"id":"54045027-7de0-4722-b397-1c24b2a38168","scopes":["orchestration:read"],"expiresAt":"2027-12-08T02:07:48.136Z"}]
+
+$ bun scripts/ear-check.ts ear/fixtures/run-tests-commit.wav --url ws://127.0.0.1:18765
+ear/fixtures/run-tests-commit.wav (3.24 s)
+    525 ms  partial  Round round.
+    820 ms  partial  Run the test
+   1126 ms  partial  Run the tests again.
+   1431 ms  partial  Wrong the tests again and
+   1741 ms  partial  Wrong the tests again and commitment.
+   2047 ms  partial  Run the tests again and commit if you want.
+   2349 ms  partial  Run the tests again and commit if they pay.
+   2654 ms  partial  Wrong the tests again and commit if they pass.
+   3461 ms  final    Run the tests again and commit if they pass.
+  release->final 218 ms | 8 partials, 2.5/s, first at 525 ms, longest gap 309 ms
+
+$ curl -fsS -X POST -d '{"receivedIds":[]}' http://127.0.0.1:18791/even/notify
+{"notification":{"available":false}}
+$ bun scripts/demo.ts launch finished
+thread:project:9a8e9658-6dac-4dcd-91e9-b4c506239f81:5d67c8ca-4746-4c9f-afc8-ca673c24e795
+
+$ (poll every 3 s until a demo card shows; showed after about 9 s)
+{"notification":{"available":true,"id":"t3ven-22028d6e-1","title":"+ t3ven demo: t3ven demo feat-go-live-4506f27957a92645: f...","description":"Demo finished.\nStatus: done."}}
+$ curl -fsS -X POST -H 'content-type: application/json' -d '{"receivedIds":["t3ven-22028d6e-1"]}' http://127.0.0.1:18791/even/notify -D - | grep -i -E 'cache-control|^\{'
+Cache-Control: no-store
+{"notification":{"available":false}}
+
+$ curl -fsS -X POST -d '{}' http://127.0.0.1:18791/notify
+{"notification":{"available":false}}
+$ systemctl --user show -p MainPID --value t3ven-notify
+1968206
+
+$ systemctl --user kill -s KILL t3ven-notify
+
+$ systemctl --user show -p MainPID,NRestarts,ActiveState t3ven-notify
+ActiveState=active
+MainPID=1969152
+NRestarts=1
+
+$ curl -fsS http://127.0.0.1:18791/even/widget
+{"status":"All clear"}
+$ journalctl --user -u t3ven-ear -u t3ven-notify --no-pager -o short-iso | grep -v even-poll | tail -n 14
+2026-12-08T03:07:48+01:00 bob systemd[1818]: Started t3ven-notify.service - t3ven notifier: Even Hub notifications for finished, failed and asking threads.
+2026-12-08T03:07:48+01:00 bob bun[1968206]: notify: watching all threads; Even poll at http://127.0.0.1:18791/even/notify
+2026-12-08T03:07:48+01:00 bob bun[1968206]: t3: live
+2026-12-08T03:07:49+01:00 bob bun[1968205]: ear: listening on ws://127.0.0.1:18765
+2026-12-08T03:07:49+01:00 bob bun[1968205]: ear: secret in /home/willgosnold/.cache/t3ven-ear/secret
+2026-12-08T03:08:20+01:00 bob bun[1968206]: {"at":"2026-12-08T02:08:20.839Z","route":"even-outbox","alert":{"threadId":"thread:project:9a8e9658-6dac-4dcd-91e9-b4c506239f81:5d67c8ca-4746-4c9f-afc8-ca673c24e795","moment":"finished","name":"t3ven demo: t3ven demo feat-go-live-4506f27957a92645: finished","key":"thread:project:9a8e9658-6dac-4dcd-91e9-b4c506239f81:5d67c8ca-4746-4c9f-afc8-ca673c24e795:finished:2026-12-08T02:08:20.762Z"},"push":{"title":"+ t3ven demo: t3ven demo feat-go-live-4506f27957a92645: f...","message":"Demo finished.\nStatus: done.","tags":["finished"],"priority":3}}
+2026-12-08T03:08:30+01:00 bob systemd[1818]: t3ven-notify.service: Sent signal SIGKILL to main process 1968206 (bun) on client request.
+2026-12-08T03:08:30+01:00 bob systemd[1818]: t3ven-notify.service: Killed unit cgroup '/user.slice/user-1000.slice/user@1000.service/app.slice/t3ven-notify.service' with SIGKILL on client request.
+2026-12-08T03:08:30+01:00 bob systemd[1818]: t3ven-notify.service: Main process exited, code=killed, status=9/KILL
+2026-12-08T03:08:30+01:00 bob systemd[1818]: t3ven-notify.service: Failed with result 'signal'.
+2026-12-08T03:08:35+01:00 bob systemd[1818]: t3ven-notify.service: Scheduled restart job, restart counter is at 1.
+2026-12-08T03:08:35+01:00 bob systemd[1818]: Started t3ven-notify.service - t3ven notifier: Even Hub notifications for finished, failed and asking threads.
+2026-12-08T03:08:35+01:00 bob bun[1969152]: notify: watching all threads; Even poll at http://127.0.0.1:18791/even/notify
+2026-12-08T03:08:35+01:00 bob bun[1969152]: t3: live
+
+$ scripts/services.sh remove
+removed t3ven-ear t3ven-notify. /home/willgosnold/.config/t3ven/notify.env stays; delete it and revoke t3ven-notify (t3 auth session list) to undo the token.
+
+$ systemctl --user list-unit-files 't3ven*' --no-pager; ls ~/.config/systemd/user | grep t3ven; ss -ltn | grep -E ':18765|:18791|:8791' || echo 'nothing on 18765, 18791 or 8791'
+UNIT FILE STATE PRESET
+
+0 unit files listed.
+nothing on 18765, 18791 or 8791
+
+$ t3 auth session revoke 54045027-7de0-4722-b397-1c24b2a38168
+(the t3 CLI's migration-history warning, 76 lines, cut)
+Revoked session 54045027-7de0-4722-b397-1c24b2a38168.
+
+
+$ bun scripts/demo.ts cleanup
+archived t3ven demo feat-go-live-4506f27957a92645: finished
+1 demo threads archived
+

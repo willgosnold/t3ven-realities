@@ -1,0 +1,14 @@
+[Unit]
+Description=t3ven notifier: Even Hub notifications for finished, failed and asking threads
+After=network-online.target
+
+[Service]
+WorkingDirectory=@REPO@
+EnvironmentFile=%h/.config/t3ven/notify.env
+Environment=T3VEN_NOTIFY_ALL=1 NOTIFY_PORT=8791
+ExecStart=@BUN@ scripts/notify-watch.ts
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
