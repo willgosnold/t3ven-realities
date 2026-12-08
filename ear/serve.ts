@@ -41,7 +41,7 @@ interface Utterance {
   samples: number;
   carry: number | null;
   partialFrom: number;
-  partialInFlight: Promise<void> | null;
+  decodingPartial: boolean;
   lastPartial: string;
   startTimer: ReturnType<typeof setTimeout> | null;
 }
@@ -94,11 +94,12 @@ export function serveEar({ hostname, port, secret, engine, partialEveryMs = 300,
 
   function maybePartial(ws: Socket) {
     const u = ws.data;
-    if (u.phase !== "listening" || u.partialInFlight || u.samples - u.partialFrom < samplesIn(partialEveryMs)) return;
+    if (u.phase !== "listening" || u.decodingPartial || u.samples - u.partialFrom < samplesIn(partialEveryMs)) return;
     u.partialFrom = u.samples;
-    u.partialInFlight = engine.partial(audio(u), u.hints).then(
+    u.decodingPartial = true;
+    engine.partial(audio(u), u.hints).then(
       (text) => {
-        u.partialInFlight = null;
+        u.decodingPartial = false;
         if (u.phase === "listening" && text && text !== u.lastPartial) {
           u.lastPartial = text;
           send(ws, { type: "partial", text });
@@ -106,7 +107,7 @@ export function serveEar({ hostname, port, secret, engine, partialEveryMs = 300,
         maybePartial(ws);
       },
       (e: unknown) => {
-        u.partialInFlight = null;
+        u.decodingPartial = false;
         fail(ws, `partial decode failed: ${String(e)}`);
       },
     );
@@ -114,9 +115,7 @@ export function serveEar({ hostname, port, secret, engine, partialEveryMs = 300,
 
   async function finish(ws: Socket) {
     const u = ws.data;
-    u.phase = "finishing";
-    await u.partialInFlight;
-    if (u.phase !== "finishing") return;
+    u.phase = "finishing"; // a partial still decoding finishes on its own and is dropped
     try {
       const text = await engine.final(audio(u), u.hints);
       if (u.phase !== "finishing") return;
@@ -142,7 +141,7 @@ export function serveEar({ hostname, port, secret, engine, partialEveryMs = 300,
     fetch(req, server) {
       const fresh: Utterance = {
         phase: "awaiting-start", hints: [], speech: null, chunks: [], samples: 0, carry: null,
-        partialFrom: 0, partialInFlight: null, lastPartial: "", startTimer: null,
+        partialFrom: 0, decodingPartial: false, lastPartial: "", startTimer: null,
       };
       if (server.upgrade(req, { data: fresh })) return undefined;
       return new Response("t3ven ear: connect with a WebSocket\n");
