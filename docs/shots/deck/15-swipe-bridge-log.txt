@@ -1,0 +1,16 @@
+# bun scripts/sim.ts up --fake finished --path /dev/bridge-log.html
+# bun scripts/sim.ts input down sleep=1500 down sleep=1500 up sleep=1500
+# Every swipe arrives as a textEvent and paints as textContainerUpgrade. No rebuildPageContainer.
+log [bridge] createStartUpPageContainer
+log [bridge] textContainerUpgrade strip: 1 lines, last "1/2 waiting live"
+log [bridge] textContainerUpgrade body: 9 lines, last "parameter from the first attempt, so every retry looked like"
+log [EvenAppBridge] EvenHub event: {"jsonData":{"containerID":2,"containerName":"body","eventType":2},"textEvent":{"containerID":2,"containerName":"body","eventType":2}}
+log [bridge] textContainerUpgrade strip: 1 lines, last "2/2 waiting live"
+log [bridge] textContainerUpgrade body: 3 lines, last "(loading...)"
+log [bridge] textContainerUpgrade body: 4 lines, last "Install steps now use bun."
+log [EvenAppBridge] EvenHub event: {"jsonData":{"containerID":2,"containerName":"body","eventType":2},"textEvent":{"containerID":2,"containerName":"body","eventType":2}}
+log [bridge] textContainerUpgrade strip: 1 lines, last "2 waiting live"
+log [bridge] textContainerUpgrade body: 2 lines, last "No agents working"
+log [EvenAppBridge] EvenHub event: {"jsonData":{"containerID":2,"containerName":"body","eventType":1},"textEvent":{"containerID":2,"containerName":"body","eventType":1}}
+log [bridge] textContainerUpgrade strip: 1 lines, last "2/2 waiting live"
+log [bridge] textContainerUpgrade body: 4 lines, last "Install steps now use bun."
