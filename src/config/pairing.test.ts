@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ALLOWED_ORIGINS, checkSession, pair, parsePairing, type PairingRequest } from "./pairing.ts";
+import { ALLOWED_ORIGINS, checkSession, claimSession, pair, parsePairing, type PairingRequest } from "./pairing.ts";
 import type { Origin, Session } from "./session.ts";
 
 const CODE = "Q8RZ3NWD5KTC";
@@ -184,4 +184,40 @@ test("ALLOWED_ORIGINS matches the http(s) origins in app.json's network whitelis
     permissions: { name: string; whitelist?: string[] }[];
   };
   expect(manifest.permissions.find((p) => p.name === "network")?.whitelist?.filter((o) => !o.startsWith("ws"))).toEqual([...ALLOWED_ORIGINS]);
+});
+
+describe("claimSession", () => {
+  const bob = "https://bob.tail3b824a.ts.net" as Origin;
+  const NOW = Date.parse("2026-12-08T12:00:00Z");
+  const asked: { url: string; method: string | undefined; headers: unknown }[] = [];
+  const fetchAs = (status: number, body: object) => async (url: string, init?: RequestInit) => {
+    asked.push({ url, method: init?.method, headers: init?.headers });
+    if (url.endsWith("/.well-known/t3/environment")) return Response.json({ label: "bob" });
+    return Response.json(body, { status });
+  };
+
+  test("the pocket service's session becomes a stored tailnet session, with nothing typed", async () => {
+    asked.length = 0;
+    const body = { token: "tok", sessionId: "s-9", expiresAt: "2027-01-07T12:00:00.000Z", login: "op@github", label: "t3ven-pocket-pixel" };
+    const result = await claimSession(bob, { fetch: fetchAs(200, body), now: () => NOW, app: "pocket" });
+    expect(result).toEqual({
+      ok: true,
+      session: { source: "tailnet", origin: bob, token: "tok", serverName: "bob", sessionId: "s-9", expiresAt: Date.parse(body.expiresAt), pairedAt: NOW, login: "op@github" },
+    });
+    expect(asked[0]).toEqual({ url: "https://bob.tail3b824a.ts.net/t3ven/v1/session?for=pocket", method: "POST", headers: undefined });
+  });
+
+  test("an address that does not vouch, or has no pocket service, says so", async () => {
+    for (const status of [401, 403, 404]) {
+      expect(await claimSession(bob, { fetch: fetchAs(status, { error: "no" }), now: () => NOW, app: "glasses" })).toEqual({ ok: false, error: { kind: "not-tailnet", origin: bob } });
+    }
+  });
+
+  test("a network failure is unreachable, and a broken answer is a server problem", async () => {
+    const down = async () => {
+      throw new TypeError("fetch failed");
+    };
+    expect(await claimSession(bob, { fetch: down, now: () => NOW, app: "pocket" })).toEqual({ ok: false, error: { kind: "unreachable", origin: bob, allowed: true } });
+    expect(await claimSession(bob, { fetch: fetchAs(502, { error: "T3 did not issue a session" }), now: () => NOW, app: "pocket" })).toEqual({ ok: false, error: { kind: "server", origin: bob, status: 502 } });
+  });
 });

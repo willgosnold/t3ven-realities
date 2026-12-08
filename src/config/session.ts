@@ -4,8 +4,14 @@
 export type Origin = string & { readonly __brand: "Origin" };
 
 export interface Session {
-  /** "paired" came from the phone page. "dev" came from .env.local and is never stored. */
-  readonly source: "paired" | "dev";
+  /**
+   * "paired" came from a code on the phone page. "tailnet" came from bob's pocket service, which
+   * vouched for the operator over the tailnet, so the app gets another when it ends. "dev" came
+   * from .env.local and is never stored.
+   */
+  readonly source: "paired" | "tailnet" | "dev";
+  /** The tailnet login a "tailnet" session was issued to. */
+  readonly login?: string;
   readonly origin: Origin;
   readonly token: string;
   readonly serverName: string;
@@ -105,7 +111,7 @@ export async function loadSession(store: Store, dev: DevEnv = {}): Promise<Sessi
 }
 
 export async function saveSession(store: Store, session: Session): Promise<void> {
-  if (session.source === "paired") await store.set(KEY, JSON.stringify(session));
+  if (session.source !== "dev") await store.set(KEY, JSON.stringify(session));
 }
 
 /** Drops the stored session. The server keeps it until it expires or the operator revokes it there. */
@@ -124,15 +130,17 @@ function decodeSession(raw: string): Session | null {
   const num = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? x : null);
   const origin = str(v.origin);
   const token = str(v.token);
-  if (v.source !== "paired" || !origin || !/^https?:\/\/[^/]+$/.test(origin) || !token) return null;
+  if ((v.source !== "paired" && v.source !== "tailnet") || !origin || !/^https?:\/\/[^/]+$/.test(origin) || !token) return null;
+  const login = str(v.login);
   return {
-    source: "paired",
+    source: v.source,
     origin: origin as Origin,
     token,
     serverName: str(v.serverName) ?? new URL(origin).hostname,
     sessionId: str(v.sessionId),
     expiresAt: num(v.expiresAt),
     pairedAt: num(v.pairedAt),
+    ...(v.source === "tailnet" && login ? { login } : {}),
   };
 }
 

@@ -16,7 +16,7 @@ export interface Live {
  */
 export type PhoneState =
   | { readonly kind: "unpaired"; readonly address: string; readonly notice: string | null; readonly keep: Session | null }
-  | { readonly kind: "pairing"; readonly origin: Origin; readonly keep: Session | null }
+  | { readonly kind: "pairing"; readonly origin: Origin; readonly keep: Session | null; readonly tailnet?: true }
   | { readonly kind: "paired"; readonly session: Session; readonly live: Live }
   | { readonly kind: "failed"; readonly error: PairError; readonly address: string; readonly keep: Session | null }
   | { readonly kind: "ended"; readonly session: Session; readonly reason: "expired" | "revoked" };

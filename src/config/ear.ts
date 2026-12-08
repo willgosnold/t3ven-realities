@@ -23,10 +23,15 @@ const KEY = "t3ven.ear.v1";
 
 export const defaultEarUrl = (origin: Origin): string => `${origin.replace(/^http/, "ws")}/ear`;
 
-/** The ear to use with the server at `origin`, or null until the operator sets a secret. */
-export function earFor(setting: EarSetting | null, origin: Origin | null): Ear | null {
+/**
+ * The ear to use with the server at `origin`: the operator's setting, else over the tailnet the
+ * default beside the server with no secret (the ear knows the operator there), else null.
+ */
+export function earFor(setting: EarSetting | null, origin: Origin | null, tailnet = false): Ear | null {
   const url = setting?.address ?? (origin ? defaultEarUrl(origin) : null);
-  return setting && url ? { url, secret: setting.secret } : null;
+  if (!url) return null;
+  if (setting) return { url, secret: setting.secret };
+  return tailnet ? { url, secret: "" } : null;
 }
 
 /** Whether this build's app.json lets the Even app reach the ear at `url`. */

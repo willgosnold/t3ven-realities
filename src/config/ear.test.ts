@@ -18,6 +18,11 @@ describe("earFor", () => {
     expect(earFor(null, bob)).toBeNull();
     expect(earFor({ address: null, secret: "s" }, null)).toBeNull();
   });
+
+  test("over the tailnet the default ear needs no secret, and an ear set up by hand keeps its own", () => {
+    expect(earFor(null, bob, true)).toEqual({ url: "wss://bob.tail3b824a.ts.net/ear", secret: "" });
+    expect(earFor({ address: "wss://ear.example/x", secret: "s" }, bob, true)).toEqual({ url: "wss://ear.example/x", secret: "s" });
+  });
 });
 
 describe("parseEar", () => {

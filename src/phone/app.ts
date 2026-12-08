@@ -1,13 +1,14 @@
 // The phone side of the app: holds the session and the ear setting, runs pairing, and keeps the
 // page and the boot code told. The boot code follows `onState` and feeds live status back.
 import { earFor, loadEar, parseEar, saveEar, type Ear, type EarSetting } from "../config/ear.ts";
-import { checkSession, pair, parsePairing } from "../config/pairing.ts";
+import { checkSession, claimSession, pair, parseOrigin, parsePairing, type PairResult } from "../config/pairing.ts";
 import {
   forgetSession,
   loadSession,
   saveSession,
   sessionClock,
   type DevEnv,
+  type Origin,
   type Session,
   type Store,
 } from "../config/session.ts";
@@ -64,6 +65,11 @@ export interface PhoneOptions {
   runCheck?(): void;
   /** The digest service's address changed, so the app connects again. */
   onDigest?(): void;
+  /**
+   * Where to claim a session over the tailnet with no code: on launch with none, when one ends, and
+   * when the form is sent with an address and no code. Absent: codes only.
+   */
+  readonly tailnet?: { readonly origin: Origin; readonly app: "pocket" | "glasses" };
 }
 
 export interface PhoneApp {
@@ -118,7 +124,10 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
   let digestAddress: string | null = await loadDigestAddress(opts.store);
   let models: ModelsView = NO_MODELS;
   let modelsRead = 0;
-  const currentEar = () => earFor(ear, activeSession(state)?.origin ?? null) ?? opts.dev?.ear ?? null;
+  const currentEar = () => {
+    const session = activeSession(state);
+    return earFor(ear, session?.origin ?? null, session?.source === "tailnet") ?? opts.dev?.ear ?? null;
+  };
 
   const page = mountPhonePage(opts.root, {
     pair: (address, code) => void submit(address, code),
@@ -290,14 +299,31 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
   async function submit(address: string, code: string) {
     if (state.kind === "pairing") return;
     const parsed = parsePairing(address, code);
+    // An address and no code: ask that server to vouch for the operator over the tailnet.
+    const origin = !parsed.ok && parsed.field === "code" && opts.tailnet ? parseOrigin(address) : null;
+    if (origin) return void (await connect(origin, claimSession(origin, { fetch: fetchFn, now, app: opts.tailnet!.app }), "tailnet"));
     if (!parsed.ok) return page.fieldError(parsed.field, parsed.reason);
+    await connect(parsed.request.origin, pair(parsed.request, { fetch: fetchFn, now }), "code");
+  }
+
+  /** Shows the attempt, then the session it brought, or why not. A quiet attempt that fails leaves the form as it was. */
+  async function connect(origin: Origin, attempt: Promise<PairResult>, via: "code" | "tailnet", loud = true): Promise<boolean> {
     const keep = activeSession(state);
-    set({ kind: "pairing", origin: parsed.request.origin, keep });
-    const result = await pair(parsed.request, { fetch: fetchFn, now });
-    if (!result.ok) return set({ kind: "failed", error: result.error, address: parsed.request.origin, keep });
+    const before = state;
+    set({ kind: "pairing", origin, keep, ...(via === "tailnet" ? { tailnet: true as const } : {}) });
+    const result = await attempt;
+    if (!result.ok) {
+      set(loud ? { kind: "failed", error: result.error, address: origin, keep } : before);
+      return false;
+    }
     await saveSession(opts.store, result.session).catch((e) => console.warn(`[t3ven] could not store the session: ${e}`));
     set({ kind: "paired", session: result.session, live: CONNECTING });
+    return true;
   }
+
+  /** A session over the tailnet with nothing typed, or false when the tailnet does not vouch. */
+  const claimQuietly = () =>
+    opts.tailnet ? connect(opts.tailnet.origin, claimSession(opts.tailnet.origin, { fetch: fetchFn, now, app: opts.tailnet.app }), "tailnet", false) : Promise.resolve(false);
 
   async function forget() {
     if (state.kind !== "paired") return;
@@ -306,7 +332,9 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
     const notice =
       session.source === "dev"
         ? "The dev token from .env.local comes back on reload."
-        : `Forgot ${session.serverName}. The server keeps the session until it expires. To end it now, run t3 auth session revoke ${session.sessionId ?? "<id>"} there.`;
+        : session.source === "tailnet"
+          ? `Forgot ${session.serverName}. Reload to connect again over your tailnet, or pair with a code.`
+          : `Forgot ${session.serverName}. The server keeps the session until it expires. To end it now, run t3 auth session revoke ${session.sessionId ?? "<id>"} there.`;
     set({ kind: "unpaired", address: session.origin, notice, keep: null });
   }
 
@@ -316,8 +344,10 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
     const check = await checkSession(session, { fetch: fetchFn, now });
     if (activeSession(state) !== session) return;
     if (check.kind === "dead") {
-      if (session.source === "paired") await forgetSession(opts.store).catch(() => {});
-      return set({ kind: "ended", session, reason: check.reason });
+      if (session.source !== "dev") await forgetSession(opts.store).catch(() => {});
+      set({ kind: "ended", session, reason: check.reason });
+      if (session.source === "tailnet") await claimQuietly();
+      return;
     }
     if (state.kind === "paired" && check.kind === "live" && check.expiresAt !== null && check.expiresAt !== session.expiresAt) {
       const updated: Session = { ...session, expiresAt: check.expiresAt };
@@ -327,10 +357,15 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
   }
 
   const loaded = await loadSession(opts.store, opts.dev);
-  if (!loaded) set({ kind: "unpaired", address: "", notice: null, keep: null });
-  else if (sessionClock(loaded, now()) === "expired") {
-    await forgetSession(opts.store).catch(() => {});
-    set({ kind: "ended", session: loaded, reason: "expired" });
+  const clock = loaded && sessionClock(loaded, now());
+  if (!loaded) {
+    set({ kind: "unpaired", address: opts.tailnet?.origin ?? "", notice: null, keep: null });
+    void claimQuietly();
+  } else if (clock === "expired" || (loaded.source === "tailnet" && clock === "ending")) {
+    // A tailnet session near its end is swapped for a fresh one, so the operator never pairs.
+    if (clock === "expired") await forgetSession(opts.store).catch(() => {});
+    set(clock === "expired" ? { kind: "ended", session: loaded, reason: "expired" } : { kind: "paired", session: loaded, live: CONNECTING });
+    if (loaded.source === "tailnet") void claimQuietly();
   } else {
     set({ kind: "paired", session: loaded, live: CONNECTING });
     void recheck();
