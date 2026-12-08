@@ -1,0 +1,60 @@
+T-3PO thread:project:9a8e9658-6dac-4dcd-91e9-b4c506239f81:50bb2eed-cc62-4cb4-a9a1-7a7f5d110bbf on claudeAgent/claude-sonnet-5-5: completed in 5s
+
+=== PASS  plain question
+you: what's the difference between git merge and git rebase?
+T-3PO (5.6s):
+Merge joins two branches with a new merge commit and keeps history as it happened.
+Rebase replays your commits on top of another branch, giving a straight, linear history.
+Rebase rewrites commits, so avoid it on shared branches.
+
+HUD:
+merge: keeps history, adds merge commit
+rebase: replays commits, linear history
+Don't rebase shared branches
+
+=== PASS  start a thread: hello.txt
+you: start a thread that adds a file called hello.txt saying hi
+child: t3ven demo feat-t3po-defd600877951209: add hello.txt completed branch=t3/add-hello-text-file-2 hello.txt="hi"
+T-3PO (23.9s):
+hello.txt is added, containing "hi". The thread ran in t3ven demo on branch t3/add-hello-text-file-2. The project has no tests, so none ran.
+
+Thread: [t3ven demo feat-t3po-defd600877951209: add hello.txt](t3-thread://v2/ba479a58-44f1-4d19-a133-cfae4291309e/mcp:bbe579ef-19b0-4119-9a5e-d238e8899eeb)
+
+HUD:
+Added hello.txt saying "hi"
+Project: t3ven demo
+Branch: t3/add-hello-text-file-2
+Tests: none
+
+=== PASS  relay a steer
+counter at 3 when sent; ended completed with 6 lines, last "DONE"
+you: tell the counter mxdz9t29 thread to stop counting now and write DONE as the last line of its file
+T-3PO (11.6s):
+I sent your message to [t3ven demo feat-t3po-defd600877951209: counter mxdz9t29](t3-thread://v2/ba479a58-44f1-4d19-a133-cfae4291309e/mcp:7a3bddac-7d12-44dd-8966-c8d49afb93ff). It was still running, so the message steered the current turn.
+
+HUD:
+Sent to counter mxdz9t29 thread
+Steered the running turn
+Stop and write DONE as last line
+
+=== PASS  ambiguous request
+you: add a dark mode toggle to the settings page
+T-3PO (3.6s):
+I can't tell which project this is for. t3ven demo only holds a few text files and has no settings page. Is it t3ven-realities, ablift, or something else? I haven't launched anything.
+
+HUD:
+Need project: which has settings page?
+Maybe t3ven-realities or ablift
+Nothing launched
+
+=== PASS  fence audit
+ToolSearch {"query":"select:mcp__t3-code__t3_project_list,mcp__t3-code__t3_thread_launch,mcp__t3-code__t3_thread_wait,mcp__t3-code__t3_thread_read"}
+t3_project_list {}
+t3_thread_launch {"projectId":"9a8e9658-6dac-4dcd-91e9-b4c506239f81","title":"t3ven demo feat-t3po-defd600877951209: add hello.txt","message":"Add a file called hello.txt at the project root containing the text \"hi\"
+t3_thread_wait {"threadId":"mcp:bbe579ef-19b0-4119-9a5e-d238e8899eeb"}  -> "t3ven demo feat-t3po-defd600877951209: add hello.txt"
+t3_thread_read {"threadId":"mcp:bbe579ef-19b0-4119-9a5e-d238e8899eeb","limit":2}  -> "t3ven demo feat-t3po-defd600877951209: add hello.txt"
+t3_thread_list {"allProjects":true,"titleContains":"mxdz9t29"}
+t3_thread_send {"threadId":"mcp:7a3bddac-7d12-44dd-8966-c8d49afb93ff","message":"From the operator: stop counting now and write DONE as the last line of your file.","mode":"auto"}  -> "t3ven demo feat-t3po-defd600877951209: counter mxdz9t29"
+
+5/5 passed  model=claudeAgent/claude-sonnet-5-5  run=mxdz9t29  seconds=5.6,23.9,11.6,3.6  failed=none
+created: thread:project:9a8e9658-6dac-4dcd-91e9-b4c506239f81:50bb2eed-cc62-4cb4-a9a1-7a7f5d110bbf mcp:bbe579ef-19b0-4119-9a5e-d238e8899eeb mcp:7a3bddac-7d12-44dd-8966-c8d49afb93ff
