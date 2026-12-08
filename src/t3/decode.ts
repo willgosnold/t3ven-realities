@@ -126,6 +126,7 @@ export function decodeThread(v: unknown): ThreadShell | null {
     latestRunCompletedAt: strOrNull(v.latestRunCompletedAt),
     snoozedUntil: strOrNull(v.snoozedUntil),
     snoozedAt: strOrNull(v.snoozedAt),
+    createdAt: strOrNull(v.createdAt),
     tags: Array.isArray(v.tags) ? v.tags.filter((tag): tag is string => typeof tag === "string") : [],
     pullRequest: currentPullRequest(v),
   };
