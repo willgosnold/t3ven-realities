@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { ThreadShell } from "../t3/types.ts";
-import { update, view } from "./loop.ts";
+import { paintsAtOnce, update, view } from "./loop.ts";
 import { layout, patch, type Page } from "./page.ts";
 import { asking, changed, clock, failed, finished, iso, labels, openFromNow, snapshot, T0, textOf, working } from "./screens/fixtures.ts";
 import { effectKey, initialState, top, type Effect, type Msg, type RestSettings, type State } from "./state.ts";
@@ -185,6 +185,27 @@ describe("peek", () => {
     expect(g.strip()).toBe("+ web: w");
     g.advance(1);
     expect(g.strip()).toBe("1 waiting");
+  });
+
+  test("a peek, and its end, paint at once, as input does, so the line shows its full five seconds", () => {
+    const g = rested([working("w", 5), working("x", 5)]);
+    const stop = changed(finished("w", later));
+    const before = g.state;
+    g.send(stop);
+    expect(paintsAtOnce(before, g.state, stop)).toBe(true);
+    const tick = clock(T0 + 2 * SEC);
+    const peeking = g.state;
+    g.send(tick);
+    expect(paintsAtOnce(peeking, g.state, tick)).toBe(false);
+    const shown = g.state;
+    g.advance(5 * SEC);
+    expect(paintsAtOnce(shown, g.state, { type: "rest.due", id: shown.rest.id })).toBe(true);
+    const lit = glasses([working("x", 5)]);
+    const data = changed(working("x", 4));
+    const was = lit.state;
+    lit.send(data);
+    expect(paintsAtOnce(was, lit.state, data)).toBe(false);
+    expect(paintsAtOnce(was, was, tap)).toBe(true);
   });
 
   test("a question or a failure peeks the same way", () => {

@@ -2,7 +2,7 @@
 // one request go one at a time and are sent together after the last.
 import type { Question as Asked } from "../../t3/types.ts";
 import { notify } from "../notice.ts";
-import { nextQuestion, seeing, talk } from "../open.ts";
+import { answer, nextQuestion, seeing, talk, unanswered } from "../open.ts";
 import { detailFits, type Item } from "../page.ts";
 import { threadName } from "../shell.ts";
 import { pop, replace, type Effect, type Screen, type ScreenModule, type State, type Step } from "../state.ts";
@@ -23,12 +23,11 @@ function items(state: State, s: Question, q: Asked): Item[] {
 }
 
 /** The last pick sends every answer at once, then triage moves on. */
-function answer(state: State, s: Question, questions: readonly Asked[], value: string): Step {
+function pick(state: State, s: Question, questions: readonly Asked[], value: string): Step {
   const picked = [...s.picked, value];
   if (picked.length < questions.length) return { state: replace(state, { ...s, picked }), effects: [] };
   const answers = Object.fromEntries(questions.map((q, i) => [q.id, q.multiSelect ? [picked[i]!] : picked[i]!]));
-  const answered = { ...state, questions: new Map(state.questions).set(s.requestId, null) };
-  const next = nextQuestion(answered, s.threadId);
+  const next = nextQuestion(answer(state, s.requestId), s.threadId);
   return notify({ ...next, effects: [{ type: "t3.answer", threadId: s.threadId, requestId: s.requestId, answers }, ...next.effects] }, "Sent");
 }
 
@@ -64,12 +63,12 @@ export const question: ScreenModule<Question> = {
     if (target?.kind === "showAll" && target.requestId === s.requestId) return { state: replace(state, { ...s, full: true }), effects: [] };
     if (target?.kind !== "answer" || !questions) return;
     if (target.threadId !== s.threadId || target.requestId !== s.requestId || target.step !== s.picked.length) return;
-    return answer(state, s, questions, target.value);
+    return pick(state, s, questions, target.value);
   },
 
   alive(state, s) {
     const t = state.shell.threads.get(s.threadId);
-    return t?.pendingRuntimeRequest?.id === s.requestId && state.questions.get(s.requestId) !== null;
+    return t?.pendingRuntimeRequest?.id === s.requestId && unanswered(state, s.requestId);
   },
 
   talksTo(state, s) {

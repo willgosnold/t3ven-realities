@@ -13,7 +13,12 @@ the first paint. With `--menus list` the same rows are a firmware list.
 - `menu-rest`: the glasses rest over an open menu and wake to it, the cursor where it was.
 - `menu-no-rebuild`: opening, moving, closing, resting and waking are text updates.
 - `menu-both-paths`: every journey passes with `--menus list` and with text menus.
-- `menu-cold-start`: a wake that cold starts on a menu brings it back, cursor on its first row.
+- `menu-cold-start`: a wake that cold starts on a menu brings it back, cursor on its start row.
+- `menu-start`: a menu starts on its first row that does not send: a card's on `Answer` or
+  `Open`, the rows that send above it. As a list `Answer` or `Open` is drawn first. Quick reply,
+  where every row sends, starts on its first.
+- `menu-late-row`: a row that arrives (T3's suggestion, seconds after the menu opened) never
+  moves a row that sends under the cursor, and a tap then opens and sends nothing.
 
 ## How to get to it (user POV)
 
@@ -21,7 +26,7 @@ the first paint. With `--menus list` the same rows are a firmware list.
 
 ## Driving it with verify.ts
 
-Run `bun scripts/verify.ts run menus`.
+Run `bun scripts/verify.ts run menus menus-sends menus-sends-list`.
 
 Preconditions:
 
@@ -35,6 +40,14 @@ Preconditions:
 - **Cold start.** `up` to the question card, `click`, then `j.reload()`: `Answer`, `Talk`, `Snooze`, `Settle` come back with the cursor on `Answer`. Shot `07-menu-after-cold-start`; the reload is the one rebuild after the first paint.
 - **Both paths.** `bun scripts/verify.ts run all --menus list` and `run all` without it.
 
+Journeys `menus-sends` (`?menus=text&rest=never`) and `menus-sends-list` (`?menus=list&rest=never`),
+fake scenario `late`: one finished card whose suggestion `commit this` comes 45 s after its run, some 15 s
+after the simulator is up.
+
+- **Opens on Open.** `1/1  done`, `click`. The rows are `Open`, `Talk`, `Snooze`, `Settle` right under the strip, the cursor on `Open` (shot `01-menu-before-suggestion`).
+- **The suggestion lands.** As text: `Send "commit this"` above `Open`, the cursor still on `Open` (shot `02-suggestion-above-cursor-on-open`); `up` puts it on the suggestion, `down` back. As a list: `Open`, `Send "commit this"`, `Talk`, so the rebuild's highlight is on `Open` (shot `02-suggestion-under-open-first`).
+- **Tap.** `click` opens the thread, and the server logs no `message.dispatch` for 3 s (shot `03-tap-opened-sent-nothing`).
+
 ## Gotchas
 
 - `j.choose` and every `j.see` read a text menu's rows plain, one per line, as a list shows them,
@@ -42,3 +55,6 @@ Preconditions:
 - The menus journey sets `?menus=text` itself, so `--menus list` does not change it.
 - The fake has one working thread, so Working's cursor has nowhere to move; the card menu proves
   the moves.
+- `late` stays out of scenario `all`: its suggestion lands after boot and would add a row under
+  the other journeys. Its 45 s counts from the fake's start, so a much slower simulator boot
+  would let the row land before the menu opens, and the journey fails at its first `see`.

@@ -55,6 +55,12 @@ for good.
   own work. Free disk changes (6 GB once, 255 GB on 2026-12-08). Run `df -h /` before any download and never let free
   space drop under 2 GB. Keep downloads small and delete what you do not keep.
 - Tokens live in `.env.local` only. Never in git, logs, PR text or screenshots.
+- **The tailnet is the trust boundary** (the operator's standing rule, 2026-12-08). The operator is
+  the only person on it. Reaching a service over the tailnet is proof enough of who is asking, so
+  do not make the operator pair, paste or scan a secret for something only the tailnet can reach,
+  and do not spend effort hiding a secret from the tailnet. This repo is public and GitHub is not
+  the tailnet, so the line above still holds for git, PR text, screenshots and anything else that
+  leaves the tailnet. Never put one of these services on Tailscale Funnel or a public address.
 - Install npm packages with `--ignore-scripts`. Add a dependency only when it earns its place.
 - Never `pkill -f` a pattern your own command line contains. Use `sim.ts down`.
 - Stay inside the files your brief names. If you must touch another area, keep it to a few

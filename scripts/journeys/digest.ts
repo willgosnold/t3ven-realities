@@ -42,7 +42,8 @@ export const digestDown: Journey = {
     if (DIGEST.test(text)) throw new Error("a digest came from a service that is down");
     await j.shot("unreachable-first-lines");
     await j.press("click");
-    await j.see(/Send "commit this"\n *(> )?Open/);
+    // As text the suggestion sits above Open; as a list Open comes first.
+    await j.see(/Send "commit this"\n *(> )?Open|^Open\nSend "commit this"$/m);
     await j.shot("unreachable-menu");
   },
 };

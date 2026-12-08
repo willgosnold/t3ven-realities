@@ -6,10 +6,17 @@ import { notify } from "./notice.ts";
 import { activeThreads, attention, pendingApproval, threadName } from "./shell.ts";
 import { pop, push, replace, top, type Destination, type Effect, type Msg, type Screen, type State, type Step, type Take } from "./state.ts";
 
+/** Whether the request still waits on the operator: not answered here, and not found gone. */
+export const unanswered = (state: State, requestId: RuntimeRequestId): boolean =>
+  state.questions.get(requestId) !== null && !state.answered.has(requestId);
+
+/** Marks the request answered here. Its questions stay, for the card's text. */
+export const answer = (state: State, requestId: RuntimeRequestId): State => ({ ...state, answered: new Set(state.answered).add(requestId) });
+
 /** The question the thread is asking, unless it was answered here or found gone. */
 function asking(state: State, t: ThreadShell): RuntimeRequestId | null {
   const r = t.pendingRuntimeRequest;
-  return r?.kind === "user_input" && state.questions.get(r.id) !== null ? r.id : null;
+  return r?.kind === "user_input" && unanswered(state, r.id) ? r.id : null;
 }
 
 const card = (threadId: ThreadId, requestId: RuntimeRequestId): Screen =>
@@ -71,7 +78,7 @@ export function putAway(state: State, threadId: ThreadId, effect: Effect, word: 
 /** Words for a thread: the answer to its question when it asks one that takes words, else a message. */
 export function talkTo(state: State, threadId: ThreadId): Destination {
   const r = state.shell.threads.get(threadId)?.pendingRuntimeRequest;
-  const questions = r?.kind === "user_input" ? state.questions.get(r.id) : null;
+  const questions = r?.kind === "user_input" && unanswered(state, r.id) ? state.questions.get(r.id) : null;
   const q = questions?.length === 1 ? questions[0]! : null;
   return r && q?.allowCustomAnswer ? { kind: "answer", threadId, requestId: r.id, questionId: q.id } : { kind: "thread", threadId };
 }
@@ -105,11 +112,12 @@ export function talk(state: State, to: Destination, by?: Msg): Step {
 }
 
 /**
- * Shows words the operator did not say, such as a suggestion too long for its row, on the voice
- * screen's confirm page before they go: a tap sends them, a double tap cancels, a hold records over them.
+ * Shows words the operator did not say, typed words or a row's words too long for it, on the voice
+ * screen's confirm page before they go: a tap sends them, a double tap cancels, a hold records over
+ * them. `offered`: a row offered them, so they teach no phrase.
  */
-export function confirm(state: State, to: Destination, text: string): Step {
-  const take: Take = { id: state.takes + 1, to, hints: [], phase: { kind: "heard", text, sendsIn: null } };
+export function confirm(state: State, to: Destination, text: string, offered = false): Step {
+  const take: Take = { id: state.takes + 1, to, hints: [], ...(offered && { offered: true }), phase: { kind: "heard", text, sendsIn: null } };
   return { state: push({ ...state, takes: take.id, voice: take }, { kind: "voice", take: take.id }), effects: [] };
 }
 

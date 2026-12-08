@@ -84,6 +84,8 @@ export interface Take {
   context?: readonly string[];
   /** A hold started it, so its release, whenever one arrives, ends it. */
   held?: boolean;
+  /** A row offered the words, too long to show whole there. They teach no phrase. */
+  offered?: true;
   phase: TakePhase;
 }
 
@@ -139,6 +141,8 @@ export type Msg =
   /** A thread's prompt suggestion, now and on every change while wanted. */
   | { type: "t3.suggestion"; threadId: ThreadId; suggestion: Suggestion | null }
   | { type: "t3.thread"; feed: ThreadFeed }
+  /** T-3PO's Undo finished: the titles of the threads it stopped and archived, none when there was nothing to undo. */
+  | { type: "t3po.undone"; threadId: ThreadId; titles: string[] }
   | { type: "tap"; target: Target | null; source?: Source }
   /** Words the operator typed. They land on the voice screen's confirm page, bound where a hold would send them. */
   | { type: "typed"; text: string }
@@ -152,10 +156,11 @@ export type Msg =
   | { type: "voice.tick"; take: number };
 
 /**
- * Msgs that paint at once. The final text answers the operator's release, and a notice says how
- * their send landed (`Steered`), so both paint at once too rather than on the data paint window.
+ * Msgs that paint at once. The final text answers the operator's release, and a notice or Undo's
+ * end says how their action landed (`Steered`, `Undone`), so they paint at once too rather than on
+ * the data paint window.
  */
-export const INPUT_MSGS: ReadonlySet<Msg["type"]> = new Set(["check.start", "double", "hold.end", "hold.start", "notice", "scroll", "tap", "typed", "voice.final", "voice.revised"]);
+export const INPUT_MSGS: ReadonlySet<Msg["type"]> = new Set(["check.start", "double", "hold.end", "hold.start", "notice", "scroll", "t3po.undone", "tap", "typed", "voice.final", "voice.revised"]);
 
 /** Plain data. A driver in src/app/drivers.ts runs each type. */
 export type Effect =
@@ -173,8 +178,8 @@ export type Effect =
   | { type: "notice.expire"; id: number; ms: number }
   /** A `rest.due` msg after `ms`, unless cancelled first. */
   | { type: "rest.timer"; id: number; ms: number }
-  /** Words to a destination, sent as said. The driver reports the delivery in the strip. */
-  | { type: "say"; to: Destination; text: string }
+  /** Words to a destination, sent as said. The driver reports the delivery in the strip. `offered`: a row offered the words, so they are not the operator's own and teach no phrase. */
+  | { type: "say"; to: Destination; text: string; offered?: true }
   | { type: "t3.answer"; threadId: ThreadId; requestId: RuntimeRequestId; answers: Record<string, string | string[]> }
   | { type: "t3.fetchQuestion"; threadId: ThreadId; requestId: RuntimeRequestId }
   | { type: "t3.interrupt"; threadId: ThreadId }
@@ -242,7 +247,9 @@ export interface State {
   nav: Nav;
   /** A short word in the strip's aside, such as `Sent`. Empty text shows nothing. See ./notice.ts. */
   notice: { id: number; text: string };
-  /** Questions by request, read when a card opens. Null once answered here or gone at the server. */
+  /** Requests the operator answered here. Their questions stay, so a card keeps its text until it leaves. */
+  answered: ReadonlySet<RuntimeRequestId>;
+  /** Questions by request, read when a card opens. Null once gone at the server. */
   questions: ReadonlyMap<RuntimeRequestId, readonly Question[] | null>;
   /** Wall time in ms at the last `clock` msg, 0 before the first. */
   now: number;
@@ -264,11 +271,14 @@ export interface State {
   suggestions: ReadonlyMap<ThreadId, Suggestion | null>;
   /** How many takes were started, so each has its own id. */
   takes: number;
+  /** What T-3PO's Undo took back, by T-3PO's thread, for the stop its card showed. A later stop shows its own reply. */
+  undone: ReadonlyMap<ThreadId, { stop: string; titles: readonly string[] }>;
   /** The utterance on the voice screen, or null when there is none. */
   voice: Take | null;
 }
 
 export const initialState = (profile: Profile = G2, surface: SurfaceKind = "glasses"): State => ({
+  answered: new Set(),
   away: new Set(),
   connection: "connecting",
   cursor: 0,
@@ -289,6 +299,7 @@ export const initialState = (profile: Profile = G2, surface: SurfaceKind = "glas
   surface,
   suggestions: new Map(),
   takes: 0,
+  undone: new Map(),
   voice: null,
 });
 

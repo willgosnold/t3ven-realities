@@ -20,7 +20,8 @@ export const next: Journey = {
     await j.press("down");
     await j.see(/^3\/3 +done[\s\S]*api: add rate limit to the public api/);
     await j.press("click");
-    await j.see(/Send "commit this"\n *(> )?Open\n *(> )?Talk/);
+    // As text the suggestion sits above Open; as a list Open comes first.
+    await j.see(/Send "commit this"\n *(> )?Open\n *(> )?Talk|^Open\nSend "commit this"\nTalk/m);
     await j.shot("done-menu");
     await j.choose(/^Open$/);
     await j.see(/Rate limit added/);
