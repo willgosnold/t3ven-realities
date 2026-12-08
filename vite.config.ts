@@ -12,5 +12,5 @@ const pages = (dir: string): string[] => {
 
 export default defineConfig({
   base: "./",
-  build: { target: "es2022", rollupOptions: { input: ["index.html", ...pages("labs"), ...pages("dev")] } },
+  build: { target: "es2022", rollupOptions: { input: ["index.html", "pocket.html", ...pages("labs"), ...pages("dev")] } },
 });

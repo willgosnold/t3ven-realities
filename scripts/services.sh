@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# The ear and the notifier as systemd user services on the T3 machine. See docs/GO-LIVE.md.
+# The ear, the notifier and pocket as systemd user services on the T3 machine. See docs/GO-LIVE.md.
 #
-#   scripts/services.sh install   # write the units, give the notifier a read-only token once, start both
+#   scripts/services.sh install   # write the units, give the notifier a read-only token once, start all three
 #   scripts/services.sh status    # each unit's state, and whether each answers
-#   scripts/services.sh logs      # follow both logs (journalctl)
-#   scripts/services.sh remove    # stop and delete both units; the token file stays
+#   scripts/services.sh logs      # follow the logs (journalctl)
+#   scripts/services.sh remove    # stop and delete the units; the token file stays
 #
 # Run it from the checkout the services should run from. Installing again is safe.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 units="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 env_file="${XDG_CONFIG_HOME:-$HOME/.config}/t3ven/notify.env"
-names=(t3ven-ear t3ven-notify)
+names=(t3ven-ear t3ven-notify t3ven-pocket)
 
 probe() {
   local secret
@@ -19,6 +19,7 @@ probe() {
   printf 'ear       %s\n' "$(curl -fsS -m 3 http://127.0.0.1:${EAR_PORT:-8765}/ 2>&1 | head -1)"
   [ -n "$secret" ] && printf 'ear secret in %s\n' "${EAR_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/t3ven-ear}/secret"
   printf 'notifier  %s\n' "$(curl -fsS -m 3 http://127.0.0.1:${NOTIFY_PORT:-8791}/even/widget 2>&1)"
+  printf 'pocket    %s\n' "$(curl -fsS -m 3 -o /dev/null -w 'HTTP %{http_code}' http://127.0.0.1:${POCKET_PORT:-8792}/t3ven/pocket.html 2>&1)"
 }
 
 case "${1:-}" in
@@ -41,14 +42,14 @@ case "${1:-}" in
     systemctl --user restart "${names[@]/%/.service}"
     [ "$(loginctl show-user "$USER" -p Linger --value)" = yes ] ||
       echo "To keep them running after logout and start them at boot, run: sudo loginctl enable-linger $USER"
-    echo "started ${names[*]}. The ear loads its models for a few seconds; then: scripts/services.sh status"
+    echo "started ${names[*]}. The ear loads its models and pocket builds for a few seconds; then: scripts/services.sh status"
     ;;
   status)
     systemctl --user --no-pager --lines=0 status "${names[@]/%/.service}" | grep -E '^●|Active:' || true
     probe
     ;;
   logs)
-    exec journalctl --user -f -u t3ven-ear -u t3ven-notify
+    exec journalctl --user -f -u t3ven-ear -u t3ven-notify -u t3ven-pocket
     ;;
   remove)
     systemctl --user disable --now "${names[@]/%/.service}" 2>/dev/null || true
