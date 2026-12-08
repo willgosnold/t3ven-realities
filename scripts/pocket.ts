@@ -133,7 +133,9 @@ async function up() {
   if (fake) {
     const port = await freePort();
     const tailnet = option("tailnet");
-    spawned(detached("fake", "bun", [join(repoRoot, "scripts/fake-t3.ts"), fake, "--port", String(port), ...(tailnet ? ["--tailnet", tailnet] : [])]));
+    // The machines the fake links to: none until a journey writes the file (scripts/journeys/machines.ts).
+    rmSync(join(dir, "links.json"), { force: true });
+    spawned(detached("fake", "bun", [join(repoRoot, "scripts/fake-t3.ts"), fake, "--port", String(port), "--links", join(dir, "links.json"), ...(tailnet ? ["--tailnet", tailnet] : [])]));
     const origin = `http://127.0.0.1:${port}`;
     await waitFor("fake T3", () => fetch(`${origin}/api/projects`).then((r) => r.ok));
     env = { ...env, VITE_T3_ORIGIN: origin, VITE_T3_TOKEN: "fake" };

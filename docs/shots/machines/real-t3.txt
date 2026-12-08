@@ -1,0 +1,8 @@
+machines-real: T3 binary /home/willgosnold/.t3/runtime/versions/0.1.15-nightly.20261206.5825/t3
+machines-real: home at http://127.0.0.1:36237, laptop at http://127.0.0.1:35297
+machines-real: home linked to bob (b4632b02-0aa6-4ebe-9632-25d0b12e60c3) at full access
+machines-real: hub lists [{"id":"b4632b02-0aa6-4ebe-9632-25d0b12e60c3","label":"bob","urls":["http://127.0.0.1:35297"],"lastReachedAt":"2026-12-08T23:26:05.829Z"}]
+machines-real: machines: a credential for b4632b02-0aa6-4ebe-9632-25d0b12e60c3
+machines-real: a session on the laptop at http://127.0.0.1:35297, named bob
+machines-real: the laptop's shell streams live on that session: 0 threads
+machines-real: PASS
