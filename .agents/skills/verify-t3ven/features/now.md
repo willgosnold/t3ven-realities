@@ -12,6 +12,8 @@ Working list.
 - `now-base-menu`: `Talk to T-3PO` and `Working`.
 - `now-working`: the Working list of running threads.
 
+A card's menu (Snooze, Settle, Merge it) is [card.md](card.md).
+
 ## How to get to it (user POV)
 
 - Open the app: Now is the first screen.

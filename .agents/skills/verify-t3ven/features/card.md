@@ -26,7 +26,8 @@ Preconditions:
 
 - **Facts.** Open the app. Card `1/2  done` shows `+ web: drop the legacy invoice page` and `PR #31 checks fail  +8 -412  9 files`.
 - **Red menu.** `click`. The list is `Fix the checks`, `Open`, `Talk`, `Snooze`, `Settle`.
-- **Snooze.** Choose `Snooze`, then `1 hour`. The server logs `thread.snooze on drop the legacy invoice page`, a page says `Snoozed`, and Now shows `1/1  done` with `PR #12 checks pass  +120 -30  4 files`.
+- **Snooze.** Choose `Snooze`, then `1 hour`. The server logs `thread.snooze on drop the legacy invoice page: "<until>"`, an ISO time the journey checks is an hour from the tap, within a minute. A page says `Snoozed`.
+- **The card left.** Now shows `1/1  done` with `PR #12 checks pass  +120 -30  4 files`: the count fell from 2 to 1 (shot `04-snoozed-next-card`), and after the last card is settled the base card says `All clear` (shot `07`).
 - **Green menu.** `click`. The list starts `Merge it`, `Open`.
 - **Merge it.** Choose `Merge it`. The server logs `message.dispatch on add retry to the webhook sender: "Merge it`, the strip says `Sent`, then `Started`.
 - **Merged.** When the fake's merge run ends, the card reads `PR #12 merged` over `PR merged.`.
@@ -34,6 +35,10 @@ Preconditions:
 - **Proof.** Shots `01-red-card-facts` to `07-settled-all-clear`.
 
 ## Gotchas
+
+- Only `1 hour` is driven. `3 hours` and `Tomorrow` are shown in shot `03`, not proven, and
+  nothing waits for a snoozed card to come back.
+- The red card is already first, so the journey never swipes to it.
 
 - After words are sent from a card's menu the operator lands back on Now at the same position,
   which is the base card once that card leaves. When the thread stops again its card returns

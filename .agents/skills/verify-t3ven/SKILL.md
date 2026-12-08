@@ -50,10 +50,12 @@ real server, fenced as above. Pocket has its own harness: see [`features/pocket.
 
     bun scripts/verify.ts doctor
 
-Read-only. Says whether the simulator is installed, whether this checkout's simulator is up and
+Read-only. Each line starts `ok`, `NO` (fix it before you drive) or `-` (information). It says
+whether the simulator is installed, whether this checkout's simulator is up and
 answering, which page and which T3 it runs against (fake, fenced live, or unfenced `--all`),
 which ear and mic feeder `verify.ts` started, and what evidence exists. Run it first, and again
-after any journey fails before you drive again.
+after any journey fails before you drive again. Evidence it lists is from an earlier run, maybe
+on older code: rerun the journey rather than cite it.
 
 ## Drive
 
@@ -61,8 +63,9 @@ after any journey fails before you drive again.
     bun scripts/verify.ts run <journey>...        # one or more; `all` runs every journey
     bun scripts/verify.ts run card --out docs/shots/card    # evidence where the PR wants it
 
-Each run prints `| journey | pass or FAIL | time | evidence | failure |`. A failure names the
-regex it waited for and the screen it got. Read `transcript.txt` next to the shots before you
+It prints a Markdown table, one row per journey: `| name | pass or FAIL | time | evidence |
+failure |`. A journey is ready about 30 s after it starts and takes 20 to 110 s in all; `run all`
+takes about ten minutes. A failure names the regex it waited for and the screen it got. Read `transcript.txt` next to the shots before you
 guess.
 
 A journey is a file in `scripts/journeys/`, listed in `scripts/journeys/index.ts`. Its `run(j)`
@@ -97,12 +100,15 @@ update or a rebuild.
 A run leaves, in `.sim/evidence/<journey>/` (or `--out`):
 
 - `NN-<name>.png`: each shot. Open every one and read it before you cite it.
-- `transcript.txt`: every gesture (`>`), each screen it led to (`=`), each shot, then `PASS` or `FAIL`.
+- `transcript.txt`: every action (`>`: a gesture, a phone tap, a mic clip), every check that
+  passed (`=`: the screen it matched, `= server:` the fake's line, `= since the last gesture:` a
+  brief notice), every shot (`#`, with the screen), then `PASS` or `FAIL`.
 - `paints.txt`: every page the bridge was given, with its time and whether it was a rebuild.
 - `server.txt`: the fake's log, one line per command the app sent. `console.txt`: the app console.
 
 Proof is the user's path, the screen it led to, and the side effect on the server, all three.
-`sim.ts down` and `verify.ts down` leave the evidence in place.
+`sim.ts down` and `verify.ts down` leave the evidence in place. A rerun replaces the journey's
+folder; pass `--out /tmp/<name>` to keep the last run.
 
 **Every PR that changes something visible embeds its screenshots in the PR body as images**
 (`AGENTS.md`, Delivery). Run the journey with `--out docs/shots/<feature>`, commit the shots you
@@ -121,8 +127,9 @@ PR on GitHub and check that the images render.
     bun scripts/sim.ts down        # if you launched by hand
     bun scripts/demo.ts cleanup    # if you launched demo threads on the real server
 
-A journey brings its own instance down when it ends, pass or fail. Stop what you started by its
-pid, as these do. Leave `.sim/evidence/` for the next reader.
+A journey brings its own instance down when it ends, pass or fail, so after a finished `run`
+nothing is left. `verify.ts down` is for a run you killed, and prints nothing. Stop what you
+started by its pid, as these do. Leave `.sim/evidence/` for the next reader.
 
 ## Keep the map honest
 

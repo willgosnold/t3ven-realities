@@ -209,8 +209,8 @@ async function run() {
   if (!names.length) throw new Error("usage: verify.ts run <journey>... | all [--out <dir>]");
   const out = option("out");
   if (out && names.length > 1) throw new Error("--out takes one journey");
-  const rows: string[] = [];
   let failed = 0;
+  console.log("| Journey | Result | Time | Evidence | Failure |\n|---|---|---|---|---|");
   try {
     for (const name of names) {
       const dir = out ? resolve(repoRoot, out) : join(EVIDENCE, name);
@@ -219,12 +219,10 @@ async function run() {
       if (!r.ok) failed++;
       const row = `| ${name} | ${r.ok ? "pass" : "FAIL"} | ${(r.ms / 1000).toFixed(0)} s | ${relative(repoRoot, dir)} | ${r.error?.split("\n")[0] ?? ""} |`;
       console.log(row);
-      rows.push(row);
     }
   } finally {
     stopOwn();
   }
-  if (names.length > 1) console.log(["", "| Journey | Result | Time | Evidence | Failure |", "|---|---|---|---|---|", ...rows].join("\n"));
   process.exitCode = failed ? 1 : 0;
 }
 
