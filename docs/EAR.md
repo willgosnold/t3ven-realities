@@ -194,7 +194,7 @@ At each take the ear merges (`forTake` in `src/voice/lexicon.ts`): the operator'
 first, then the session's, then the lexicon's, with the session taking at most half of what is
 left while the lexicon has words. The hints snap an alias only when it comes back exactly. The
 correction pass is told the session's words, and only the lexicon words that sound close to the
-take, as terms: told the aliases, it misused them (below). `GET .../lexicon` with the ear's secret hands the entries to any client,
+take, as terms; the aliases only snap its reply again. `GET .../lexicon` with the ear's secret hands the entries to any client,
 and `forTake(session, entries, T3_LIMITS)` makes T3 Code's custom words of them: 100 terms of 50
 characters, 8 aliases each, every spelling unique.
 
@@ -277,21 +277,47 @@ client.ts", 3 names on the corpus). The rule that ships refuses only phrases mad
 words that start or end on a little one, and asks the rest of them to come back twice: 218, with
 "CEO Mara" and "your client.ts" kept and "to bounce" gone.
 
-**Correction.** Haiku 5.5 at low effort on the names corpus:
+**Correction.** Haiku 5.5 at low effort on the names corpus, one run each:
 
 | Finals | The model is told | Names shown | Clips better, worse | False snaps | Took, p50 / p90 |
 |---|---|---|---|---|---|
 | Session hints | The session's words (today) | 164 of 170 | 54, 1 | 10 | 992 / 1079 ms |
-| Session and lexicon | The session's words | 165 | 51, 1 | **8** | 994 / 1169 ms |
+| Session and lexicon | The session's words | 165 | 51, 1 | 8 | 994 / 1169 ms |
 | Session and lexicon | The words with their aliases | 166 | 53, 0 | 11 | 1047 / 1152 ms |
-| Session and lexicon | The words, terms only (ships) | ARM_D |
+| Session and lexicon | The words, terms only (ships) | 166 | 50, 2 | 11 | 995 / 1098 ms |
 
-Told the aliases, the model passed rule 4 (no clip worse, no name lost, 53 ms slower) and broke
-rule 1: it wrote them into other words, "thread to code" for `thread-decode.ts` and
-`sherpa-onnx upgrade` where `sherpa-onnx-node` was said, one false snap more than today. So the
-model reads the terms alone, the lexicon's near the take among them, and the aliases only snap
-its reply again. Every lexicon word of this corpus is also a session word, so no lexicon word
-near a take was told here.
+The model is not deterministic. The second and fourth rows send it the same finals and, on
+this corpus, the same terms, and differ by three false snaps, one name and one clip: that is
+the noise of one run. Within it the lexicon helps the correction by a name or two and costs
+nothing measurable. Rule 4 passes for the aliases (no clip worse, no name lost, 53 ms slower);
+rule 1 cannot tell the rows apart. The model reads terms only: the smaller prompt, and fewer of
+the operator's words sent out per take, with no measured loss. The aliases still snap its reply.
+
+**The operator's own voice** (the recorder's 40 sentences, 381 words, 34 mentions of session
+names; measured 2026-12-08, read in place, numbers only). This is the day-one check of the
+assumption that synthetic voices mishear as the operator does.
+
+| Hints | Names right | WER |
+|---|---|---|
+| None | 24 of 34 | 15.7% |
+| Session vocabulary | 31 | 8.9% |
+| Session and the names lexicon | 31 | 8.9% |
+
+Session against none, paired bootstrap over clips: +2 to +13 names and -12.0 to -2.5 WER points
+(95%), a real gain. The lexicon against the session changed no final at all: the interval is
+zero. The assumption does not hold well:
+
+- The 21 lexicon words come up 22 times. The recogniser alone got 14 of them right in the
+  operator's voice, where all five Piper voices got each of them wrong at least once.
+- Of the 8 it got wrong, every one had synthetic aliases, and the aliases matched what it wrote
+  once. Synthetic mishearings predict the operator's 1 time in 8.
+- The other way round holds: the 6 mentions of words the probe heard right every time were
+  heard right in the operator's voice too.
+
+So a synthetic miss earns a slot but is weak evidence of how the word goes wrong. Real
+corrections already rank first and count as two sightings of an alias; these numbers say they
+should, and that the operator's recordings are the better source of aliases. Forty sentences
+are small: the 8 misses are the whole sample.
 
 **The operator's history** (measured 2026-12-08, counts only). 114 threads (T3's 569 archived
 threads are all this project's demo threads), 151 typed messages, 10 repositories, 720 pull
