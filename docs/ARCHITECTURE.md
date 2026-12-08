@@ -107,8 +107,8 @@ Drivers at the edge run the effects and report results back as more msgs.
 5. If the driver keeps running (a subscription, a timer), pass its stop to `keep(effect, stop)`.
    The `cancel` driver calls it when the kernel cancels the want. Return it from `wants`, never
    from `update`, since only wants get cancelled.
-6. For mic or IMU frames, call `ctx.streams.audio.subscribe(fn)` or `ctx.streams.imu.subscribe(fn)`
-   in the driver and `keep` the function it returns. Frames never go through `update`.
+6. For mic frames, call `ctx.streams.audio.subscribe(fn)` in the driver and `keep` the function
+   it returns. Frames never go through `update`.
 
 ## Add a lab page
 

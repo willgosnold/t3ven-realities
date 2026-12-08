@@ -283,6 +283,7 @@ model and reasoning level are a setting there, kept on the T-3PO thread itself.
   update time allows.
 - **Ear** (`labs/ear.html`). The ear alone on the glasses: words while you speak, then the final
   text, from the mic or a WAV, without the rest of the HUD.
-- **Head gestures.** Not built. The plan: nod allows and shake denies on a Decision card, starting
-  with a recorder so the operator can capture real IMU data. Thresholds tuned on guesses do not
-  ship. `events.ts` already routes IMU frames to `streams.imu`, which nothing reads yet.
+- **Head gestures.** An idea not yet tried: no lab, no code. The plan: nod allows and shake
+  denies on a Decision card, starting with a recorder so the operator can capture real IMU data.
+  Thresholds tuned on guesses do not ship. The app never calls `imuControl`, and `events.ts`
+  drops IMU frames, so the lab starts by subscribing to them.

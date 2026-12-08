@@ -1,4 +1,4 @@
-// Glasses events in. Gestures become Msgs; high-rate streams bypass the loop through ports.
+// Glasses events in. Gestures become Msgs; mic frames bypass the loop through a port.
 import { EventSourceType, OsEventTypeList, type EvenHubEvent } from "@evenrealities/even_hub_sdk";
 import { targetAt, type Page } from "../../hud/page.ts";
 import type { Msg, Source } from "../../hud/state.ts";
@@ -12,9 +12,10 @@ const SOURCES: Partial<Record<number, Source>> = {
 };
 
 /**
- * Sends audio and IMU samples to their ports and returns the gesture as a Msg, if any. A tap on a
- * menu carries the target of its row on `shown`, the page on the glasses when it happened, painted
- * as `menus`: the list's highlighted row, or the row under a text menu's cursor.
+ * Sends audio frames to their port and returns the gesture as a Msg, if any. Anything else, IMU
+ * frames included, is dropped. A tap on a menu carries the target of its row on `shown`, the page
+ * on the glasses when it happened, painted as `menus`: the list's highlighted row, or the row
+ * under a text menu's cursor.
  */
 export function route(e: EvenHubEvent, shown: Page | null, streams: Streams, menus: Menus): Msg | null {
   if (e.audioEvent) {
@@ -24,11 +25,6 @@ export function route(e: EvenHubEvent, shown: Page | null, streams: Streams, men
   const ev = e.listEvent ?? e.textEvent ?? e.sysEvent;
   if (!ev) return null;
   const type = ev.eventType ?? OsEventTypeList.CLICK_EVENT;
-  if (type === OsEventTypeList.IMU_DATA_REPORT) {
-    const d = e.sysEvent?.imuData;
-    if (d) streams.imu.emit({ x: d.x ?? 0, y: d.y ?? 0, z: d.z ?? 0 });
-    return null;
-  }
   const source = SOURCES[e.sysEvent?.eventSource ?? -1];
   const from = source ? { source } : {};
   switch (type) {
