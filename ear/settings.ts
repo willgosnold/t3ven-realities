@@ -6,6 +6,16 @@ import { dirname } from "node:path";
 import { REVISE_WITHIN_MS } from "../src/voice/protocol.ts";
 import { CORRECTION_DEFAULT, decodeCorrection, type Correction, type EarSettings } from "../src/voice/earSettings.ts";
 import type { SwitchableReviser } from "./revise.ts";
+import { FIXED_MODELS } from "./models.ts";
+import { VOICES } from "./say.ts";
+
+const COUNT = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
+
+/** The parts with no setting: the ear's partials and end of speech, and the lexicon probe's voices. */
+const FIXED: EarSettings["fixed"] = [
+  ...FIXED_MODELS.map(({ name, does }) => ({ name, does })),
+  { name: `${COUNT[VOICES.length] ?? VOICES.length} Piper voices`, does: "speak each new word for the lexicon's nightly probe" },
+];
 
 interface Stored {
   correction: Correction;
@@ -40,6 +50,7 @@ export function earSettings(opts: { file: string; reviser: SwitchableReviser; ru
     correction: opts.reviser.current(),
     cutoffMs: REVISE_WITHIN_MS,
     engine: { running: opts.running, next: stored.engine ?? opts.running, installed: opts.installed },
+    fixed: FIXED,
   });
   return {
     get,

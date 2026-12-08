@@ -18,8 +18,12 @@
 // the mic is loud, and writes VOICE_SAID a word for every 250 ms of loud audio.
 import { withoutHudSuffix } from "../src/t3/old-hud.ts";
 import { T3PO_INSTRUCTIONS } from "../src/t3po/prompt.ts";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { sessionRoute } from "../tailnet/session.ts";
-import { LOGIN_HEADER } from "../tailnet/trust.ts";
+import { refusalLog } from "../tailnet/refused.ts";
+import { liveTrust, LOGIN_HEADER } from "../tailnet/trust.ts";
 
 type Json = Record<string, unknown>;
 
@@ -790,8 +794,13 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
   const json = (body: unknown, status = 200) => Response.json(body, { status, headers: CORS });
 
   let claims = 0;
+  // A tailnet.json of the fake's own, never the operator's: an origin allowed on the phone page lands here.
+  const tailnetFile = join(mkdtempSync(join(tmpdir(), "fake-tailnet-")), "tailnet.json");
+  const trust = opts.tailnet ? liveTrust(opts.tailnet, [], tailnetFile) : null;
+  const refused = refusalLog({ trust, file: tailnetFile, log: (line) => console.log(`[fake-t3] ${line}`) });
   const claim = sessionRoute({
-    trust: opts.tailnet ? { login: opts.tailnet, origins: [] } : null,
+    trust,
+    refused,
     labelPrefix: "t3ven",
     device: () => "fake-phone",
     issue: async (label) => ({ token: `fake-tailnet-${++claims}`, sessionId: `fake-tailnet-${claims}`, expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString() }),
@@ -811,6 +820,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
       const url = new URL(req.url);
       if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
       if (url.pathname === "/t3ven/v1/session") return claim(viaServe(req));
+      if (url.pathname === "/t3ven/v1/refused") return refused.route(viaServe(req));
       if (url.pathname === "/api/auth/websocket-ticket/rpc") return json({ ticket: "fake-ticket" });
       if (url.pathname === "/ws") return srv.upgrade(req, { data: {} }) ? undefined : new Response("upgrade failed", { status: 400 });
       if (url.pathname === "/api/auth/websocket-ticket/media") return json({ ticket: "fake-media-ticket" });

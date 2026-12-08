@@ -28,7 +28,17 @@ export interface EarSettings {
     /** Engines whose model is on disk, so a pick never starts a download. */
     installed: readonly string[];
   };
+  /** The parts the ear runs with no setting, as the phone page names them. Empty from an older ear. */
+  fixed: readonly FixedPart[];
 }
+
+export interface FixedPart {
+  name: string;
+  does: string;
+}
+
+const decodeFixed = (v: unknown): FixedPart[] =>
+  (Array.isArray(v) ? v : []).filter((p): p is FixedPart => typeof p?.name === "string" && typeof p?.does === "string").map(({ name, does }) => ({ name, does }));
 
 const oneOf = <T extends string>(list: readonly T[], v: unknown): v is T => list.includes(v as T);
 
@@ -44,7 +54,7 @@ export function decodeEarSettings(v: unknown): EarSettings | null {
   const e = (o.engine ?? {}) as Record<string, unknown>;
   const installed = Array.isArray(e.installed) ? e.installed.filter((x): x is string => typeof x === "string") : null;
   if (!correction || typeof o.cutoffMs !== "number" || typeof e.running !== "string" || typeof e.next !== "string" || !installed) return null;
-  return { correction, cutoffMs: o.cutoffMs, engine: { running: e.running, next: e.next, installed } };
+  return { correction, cutoffMs: o.cutoffMs, engine: { running: e.running, next: e.next, installed }, fixed: decodeFixed(o.fixed) };
 }
 
 /** The ear's HTTP address for its settings, from its WebSocket address. */

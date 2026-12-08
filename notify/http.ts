@@ -1,5 +1,6 @@
 // The notifier's HTTP side: the Even app's poll and its widget, over the notifier's own state.
 import { admit, caller, funnelRefused, LOGIN_HEADER, trustFile, type Trust } from "../tailnet/trust.ts";
+import type { RefusalLog } from "../tailnet/refused.ts";
 import { poll, still, widget, type Outbox, type Watch } from "./core.ts";
 
 /** What the notifier knows: the alerts waiting for the glasses, and the shell they came from. */
@@ -13,6 +14,8 @@ export interface NotifyHttpOptions {
   trust: Trust | null;
   log(entry: object): void;
   now?(): number;
+  /** Where a poll refused for its page's origin is remembered, for the phone page to allow. */
+  refused?: RefusalLog;
 }
 
 const noStore = { "cache-control": "no-store" };
@@ -24,7 +27,7 @@ function refusal(headers: Headers, trust: Trust | null): string {
   if (!trust) return `refused a poll: no operator login is known, so no poll is taken; set "login" in ${trustFile()}`;
   if (!login) return "refused a poll with no tailnet login: Tailscale Serve adds one only for a request from the operator's own device";
   if (caller(new Headers({ [LOGIN_HEADER]: login }), trust).kind !== "operator") return `refused a poll from ${login}, who is not ${trust.login}`;
-  return `refused a poll from ${origin}; if it is the Even app, add it to "origins" in ${trustFile()}`;
+  return `refused a poll from ${origin}; if it is the Even app, allow it on the phone page or add it to "origins" in ${trustFile()}`;
 }
 
 /** `GET .../widget` and `POST .../notify`. Tailscale Serve mounts them at /even and may or may not strip it. */
@@ -38,10 +41,12 @@ export function notifyRoutes(box: Mailbox, opts: NotifyHttpOptions): (req: Reque
       box.outbox = still(box.outbox, box.watch, now());
       return Response.json({ status: widget(box.outbox) }, { headers: noStore });
     }
+    if (opts.refused && url.pathname.endsWith("/v1/refused")) return opts.refused.route(req);
     if (req.method !== "POST" || !url.pathname.endsWith("/notify")) return new Response("not found", { status: 404 });
     // A poll acknowledges and offers alerts, so a stray one would take them from the glasses.
     // The notifier has no secret, as the Even app sends none: the operator's login is the only key.
     if (!(await admit(req, opts.trust, () => false))) {
+      opts.refused?.note(req.headers);
       opts.log({ route: "even-poll-refused", why: refusal(req.headers, opts.trust), origin: req.headers.get("origin"), waiting: box.outbox.pending.length });
       return Response.json({ error: "not the operator on the tailnet" }, { status: 401, headers: noStore });
     }

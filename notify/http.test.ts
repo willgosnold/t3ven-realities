@@ -3,6 +3,7 @@ import type { ShellItem, ThreadShell } from "../src/t3/types.ts";
 import type { Trust } from "../tailnet/trust.ts";
 import { compose, emptyOutbox, enqueue, initialWatch, step } from "./core.ts";
 import { notifyRoutes, type Mailbox } from "./http.ts";
+import { refusalLog } from "../tailnet/refused.ts";
 
 const T0 = Date.parse("2026-12-08T10:00:00Z");
 const trust: Trust = { login: "op@github", origins: [] };
@@ -60,5 +61,14 @@ test("a poll from a page the operator's login does not cover is refused, and the
   const { poll, logs } = serve(box);
   expect((await poll({ "tailscale-user-login": "op@github", origin: "https://evenhub.example" })).status).toBe(401);
   expect(box.outbox.pending).toHaveLength(1);
-  expect(JSON.stringify(logs)).toContain('refused a poll from https://evenhub.example; if it is the Even app, add it to \\"origins\\" in');
+  expect(JSON.stringify(logs)).toContain('refused a poll from https://evenhub.example; if it is the Even app, allow it on the phone page or add it to \\"origins\\" in');
+});
+
+test("the notifier lists a poll refused for its page's origin, for the phone page to allow", async () => {
+  const box = oneAlert();
+  const refused = refusalLog({ trust, now: () => T0 });
+  const route = notifyRoutes(box, { trust, log: () => {}, now: () => T0, refused });
+  await route(new Request("http://127.0.0.1:8791/even/notify", { method: "POST", headers: { "tailscale-user-login": "op@github", origin: "https://evenhub.example" } }));
+  const res = await route(new Request("http://127.0.0.1:8791/even/v1/refused"));
+  expect(await res.json()).toEqual({ refused: [{ origin: "https://evenhub.example", count: 1, lastAt: T0 }] });
 });

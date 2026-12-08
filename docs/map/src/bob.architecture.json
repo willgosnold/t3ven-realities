@@ -170,7 +170,7 @@
       "type": "backend",
       "label": "t3ven-pocket",
       "sublabel": ":8792, page + sessions",
-      "explanation": "Two jobs. ExecStartPre runs bun run build, so every start rebuilds dist/. Serves it with no auth under /t3ven, and issues 30-day T3 sessions to the operator's own pages through POST /t3ven/v1/session, with the t3 CLI.",
+      "explanation": "Two jobs. ExecStartPre runs bun run build, so every start rebuilds dist/. Serves it with no auth under /t3ven, and issues 30-day T3 sessions to the operator's own pages through POST /t3ven/v1/session, with the t3 CLI. A page refused with the operator's login is remembered in memory; GET /t3ven/v1/refused lists them and POST ?allow= adds one to tailnet.json, only from a page the shared check admits.",
       "sources": [
         {
           "path": "deploy/systemd/t3ven-pocket.service",
@@ -472,9 +472,11 @@
       "dot": "orange",
       "title": "What a redeploy restarts",
       "items": [
-        "git pull alone restarts nothing",
-        "scripts/services.sh install rewrites the units and restarts all five services",
-        "pocket rebuilds dist/ on every start",
+        "scripts/deploy.sh: pull, install, then services.sh install restarting only the units whose stamp moved",
+        "A unit's stamp: its unit file, every file its entry imports, its folder, the lockfile; pocket's adds the whole app it builds",
+        "It waits until each unit is active and answers, then records its stamp in ~/.local/state/t3ven/deploy",
+        "The APK rebuilds when android/ changed, the maps when docs/map/src did; --dry-run prints the plan",
+        "services.sh install alone still restarts all five; pocket rebuilds dist/ on every start",
         "Tokens are issued only when an env file is missing",
         "The lexicon timer is enabled, not run; Tailscale paths are set by hand"
       ]
@@ -498,9 +500,9 @@
         "lexicon: writes lexicon.json and lexicon-probes.json beside the ear's data",
         "notify, digest, gateway: tokens in ~/.config/t3ven/*.env, written by services.sh install",
         "gateway: ~/.config/t3ven/gateway-secret, mode 600",
-        "digest: ~/.config/t3ven/digest.json (the model and effort) and an empty ~/.cache/t3ven-digest/cwd",
+        "digest: ~/.config/t3ven/digest.json (the model and effort), digests.json beside it (a day of digests, so a restart calls no model again), both mode 600, and an empty ~/.cache/t3ven-digest/cwd",
         "pocket: dist/, rebuilt from the checkout",
-        "ear, notify, gateway, digest, pocket: ~/.config/t3ven/tailnet.json, optional, overrides the login and adds page origins"
+        "ear, notify, gateway, digest, pocket: ~/.config/t3ven/tailnet.json, optional, overrides the login and adds page origins; each reads it again when it changes, and pocket and notify write an origin the operator allows"
       ]
     },
     {

@@ -11,8 +11,10 @@ service that does not answer, or is older, shows its row as unavailable with `Tr
 - `models-digest`: `Card summaries`: `Summary model` (Haiku, Sonnet or Opus 5.5, or Off, each
   with its cost) and `Summary effort` (low, medium, high). A digest service older than the effort
   setting shows no effort field.
-- `models-fixed`: `Fixed, no choice`: one read-only line naming Moonshine, Silero VAD and the
-  lexicon's Piper voices, which run with no setting.
+- `models-speech`: `Speech to text`: the ear or T3 Code, kept on the device; see [voice](voice.md),
+  journey `voice-pick`.
+- `models-fixed`: `Fixed, no choice`: one read-only line, as the ear reports it at `/settings`:
+  Moonshine, Silero VAD and the lexicon's Piper voices. No line without an ear that reports it.
 - `models-correction`: `Voice correction`: model and effort, or Off; applies from the next words.
 - `models-engine`: `Voice engine`: the engines on disk; applies when the ear restarts.
 - `models-unavailable`: an unreachable service's row says `Unavailable` and offers `Try again`.

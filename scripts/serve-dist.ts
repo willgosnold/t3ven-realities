@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 // Serves dist/ on a local port, so Tailscale Serve can mount pocket at /t3ven on T3's HTTPS name,
 // and POST .../v1/session, which gives the operator's own pages a T3 session over the tailnet
-// (tailnet/session.ts). See docs/GO-LIVE.md.
+// (tailnet/session.ts), and .../v1/refused, the pages it refused with the operator's login
+// (tailnet/refused.ts). See docs/GO-LIVE.md.
 //
 //   bun scripts/serve-dist.ts [--host 127.0.0.1] [--port 8792] [--mount /t3ven] [--label t3ven]
 //
@@ -10,6 +11,7 @@ import { existsSync, statSync } from "node:fs";
 import { join, normalize } from "node:path";
 import { parseArgs } from "node:util";
 import { repoRoot } from "./lib/tag.ts";
+import { refusalLog } from "../tailnet/refused.ts";
 import { sessionRoute, t3Issue } from "../tailnet/session.ts";
 import { caller, funnelRefused, loadTrust } from "../tailnet/trust.ts";
 
@@ -33,7 +35,8 @@ function fileFor(pathname: string): string | null {
 }
 
 const trust = loadTrust();
-const session = sessionRoute({ trust, issue: t3Issue(), labelPrefix: values.label, log: console.log });
+const refused = refusalLog({ trust, log: console.log });
+const session = sessionRoute({ trust, issue: t3Issue(), labelPrefix: values.label, log: console.log, refused });
 
 const server = Bun.serve({
   hostname: values.host,
@@ -41,7 +44,9 @@ const server = Bun.serve({
   fetch(req) {
     const { pathname } = new URL(req.url);
     if (caller(req.headers, trust).kind === "funnel") return funnelRefused();
-    if (pathname.replace(new RegExp(`^${mount}(?=/)`), "") === "/v1/session") return session(req);
+    const route = pathname.replace(new RegExp(`^${mount}(?=/)`), "");
+    if (route === "/v1/session") return session(req);
+    if (route === "/v1/refused") return refused.route(req);
     if (pathname === "/" || pathname === mount || pathname === `${mount}/`) return Response.redirect(`${mount}/pocket.html`, 302);
     const file = fileFor(pathname);
     if (!file) return new Response("not found", { status: 404 });

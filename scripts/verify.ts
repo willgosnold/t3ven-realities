@@ -224,8 +224,9 @@ async function runOne(name: string, out: string): Promise<{ ok: boolean; ms: num
         return new Response("ok", { headers: cors });
       }
       if (url.pathname === "/next") {
-        for (let i = 0; i < 100 && !jobs.length; i++) await sleep(100);
-        return Response.json(jobs.shift() ?? {}, { headers: cors });
+        for (let i = 0; i < 100 && !jobs.length && !req.signal.aborted; i++) await sleep(100);
+        // A page that reloaded while it waited is gone: its job waits for the new page's hand.
+        return Response.json((!req.signal.aborted && jobs.shift()) || {}, { headers: cors });
       }
       return new Response("not found", { status: 404, headers: cors });
     },
