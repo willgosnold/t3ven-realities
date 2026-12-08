@@ -166,8 +166,9 @@ adb shell input keyevent KEYCODE_BACK
 sleep 1
 
 adb shell cmd statusbar add-tile $PKG/.TalkTile >/dev/null 2>&1
-adb shell cmd statusbar click-tile $PKG/.TalkTile >/dev/null 2>&1
-check "the Quick Settings tile opens the talk sheet" within 8 top_is TalkActivity
+# A tile just added may not be bound yet, and a click before then is dropped (seen once in CI).
+click_tile() { adb shell cmd statusbar click-tile $PKG/.TalkTile >/dev/null 2>&1; sleep 3; top_is TalkActivity; }
+check "the Quick Settings tile opens the talk sheet" within 4 click_tile
 shot 11-tile
 adb shell input keyevent KEYCODE_BACK
 sleep 1
