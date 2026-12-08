@@ -133,6 +133,39 @@ to 977 ms, three interleaved pairs of 12 clips).
 
 ![Raw final](shots/ear2/01-raw-final.png) ![A second later, corrected](shots/ear2/02-revised.png)
 
+## T3 Code's own speech
+
+T3 Code v0.1.15-nightly has speech-to-text of its own: `/ws/voice`, run on bob with Parakeet
+unified 0.6B (Q8 GGUF), and a cleanup request that rewrites a transcript with a language model.
+`src/t3/speech.ts` puts it behind the same `Transcriber` as the ear. The voice setting
+(`t3ven.voice.v1`) picks the engine, `ear` or `t3`, and with `t3` the correction, the ear's or
+T3's. The default is the ear.
+
+### Rules, written before the runs
+
+The arms: **A** the ear as shipped (Moonshine partials, Parakeet TDT v2 final, the ear's
+correction with the vocabulary and thread lines); **B** T3 with no words; **C** T3 with the
+session vocabulary as custom words and hints; **D** C then T3's cleanup at its default prompt;
+**E** C then the ear's correction. Each clip runs live, one at a time at real-time speed, through
+the app's own `Transcriber`. Accuracy is scored on what the screen ends on: the correction when it
+lands within the 1.5 s cutoff, else the final.
+
+T3 is the better default only if all of these hold against A:
+
+1. **Real speech.** On the 158 clips, the paired WER difference has its 95% bootstrap upper bound
+   at or below +1 point. Better means the whole interval is below zero.
+2. **Names.** No more than 5 fewer of the 170 names right.
+3. **Speed.** Final text within 1.0 s of release at the median for 5 to 7.5 s clips, and first
+   words on screen within 1.5 s of the start of speech at the median, measured with T3 and the ear
+   interleaved clip by clip.
+4. **Correction.** At least 90% of corrections land within the cutoff, or it counts as no
+   correction.
+5. **It wins something measurable**: rule 1, rule 2 by more than 5 names, or rule 3 by more than
+   the run-to-run spread.
+
+A tie goes to the ear: it is what runs today, and T3 serves one take at a time, shared with the
+operator's own dictation at the desk.
+
 ## How the numbers are made
 
     uv run scripts/ear-public.py                      # the real-speech stand-in, 22 MB
