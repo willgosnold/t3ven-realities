@@ -1,7 +1,12 @@
-// HUD digest compliance per suffix label and model, from the collected fixtures.
-//   bun scripts/t3po-hud-measure.ts [--misses]
-// Compliant: extractHud finds a block of 1 to 4 lines, each at most 48 characters once cleaned,
-// with nothing after the block. ASCII is reported apart, since extractHud folds it anyway.
+// HUD digest and NEXT option compliance per suffix label and model, from the collected fixtures.
+//   bun scripts/t3po-hud-measure.ts [--misses] [--next] [--blind <out.json>]
+// HUD compliant: extractHud finds a block of 1 to 4 lines, each at most 48 characters once
+// cleaned, with nothing after the block (the NEXT lines count as the block). ASCII is reported
+// apart, since extractHud folds it anyway.
+// NEXT: `absent` (no marker under the HUD lines), `none` (a marker and no option, or "none"),
+// `options` (extractHud returns some), `dropped` (a marker with lines extractHud refused:
+// malformed, or every option a placeholder). `--next` prints every reply's options.
+// `--blind` writes the samples with options, shuffled and without the model, for a judge.
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { HUD_MAX_LINES, extractHud } from "../src/t3po/hud.ts";
@@ -14,6 +19,11 @@ for (const f of readdirSync(dir).filter((f) => f.startsWith("hud-") && f.endsWit
   samples.push(...((await Bun.file(join(dir, f)).json()) as Sample[]));
 
 type Verdict = "ok" | "missing" | "too many lines" | "too wide" | "text after block" | "failed run";
+type Next = "absent" | "none" | "options" | "dropped" | "-";
+
+const lines = (s: Sample) => s.reply.replace(/\r\n?/g, "\n").split("\n");
+const HUD_AT = /^[\s>*_#-]*\**\s*HUD\s*\**\s*(?:[:\-]|$)/i;
+const lastHud = (ls: string[]) => ls.length - 1 - [...ls].reverse().findIndex((l) => HUD_AT.test(l));
 
 export function verdict(s: Sample): Verdict {
   if (s.status !== "completed") return "failed run";
@@ -21,22 +31,60 @@ export function verdict(s: Sample): Verdict {
   if (!hud) return "missing";
   if (hud.length > HUD_MAX_LINES) return "too many lines";
   if (hud.some((l) => l.length > WIDTH)) return "too wide";
-  const last = s.reply.trimEnd().split("\n").filter((l) => l.trim() && !/^\s*(```|~~~)/.test(l)).at(-1) ?? "";
-  if (extractHud(`HUD:\n${last}`).hud?.[0] !== hud.at(-1)) return "text after block";
-  return "ok";
+  const ls = lines(s);
+  const after = extractHud(ls.slice(lastHud(ls)).join("\n")).body;
+  return after ? "text after block" : "ok";
+}
+
+/** The raw lines under a NEXT marker after the HUD block, or null without a marker. */
+function rawNext(s: Sample): string[] | null {
+  const ls = lines(s);
+  const at = ls.findIndex((l, i) => i > lastHud(ls) && /^[\s>*_#-]*\**\s*NEXT\s*\**\s*:?\s*\**\s*$/i.test(l));
+  if (at < 0) return null;
+  return ls.slice(at + 1).filter((l) => l.trim() && !/^\s*(```|~~~)/.test(l));
+}
+
+export function nextVerdict(s: Sample): Next {
+  if (s.status !== "completed" || !extractHud(s.reply).hud) return "-";
+  const raw = rawNext(s);
+  if (raw === null) return "absent";
+  if (extractHud(s.reply).next.length) return "options";
+  return raw.every((l) => /^\W*(none|n\/a|nothing)?\W*$/i.test(l)) ? "none" : "dropped";
 }
 
 const groups = new Map<string, Sample[]>();
 for (const s of samples) groups.set(`${s.label} ${s.set}  ${s.model}`, [...(groups.get(`${s.label} ${s.set}  ${s.model}`) ?? []), s]);
 
-console.log("label  model                                   ok/n   ascii  median s  misses");
+const count = <T>(xs: T[], x: T) => xs.filter((y) => y === x).length;
+console.log("label  model                                   ok/n   ascii  median s  next: opts absent none dropped  mean  misses");
 for (const [key, ss] of groups) {
   const v = ss.map(verdict);
-  const ok = v.filter((x) => x === "ok").length;
+  const nv = ss.map(nextVerdict);
+  const ok = count(v, "ok");
   const ascii = ss.filter((s) => /^[\x00-\x7f]*$/.test(s.reply.slice(s.reply.lastIndexOf("HUD")))).length;
   const ms = ss.map((s) => s.ms).sort((a, b) => a - b)[Math.floor(ss.length / 2)]!;
-  const misses = [...new Set(v.filter((x) => x !== "ok"))].map((x) => `${x} x${v.filter((y) => y === x).length}`);
-  console.log(`${key.padEnd(46)} ${`${ok}/${ss.length}`.padStart(6)} ${String(ascii).padStart(6)} ${(ms / 1000).toFixed(1).padStart(9)}  ${misses.join(", ")}`);
+  const misses = [...new Set(v.filter((x) => x !== "ok"))].map((x) => `${x} x${count(v, x)}`);
+  const opts = ss.map((s) => extractHud(s.reply).next.length).filter((n) => n > 0);
+  const mean = opts.length ? (opts.reduce((a, b) => a + b, 0) / opts.length).toFixed(1) : "-";
+  const next = nv.includes("-") && nv.every((x) => x === "-") ? "" : [count(nv, "options"), count(nv, "absent"), count(nv, "none"), count(nv, "dropped")].map((n) => String(n).padStart(5)).join("");
+  console.log(`${key.padEnd(46)} ${`${ok}/${ss.length}`.padStart(6)} ${String(ascii).padStart(6)} ${(ms / 1000).toFixed(1).padStart(9)}  ${next.padEnd(26)} ${mean.padStart(4)}  ${misses.join(", ")}`);
   if (process.argv.includes("--misses"))
     ss.forEach((s, i) => v[i] !== "ok" && console.log(`--- ${v[i]} (rep ${s.rep} turn ${s.turn})\n${s.reply.slice(-600)}\n`));
+  if (process.argv.includes("--next"))
+    ss.forEach((s, i) => console.log(`    ${nv[i]!.padEnd(8)} ${s.prompt.slice(0, 50).padEnd(50)}  ${JSON.stringify(extractHud(s.reply).next)}${nv[i] === "dropped" ? `  raw ${JSON.stringify(rawNext(s))}` : ""}`));
+}
+
+const blindAt = process.argv.indexOf("--blind");
+if (blindAt >= 0) {
+  const label = process.argv[blindAt + 2] ?? "v2";
+  const withOptions = samples.filter((s) => s.label === label && extractHud(s.reply).next.length > 0);
+  const rows = withOptions
+    .map((s) => ({ s, key: Bun.hash(`${s.model}${s.set}${s.rep}${s.turn}`).toString(36) }))
+    .sort((a, b) => a.key.localeCompare(b.key))
+    .map(({ s, key }) => {
+      const { hud, next, body } = extractHud(s.reply);
+      return { id: key, set: s.set, asked: s.prompt, reply: body.slice(-1500), hud, options: next };
+    });
+  await Bun.write(process.argv[blindAt + 1]!, JSON.stringify(rows, null, 2) + "\n");
+  console.log(`\n${rows.length} replies with options written for a blind judge`);
 }

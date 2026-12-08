@@ -18,8 +18,8 @@ HUD:
 NEXT:
 <0 to 3 lines: replies I would likely send you now, each short, in my words and ready to send, no placeholders. Omit NEXT: if none fits>)`;
 
-/** Suffixes earlier builds sent, so their messages still show without them. */
-const OLD_SUFFIXES = [`
+/** Suffixes earlier builds sent, newest first, so their messages still show without them. */
+export const OLD_HUD_SUFFIXES = [`
 
 (Sent from smart glasses with a tiny screen. End your reply with this block, nothing after it:
 HUD:
@@ -29,7 +29,7 @@ export const withHudSuffix = (text: string): string => text.trimEnd() + HUD_SUFF
 
 /** The words the operator said, without the suffix the glasses added. */
 export function withoutHudSuffix(text: string): string {
-  const suffix = [HUD_SUFFIX, ...OLD_SUFFIXES].find((s) => text.endsWith(s));
+  const suffix = [HUD_SUFFIX, ...OLD_HUD_SUFFIXES].find((s) => text.endsWith(s));
   return suffix ? text.slice(0, -suffix.length) : text;
 }
 
