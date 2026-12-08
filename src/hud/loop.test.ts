@@ -99,7 +99,7 @@ describe("navigation", () => {
     const opened = run(live(thread("a")), open("a")).state;
     const gone = run(opened, { type: "t3.shell", items: [{ kind: "thread.removed", sequence: 11, location: "active", threadId: "a" }] }).state;
     expect(gone.nav).toEqual([HOME]);
-    expect(textOf(view(gone))).toStartWith("All clear");
+    expect(textOf(view(gone)).trim()).toStartWith("All clear");
   });
 });
 
