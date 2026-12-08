@@ -49,8 +49,8 @@ const FENCE = /^\s*(```|~~~)/;
 const RULE = /^\s*(?:---+|\*\*\*+)\s*$/;
 /** What an agent writes when it has no option to offer. */
 const NONE = /^(?:none|n\/a|-|nothing)\.?$/i;
-/** `<url>` or `[name]`: a reply the operator cannot send as it stands. */
-const PLACEHOLDER = /<[^<>]+>|\[[^\]]+\]/;
+/** `<url>`, `[name]`, `t3ven-...` or a trailing `URL is:`: a reply the operator cannot send as it stands. */
+const PLACEHOLDER = /<[^<>]+>|\[[^\]]+\]|\.\.\.|:$/;
 
 const ASCII_FOLDS: Record<string, string> = {
   "‘": "'", "’": "'", "“": '"', "”": '"',
