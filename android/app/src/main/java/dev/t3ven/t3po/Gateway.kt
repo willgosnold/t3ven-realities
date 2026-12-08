@@ -61,7 +61,7 @@ class Gateway(private val base: String, private val secret: String) {
         conn.requestMethod = method
         conn.connectTimeout = 10_000
         conn.readTimeout = readTimeoutMs
-        conn.setRequestProperty("authorization", "Bearer $secret")
+        if (secret.isNotEmpty()) conn.setRequestProperty("authorization", "Bearer $secret")
         return conn
     }
 

@@ -12,6 +12,7 @@ import { notify } from "./notify.ts";
 import { next } from "./next.ts";
 import { now } from "./now.ts";
 import { pairing } from "./pairing.ts";
+import { pairingTailnet, pairingTailnetGlasses } from "./pairing-tailnet.ts";
 import { pocket } from "./pocket.ts";
 import { recorder } from "./recorder.ts";
 import { rest } from "./rest.ts";
@@ -40,6 +41,8 @@ export const JOURNEYS: Record<string, Journey> = {
   next,
   now,
   pairing,
+  "pairing-tailnet": pairingTailnet,
+  "pairing-tailnet-glasses": pairingTailnetGlasses,
   pocket,
   recorder,
   reply,

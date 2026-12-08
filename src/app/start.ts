@@ -1,6 +1,7 @@
 // The shell: boots the phone page on a surface, keeps one T3 client on the phone's session, owns
 // the one State, runs effects, paints pages. The surface is the only thing it knows of the device.
 import type { Ear } from "../config/ear.ts";
+import { parseOrigin, TAILNET_ORIGIN } from "../config/pairing.ts";
 import type { DevEnv } from "../config/session.ts";
 import { activeProfile, paintsAtOnce, update, view } from "../hud/loop.ts";
 import { layout, PACE, paintWait, type Container, type Page } from "../hud/page.ts";
@@ -36,6 +37,8 @@ const dev: DevEnv =
         digest: import.meta.env.VITE_DIGEST_URL as string | undefined,
       }
     : {};
+/** Where the app claims a session over the tailnet: bob, or in development the T3 it runs against (the fake in a journey). */
+const tailnetOrigin = (import.meta.env.DEV && parseOrigin((import.meta.env.VITE_T3_ORIGIN as string | undefined) ?? "")) || TAILNET_ORIGIN;
 const titleFilter = import.meta.env.DEV ? ((import.meta.env.VITE_T3_TITLE_FILTER as string | undefined) ?? "") : "";
 /** T-3PO's title and tag. A dev checkout's carries the demo tag, so the dev fence lets it through. */
 const t3poName = titleFilter ? `${titleFilter}: ${T3PO_NAME}` : T3PO_NAME;
@@ -232,6 +235,7 @@ export async function startApp(surface: Surface): Promise<App> {
       await setT3poModel(link.client, { threads: state.shell.threads.values(), name: t3poName }, model);
     },
     t3poDefault: T3PO_DEFAULT_MODEL,
+    tailnet: { origin: tailnetOrigin, app: surface.kind },
   });
   phone.setLive(liveStatus(state));
   const app = phone;

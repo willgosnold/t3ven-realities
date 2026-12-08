@@ -24,8 +24,9 @@ partners, and OpenWhispr wraps the Whisper and Parakeet models measured below.
 
 ## Record your own voice
 
-Open `https://bob.tail3b824a.ts.net/ear/record` in Chrome on the phone, paste the ear's secret
-once (GO-LIVE step 11 shows it as a QR code), and read the 40 sentences in
+Open `https://bob.tail3b824a.ts.net/ear/record` in Chrome on the phone. Over the tailnet it reads
+`Connected over your tailnet as <your login>` and asks for nothing; elsewhere paste the ear's
+secret once (`~/.cache/t3ven-ear/secret` on bob). Read the 40 sentences in
 `src/labs/ear/sentences.ts`: tap, read, tap. About three minutes. Each recording goes to
 `~/.local/share/t3ven-ear/corpus` on bob, owner-only, and never into git or a log. From then on
 `bun scripts/ear-bench.ts` scores your voice instead of the public stand-in, with the session
@@ -364,6 +365,9 @@ shared machine. Parakeet hotwords (`--hotwords`) add 2 names in 70 and about 90 
 ## Reach it from the phone
 
 On bob the ear runs as a user service and sits under T3's HTTPS name at
-`wss://bob.tail3b824a.ts.net/ear`: steps 2, 3 and 11 of [GO-LIVE.md](GO-LIVE.md). Tailscale Serve
+`wss://bob.tail3b824a.ts.net/ear`: steps 2, 3 and 11 of [GO-LIVE.md](GO-LIVE.md). A socket or a
+request from the operator's login through Tailscale Serve needs no secret (`tailnet/trust.ts`);
+`GET .../whoami` names the login the ear sees, or answers 401. Anyone else still sends the secret,
+and Funnel traffic gets 403. A process on bob can forge the header; bob is the operator's own. Tailscale Serve
 strips the `/ear` prefix before proxying (`ipn/ipnlocal/serve.go` at v1.104.6), and the ear
 answers on any path anyway, the recorder's `record` and `corpus` routes included.

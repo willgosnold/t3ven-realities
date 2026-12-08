@@ -6,7 +6,8 @@ the full story.
 
 ## Sub-features
 
-- `android-pair`: the `t3po://pair?gateway=...&secret=...` link pairs it; Settings says `Connected.`
+- `android-pair`: over the tailnet the filled-in gateway address alone connects it (`tailnet/trust.ts`);
+  elsewhere the `t3po://pair?gateway=...&secret=...` link pairs it; Settings says `Connected.`
 - `android-cards`: one notification per waiting card, expanded with its outcome lines, buttons
   `Send "<suggestion>"`, `Reply` or `Answer`, and `Settle`.
 - `android-settle`, `android-reply`: Settle and an inline Reply reach the gateway, and the card leaves.
@@ -14,12 +15,12 @@ the full story.
   as the assistant), the Quick Settings tile and the share target; typed words reach T-3PO.
 - `android-boot`: after a reboot the cards come back.
 - `gateway`: `/v1/deck`, `/v1/events`, `/v1/t3po/say`, `/v1/threads/:id/{say,answer,snooze,settle}`
-  behind a bearer secret (`gateway/gateway.ts`).
+  for the operator's login through Tailscale Serve, or a bearer secret (`gateway/gateway.ts`).
 
 ## How to get to it (user POV)
 
-- Install the APK and pair by scanning `bun gateway/pair.ts https://bob.tail3b824a.ts.net/t3po`
-  (`docs/ANDROID.md`). Then notifications arrive; long-press power or the tile opens the talk sheet.
+- Install the APK and tap Save: the address is filled in. Off the tailnet, pair by scanning
+  `bun gateway/pair.ts https://bob.tail3b824a.ts.net/t3po` (`docs/ANDROID.md`). Then notifications arrive; long-press power or the tile opens the talk sheet.
 
 ## Driving it
 

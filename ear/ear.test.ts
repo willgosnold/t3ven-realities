@@ -339,3 +339,47 @@ test("the models live on the ear: read and changed with the secret, kept in a pr
   expect(await switchable.revise("hi", { vocabulary: [], recent: [] })).toBeNull();
   expect(await writeEarSettings(ear, { engine: "whisper" }).catch((e: Error) => e.message)).toMatch(/400/);
 });
+
+const OPERATOR = { login: "op@github", origins: [] };
+const SERVE = { "tailscale-user-login": "op@github" };
+
+/** One utterance over a raw socket whose upgrade carries these headers, as Tailscale Serve sends them. */
+async function speakWith(url: string, headers: Record<string, string>, secret: string) {
+  const ws = new WebSocket(url, { headers } as unknown as string[]);
+  const got: { closed?: number; final?: string } = {};
+  const done = new Promise<void>((resolve) => {
+    ws.onmessage = (e) => {
+      const m = JSON.parse(String(e.data)) as { type: string; text?: string };
+      if (m.type === "final") ((got.final = m.text), ws.close(), resolve());
+    };
+    ws.onclose = (e) => ((got.closed ??= e.code), resolve());
+  });
+  await new Promise((r) => (ws.onopen = r));
+  ws.send(JSON.stringify({ type: "start", secret, hints: [], context: [], revise: false }));
+  ws.send(frame());
+  ws.send(JSON.stringify({ type: "end" }));
+  await done;
+  return got;
+}
+
+test("the operator over the tailnet talks with no secret; anyone else still needs it", async () => {
+  const { url } = start({}, { trust: OPERATOR });
+  expect(await speakWith(url, SERVE, "")).toEqual({ final: "final 1 frames" });
+  expect((await speakWith(url, {}, "")).closed).toBe(4401);
+  expect((await speakWith(url, { "tailscale-user-login": "friend@github" }, "")).closed).toBe(4401);
+  expect((await speakWith(url, { ...SERVE, origin: "https://evil.example" }, "")).closed).toBe(4401);
+  expect(await speakWith(url, {}, SECRET)).toEqual({ final: "final 1 frames" });
+});
+
+test("over the tailnet the ear's routes need no secret, whoami names the operator, and Funnel is refused", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "ear-tailnet-"));
+  const correction = switchableReviser(null, { model: "haiku", effort: "low" });
+  const { url } = start({}, { trust: OPERATOR, settings: earSettings({ file: join(dir, "settings.json"), reviser: correction, running: "parakeet", installed: ["parakeet"] }) });
+  const http = url.replace("ws:", "http:");
+  expect((await fetch(`${http}/ear/settings`, { headers: SERVE })).status).toBe(200);
+  expect((await fetch(`${http}/ear/settings`)).status).toBe(401);
+  expect(await (await fetch(`${http}/ear/whoami`, { headers: SERVE })).json()).toEqual({ login: "op@github" });
+  expect((await fetch(`${http}/ear/whoami`)).status).toBe(401);
+  expect((await fetch(`${http}/ear/settings`, { headers: { ...SERVE, "tailscale-funnel-request": "?1", authorization: `Bearer ${SECRET}` } })).status).toBe(403);
+  rmSync(dir, { recursive: true });
+});

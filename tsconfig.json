@@ -12,5 +12,5 @@
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true
   },
-  "include": ["src", "scripts", "notify", "ear", "gateway", "vite.config.ts"]
+  "include": ["src", "scripts", "notify", "ear", "gateway", "tailnet", "vite.config.ts"]
 }

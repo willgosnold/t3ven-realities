@@ -4,7 +4,7 @@ A small app for the phone in your pocket. It tells you when a T3 Code thread nee
 answer or start work by voice from anywhere on the phone. It talks only to the gateway on bob,
 which holds all of the T3 protocol.
 
-    phone (android/)  --HTTPS, bearer secret-->  gateway/ on bob  --T3 socket-->  T3 Code
+    phone (android/)  --HTTPS over the tailnet-->  gateway/ on bob  --T3 socket-->  T3 Code
 
 ## What it does
 
@@ -14,7 +14,7 @@ which holds all of the T3 protocol.
 | Talk to T-3PO | Long-press power (as the digital assistant), the Quick Settings tile, the launcher shortcut, or `Talk` on the main screen | Emulator: every entry opens the sheet and a typed send lands. Speech never heard a voice |
 | Share target | Share text or a link from any app, pick T-3PO or a waiting thread, then confirm on the talk sheet | Emulator: shared, confirmed, sent |
 | Speak outcomes | Settings switch, off by default. Reads a new finish's outcome lines aloud when headphones are connected. | Never run: needs headphones and a voice |
-| Main screen | Settings (gateway, secret by pair link, the switches) and a WebView on the pocket page | Emulator: paired by link, WebView loads its URL |
+| Main screen | Settings (gateway address, filled in; a secret only off the tailnet; the switches) and a WebView on the pocket page | Emulator: paired by link, WebView loads its URL |
 
 The talk sheet follows the glasses' confirm rule. It listens with the phone's own recogniser
 (on-device when the phone has one), shows the words as they come, and stops at silence. Nothing
@@ -36,7 +36,7 @@ On bob, with the SDK this PR installed under `~/Android/Sdk` (JDK 17 from apt):
 The APK is `android/app/build/outputs/apk/debug/app-debug.apk`. CI's `android` job builds the same
 APK and uploads it as the `t3po-debug-apk` artifact on every PR.
 
-The app speaks HTTPS only, so the bearer secret never crosses plain http. A debug build also allows
+The app speaks HTTPS only, so a bearer secret, when there is one, never crosses plain http. A debug build also allows
 http to `10.0.2.2`, the emulator's view of its host, where the emulator test runs the gateway
 (`android/app/src/debug/res/xml/network_security_config.xml`). Nothing else gets cleartext.
 
@@ -64,11 +64,19 @@ talks to the demo-tagged T-3PO. The service sets `T3VEN_GATEWAY_ALL=1` to lift t
 
 ## Pair the phone
 
+Nothing to pair over the tailnet. Settings opens with `https://bob.tail3b824a.ts.net/t3po` as the
+gateway address and the secret empty; tap Save. Tailscale Serve tells the gateway the request is
+from your login, and the gateway lets it in (`tailnet/trust.ts`, `docs/GO-LIVE.md`). Save checks
+the gateway and says how many threads wait, or `The gateway did not vouch for you over the
+tailnet` when Tailscale is off.
+
+Off the tailnet, or by choice, the secret still works:
+
     bun gateway/pair.ts https://bob.tail3b824a.ts.net/t3po
 
 This prints `t3po://pair?gateway=...&secret=...`, and a QR when `qrencode` is installed. Scan it
 with the camera, which should offer to open T-3PO. If it only shows text, copy it and tap
-`Paste pair link` in Settings. Save checks the gateway and says how many threads wait.
+`Paste pair link` in Settings.
 
 ## Make it the assistant
 
@@ -79,7 +87,8 @@ with the camera, which should offer to open T-3PO. If it only shows text, copy i
 
 ## API, version 1
 
-Every request carries `Authorization: Bearer <secret>`. Thread actions take `{"text": "..."}`
+Every request comes from the operator's login through Tailscale Serve, or carries
+`Authorization: Bearer <secret>`. Anything else, and Funnel traffic always, gets `401`. Thread actions take `{"text": "..."}`
 (snooze takes `{"hours": n}` or `{"until": iso}`) and answer `{threadId, result}`.
 
 | Call | Does |

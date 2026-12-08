@@ -4,7 +4,7 @@
 // its windows open on an invisible headless monitor, and on a machine with no display it runs
 // under Xvfb. State lives in .sim/ (gitignored).
 //
-//   bun scripts/sim.ts up [--all] [--visible] [--path /labs/x.html] [--fake <scenario> [--speed 2] [--digest stub|down]]
+//   bun scripts/sim.ts up [--all] [--visible] [--path /labs/x.html] [--fake <scenario> [--speed 2] [--digest stub|down] [--tailnet <login>]]
 //   bun scripts/sim.ts input click double_click sleep=2000 up down long_press long_press_release
 //   bun scripts/sim.ts shot docs/shots/feature/01-name.png [--webview]
 //   bun scripts/sim.ts console [--all]
@@ -116,7 +116,8 @@ async function up() {
   let fakePid: number | undefined;
   if (fake) {
     const fakePort = await freePort();
-    fakePid = detached("fake", "bun", [join(repoRoot, "scripts/fake-t3.ts"), fake, "--port", String(fakePort), "--speed", option("speed") ?? "1"], process.env);
+    const tailnet = option("tailnet");
+    fakePid = detached("fake", "bun", [join(repoRoot, "scripts/fake-t3.ts"), fake, "--port", String(fakePort), "--speed", option("speed") ?? "1", ...(tailnet ? ["--tailnet", tailnet] : [])], process.env);
     const origin = `http://127.0.0.1:${fakePort}`;
     await waitFor("fake T3", () => fetch(`${origin}/api/projects`).then((r) => r.ok, () => false));
     // The fake prints its address only once its scenario is set up. It answers requests sooner, and

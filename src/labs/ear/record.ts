@@ -4,8 +4,8 @@
 //
 // The ear serves this page itself at https://<ear>/record, so the upload goes to ./corpus beside
 // it. Opened elsewhere (labs/ear-record.html under vite), it uploads to ?ear=<ear http url>, else
-// to VITE_EAR_URL. The secret comes from #secret=..., the field on the page, or this browser's
-// memory of it.
+// to VITE_EAR_URL. Over the tailnet the ear knows the operator (GET ./whoami) and needs no secret;
+// elsewhere it comes from #secret=..., the field on the page, or this browser's memory of it.
 import { SENTENCES } from "./sentences.ts";
 
 const RATE = 16000;
@@ -134,6 +134,8 @@ input { font: inherit; width: 100%; padding: 12px; border-radius: 12px; border: 
     history.replaceState(null, "", location.pathname + location.search);
   }
   let secret = store.get(KEY.pass) ?? "";
+  /** The operator's login when the ear vouched for them over the tailnet. */
+  let login: string | null = null;
   let index = Math.min(Number(store.get(KEY.next) ?? 0) || 0, SENTENCES.length);
   let mic: Awaited<ReturnType<typeof openMic>> | null = null;
   let recording = false;
@@ -153,7 +155,7 @@ input { font: inherit; width: 100%; padding: 12px; border-radius: 12px; border: 
     sentence.textContent = done ? "" : SENTENCES[index]!.text;
     big.textContent = done ? "Start over" : recording ? "Tap when done" : "Tap to record";
     big.classList.toggle("recording", recording);
-    secretRow.hidden = Boolean(secret) && !status.dataset.bad;
+    secretRow.hidden = (Boolean(secret) || login !== null) && !status.dataset.bad;
   }
 
   async function upload(at: number, samples: Float32Array) {
@@ -162,7 +164,7 @@ input { font: inherit; width: 100%; padding: 12px; border-radius: 12px; border: 
     form.append("id", s.id);
     form.append("text", s.text);
     form.append("audio", new Blob([wav(samples) as Uint8Array<ArrayBuffer>], { type: "audio/wav" }), `${s.id}.wav`);
-    const res = await fetch(new URL("corpus", earBase()), { method: "POST", headers: { authorization: `Bearer ${secret}` }, body: form });
+    const res = await fetch(new URL("corpus", earBase()), { method: "POST", headers: secret ? { authorization: `Bearer ${secret}` } : {}, body: form });
     const body = (await res.json().catch(() => ({}))) as { error?: string };
     if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`);
   }
@@ -174,7 +176,7 @@ input { font: inherit; width: 100%; padding: 12px; border-radius: 12px; border: 
       return render();
     }
     secret = secretInput.value.trim();
-    if (!secret) {
+    if (!secret && login === null) {
       status.textContent = "Paste the ear secret first.";
       return render();
     }
@@ -231,6 +233,15 @@ input { font: inherit; width: 100%; padding: 12px; border-radius: 12px; border: 
     el("main", {}, el("h1", { textContent: "Ear recorder" }), progress, secretRow, sentence, big, el("div", { className: "row" }, back, skip), status),
   );
   render();
+  fetch(new URL("whoami", earBase()))
+    .then((r) => (r.ok ? (r.json() as Promise<{ login?: unknown }>) : null))
+    .then((v) => {
+      if (typeof v?.login !== "string") return;
+      login = v.login;
+      if (!status.textContent) status.textContent = `Connected over your tailnet as ${login}`;
+      render();
+    })
+    .catch(() => {});
 }
 
 main();

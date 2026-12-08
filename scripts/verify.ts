@@ -181,7 +181,7 @@ function pocketRig(): Rig {
 /** Starts the journey's surface on the fake T3 and returns its rig. */
 async function launch(journey: Journey, query: string): Promise<Rig> {
   if (journey.surface === "pocket") {
-    pocket("up", "--fake", journey.scenario, "--path", journey.path ?? `/dev/pocket-journey.html?${query}`, ...(journey.ear ? ["--ear"] : []), ...(journey.wav ? ["--wav", journey.wav] : []));
+    pocket("up", "--fake", journey.scenario, "--path", journey.path ?? `/dev/pocket-journey.html?${query}`, ...(journey.ear ? ["--ear"] : []), ...(journey.wav ? ["--wav", journey.wav] : []), ...(journey.tailnet ? ["--tailnet", journey.tailnet] : []));
     return pocketRig();
   }
   let env: NodeJS.ProcessEnv = { ...process.env };
@@ -189,7 +189,7 @@ async function launch(journey: Journey, query: string): Promise<Rig> {
     const ear = await startEar(journey.lexicon);
     env = { ...env, VITE_EAR_URL: ear.url, VITE_EAR_SECRET: ear.secret, ALSA_CONFIG_PATH: join(SIM_DIR, "asound.conf") };
   }
-  const state = JSON.parse(simEnv(env, "up", "--fake", journey.scenario, "--speed", String(journey.speed ?? 1), ...(journey.digest ? ["--digest", journey.digest] : []), "--path", `/dev/journey.html?${query}`)) as { simPort: number };
+  const state = JSON.parse(simEnv(env, "up", "--fake", journey.scenario, "--speed", String(journey.speed ?? 1), ...(journey.digest ? ["--digest", journey.digest] : []), ...(journey.tailnet ? ["--tailnet", journey.tailnet] : []), "--path", `/dev/journey.html?${query}`)) as { simPort: number };
   return simRig(state.simPort, journey.ear === true);
 }
 

@@ -3,7 +3,8 @@
 // (Tailscale Serve --set-path /ear) whether or not the proxy strips the prefix. Plain HTTP routes
 // sit beside it: GET .../record, the recorder page; POST .../corpus, one recording with its text;
 // GET and PUT .../settings, the ear's models; and GET and POST .../lexicon, the operator's words
-// and one change to them from the Words page. All but the page take the same secret as a socket.
+// and one change to them from the Words page. All but the page take the same secret as a socket,
+// or none from the operator over the tailnet (tailnet/trust.ts); GET .../whoami says which.
 import { timingSafeEqual } from "node:crypto";
 import type { Server, ServerWebSocket } from "bun";
 import { CLOSE_UNAUTHORIZED, REVISE_WITHIN_MS, SAMPLE_RATE, decodeClientMessage, type ServerMessage } from "../src/voice/protocol.ts";
@@ -13,6 +14,7 @@ import { asWords, near } from "./hints.ts";
 import type { LexiconStore } from "./lexicon.ts";
 import type { Reviser } from "./revise.ts";
 import type { EarSettingsControl } from "./settings.ts";
+import { caller, funnelRefused, type Trust } from "../tailnet/trust.ts";
 
 /** "waiting" before any speech, "speaking" during it and short pauses, "ended" after a long enough silence. */
 export type SpeechState = "waiting" | "speaking" | "ended";
@@ -48,11 +50,15 @@ export interface EarOptions {
   lexicon?: LexiconStore;
   /** The models the phone page reads and changes at .../settings. Without it the route is off. */
   settings?: EarSettingsControl;
+  /** The operator, who needs no secret through Tailscale Serve. Null: the secret only. */
+  trust?: Trust | null;
 }
 
 type Phase = "awaiting-start" | "listening" | "finishing" | "closed";
 
 interface Utterance {
+  /** The operator asked over the tailnet, so the start message needs no secret. */
+  operator: boolean;
   phase: Phase;
   /** The session's hints merged with the lexicon. */
   hints: readonly Word[];
@@ -79,12 +85,13 @@ const samplesIn = (ms: number) => (ms * SAMPLE_RATE) / 1000;
 
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST, PUT", "access-control-allow-headers": "authorization, content-type" };
 
-export function serveEar({ hostname, port, secret, engine, reviser, partialEveryMs = 300, noSpeechMs = 8_000, maxUtteranceMs = 60_000, corpusDir, recordPage, settings, lexicon }: EarOptions): Server<Utterance> {
+export function serveEar({ hostname, port, secret, engine, reviser, partialEveryMs = 300, noSpeechMs = 8_000, maxUtteranceMs = 60_000, corpusDir, recordPage, settings, lexicon, trust = null }: EarOptions): Server<Utterance> {
   const expected = Buffer.from(secret);
   const authorized = (given: string) => {
     const g = Buffer.from(given);
     return g.length === expected.length && timingSafeEqual(g, expected);
   };
+  const allowed = (req: Request) => caller(req.headers, trust).kind === "operator" || authorized(req.headers.get("authorization")?.replace(/^Bearer /, "") ?? "");
 
   type Socket = ServerWebSocket<Utterance>;
   const send = (ws: Socket, m: ServerMessage) => ws.send(JSON.stringify(m));
@@ -190,7 +197,7 @@ export function serveEar({ hostname, port, secret, engine, reviser, partialEvery
     const reply = (status: number, body: object) => Response.json(body, { status, headers: CORS });
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     if (req.method !== "POST") return reply(405, { error: "POST a recording" });
-    if (!authorized(req.headers.get("authorization")?.replace(/^Bearer /, "") ?? "")) return reply(401, { error: "unauthorized" });
+    if (!allowed(req)) return reply(401, { error: "unauthorized" });
     try {
       const form = await req.formData();
       const audio = form.get("audio");
@@ -206,7 +213,7 @@ export function serveEar({ hostname, port, secret, engine, reviser, partialEvery
   async function words(req: Request): Promise<Response> {
     const reply = (status: number, body: object) => Response.json(body, { status, headers: CORS });
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
-    if (!authorized(req.headers.get("authorization")?.replace(/^Bearer /, "") ?? "")) return reply(401, { error: "unauthorized" });
+    if (!allowed(req)) return reply(401, { error: "unauthorized" });
     if (req.method === "GET") return reply(200, lexicon!.shown());
     if (req.method !== "POST") return reply(405, { error: "GET or POST" });
     const change = decodeEdit(await req.json().catch(() => null));
@@ -218,7 +225,7 @@ export function serveEar({ hostname, port, secret, engine, reviser, partialEvery
   async function settingsRoute(req: Request, control: EarSettingsControl): Promise<Response> {
     const reply = (status: number, body: object) => Response.json(body, { status, headers: { ...CORS, "cache-control": "no-store" } });
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
-    if (!authorized(req.headers.get("authorization")?.replace(/^Bearer /, "") ?? "")) return reply(401, { error: "unauthorized" });
+    if (!allowed(req)) return reply(401, { error: "unauthorized" });
     if (req.method === "GET") return reply(200, control.get());
     if (req.method !== "PUT") return reply(405, { error: "GET or PUT" });
     try {
@@ -232,8 +239,10 @@ export function serveEar({ hostname, port, secret, engine, reviser, partialEvery
     hostname,
     port,
     fetch(req, server) {
+      const who = caller(req.headers, trust);
+      if (who.kind === "funnel") return funnelRefused();
       const fresh: Utterance = {
-        phase: "awaiting-start", hints: [], session: new Set(), context: [], revise: false, speech: null, chunks: [], samples: 0, carry: null,
+        operator: who.kind === "operator", phase: "awaiting-start", hints: [], session: new Set(), context: [], revise: false, speech: null, chunks: [], samples: 0, carry: null,
         partialFrom: 0, speechFrom: null, decodingPartial: false, lastPartial: "", startTimer: null,
       };
       if (server.upgrade(req, { data: fresh })) return undefined;
@@ -242,6 +251,7 @@ export function serveEar({ hostname, port, secret, engine, reviser, partialEvery
       if (corpusDir && path.endsWith("/corpus")) return record(req);
       if (lexicon && path.endsWith("/lexicon")) return words(req);
       if (settings && path.endsWith("/settings")) return settingsRoute(req, settings);
+      if (path.endsWith("/whoami")) return who.kind === "operator" ? Response.json({ login: who.login }, { headers: CORS }) : Response.json({ error: "not the operator on the tailnet" }, { status: 401, headers: CORS });
       return new Response("t3ven ear: connect with a WebSocket\n");
     },
     websocket: {
@@ -258,7 +268,7 @@ export function serveEar({ hostname, port, secret, engine, reviser, partialEvery
         const m = decodeClientMessage(message);
         if (m?.type === "start" && u.phase === "awaiting-start") {
           clearTimeout(u.startTimer!);
-          if (!authorized(m.secret)) return fail(ws, "unauthorized", CLOSE_UNAUTHORIZED);
+          if (!u.operator && !authorized(m.secret)) return fail(ws, "unauthorized", CLOSE_UNAUTHORIZED);
           const hints = lexicon ? forTake(m.hints, lexicon.shown().entries, EAR_LIMITS) : asWords(m.hints);
           Object.assign(u, { phase: "listening", hints, session: new Set(m.hints), context: m.context, revise: m.revise, speech: engine.speechEnd() });
         } else if (m?.type === "end") {

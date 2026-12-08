@@ -8,6 +8,7 @@ import { appendFileSync } from "node:fs";
 import { compose, emptyOutbox, enqueue, initialWatch, poll, said, step, still, widget, type Alert, type Push } from "../notify/core.ts";
 import { connectT3 } from "../src/t3/client.ts";
 import { demoTag } from "./lib/tag.ts";
+import { caller, funnelRefused } from "../tailnet/trust.ts";
 
 const origin = process.env.VITE_T3_ORIGIN?.replace(/\/+$/, "");
 const token = process.env.VITE_T3_TOKEN;
@@ -49,6 +50,8 @@ Bun.serve({
   hostname: "127.0.0.1",
   port,
   async fetch(req) {
+    // Open to the tailnet, as the Even app polls it with no secret. Never to Funnel.
+    if (caller(req.headers, null).kind === "funnel") return funnelRefused();
     const url = new URL(req.url);
     // Tailscale Serve mounts this at /even and may or may not strip the prefix, so match the end.
     if (req.method === "GET" && url.pathname.endsWith("/widget")) {

@@ -20,6 +20,8 @@ export interface Journey {
   query?: string;
   /** The digest service: its stub model on the fake, or an address where nothing answers. Absent: the default beside the fake, which has none. */
   digest?: "stub" | "down";
+  /** A stand-in for Tailscale Serve: the fake T3's session route sees every request from this login. */
+  tailnet?: string;
   /** Starts the ear and the simulator's mic. Only these journeys may hold in the simulator. */
   ear?: boolean;
   /** The lexicon the ear knows, a file in the repo, such as an invented one in ear/fixtures. */
