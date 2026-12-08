@@ -45,7 +45,8 @@ const SLACK = 6;
 
 /** The glyph, project and title, how long ago it stopped, then as much of the outcome as fits. */
 function face(state: State, t: ThreadShell): string {
-  const name = `${attention(t).glyph} ${asciiLine(threadName(state.shell, t))}`;
+  const glyph = attention(t).glyph.trim();
+  const name = `${glyph ? `${glyph} ` : ""}${asciiLine(threadName(state.shell, t))}`;
   const head = spread(name, ago(stoppedAt(t), state.now), BODY.width - SLACK);
   const body = paginate(outcome(state, t), BODY.width, BODY.lines - 2, MAX_TEXT_BYTES - head.length - 2)[0]!;
   return `${head}\n\n${body}`;

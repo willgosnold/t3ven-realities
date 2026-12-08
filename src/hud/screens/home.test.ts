@@ -37,7 +37,7 @@ describe("Now: the deck", () => {
       finished("done-new"),
     ]);
     expect(titles(state)).toEqual([
-      "? web: ask", "! web: allow", "x web: broke", "+ web: done-new", "+ web: done", "  web: seen-new", "  web: seen-old", "End of the deck",
+      "? web: ask", "! web: allow", "x web: broke", "+ web: done-new", "+ web: done", "web: seen-new", "web: seen-old", "End of the deck",
     ]);
   });
 
@@ -230,10 +230,10 @@ describe("Now: a card's menu", () => {
     expect(opened.effects).toContainEqual({ type: "t3.visit", threadId: "b", at: t.updatedAt });
   });
 
-  test("an opened card stays in the deck without its +", () => {
+  test("an opened card stays in the deck without its +, starting at the margin", () => {
     const t = finished("a");
     const seen = run(tapRow(run(live([t]), tap).state, "Open").state, changed({ ...t, unseen: null }), double).state;
-    expect(firstLine(seen)).toMatch(/^ {2}web: a/);
+    expect(firstLine(seen)).toMatch(/^web: a/);
     expect(strip(seen)).toBe("1/1 waiting");
   });
 
