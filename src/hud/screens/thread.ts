@@ -1,17 +1,15 @@
 // Thread: while the agent works, a ticker of what it is doing. When it stops, its reply, outcome
 // first, a page at a time. The body is one text container whose text changes, so every update
 // is an upgrade in place.
-import type { ActivityState, ThreadFeed, ThreadId, ThreadShell, ThreadStatus } from "../../t3/types.ts";
+import type { ActivityState, ThreadFeed, ThreadId, ThreadShell } from "../../t3/types.ts";
 import { BODY, MAX_TEXT_BYTES } from "../page.ts";
-import { attention, runStart, threadName, type Shell } from "../shell.ts";
+import { attention, isWorking, runStart, threadName, type Shell } from "../shell.ts";
 import { seeing, tapThread } from "../open.ts";
 import { replace, type Effect, type Screen, type ScreenModule, type State } from "../state.ts";
 import { asciiLine, asciiOnly, fitWidth, outcomeFirst, paginate, stripMarkdown, wrap } from "../text.ts";
 
 type Thread = Extract<Screen, { kind: "thread" }>;
 
-const WORKING: ReadonlySet<ThreadStatus> = new Set(["preparing", "queued", "starting", "running", "waiting"]);
-const working = (t: ThreadShell) => WORKING.has(t.status);
 
 /** The first line while something waits on the operator, in plain words. */
 const ASKS: Partial<Record<string, string>> = {
@@ -78,7 +76,7 @@ export const thread: ScreenModule<Thread> = {
   view(state, s) {
     const t = state.shell.threads.get(s.threadId)!;
     const name = threadName(state.shell, t);
-    if (working(t)) {
+    if (isWorking(t)) {
       return {
         strip: { text: name, aside: aside(attention(t).glyph, elapsed(state, t)) },
         body: { kind: "text", text: ticker(t, state.feeds.get(t.id)) },
@@ -93,7 +91,7 @@ export const thread: ScreenModule<Thread> = {
 
   update(state, s, msg) {
     if (msg.type === "tap") return tapThread(state, s.threadId);
-    if (msg.type !== "scroll" || working(state.shell.threads.get(s.threadId)!)) return;
+    if (msg.type !== "scroll" || isWorking(state.shell.threads.get(s.threadId)!)) return;
     const { replyId, pages, index } = paging(state, s);
     const next = Math.max(0, Math.min(pages.length - 1, index + (msg.edge === "bottom" ? 1 : -1)));
     return { state: replace(state, { ...s, page: { replyId, index: next } }), effects: [] };
@@ -106,7 +104,7 @@ export const thread: ScreenModule<Thread> = {
   wants(state, s) {
     const t = state.shell.threads.get(s.threadId)!;
     const watch: Effect = { type: "t3.subscribeThread", threadId: s.threadId };
-    return [watch, ...(working(t) ? [{ type: "clock" } as const] : []), ...seeing(t)];
+    return [watch, ...(isWorking(t) ? [{ type: "clock" } as const] : []), ...seeing(t)];
   },
 };
 
@@ -119,9 +117,9 @@ export function trackRunStarts(prev: Shell, next: Shell, starts: ReadonlyMap<Thr
   if (prev === next) return starts;
   const out = new Map<ThreadId, string>();
   for (const t of next.threads.values()) {
-    if (!working(t)) continue;
+    if (!isWorking(t)) continue;
     const before = prev.threads.get(t.id);
-    const start = starts.get(t.id) ?? (prev.sequence >= 0 && !(before && working(before)) ? t.updatedAt : undefined);
+    const start = starts.get(t.id) ?? (prev.sequence >= 0 && !(before && isWorking(before)) ? t.updatedAt : undefined);
     if (start) out.set(t.id, start);
   }
   return out;

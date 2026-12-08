@@ -3,7 +3,7 @@
 import { MAX_HINT_LENGTH, MAX_HINTS } from "../voice/protocol.ts";
 import type { RuntimeRequestId, ThreadId, ThreadShell } from "../t3/types.ts";
 import { notify } from "./notice.ts";
-import { activeThreads, pendingApproval, threadName } from "./shell.ts";
+import { activeThreads, attention, pendingApproval, threadName } from "./shell.ts";
 import { pop, push, replace, top, type Destination, type Effect, type Screen, type State, type Step, type Take } from "./state.ts";
 
 /** The question the thread is asking, unless it was answered here or found gone. */
@@ -15,8 +15,6 @@ function asking(state: State, t: ThreadShell): RuntimeRequestId | null {
 const card = (threadId: ThreadId, requestId: RuntimeRequestId): Screen =>
   ({ kind: "question", threadId, requestId, picked: [], full: false });
 
-const RUNNING: ReadonlySet<string> = new Set(["preparing", "queued", "starting", "running"]);
-
 /**
  * What a screen showing the thread wants so T3 Code counts it as seen, as T3 Code's own client
  * does for the thread on screen: a visit while it is unseen or was never visited. Opening it
@@ -24,7 +22,7 @@ const RUNNING: ReadonlySet<string> = new Set(["preparing", "queued", "starting",
  * `updatedAt` moves every second.
  */
 export const seeing = (t: ThreadShell): Effect[] =>
-  !RUNNING.has(t.status) && (t.unseen || !t.lastVisitedAt) ? [{ type: "t3.visit", threadId: t.id, at: t.updatedAt }] : [];
+  attention(t).glyph !== ">" && (t.unseen || !t.lastVisitedAt) ? [{ type: "t3.visit", threadId: t.id, at: t.updatedAt }] : [];
 
 /** The operator opens a thread from a list: its question if it is asking, else the Thread. */
 export function openThread(state: State, threadId: ThreadId): Step | void {

@@ -83,7 +83,8 @@ export type Attention = (typeof ATTENTION)[number];
 
 export const attention = (t: ThreadShell): Attention => ATTENTION.find((a) => a.is(t))!;
 
-const isWorking = (t: ThreadShell): boolean => BUSY.has(t.status);
+/** Whether the thread has a run going or waiting on something. */
+export const isWorking = (t: ThreadShell): boolean => BUSY.has(t.status);
 
 function isSettled(t: ThreadShell): boolean {
   if (t.settledOverride === "settled") return true;
