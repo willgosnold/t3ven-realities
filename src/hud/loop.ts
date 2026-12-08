@@ -2,8 +2,9 @@
 import { clearNotice, notify, withNotice } from "./notice.ts";
 import type { Page } from "./page.ts";
 import { screens } from "./screens/index.ts";
+import { trackRunStarts } from "./screens/thread.ts";
 import { applyShellItems } from "./shell.ts";
-import { pop, top, type Effect, type Msg, type Screen, type ScreenModule, type State, type Step } from "./state.ts";
+import { effectKey, pop, top, type Effect, type Msg, type Screen, type ScreenModule, type State, type Step } from "./state.ts";
 
 const moduleOf = <S extends Screen>(s: S) => screens[s.kind] as unknown as ScreenModule<S>;
 
@@ -26,16 +27,20 @@ export function update(state: State, msg: Msg): Step {
 
 function slices(state: State, msg: Msg): State {
   switch (msg.type) {
+    case "clock":
+      return { ...state, now: msg.now };
     case "notice.clear":
       return clearNotice(state, msg.id);
     case "t3.connection":
       return { ...state, connection: msg.status };
     case "t3.question":
       return { ...state, questions: new Map(state.questions).set(msg.requestId, msg.questions) };
-    case "t3.reply":
-      return { ...state, replies: new Map(state.replies).set(msg.threadId, { at: msg.at, reply: msg.reply }) };
-    case "t3.shell":
-      return { ...state, shell: applyShellItems(state.shell, msg.items) };
+    case "t3.shell": {
+      const shell = applyShellItems(state.shell, msg.items);
+      return { ...state, shell, runStarts: trackRunStarts(state.shell, shell, state.runStarts) };
+    }
+    case "t3.thread":
+      return { ...state, feeds: new Map(state.feeds).set(msg.feed.threadId, msg.feed) };
     default:
       return state;
   }
@@ -52,11 +57,11 @@ function prune(state: State): State {
   return next;
 }
 
-/** Adds the top screen's wants that were not wanted after the previous update. */
+/** Cancels what the top screen stopped wanting since the previous update, and issues what it newly wants. */
 function issue(state: State, effects: Effect[]): Step {
   const s = top(state);
-  const wants = moduleOf(s).wants?.(state, s) ?? [];
-  const keys = new Set(wants.map((w) => JSON.stringify(w)));
-  const fresh = wants.filter((w) => !state.issued.has(JSON.stringify(w)));
-  return { state: { ...state, issued: keys }, effects: [...effects, ...fresh] };
+  const wants = new Map((moduleOf(s).wants?.(state, s) ?? []).map((w) => [effectKey(w), w]));
+  const gone = [...state.issued].filter(([key]) => !wants.has(key)).map(([, effect]): Effect => ({ type: "cancel", effect }));
+  const fresh = [...wants].filter(([key]) => !state.issued.has(key)).map(([, w]) => w);
+  return { state: { ...state, issued: wants }, effects: [...effects, ...gone, ...fresh] };
 }

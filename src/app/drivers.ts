@@ -1,6 +1,6 @@
 // Effects out. One driver per Effect type; results come back as Msgs.
 import type { EvenAppBridge } from "@evenrealities/even_hub_sdk";
-import type { Effect, Msg } from "../hud/state.ts";
+import { effectKey, type Effect, type Msg } from "../hud/state.ts";
 import type { T3Client } from "../t3/client.ts";
 import { answerQuestion, interrupt, markVisited, settleThread } from "../t3/commands.ts";
 import type { Delivery, Question, RuntimeRequestId, ThreadFeed, ThreadId } from "../t3/types.ts";
@@ -17,7 +17,7 @@ export interface DriverContext {
 /** The type makes an Effect without a driver a compile error. */
 export type Drivers = { [K in Effect["type"]]: (effect: Extract<Effect, { type: K }>) => void };
 
-const REPLY_GAP_MS = 1500;
+const CLOCK_MS = 10_000;
 
 /** What the strip says once the server took a sent message. Nothing is queued silently. */
 const DELIVERED: Record<Delivery, string> = { queued: "Queued", started: "Started", steered: "Steered" };
@@ -30,6 +30,12 @@ function questionsIn(feed: ThreadFeed, requestId: RuntimeRequestId): Question[] 
 }
 
 export function createDrivers(ctx: DriverContext): Drivers {
+  /** How to stop each effect that keeps running, by `effectKey`, until the kernel cancels it. */
+  const running = new Map<string, () => void>();
+  const keep = (e: Effect, stop: () => void) => {
+    running.get(effectKey(e))?.();
+    running.set(effectKey(e), stop);
+  };
   /** An action that failed says so in the strip. */
   const failed = (text: string) => (err: unknown) => {
     ctx.log(`${text}: ${String(err)}`);
@@ -43,6 +49,16 @@ export function createDrivers(ctx: DriverContext): Drivers {
 
   return {
     "app.exit": () => void ctx.bridge.shutDownPageContainer(1),
+    cancel: (e) => {
+      running.get(effectKey(e.effect))?.();
+      running.delete(effectKey(e.effect));
+    },
+    clock: (e) => {
+      const tick = () => ctx.dispatch({ type: "clock", now: Date.now() });
+      const timer = setInterval(tick, CLOCK_MS);
+      queueMicrotask(tick);
+      keep(e, () => clearInterval(timer));
+    },
     "notice.expire": (e) => void setTimeout(() => ctx.dispatch({ type: "notice.clear", id: e.id }), e.ms),
     "t3.answer": (e) => {
       // A failed answer leaves the question pending, so read it again to make its card answerable.
@@ -52,10 +68,6 @@ export function createDrivers(ctx: DriverContext): Drivers {
       });
     },
     "t3.fetchQuestion": (e) => void fetchQuestion(e.threadId, e.requestId),
-    "t3.fetchReply": latestOnly(REPLY_GAP_MS, async (e) => {
-      const reply = await ctx.client.latestReply(e.threadId);
-      ctx.dispatch({ type: "t3.reply", threadId: e.threadId, at: e.at, reply });
-    }, ctx.log),
     "t3.interrupt": (e) => void ctx.client.run(interrupt(e.threadId)).catch(failed("Stop failed")),
     "t3.respond": (e) => {
       ctx.client
@@ -69,34 +81,11 @@ export function createDrivers(ctx: DriverContext): Drivers {
         .catch(failed("Send failed"));
     },
     "t3.settle": (e) => void ctx.client.run(settleThread(e.threadId)).catch(failed("Settle failed")),
+    "t3.subscribeThread": (e) => keep(e, ctx.client.subscribeThread(e.threadId, (feed) => ctx.dispatch({ type: "t3.thread", feed }))),
     "t3.visit": (e) => void ctx.client.run(markVisited(e.threadId, e.at)).catch((err) => ctx.log(`visit failed: ${String(err)}`)),
   };
 }
 
 export function run(drivers: Drivers, effect: Effect): void {
   (drivers[effect.type] as (e: Effect) => void)(effect);
-}
-
-/** One call in flight. Calls that arrive meanwhile collapse into the latest, run `gapMs` after. */
-function latestOnly<E>(gapMs: number, call: (e: E) => Promise<void>, log: (msg: string) => void): (e: E) => void {
-  let busy = false;
-  let next: E | null = null;
-  const go = (e: E) => {
-    if (busy) {
-      next = e;
-      return;
-    }
-    busy = true;
-    call(e)
-      .catch((err) => log(`${String(err)}`))
-      .finally(() =>
-        setTimeout(() => {
-          busy = false;
-          const queued = next;
-          next = null;
-          if (queued) go(queued);
-        }, gapMs),
-      );
-  };
-  return go;
 }
