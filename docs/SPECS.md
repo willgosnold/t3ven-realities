@@ -204,6 +204,11 @@ a time. Working threads are not here.
 - Destination: Thread sends to that thread, a question on Decision answers it. On Now, a card,
   its menu and its snooze choices send to its thread (answering its question when it asks one
   that takes words), and the base card sends to T-3PO.
+- An address goes to T-3PO from any screen: words that start with a wake phrase (`Hey T-3PO`,
+  `T-3PO`, or the operator's own, from the phone page) go to T-3PO with the phrase taken off. The
+  strip turns to `-> T-3PO` once the words on screen carry the name, while listening or at the
+  final, and the phrase leaves the words shown. Typed words follow the same rule. A name with
+  nothing after it opens a take for T-3PO. `docs/WAKE.md` has the rule and its numbers.
 - Steering: words sent to a working thread go into its running turn, the way a message typed
   into T3 Code mid-run does. An idle thread starts a new turn. Nothing is queued silently. The
   strip says which will happen before sending (`steer ->` or `->`), and the thread's ticker

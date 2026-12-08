@@ -98,7 +98,10 @@ Every request comes from the operator's login through Tailscale Serve, or carrie
 | `POST /v1/threads/:id/say` | Sends the words as said, with nothing added. `result`: `steered`, `started`, `queued`, or `sent` when T3 did not say in time |
 | `POST /v1/threads/:id/answer` | Answers the thread's question. `409` when none waits or the words fit no option |
 | `POST /v1/threads/:id/snooze`, `/settle` | `result`: `snoozed` (with `until`) or `settled` |
-| `POST /v1/t3po/say` | Finds or makes T-3PO, then sends. Adds `created` |
+| `POST /v1/t3po/say` | Finds or makes T-3PO, then sends. Adds `created`. A T-3PO made just now gets the words queued behind its first turn |
+| `POST /v1/t3po/undo` | T-3PO's own Undo: stops and archives what its latest run launched. `{undone: [{threadId, title}]}` |
+| `GET /v1/wake`, `PUT /v1/wake` | The wake phrases, `{phrases}` (`docs/WAKE.md`) |
+| `POST /v1/say` | The door for desk tools: routes dictated text by the wake phrases. `{routed, text, sent}`; with `none` it sends nothing. Takes `text/plain` too |
 
 A card joins the deck only once the gateway has read the thread's latest stop. The first
 notification therefore already carries the outcome, and that text is what the Even app mirrors.

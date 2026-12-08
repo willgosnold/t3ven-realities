@@ -15,6 +15,8 @@ T-3PO is one long-lived T3 thread that the glasses talk to from the home screen.
 | `launcherOf(transcript)` | The `senderThreadId` of a thread's first user message: the thread whose agent launched it. |
 | `undoLaunches(client, t3po, threads)` | Stops and archives each candidate whose `launcherOf` is T-3PO. Returns what it undid. |
 
+Words reach T-3PO from any screen when they start with a wake phrase (`docs/WAKE.md`), and from desk tools through the gateway's `POST /v1/say`, which routes them with the same `addressOf` in `src/voice/address.ts`.
+
 The app never calls these directly from a screen. A screen returns `{ type: "say", to: { kind: "t3po" }, text }` and the driver in `src/app/drivers.ts` calls `ensureT3po` and sends the words as said. A T-3PO made just then gets the words queued behind its first turn, which reads the instructions. `bun scripts/say.ts t3po "<words>"` runs that driver against the server in `.env.local`, fenced to the demo tag.
 
 Recognition is the thread tag `T-3PO` on a live top-level thread, newest wins. The tag survives a rename, and a thread merely titled T-3PO is not taken for it. A dev checkout uses `<demo tag>: T-3PO` as title and tag, so the dev fence shows it and a real T-3PO stays out of reach. T-3PO lives in T3's "No project" scratch project, which gives it a private folder outside any repo; `client.ensureScratch()` (`projects.ensureScratch`) makes it on a server that has none.
