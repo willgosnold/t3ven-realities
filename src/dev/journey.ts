@@ -6,6 +6,7 @@
 //   bun scripts/verify.ts run <journey>     # starts the simulator on /dev/journey.html?ctl=<port>
 import { waitForEvenAppBridge } from "@evenrealities/even_hub_sdk";
 import { log, startApp } from "../app/start.ts";
+import { evenSurface } from "../surface/even/index.ts";
 
 type Shown = { id: number; name: string; capture: boolean } & ({ kind: "text"; text: string } | { kind: "list"; items: string[] });
 interface Box {
@@ -120,4 +121,6 @@ async function hand() {
 }
 
 void hand();
-void startApp().catch((e) => log(`fatal: ${String(e)}`));
+void evenSurface(log)
+  .then(startApp)
+  .catch((e) => log(`fatal: ${String(e)}`));
