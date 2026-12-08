@@ -1,6 +1,7 @@
 // Menus painted as text: the cursor marks a row, a swipe moves it, a tap does that row, and
 // opening, moving, closing, resting and waking are all text updates. The page is never rebuilt
-// after the first. The other journeys drive each menu's rows; this one drives the cursor.
+// after the first, and a cold start brings the menu back. The other journeys drive each menu's
+// rows; this one drives the cursor.
 import type { Driver, Journey } from "../lib/journey.ts";
 
 async function cursorOn(j: Driver, row: string) {
@@ -53,5 +54,13 @@ export const menus: Journey = {
     await j.see(/End of the deck/);
     if (j.rebuilds() !== first) throw new Error(`the page was rebuilt ${j.rebuilds() - first} times after the first paint`);
     j.note(`= no rebuild after the first paint (${first} at start)`);
+    // Every wake can be a cold start: the menu comes back, its cursor on the first row.
+    for (let i = 0; i < 20 && !/^1\/\d+ +asked/.test(j.screen()); i++) await j.press("up");
+    await j.press("click");
+    await j.see(/^Answer\nTalk\nSnooze\nSettle/m);
+    await j.reload();
+    await j.see(/^Answer\nTalk\nSnooze\nSettle/m, 30_000);
+    await cursorOn(j, "Answer");
+    await j.shot("menu-after-cold-start");
   },
 };

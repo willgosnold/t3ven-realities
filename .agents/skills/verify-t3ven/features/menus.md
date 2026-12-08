@@ -13,6 +13,7 @@ the first paint. With `--menus list` the same rows are a firmware list.
 - `menu-rest`: the glasses rest over an open menu and wake to it, the cursor where it was.
 - `menu-no-rebuild`: opening, moving, closing, resting and waking are text updates.
 - `menu-both-paths`: every journey passes with `--menus list` and with text menus.
+- `menu-cold-start`: a wake that cold starts on a menu brings it back, cursor on its first row.
 
 ## How to get to it (user POV)
 
@@ -31,6 +32,7 @@ Preconditions:
 - **Tap.** `click` opens `1 hour`, `3 hours`, `Tomorrow`, the cursor on `1 hour`.
 - **Working.** `double_click` twice back to Now, `down` to `End of the deck`, `click`, choose `Working`, then choose `rotate staging certs` by name: it opens (shots `05`, `06`).
 - **No rebuild.** The journey fails if the page was rebuilt after the first paint.
+- **Cold start.** `up` to the question card, `click`, then `j.reload()`: `Answer`, `Talk`, `Snooze`, `Settle` come back with the cursor on `Answer`. Shot `07-menu-after-cold-start`; the reload is the one rebuild after the first paint.
 - **Both paths.** `bun scripts/verify.ts run all --menus list` and `run all` without it.
 
 ## Gotchas

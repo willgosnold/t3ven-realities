@@ -21,14 +21,22 @@ Each has a test that failed before its fix, in its own commit.
 |---|---|---|
 | With `Send without confirming` on, the ear's correction landed 1.3 s into the 2 s countdown and the corrected words went out 0.7 s later. The first fix restarted the count but not its timer (1.6 s). | Simulator paints, `?autosend=1` | A correction that changes the words starts a new countdown, timer included: shown 2.0 s (46.5 s to 48.5 s). |
 | bob's notifier widget said `436 to look at` while the deck held one card. The Even app has never polled, and nothing left the outbox until it did, so the first poll would have been one card naming 436 threads, most settled long ago. | `services.sh status`, the gateway's deck | The outbox keeps one alert per thread and drops any whose thread no longer waits, before every poll and widget read. |
-| The phone's `Page rebuilds are quick` copy never said it switches menus between firmware lists and text. Flipped mid-session, a text menu with its cursor on `Open` became a list highlighting its first row, a `Send` row, and my next tap sent it. | `05` | The copy says what the switch does. |
 | The fake ran a queued turn with the plain reply script, so a fresh T-3PO, which queues the operator's first words behind its instructions turn, never started the work they asked for. | `t3po`, `t3po-undo` failed once the next fix landed | A queued turn runs its thread's own script. |
 | The fake's T-3PO took its own standing instructions for a request and launched a thread, which is what had been passing `t3po` and `t3po-undo`. | fake log: two launches for one request | It ignores its instructions turn. |
 | The fake left new threads never visited, so T-3PO's answers and the threads it launched finished with no `+` and sorted after every seen card (`15/21`). Live T3 stamps a read watermark on a thread's first message (Orchestrator `lastVisitedAt`); 57 agent-launched threads on bob, none unvisited. | shell probe, counts only | The fake stamps it too (`04` now reads `+ T-3PO`). |
 
-Also for the harness: `j.reload()` cold starts the app mid-journey, `j.evaluate` drives a page
+Also, with no test: the phone's `Page rebuilds are quick` copy never said it switches menus
+between firmware lists and text; flipped mid-session (`05`), a text menu became a list. The copy
+now says so. The highlight landing on a `Send` row is a judgment call below. The notifier's
+tests failed first on the missing `still` and `widget`, the API the fix adds.
+
+For the harness: `j.reload()` cold starts the app mid-journey, `j.evaluate` drives a page
 with no journey hand, and a new `recorder` journey drives the ear's `/record` page in pocket's
-Chromium, writing to `.pocket/ear-data`, never the operator's corpus.
+Chromium, writing to `.pocket/ear-data`, never the operator's corpus. `menus` now cold starts on
+a card's menu and expects it back.
+
+One flake: `voice-revise` once saw no correction within 5 s, then passed in the next three runs.
+The ear drops a correction later than 1.5 s, so a slow Claude CLI turn shows up as no correction.
 
 ## Seams walked
 
@@ -65,6 +73,12 @@ Chromium, writing to `.pocket/ear-data`, never the operator's corpus.
 - **The voice page rebuilds on the way in and out,** two flickers per spoken message, because its
   hint is a container of its own. Recommend: measure on glasses first; the fix needs a hint
   container on every page or overlapping containers, both unverified on hardware.
+- **Learned phrases learn words the app offered:** T3's suggestion or `Merge it`, sent from its
+  row to two threads, becomes "your" phrase on Quick reply. Recommend: learn only words the
+  operator said or typed.
+- **The countdown blinks back one second for a moment:** when a correction lands, the body and the
+  hint are two text updates, so `Sends in 1` shows over the new words for one paint before
+  `Sends in 2`. Recommend: nothing until glasses show it matters.
 - **A peek shows about 4.2 s, not 5:** its timer starts with the stop, its paint waits out the 1 s
   data pace. Recommend: paint a peek as input paints.
 - **An answered question's card reads `Loading...` for about a second** before it leaves, and a
@@ -83,7 +97,8 @@ Chromium, writing to `.pocket/ear-data`, never the operator's corpus.
 
 - A cold start on a card's menu or Quick reply lost the agent's `NEXT` rows; fixed, then reverted.
 - T3's two-word suggestion repeated an agent row, live: `Send "push it"` under `Send "push it to origin"`.
-- Learned phrases learned the agent's rows sent to two threads, as if the operator had said them.
+- Learned phrases also learned the agent's rows sent to two threads (the general case is above).
+- The `next` journey asserts the suffix on a sent row (`next.ts:22`), so it fails since `e04666b`.
 
 ## Bob's services, read only
 
