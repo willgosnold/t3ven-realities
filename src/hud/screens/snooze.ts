@@ -28,7 +28,7 @@ export const snooze: ScreenModule<Snooze> = {
   view(state, s) {
     const t = state.shell.threads.get(s.threadId)!;
     return {
-      strip: { text: threadName(state.shell, t), aside: "snooze" },
+      strip: { text: threadName(state.shell, t), aside: "Snooze" },
       body: { kind: "list", items: CHOICES.map((c) => ({ label: c.label, target: { kind: "snooze", threadId: s.threadId, until: c.until } })) },
     };
   },

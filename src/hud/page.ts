@@ -1,9 +1,9 @@
 // What a screen draws, and how it lands on the 576x288 glasses as containers. Pure: the
 // renderer in src/app turns containers into SDK calls.
 import type { Target } from "./state.ts";
-import { asciiLine, asciiOnly, fit, lineCount, spread, truncateBytes } from "./text.ts";
+import { asciiLine, asciiOnly, fit, lineCount, spread, textWidth, truncateBytes } from "./text.ts";
 
-/** One line on top. `aside` sits at the right edge. */
+/** One dim line on top: where the operator is. `aside` sits at the right edge. */
 export interface Strip {
   text: string;
   aside?: string;
@@ -20,9 +20,11 @@ export type Body =
   | { kind: "text"; text: string }
   | { kind: "choice"; detail: string; items: Item[] };
 
+/** `hint` is one dim line at the bottom that says what the gestures do. */
 export interface Page {
   strip?: Strip;
   body: Body;
+  hint?: string;
 }
 
 /** The target of the row at `index` on a page that was on the glasses. */
@@ -46,8 +48,30 @@ const LINE_H = 27;
 const MAX_CHOICE_ROWS = 4;
 const STRIP_W = SCREEN_W - 2 * INSET;
 const STRIP_SLACK = 6;
-/** The text body under a strip: the width text wraps at, and the lines it shows without scrolling. */
-export const BODY = { width: SCREEN_W - INSET - 2 * PAD, lines: Math.floor((SCREEN_H - STRIP_H - 2 * PAD) / LINE_H) };
+const HINT_H = 36;
+const linesIn = (h: number) => Math.floor((h - 2 * PAD) / LINE_H);
+/**
+ * The text body under a strip: the width text wraps at, the lines it shows without scrolling, and
+ * the lines it shows above a hint.
+ */
+export const BODY = {
+  width: SCREEN_W - INSET - 2 * PAD,
+  lines: linesIn(SCREEN_H - STRIP_H),
+  hinted: linesIn(SCREEN_H - STRIP_H - HINT_H),
+};
+
+/**
+ * The look, in one place. Brightness is `textColor` 0..4, unverified on the glasses
+ * (docs/ASSUMPTIONS.md): a page must read when every level looks the same.
+ */
+const LOOK = { content: 4, meta: 2 } as const;
+
+/**
+ * The rule under the strip: dim underscores whose baseline falls on the strip's lower edge. Text,
+ * not a border, so it goes dark with the body when the page empties, as rest needs.
+ */
+const RULE_Y = STRIP_H - 28;
+const RULE = "_".repeat(Math.floor((STRIP_W - 2 * PAD - STRIP_SLACK) / textWidth("_")));
 
 interface Box {
   id: number;
@@ -58,13 +82,14 @@ interface Box {
   h: number;
   capture: boolean;
 }
-export type TextBox = Box & { kind: "text"; pad: number; content: string };
+export type TextBox = Box & { kind: "text"; pad: number; content: string; level: number };
 export type ListBox = Box & { kind: "list"; items: string[] };
 export type Container = TextBox | ListBox;
 
-const text = (id: number, name: string, y: number, h: number, content: string, opts: { capture?: boolean; w?: number } = {}): TextBox => ({
+type TextOpts = { capture?: boolean; w?: number; level?: number };
+const text = (id: number, name: string, y: number, h: number, content: string, opts: TextOpts = {}): TextBox => ({
   kind: "text", id, name, x: INSET, y, w: opts.w ?? SCREEN_W - INSET, h, capture: opts.capture ?? false, pad: PAD,
-  content: fit(asciiOnly(content), MAX_TEXT_BYTES),
+  content: fit(asciiOnly(content), MAX_TEXT_BYTES), level: opts.level ?? LOOK.content,
 });
 
 /** Firmware centres rows that do not fill a list, so the box is sized to its rows. */
@@ -94,15 +119,22 @@ const stripLine = (strip: Strip): string =>
 /** Containers for a page. Ids and names are fixed per role so the diff can match them. */
 export function layout(page: Page): Container[] {
   const top = page.strip ? STRIP_H : 0;
-  const out: Container[] = page.strip ? [text(1, "strip", 0, STRIP_H, stripLine(page.strip), { w: STRIP_W })] : [];
+  const bottom = page.hint === undefined ? SCREEN_H : SCREEN_H - HINT_H;
+  const out: Container[] = page.strip
+    ? [
+        text(1, "strip", 0, STRIP_H, stripLine(page.strip), { w: STRIP_W, level: LOOK.meta }),
+        text(5, "rule", RULE_Y, STRIP_H, page.body.kind === "text" && !page.body.text ? "" : RULE, { w: STRIP_W, level: LOOK.meta }),
+      ]
+    : [];
   const b = page.body;
-  if (b.kind === "text") out.push(text(2, "body", top, SCREEN_H - top, b.text, { capture: true }));
-  if (b.kind === "list") out.push(list(top, SCREEN_H - top, b.items));
+  if (b.kind === "text") out.push(text(2, "body", top, bottom - top, b.text, { capture: true }));
+  if (b.kind === "list") out.push(list(top, bottom - top, b.items));
   if (b.kind === "choice") {
     const detail = text(4, "detail", top, 0, b.detail);
     const h = Math.min(detailHeight(detail.content), detailRoom(top, b.items.length));
-    out.push({ ...detail, h }, list(top + h, SCREEN_H - top - h, b.items));
+    out.push({ ...detail, h }, list(top + h, bottom - top - h, b.items));
   }
+  if (page.hint !== undefined) out.push(text(7, "hint", bottom, HINT_H, asciiLine(page.hint), { w: STRIP_W, level: LOOK.meta }));
   return out;
 }
 

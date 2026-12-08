@@ -87,7 +87,7 @@ describe("question card", () => {
   test("reads the question once when it opens, and shows it loading until then", () => {
     const opened = run(live(asking("a")), open("a"));
     expect(of(opened.effects, "t3.fetchQuestion")).toEqual([{ type: "t3.fetchQuestion", threadId: "a", requestId: "req-a" }]);
-    expect(view(opened.state).body).toMatchObject({ kind: "choice", detail: "(loading...)" });
+    expect(view(opened.state).body).toMatchObject({ kind: "choice", detail: "Loading..." });
     expect(run(opened.state, { type: "scroll", edge: "bottom" }).effects).toEqual([]);
   });
 
@@ -109,7 +109,7 @@ describe("question card", () => {
     const [expire] = of(out.effects, "notice.expire");
     const newer = run(out.state, { type: "notice", text: "Answer failed" }).state;
     expect(view(run(newer, { type: "notice.clear", id: expire!.id }).state).strip?.aside).toBe("Answer failed");
-    expect(view(run(out.state, { type: "notice.clear", id: expire!.id }).state).strip?.aside).toBe("live");
+    expect(view(run(out.state, { type: "notice.clear", id: expire!.id }).state).strip?.aside).toBe("");
   });
 
   test("several questions show one at a time and are answered together after the last", () => {

@@ -39,7 +39,8 @@ describe("the card's menu", () => {
     expect(row).toEndWith('..."');
     const shown = tapLabel(state, row, view);
     expect(shown.effects.filter((e) => e.type === "say")).toEqual([]);
-    expect(textOf(view(shown.state))).toStartWith("apply the same rate limit to the stripe and github webhook\nhandlers and add a test for each\n\nTap sends.");
+    expect(textOf(view(shown.state))).toBe("apply the same rate limit to the stripe and github webhook\nhandlers and add a test for each");
+    expect(view(shown.state).hint).toStartWith("Tap sends.");
     expect(run(shown.state, tap).effects).toContainEqual({ type: "say", to: { kind: "thread", threadId: "a" }, text });
   });
 

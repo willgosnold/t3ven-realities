@@ -46,7 +46,7 @@ export const question: ScreenModule<Question> = {
     const q = questions?.[s.picked.length];
     const count = questions && questions.length > 1 ? ` ${s.picked.length + 1}/${questions.length}` : "";
     const strip = { text: threadName(state.shell, t), aside: `?${count}` };
-    if (!q) return { strip, body: { kind: "choice", detail: "(loading...)", items: [] } };
+    if (!q) return { strip, body: { kind: "choice", detail: "Loading...", items: [] } };
     if (s.full) return { strip, body: { kind: "text", text: fullText(q) } };
     return { strip, body: { kind: "choice", detail: q.question, items: items(s, q) } };
   },

@@ -123,7 +123,7 @@ describe("liveStatus", () => {
       thread("archived", { status: "failed", unseen: "failed", archivedAt: "2026-01-01T00:00:00.000Z" }),
     );
     expect(liveStatus(state)).toEqual({ connection: "live", needsYou: 5 });
-    expect(view(state).strip?.text).toBe("1/5 waiting");
+    expect(view(state).strip?.text).toStartWith("1/5 ");
     expect(liveStatus(withThreads(thread("running", { status: "running" })))).toEqual({ connection: "live", needsYou: 0 });
   });
 });

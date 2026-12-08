@@ -16,7 +16,13 @@ const failed = (problem: VoiceProblem, take = 1): Msg => ({ type: "voice.failed"
 const tick: Msg = { type: "voice.tick", take: 1 };
 const tapTarget = (state: State, label: string): Msg => ({ type: "tap", target: items(view(state)).find((i) => i.label === label)?.target ?? null });
 
-const strip = (state: State) => view(state).strip?.text;
+/** The strip, with what the mic is doing after a bar when it says. */
+const strip = (state: State) => {
+  const s = view(state).strip;
+  return s?.aside ? `${s.text} | ${s.aside}` : s?.text;
+};
+/** The words, then the hint under them. */
+const screen = (state: State) => [textOf(view(state)), view(state).hint].filter(Boolean).join("\n\n");
 const says = (effects: Effect[]) => effects.filter((e) => e.type === "say");
 const wanted = (state: State) => [...state.issued.values()].map((e) => e.type);
 
@@ -32,8 +38,8 @@ describe("two ways in", () => {
   test("Talk on a card opens listening for that thread, and the ear gets names to spell", () => {
     const { state, effects } = listeningToA();
     expect(top(state)).toEqual({ kind: "voice", take: 1 });
-    expect(strip(state)).toBe("REC  -> web: a");
-    expect(textOf(view(state))).toStartWith("Listening...");
+    expect(strip(state)).toBe("-> web: a | REC");
+    expect(screen(state)).toStartWith("Listening...");
     const listen = effects.find((e) => e.type === "voice.listen");
     expect(listen).toEqual({ type: "voice.listen", take: 1, hints: ["T-3PO", "web", "api", "remnant-decomposition", "a", "b"] });
   });
@@ -70,9 +76,9 @@ describe("two ways in", () => {
   test("the strip says when the words will steer a running turn, or answer a question", () => {
     const menu = run(live([working("w", 1)]), tap).state;
     const steer = run(menu, { type: "tap", target: { kind: "talk", to: { kind: "thread", threadId: "w" } } }).state;
-    expect(strip(steer)).toBe("REC  steer -> web: w");
+    expect(strip(steer)).toBe("steer -> web: w | REC");
     const now = run(live([asking("q")]), { type: "t3.question", requestId: "q-q", questions: [squash] }).state;
-    expect(strip(run(now, hold).state)).toBe("REC  answer -> web: q");
+    expect(strip(run(now, hold).state)).toBe("answer -> web: q | REC");
   });
 });
 
@@ -84,7 +90,7 @@ describe("listening", () => {
     expect(textOf(view(two))).toBe("also add a test for the zero tax case");
     expect(patch(layout(view(one)), layout(view(two))).kind).toBe("upgrade");
     const long = run(two, partial("word ".repeat(400))).state;
-    expect(textOf(view(long)).split("\n").length).toBeLessThanOrEqual(9);
+    expect(screen(long).split("\n").length).toBeLessThanOrEqual(9);
   });
 });
 
@@ -93,7 +99,7 @@ describe("ending", () => {
     for (const end of [tap, release]) {
       const { state, effects } = run(listeningToA().state, partial("ship it"), end);
       expect(effects).toEqual([{ type: "voice.end", take: 1 }]);
-      expect(strip(state)).toBe("...  -> web: a");
+      expect(strip(state)).toBe("-> web: a | ...");
       expect(textOf(view(state))).toBe("ship it");
       expect(wanted(state)).toEqual(["voice.listen"]);
     }
@@ -103,7 +109,7 @@ describe("ending", () => {
     const { state, effects } = run(listeningToA().state, partial("ship it"), final("Ship it."));
     expect(effects).toContainEqual({ type: "cancel", effect: expect.objectContaining({ type: "voice.listen", take: 1 }) });
     expect(strip(state)).toBe("-> web: a");
-    expect(textOf(view(state))).toBe("Ship it.\n\nTap sends. Double tap cancels.");
+    expect(screen(state)).toBe("Ship it.\n\nTap sends. Double tap cancels.");
   });
 
   test("a double tap cancels while listening, while ending, or on the final text, and nothing is sent", () => {
@@ -139,8 +145,8 @@ describe("confirm, then send", () => {
     expect(top(again.state)).toEqual({ kind: "voice", take: 2 });
     expect(again.effects).toContainEqual(expect.objectContaining({ type: "voice.listen", take: 2 }));
     const late = run(again.state, partial("stale", 1), final("Stale.", { take: 1 })).state;
-    expect(textOf(view(late))).toStartWith("Listening...");
-    expect(textOf(view(run(late, final("Ship it now.", { take: 2 })).state))).toStartWith("Ship it now.");
+    expect(screen(late)).toStartWith("Listening...");
+    expect(screen((run(late, final("Ship it now.", { take: 2 })).state))).toStartWith("Ship it now.");
   });
 
   test("an empty or noise-only result says so, sends nothing, and a tap tries again", () => {
@@ -150,7 +156,7 @@ describe("confirm, then send", () => {
       expect(top(state)).toEqual({ kind: "voice", take: 2 });
     }
     const empty = run(listeningToA().state, final("Um.")).state;
-    expect(textOf(view(empty))).toStartWith("Heard nothing, so nothing was sent.");
+    expect(screen(empty)).toStartWith("Heard nothing. Nothing was sent.");
     expect(run(empty, double).state.nav.map((s) => s.kind)).toEqual(["home", "card"]);
   });
 
@@ -200,10 +206,10 @@ describe("sending without confirming", () => {
 
   test("the final text counts down two seconds, visibly, then sends itself", () => {
     const { state } = heard("thread");
-    expect(textOf(view(state))).toBe("Run the tests.\n\nSends in 2. Double tap cancels.");
+    expect(screen(state)).toBe("Run the tests.\n\nSends in 2. Double tap cancels.");
     expect(wanted(state)).toEqual(["voice.countdown"]);
     const one = run(state, tick).state;
-    expect(textOf(view(one))).toEndWith("Sends in 1. Double tap cancels.");
+    expect(screen(one)).toEndWith("Sends in 1. Double tap cancels.");
     const sent = run(one, tick);
     expect(says(sent.effects)).toEqual([{ type: "say", to: { kind: "thread", threadId: "a" }, text: "Run the tests." }]);
     expect(sent.effects).toContainEqual({ type: "cancel", effect: { type: "voice.countdown", take: 1 } });
@@ -219,7 +225,7 @@ describe("sending without confirming", () => {
 
   test("words to T-3PO always wait for a tap", () => {
     const { state } = heard("t3po");
-    expect(textOf(view(state))).toEndWith("Tap sends. Double tap cancels.");
+    expect(screen(state)).toEndWith("Tap sends. Double tap cancels.");
     expect(wanted(state)).toEqual([]);
     expect(says(run(state, tick, tick, tick).effects)).toEqual([]);
   });
@@ -227,7 +233,7 @@ describe("sending without confirming", () => {
   test("in the background the countdown stops and waits for a tap", () => {
     const { state } = run(heard("thread").state, { type: "app.hidden" }, tick, tick);
     expect(top(state).kind).toBe("voice");
-    expect(textOf(view(state))).toEndWith("Tap sends. Double tap cancels.");
+    expect(screen(state)).toEndWith("Tap sends. Double tap cancels.");
   });
 });
 
@@ -235,8 +241,8 @@ describe("when it cannot work", () => {
   test("each failure says what is wrong and what to do, nothing records, and nothing is sent", () => {
     for (const problem of ["no-ear", "unreachable", "refused", "mic", "silent", "failed"] as VoiceProblem[]) {
       const { state, effects } = run(listeningToA().state, failed(problem));
-      expect(textOf(view(state))).toBe(`${PROBLEM_TEXT[problem]}\nNothing was recorded.`);
-      expect(strip(state)).toBe("x  -> web: a");
+      expect(screen(state)).toBe(`${PROBLEM_TEXT[problem]}\nNothing was recorded.\n\nDouble tap goes back.`);
+      expect(strip(state)).toBe("-> web: a");
       expect(effects).toContainEqual({ type: "cancel", effect: expect.objectContaining({ type: "voice.listen" }) });
       expect(says(run(state, double).effects)).toEqual([]);
     }
