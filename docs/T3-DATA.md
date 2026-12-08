@@ -24,6 +24,13 @@ const stop = client.subscribeThread(id, (feed) => {
 });
 ```
 
+## Suggested next message
+
+With T3 Code's Labs setting `promptSuggestionsEnabled` on, a completed Claude or Codex turn
+leaves one predicted next message. `client.subscribeSuggestion(threadId, fn)` streams it as
+`{ runId, text }` or null. `suggestionFor(thread, suggestion)` in `suggestion.ts` returns the text
+while its run is still the thread's latest and completed. See `docs/research/suggestions.md`.
+
 ## Act
 
 Builders in `commands.ts` return a `T3Request`. `client.run(request)` sends it.
@@ -55,8 +62,8 @@ project, made if missing. Opening a thread should call `markVisited`.
 
 `scripts/fake-t3.ts` plays scripted threads over the real protocol, driven by the app's
 commands. Scenarios: `question`, `finished`, `failure`, `streaming` (steer, queue, stop),
-`approval`, `working` (a long run that started 20 minutes ago), and `all`. It prints every message
-it receives to its log (`.sim/fake.log` under the simulator), suffix and all. Run `bun scripts/sim.ts up --fake streaming` for the simulator. In a
+`approval`, `working` (a long run that started 20 minutes ago), `suggestion`, and `all`. It prints every
+message it receives to its log (`.sim/fake.log` under the simulator), suffix and all. Run `bun scripts/sim.ts up --fake streaming` for the simulator. In a
 test, `startFakeT3("question", { speed: 0.02 })` returns `{ origin, ready, stop }`.
 
 ## Prove it

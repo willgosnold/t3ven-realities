@@ -6,6 +6,7 @@ import type {
   Question,
   RuntimeRequestId,
   ShellItem,
+  Suggestion,
   ThreadFeed,
   ThreadId,
 } from "../t3/types.ts";
@@ -76,6 +77,8 @@ export type Msg =
   /** One bounded read of a card's thread, made for the stop `stop` (see `stoppedAt`). */
   | { type: "t3.read"; threadId: ThreadId; stop: string; feed: ThreadFeed }
   | { type: "t3.shell"; items: ShellItem[] }
+  /** A thread's prompt suggestion, now and on every change while wanted. */
+  | { type: "t3.suggestion"; threadId: ThreadId; suggestion: Suggestion | null }
   | { type: "t3.thread"; feed: ThreadFeed }
   | { type: "tap"; target: Target | null; source?: Source };
 
@@ -99,6 +102,8 @@ export type Effect =
   | { type: "t3.respond"; threadId: ThreadId; requestId: RuntimeRequestId; decision: ApprovalDecision }
   | { type: "t3.settle"; threadId: ThreadId }
   | { type: "t3.snooze"; threadId: ThreadId; until: string }
+  /** A `t3.suggestion` msg with the thread's prompt suggestion on every change while wanted. */
+  | { type: "t3.subscribeSuggestion"; threadId: ThreadId }
   /** A `t3.thread` msg with the thread's feed on every change while wanted. */
   | { type: "t3.subscribeThread"; threadId: ThreadId }
   | { type: "t3.visit"; threadId: ThreadId; at: string };
@@ -129,6 +134,8 @@ export interface State {
   /** When each working thread's run started, for those the HUD saw start. */
   runStarts: ReadonlyMap<ThreadId, string>;
   shell: Shell;
+  /** The latest prompt suggestion of each thread a screen wanted one for. See `suggestionFor`. */
+  suggestions: ReadonlyMap<ThreadId, Suggestion | null>;
 }
 
 export const initialState = (): State => ({
@@ -143,6 +150,7 @@ export const initialState = (): State => ({
   reads: new Map(),
   runStarts: new Map(),
   shell: emptyShell(),
+  suggestions: new Map(),
 });
 
 export interface Step {

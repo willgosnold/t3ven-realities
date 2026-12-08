@@ -169,3 +169,17 @@ test("waking replaces an open socket that no longer answers, and keeps one that 
   expect(answering.statuses).toEqual(["live"]);
   expect(answering.s.pings()).toBe(1);
 }, 10_000);
+
+test("a thread's prompt suggestion arrives decoded, and null when the server has none", async () => {
+  const { s, client } = setup();
+  const got: unknown[] = [];
+  client.subscribeSuggestion("a", (v) => got.push(v));
+  await until(() => s.requests("orchestration.subscribePromptSuggestion").length === 1);
+  const req = s.requests("orchestration.subscribePromptSuggestion")[0]!;
+  expect(req.payload).toEqual({ threadId: "a" });
+  s.push({ _tag: "Chunk", requestId: req.id, values: [null] });
+  s.push({ _tag: "Chunk", requestId: req.id, values: [{ runId: "r1", text: " commit this \n" }] });
+  s.push({ _tag: "Chunk", requestId: req.id, values: [{ runId: "r2" }] });
+  await until(() => got.length === 3);
+  expect(got).toEqual([null, { runId: "r1", text: "commit this" }, null]);
+});

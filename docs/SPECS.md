@@ -28,7 +28,8 @@ a time. Working threads are not here.
   a text update, never a page rebuild.
 - The card under the operator's eyes does not move when another thread stops. The count
   changes, and the new card is where the order puts it.
-- Tap: the card's menu. The first row is `Answer` for a question and `Open` otherwise, then
+- Tap: the card's menu. When T3 Code suggests a next message, the first row sends it:
+  `Send "commit this"`. Then `Answer` for a question and `Open` otherwise, then
   `Talk`, `Snooze` and `Settle`. Snooze offers `1 hour`, `3 hours` and `Tomorrow`. Settle and
   Snooze take the card away and show the next one.
 - After the last card is the base card. It says `All clear` when nothing waits, and how many
@@ -78,8 +79,8 @@ a time. Working threads are not here.
       Settle
 
 - At most five rows. Only rows that apply: `Interrupt` only while working.
-- Quick reply opens a short list: Continue, Run the tests, Commit it, Explain briefly, Stop and
-  summarize. A tap sends it.
+- Quick reply opens a short list: T3 Code's suggested next message in quotes, if there is one,
+  then Continue, Run the tests, Commit it, Explain briefly, Stop and summarize. A tap sends it.
 
 ## Voice
 
