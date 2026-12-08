@@ -1,28 +1,33 @@
 // The loop: update(state, msg) -> { state, effects } and view(state) -> Page. Pure.
 import { clearNotice, notify, withNotice } from "./notice.ts";
-import { talk } from "./open.ts";
+import { confirm, talk } from "./open.ts";
 import type { Page } from "./page.ts";
+import { rest, restView, restWants } from "./rest.ts";
 import { screens } from "./screens/index.ts";
 import { trackRunStarts } from "./screens/thread.ts";
 import { applyShellItems, waits } from "./shell.ts";
-import { effectKey, pop, push, top, type Effect, type Msg, type Screen, type ScreenModule, type State, type Step } from "./state.ts";
+import { effectKey, pop, push, top, type Destination, type Effect, type Msg, type Screen, type ScreenModule, type State, type Step } from "./state.ts";
 
 const moduleOf = <S extends Screen>(s: S) => screens[s.kind] as unknown as ScreenModule<S>;
 
 export function view(state: State): Page {
+  if (state.rest.kind !== "awake") return restView(state);
   const s = top(state);
   return withNotice(state, moduleOf(s).view(state, s));
 }
 
 /**
- * Data slices take the msg first. Screens whose data is gone are popped. Then the top screen
- * takes the msg, or the default applies: double pops, and exits at the root.
+ * Data slices take the msg first. Screens whose data is gone are popped. Rest takes it next, and
+ * keeps the gestures that only wake the glasses. Then the top screen takes the msg, or the default
+ * applies: double pops, and exits at the root.
  */
 export function update(state: State, msg: Msg): Step {
   if (msg.type === "notice") return notify({ state, effects: [] }, msg.text);
-  const before = prune(slices(state, msg));
+  const rested = rest(state, prune(slices(state, msg)), msg);
+  if (rested.done) return issue(prune(rested.state), rested.effects);
+  const before = rested.state;
   const s = top(before);
-  const step = moduleOf(s).update(before, s, msg) ?? fallback(before, msg);
+  const step = msg.type === "typed" ? typed(before, msg.text) : (moduleOf(s).update(before, s, msg) ?? fallback(before, msg));
   return issue(prune(step.state), step.effects);
 }
 
@@ -39,6 +44,8 @@ function slices(state: State, msg: Msg): State {
       return restore(state, msg.screens);
     case "notice.clear":
       return clearNotice(state, msg.id);
+    case "phrases":
+      return { ...state, phrases: msg.phrases };
     case "t3.connection":
       return { ...state, connection: msg.status };
     case "t3.question":
@@ -78,11 +85,24 @@ function restore(state: State, screens: readonly Screen[]): State {
   return next;
 }
 
+/** Where words from the top screen go: the take's own place on the voice screen, else where the screen says, T-3PO unless it says otherwise. */
+function destination(state: State): Destination | null {
+  const s = top(state);
+  if (s.kind === "voice") return state.voice?.to ?? null;
+  return moduleOf(s).talksTo ? moduleOf(s).talksTo!(state, s) : { kind: "t3po" };
+}
+
+/** Typed words wait on the confirm page, bound where a hold would send them. Typed over a take, they replace it. */
+function typed(state: State, text: string): Step {
+  const to = destination(state);
+  if (!to || !text.trim()) return { state, effects: [] };
+  return confirm(top(state).kind === "voice" ? { ...pop(state), voice: null } : state, to, text.trim());
+}
+
 /** Hold talks to where the screen says, T-3PO unless it says otherwise. Double pops, and exits at the root. */
 function fallback(state: State, msg: Msg): Step {
   if (msg.type === "hold.start") {
-    const s = top(state);
-    const to = moduleOf(s).talksTo ? moduleOf(s).talksTo!(state, s) : { kind: "t3po" as const };
+    const to = destination(state);
     return to ? talk(state, to) : { state, effects: [] };
   }
   if (msg.type !== "double") return { state, effects: [] };
@@ -96,10 +116,15 @@ function prune(state: State): State {
   return next.voice && top(next).kind !== "voice" ? { ...next, voice: null } : next;
 }
 
-/** Cancels what the top screen stopped wanting since the previous update, and issues what it newly wants. */
+/**
+ * Cancels what stopped being wanted since the previous update, and issues what is newly wanted:
+ * the top screen's wants while the glasses are lit, and rest's timer. A screen at rest is not on
+ * the glasses, so it wants nothing: no clock, no feed, and no visit that would mark a thread seen.
+ */
 function issue(state: State, effects: Effect[]): Step {
   const s = top(state);
-  const wants = new Map((moduleOf(s).wants?.(state, s) ?? []).map((w) => [effectKey(w), w]));
+  const screen = state.rest.kind === "awake" ? (moduleOf(s).wants?.(state, s) ?? []) : [];
+  const wants = new Map([...screen, ...restWants(state)].map((w) => [effectKey(w), w]));
   const gone = [...state.issued].filter(([key]) => !wants.has(key)).map(([, effect]): Effect => ({ type: "cancel", effect }));
   const fresh = [...wants].filter(([key]) => !state.issued.has(key)).map(([, w]) => w);
   return { state: { ...state, issued: wants }, effects: [...effects, ...gone, ...fresh] };

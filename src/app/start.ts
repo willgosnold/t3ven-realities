@@ -1,11 +1,11 @@
-// The shell: boots the bridge and the phone page, keeps one T3 client on the phone's session,
-// owns the one State, runs effects, paints pages.
-import { OsEventTypeList, waitForEvenAppBridge, type EvenAppBridge } from "@evenrealities/even_hub_sdk";
+// The shell: boots the phone page on a surface, keeps one T3 client on the phone's session, owns
+// the one State, runs effects, paints pages. The surface is the only thing it knows of the device.
 import type { Ear } from "../config/ear.ts";
-import { pickStore, type DevEnv } from "../config/session.ts";
+import type { DevEnv } from "../config/session.ts";
 import { update, view } from "../hud/loop.ts";
 import { INPUT_MSGS, initialState, type Msg, type Screen, type State } from "../hud/state.ts";
 import { startPhone, type PhoneApp } from "../phone/app.ts";
+import { saveRest } from "../phone/rest.ts";
 import { saveVoice } from "../phone/voice.ts";
 import { connectT3, type T3Client } from "../t3/client.ts";
 import { onlyTitled } from "../t3/filter.ts";
@@ -13,10 +13,8 @@ import type { ShellItem } from "../t3/types.ts";
 import { resetT3po, T3PO_NAME } from "../t3po/t3po.ts";
 import { earTranscriber } from "../voice/earClient.ts";
 import { createLink, liveStatus, NAV_KEY, readNav, saveNav } from "./boot.ts";
-import { createBridgeQueue, deadline, queuedStorage } from "./bridge.ts";
+import type { Streams, Surface } from "../surface/surface.ts";
 import { createDrivers, run } from "./drivers.ts";
-import { createStreams, route, type Streams } from "./events.ts";
-import { createRenderer } from "./render.ts";
 
 const DATA_PAINT_MS = 300;
 
@@ -44,19 +42,15 @@ export function log(msg: string): void {
 }
 
 export interface App {
-  bridge: EvenAppBridge;
+  surface: Surface;
   dispatch(msg: Msg): void;
   streams: Streams;
   /** The ear for the paired server, or null until the operator sets it up on the phone. */
   ear(): Ear | null;
 }
 
-export async function startApp(): Promise<App> {
-  const bridge = await waitForEvenAppBridge();
-  const serial = createBridgeQueue();
-  const renderer = createRenderer(bridge, log, serial);
-  const store = await pickStore(queuedStorage(bridge, serial));
-  const streams = createStreams();
+export async function startApp(surface: Surface): Promise<App> {
+  const { store, streams } = surface;
   const stored = await store.get(NAV_KEY).catch(() => null);
   /** Screens to put back once the first shell arrives. Nothing is saved until then. */
   let restoring: Screen[] | null = readNav(stored);
@@ -70,7 +64,7 @@ export async function startApp(): Promise<App> {
     clearTimeout(timer);
     timer = undefined;
     paintedAt = Date.now();
-    renderer.paint(view(state));
+    surface.paint(view(state));
   };
   const paintSoon = () => {
     timer ??= setTimeout(paint, Math.max(0, paintedAt + DATA_PAINT_MS - Date.now()));
@@ -133,7 +127,9 @@ export async function startApp(): Promise<App> {
     reset(pairText) {
       // End what the old screens kept running, such as thread subscriptions and the clock.
       for (const effect of state.issued.values()) run(drivers, { type: "cancel", effect });
-      state = pairText === null ? initialState() : { ...initialState(), nav: [{ kind: "pair", text: pairText }] };
+      // The phone's settings outlive a session.
+      const fresh = { ...initialState(), phrases: state.phrases, restSettings: state.restSettings };
+      state = pairText === null ? fresh : { ...fresh, nav: [{ kind: "pair", text: pairText }] };
       paint();
     },
   });
@@ -142,17 +138,18 @@ export async function startApp(): Promise<App> {
     get autoSend() {
       return phone?.autoSend() ?? false;
     },
-    bridge,
     get client() {
       if (!link.client) throw new Error("not paired");
       return link.client;
     },
     dispatch,
+    exit: () => surface.exit(),
+    learn: (sent) => phone?.phrases.learn(sent),
     get ear() {
       return phone?.ear() ?? null;
     },
     log,
-    mic: (on) => serial(() => deadline(bridge.audioControl(on), on ? "mic on" : "mic off")),
+    mic: (on) => surface.mic(on),
     streams,
     threads: () => state.shell.threads.values(),
     t3poName,
@@ -165,12 +162,7 @@ export async function startApp(): Promise<App> {
     link.client?.wake();
     void phone?.recheck();
   };
-  bridge.onEvenHubEvent((e) => {
-    // Also sent when the system menu opens. Exit (5) is sent when it closes, so 5 tears nothing down.
-    if ((e.listEvent ?? e.textEvent ?? e.sysEvent)?.eventType === OsEventTypeList.FOREGROUND_ENTER_EVENT) return wake("foreground");
-    const msg = route(e, renderer.shown, streams);
-    if (msg) dispatch(msg);
-  });
+  surface.listen({ input: dispatch, wake });
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") wake("visible");
     else dispatch({ type: "app.hidden" });
@@ -183,11 +175,15 @@ export async function startApp(): Promise<App> {
 
   // Development only: the simulator cannot tap the phone page, so `?autosend=1` turns the setting on.
   if (import.meta.env.DEV && new URLSearchParams(location.search).get("autosend") === "1") await saveVoice(store, { autoSend: true });
+  const restS = import.meta.env.DEV ? new URLSearchParams(location.search).get("rest") : null;
+  if (restS) await saveRest(store, { afterMs: restS === "never" ? null : Number(restS) * 1000, count: true });
   phone = await startPhone({
     root: document.getElementById("phone") ?? document.body.appendChild(document.createElement("div")),
     store,
     dev,
     onState: (s) => link.follow(s),
+    onRest: (settings) => dispatch({ type: "rest.settings", settings }),
+    onPhrases: (phrases) => dispatch({ type: "phrases", phrases }),
     async resetT3po() {
       if (!link.client) throw new Error("not paired");
       await resetT3po(link.client, { threads: state.shell.threads.values(), name: t3poName });
@@ -195,5 +191,5 @@ export async function startApp(): Promise<App> {
   });
   phone.setLive(liveStatus(state));
   const app = phone;
-  return { bridge, dispatch, streams, ear: () => app.ear() };
+  return { surface, dispatch, streams, ear: () => app.ear() };
 }

@@ -1,7 +1,6 @@
 // The mic and the ear through the real loop and the real drivers, with a fake transcriber and a
 // fake mic: every way a take can end leaves the mic closed and the ear's session over.
 import { afterEach, beforeEach, describe, expect, jest, test } from "bun:test";
-import type { EvenAppBridge } from "@evenrealities/even_hub_sdk";
 import type { Ear } from "../config/ear.ts";
 import { update } from "../hud/loop.ts";
 import { finished, live } from "../hud/screens/fixtures.ts";
@@ -10,7 +9,7 @@ import type { T3Client } from "../t3/client.ts";
 import type { VoiceProblem } from "../voice/problems.ts";
 import { TranscriberError, type OpenOptions, type Transcriber, type TranscriberErrorKind } from "../voice/transcriber.ts";
 import { createDrivers, run } from "./drivers.ts";
-import { createStreams } from "./events.ts";
+import { createStreams } from "../surface/surface.ts";
 import { VOICE_LIMITS } from "./voice.ts";
 
 const EAR: Ear = { url: "ws://ear.test", secret: "s" };
@@ -77,7 +76,7 @@ function app(opts: { ear?: Ear | null; micOk?: boolean; autoSend?: boolean } = {
   } as unknown as T3Client;
   const drivers = createDrivers({
     autoSend: opts.autoSend ?? false,
-    bridge: {} as EvenAppBridge,
+    exit: () => {},
     client,
     dispatch,
     ear: opts.ear === undefined ? EAR : opts.ear,

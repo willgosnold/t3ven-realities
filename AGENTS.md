@@ -26,26 +26,17 @@ laptop and bob are real and in use, so the operator uses the app on those first.
 
 ## Verify on the real surface
 
-"It compiles" and "tests pass" are not proof. Drive the app in the Even Hub simulator and look at
-the glasses. `scripts/sim.ts` gives each checkout its own vite and simulator on free ports. It
-never shows on a desktop: on a headless machine it runs under Xvfb, and on Hyprland the windows
-open on an invisible monitor.
+"It compiles" and "tests pass" are not proof. Drive the app as the operator does and look at the
+glasses. The project's verification skill, `.agents/skills/verify-t3ven/SKILL.md`
+(`/verify-t3ven` in Claude Code), says how: launch, doctor, one scripted journey per feature in
+its feature map, evidence for the PR, cleanup. When you change what a feature does, change its
+file in the map and its journey in the same PR.
 
-    bun scripts/sim.ts up                  # prints ports; safe to rerun
-    bun scripts/sim.ts up --fake question  # against scripts/fake-t3.ts, no real threads at all
-    bun scripts/sim.ts up --path "/?dev=0" # unpaired: the .env.local token stays out
-    bun scripts/sim.ts input click sleep=1500 double_click      # up down click double_click long_press long_press_release
-    bun scripts/sim.ts shot docs/shots/<feature>/01-<name>.png  # the 576x288 glasses view
-    bun scripts/sim.ts shot /tmp/phone.png --webview            # the phone page
-    bun scripts/sim.ts console             # new app console lines
-    bun scripts/sim.ts down                # always run this when you finish
+    bun scripts/verify.ts run <journey>    # one feature end to end on the fake T3, with shots
+    bun scripts/verify.ts down             # stops what it started; sim.ts down if you drove by hand
 
-For speech, start the sim under `ALSA_CONFIG_PATH=.sim/asound.conf` with `bun scripts/ear-sim-mic.ts serve`
-running (its header has the steps). Without the feeder the first hold hangs the simulator for good.
-
-Open every screenshot you take and read it. Commit the ones that prove the feature under
-`docs/shots/<feature>/` and reference them in the PR. The simulator ignores input until a
-container captures events, a few seconds after load.
+Never hold (`long_press`) in the simulator without the mic feeder running: it hangs the simulator
+for good.
 
 ## Fences
 
@@ -72,7 +63,8 @@ container captures events, a few seconds after load.
 ## Code rules
 
 - Pure core, effects at the edge. `src/hud/` has no SDK or network imports. `src/t3/` is the
-  only code that talks to T3. `src/main.ts` wires things to the SDK.
+  only code that talks to T3. `src/surface/even/` is the only code that imports the SDK, behind
+  the `Surface` port that `startApp` takes. Device numbers live in `src/surface/profile.ts`.
 - Decode external data at the boundary into hand-written types. Trust the types inside.
 - Test behaviour through public functions with `bun test`. No tests of private helpers.
 - HUD text is ASCII. The hardware font is unverified for anything else.
@@ -85,6 +77,16 @@ Branch `feat/<slug>` (or `lab/<slug>`), small commits titled `type(scope): subje
 open a PR that is ready for review. PR body, 40 lines at most, with these headings in order,
 empty ones dropped: `Why`, `What changed`, `Scope`, `Tradeoffs`, `Blast Radius`, `Verification`.
 Do not merge. The orchestrator reviews and merges.
+
+Screenshots go **in the PR body as images**, not only as links, whenever the change can be seen:
+a screen, the phone page, the contact sheet, a chart. Commit them under `docs/shots/<feature>/`,
+push, then embed each with the commit pinned so it never goes stale:
+`![what it shows](https://raw.githubusercontent.com/willgosnold/t3ven-realities/<head-sha>/docs/shots/<feature>/<file>.png)`.
+`bun scripts/verify.ts md docs/shots/<feature>` prints those lines once the shots are pushed.
+Put the one or two that prove the feature right under `Why`, and the rest in `Verification`. A
+before and after pair beats a single shot. Images do not count toward the 40 lines. Open the PR
+on GitHub afterwards and check that they render. Never screenshot a token or the operator's real
+thread text.
 
 ## Even Hub facts (SDK 0.0.16, simulator 0.9.5)
 

@@ -1,0 +1,51 @@
+# t3ven-realities feature map
+
+The maintained source for verifying what the operator sees and does. Read the index, then use
+the feature's file as the recipe. `docs/SPECS.md` says what each screen should do; this map says
+how to prove it does.
+
+## Baseline
+
+- Every journey runs on the fake T3 (`scripts/fake-t3.ts`) in this checkout's simulator, which
+  `bun scripts/verify.ts run <journey>` starts and stops. Nothing touches the real server.
+- The app starts on the dev session the fake answers, except where a journey says `?dev=0`.
+- Bridge storage does not survive a simulator restart, so each journey starts with no saved
+  screen, no learned phrases and default phone settings.
+- Ear journeys need the ear's models in `~/.cache/t3ven-ear` (570 MB on first run).
+
+## Conventions
+
+- Gestures are the simulator's: `click` is a tap, `double_click` a double tap, `up`/`down` a
+  swipe, `long_press`/`long_press_release` a hold. By hand: `bun scripts/sim.ts input <gesture>`.
+- Screens are quoted as the page text the journey matches. A list shows one row per line.
+- Each journey's evidence lands in `.sim/evidence/<journey>/`; see the skill's Evidence section.
+- A feature with no passing journey says why under Gotchas. A path a journey skips is not proven
+  by another path.
+
+## Feature file contract
+
+An H1, one paragraph of what the operator sees, then four H2s in this order: `Sub-features`
+(short ids), `How to get to it (user POV)`, `Driving it with verify.ts` (the journey command,
+`Preconditions:`, then one bullet per step pairing the gesture with what the glasses or the
+server show), and `Gotchas`.
+
+## Features
+
+- [Now deck](now.md): the cards that wait, in order, swiping, the base card and Working.
+- [A card and its menu](card.md): the PR facts line, Merge it, Fix the checks, Snooze, Settle.
+- [Thread](thread.md): the live ticker, Interrupt, the reply outcome first and paged.
+- [Questions and approvals](decide.md): answer a question from its choices; allow a command.
+- [Actions and Quick reply](actions.md): the Actions list, Quick reply, learned phrases.
+- [Voice](voice.md): hold, words while speaking, confirm, steer a running turn.
+- [T-3PO](t3po.md): talk on the base card; the concierge thread is made and gets the words; Undo.
+- [Rest and peek](rest.md): the glasses go dark, a stop peeks, a tap opens its card.
+- [Pairing and the phone page](pairing.md): pair with a code; the phone page's settings.
+- [Notifications](notify.md): the notifier's card for the Even app's poll, and its widget.
+- [Pocket](pocket.md): the same HUD in a phone browser, with typed words.
+
+## Owed
+
+Features on branches that had not merged when this map was written. Map each when it lands.
+
+- Android companion and phone gateway (`android/`, `gateway/`): branch `feat/android`.
+- The second ear: branch `feat/ear2` (not on origin yet).

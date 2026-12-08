@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { view } from "../loop.ts";
 import { BODY, layout, patch } from "../page.ts";
 import { wrap } from "../text.ts";
-import { top, type Msg, type State } from "../state.ts";
+import { initialState, top, type Msg, type State } from "../state.ts";
 import type { Question, ThreadShell } from "../../t3/types.ts";
 import {
   MIN, T0, approving, asking, changed, clock, failed, finished, iso, labels, live, readOf, run, tapLabel, textOf, thread, working,
@@ -13,8 +13,11 @@ const back: Msg = { type: "scroll", edge: "top" };
 const tap: Msg = { type: "tap", target: null };
 const double: Msg = { type: "double" };
 
-const strip = (s: State) => view(s).strip?.text;
-const firstLine = (s: State) => textOf(view(s)).split("\n")[0]!;
+/** The strip up to its first gap: the position on Now (`1/4`), or the whole strip elsewhere. */
+const strip = (s: State) => view(s).strip?.text.split("  ")[0];
+/** The body's lines as read: centring and blank lines dropped. */
+const plain = (s: State) => textOf(view(s)).split("\n").map((l) => l.trim()).filter(Boolean).join("\n");
+const firstLine = (s: State) => plain(s).split("\n")[0]!;
 /** The first line of every card from the one on screen to the base card. */
 function walk(state: State): string[] {
   const out = [firstLine(state)];
@@ -56,13 +59,13 @@ describe("Now: the deck", () => {
   test("a snoozed card comes back when its time is up, or sooner for a new question or a failure, but not for a finish", () => {
     const snooze = { snoozedUntil: iso(T0 + 60 * MIN), snoozedAt: iso(T0 - MIN) };
     const state = live([finished("s", snooze)]);
-    expect(strip(state)).toBe("0 waiting");
-    expect(strip(run(state, clock(T0 + 61 * MIN)).state)).toBe("1/1 waiting");
-    expect(strip(run(state, changed(finished("s", { ...snooze, latestRunCompletedAt: iso(T0) }))).state)).toBe("0 waiting");
-    expect(strip(run(state, changed(failed("s", { ...snooze, latestRunCompletedAt: iso(T0) }))).state)).toBe("1/1 waiting");
+    expect(strip(state)).toBe("Now");
+    expect(strip(run(state, clock(T0 + 61 * MIN)).state)).toBe("1/1");
+    expect(strip(run(state, changed(finished("s", { ...snooze, latestRunCompletedAt: iso(T0) }))).state)).toBe("Now");
+    expect(strip(run(state, changed(failed("s", { ...snooze, latestRunCompletedAt: iso(T0) }))).state)).toBe("1/1");
     const question = (at: number) => ({ id: "q", kind: "user_input" as const, blocking: true, createdAt: iso(at) });
-    expect(strip(run(state, changed(asking("s", { ...snooze, pendingRuntimeRequest: question(T0) }))).state)).toBe("1/1 waiting");
-    expect(strip(run(state, changed(asking("s", { ...snooze, pendingRuntimeRequest: question(T0 - 2 * MIN) }))).state)).toBe("0 waiting");
+    expect(strip(run(state, changed(asking("s", { ...snooze, pendingRuntimeRequest: question(T0) }))).state)).toBe("1/1");
+    expect(strip(run(state, changed(asking("s", { ...snooze, pendingRuntimeRequest: question(T0 - 2 * MIN) }))).state)).toBe("Now");
   });
 });
 
@@ -72,7 +75,8 @@ describe("Now: a card", () => {
     const reply = "I traced it to the callback.\n\n**HUD:**\n- Redirect loop fixed\n- 12 auth tests pass\n- a\n- b\n- fifth line";
     const state = run(live([t]), read(t, reply)).state;
     const [head, gap, ...body] = textOf(view(state)).split("\n");
-    expect(head).toMatch(/^\+ api: fix oauth redirect {2,}12m$/);
+    expect(head).toBe("+ api: fix oauth redirect");
+    expect(view(state).strip?.text).toBe("1/1  done 12m ago");
     expect(gap).toBe("");
     expect(body).toEqual(["Redirect loop fixed", "12 auth tests pass", "a", "b"]);
   });
@@ -80,7 +84,7 @@ describe("Now: a card", () => {
   test("T-3PO reads as T-3PO, without the No project it lives in", () => {
     const t3po = finished("t", { projectId: "scratch", title: "T-3PO", tags: ["T-3PO"] });
     const state = run(live([t3po]), { type: "t3.shell", items: [{ kind: "project.updated", sequence: 999, project: { id: "scratch", title: "No project" } }] }).state;
-    expect(firstLine(state)).toMatch(/^\+ T-3PO\s/);
+    expect(firstLine(state)).toBe("+ T-3PO");
     expect(strip(run(state, tap).state)).toBe("T-3PO");
   });
 
@@ -99,7 +103,7 @@ describe("Now: a card", () => {
   test("shows loading until its read lands, and a failure leads with its error", () => {
     const t = failed("bump node", { lastError: "pnpm install failed" });
     const state = live([t]);
-    expect(textOf(view(state))).toEndWith("Failed: pnpm install failed\n\n(loading...)");
+    expect(textOf(view(state))).toEndWith("Failed: pnpm install failed\n\nLoading...");
     expect(textOf(view(run(state, read(t, "I could not install.")).state))).toEndWith("Failed: pnpm install failed\n\nI could not install.");
   });
 
@@ -117,8 +121,8 @@ describe("Now: a card", () => {
     const t = finished("long", { projectId: "remnant", title: "fix the oauth redirect loop in the callback handler and add a regression test" });
     const hud = "HUD:\nRedirect loop fixed.\nThe callback kept the old state param.\n12 auth tests pass.\nReady for review.";
     const lines = textOf(view(run(live([t]), read(t, hud)).state)).split("\n");
-    expect(lines[0]).toMatch(/^\+ remnant: fix the oauth redirect loop in the callback\s+\d+[mhd]$/);
-    expect(lines[1]).toBe("handler and add a regression test");
+    expect(lines[0]).toBe("+ remnant: fix the oauth redirect loop in the callback handler");
+    expect(lines[1]).toBe("and add a regression test");
     expect(lines.slice(2)).toEqual(["", "Redirect loop fixed.", "The callback kept the old state param.", "12 auth tests pass.", "Ready for review."]);
     expect(lines.every((l) => wrap(l, BODY.width).length === 1)).toBe(true);
     const longer = finished("long", { title: `${t.title} on both the web and the mobile clients, then ship it` });
@@ -157,11 +161,11 @@ describe("Now: a card", () => {
 });
 
 describe("Now: the strip", () => {
-  test("the position and the count, then the connection", () => {
-    const state = live([finished("a"), finished("b"), finished("c"), working("w", 3)]);
-    expect(view(state).strip).toEqual({ text: "1/3 waiting", aside: "live" });
-    expect(strip(run(state, next, next).state)).toBe("3/3 waiting");
-    expect(strip(run(state, next, next, next).state)).toBe("3 waiting");
+  test("the position and the count, what the card did and when, then the connection only when it is not live", () => {
+    const state = live([finished("a"), asking("b", { updatedAt: iso(T0 - 2 * MIN) }), finished("c"), working("w", 3)]);
+    expect(view(state).strip).toEqual({ text: "1/3  asked 2m ago", aside: "" });
+    expect(view(run(state, next, next).state).strip?.text).toMatch(/^3\/3  done \d+m ago$/);
+    expect(view(run(state, next, next, next).state).strip?.text).toBe("3 waiting");
     expect(view(run(state, { type: "t3.connection", status: "offline" }).state).strip?.aside).toBe("offline");
   });
 });
@@ -189,10 +193,10 @@ describe("Now: swiping", () => {
 describe("Now: the card on screen stays", () => {
   test("when another thread stops, the count changes and the new card takes its place in the order", () => {
     const state = run(live([finished("a"), finished("b")]), next).state;
-    expect(strip(state)).toBe("2/2 waiting");
+    expect(strip(state)).toBe("2/2");
     const asked = run(state, changed(asking("c"))).state;
     expect(firstLine(asked)).toBe(firstLine(state));
-    expect(strip(asked)).toBe("3/3 waiting");
+    expect(strip(asked)).toBe("3/3");
     expect(titles(run(asked, back, back).state)[0]).toBe("? web: c");
   });
 
@@ -200,7 +204,7 @@ describe("Now: the card on screen stays", () => {
     const state = live([finished("a")]);
     const asked = run(state, changed(asking("b"))).state;
     expect(firstLine(asked)).toMatch(/^\+ web: a/);
-    expect(strip(asked)).toBe("2/2 waiting");
+    expect(strip(asked)).toBe("2/2");
   });
 
   test("a card whose thread starts working or is settled elsewhere gives its place to the card after it", () => {
@@ -208,7 +212,7 @@ describe("Now: the card on screen stays", () => {
     expect(firstLine(state)).toMatch(/^\+ web: b/);
     const working = run(state, changed(thread("b", { status: "running" }))).state;
     expect(firstLine(working)).toMatch(/^\+ web: a/);
-    expect(strip(working)).toBe("2/2 waiting");
+    expect(strip(working)).toBe("2/2");
     const settled = run(state, changed(finished("b", { settledOverride: "settled" }))).state;
     expect(firstLine(settled)).toMatch(/^\+ web: a/);
     const last = run(settled, changed(finished("a", { settledOverride: "settled" }))).state;
@@ -217,14 +221,16 @@ describe("Now: the card on screen stays", () => {
 
   test("All clear gives way to the first card that arrives", () => {
     const state = live([working("w", 1)]);
-    expect(textOf(view(state))).toBe("All clear\n1 agent working");
+    expect(plain(state)).toBe("All clear\n1 agent working");
     expect(firstLine(run(state, changed(finished("w"))).state)).toMatch(/^\+ web: w/);
   });
 
-  test("before the shell arrives it says All clear, then shows the first card", () => {
+  test("before the shell arrives it says it is connecting, an empty shell is All clear, then the first card shows", () => {
+    expect(plain(initialState())).toBe("Connecting to T3");
+    expect(plain(run(initialState(), { type: "t3.connection", status: "offline" }).state)).toBe("Can't reach T3");
     const boot = run(live([]), { type: "t3.shell", items: [] }).state;
-    expect(textOf(view(boot))).toBe("All clear\nNo agents working");
-    expect(strip(live([finished("a"), finished("b")]))).toBe("1/2 waiting");
+    expect(plain(boot)).toBe("All clear\nNo agents working");
+    expect(strip(live([finished("a"), finished("b")]))).toBe("1/2");
   });
 });
 
@@ -255,7 +261,7 @@ describe("Now: a card's menu", () => {
     const t = finished("a");
     const seen = run(tapRow(run(live([t]), tap).state, "Open").state, changed({ ...t, unseen: null }), double).state;
     expect(firstLine(seen)).toMatch(/^web: a/);
-    expect(strip(seen)).toBe("1/1 waiting");
+    expect(strip(seen)).toBe("1/1");
   });
 
   test("Talk hands the thread to voice", () => {
@@ -290,14 +296,14 @@ describe("Now: settle and snooze", () => {
     const out = tapRow(run(deck(), tap).state, "Settle");
     expect(out.effects).toContainEqual({ type: "t3.settle", threadId: "b" });
     expect(out.state.nav.map((s) => s.kind)).toEqual(["home"]);
-    expect(view(out.state).strip).toEqual({ text: "2/2 waiting", aside: "Settled" });
+    expect(view(out.state).strip).toMatchObject({ aside: "Settled" });
     expect(firstLine(out.state)).toMatch(/^\+ web: a/);
-    expect(strip(run(out.state, changed(finished("b", { settledOverride: "settled" }))).state)).toBe("2/2 waiting");
+    expect(strip(run(out.state, changed(finished("b", { settledOverride: "settled" }))).state)).toBe("2/2");
   });
 
   test("a settle that fails brings the card back", () => {
     const out = tapRow(run(deck(), tap).state, "Settle").state;
-    expect(strip(run(out, { type: "away.undo", threadId: "b" }).state)).toBe("2/3 waiting");
+    expect(strip(run(out, { type: "away.undo", threadId: "b" }).state)).toBe("2/3");
   });
 
   test("Snooze offers 1 hour, 3 hours and Tomorrow, snoozes with T3, and shows the next card", () => {
@@ -305,7 +311,7 @@ describe("Now: settle and snooze", () => {
     expect(labels(view(choices))).toEqual(["1 hour", "3 hours", "Tomorrow"]);
     const out = tapRow(choices, "1 hour");
     expect(out.effects).toContainEqual({ type: "t3.snooze", threadId: "b", until: iso(T0 + 60 * MIN) });
-    expect(view(out.state).strip).toEqual({ text: "2/2 waiting", aside: "Snoozed" });
+    expect(view(out.state).strip).toMatchObject({ aside: "Snoozed" });
     expect(firstLine(out.state)).toMatch(/^\+ web: a/);
     const three = tapRow(choices, "3 hours").effects.find((e) => e.type === "t3.snooze");
     expect(three).toMatchObject({ until: iso(T0 + 180 * MIN) });
@@ -321,15 +327,15 @@ describe("Now: settle and snooze", () => {
 
   test("settling the last card leaves All clear", () => {
     const out = tapRow(run(live([finished("a"), working("w", 2)]), tap).state, "Settle").state;
-    expect(textOf(view(out))).toBe("All clear\n1 agent working");
-    expect(strip(out)).toBe("0 waiting");
+    expect(plain(out)).toBe("All clear\n1 agent working");
+    expect(strip(out)).toBe("Now");
   });
 });
 
 describe("Now: the base card", () => {
   test("after the last card, how many agents are working", () => {
     const end = run(live([finished("a"), working("w1", 1), working("w2", 2)]), next).state;
-    expect(textOf(view(end))).toBe("End of the deck\n2 agents working");
+    expect(plain(end)).toBe("End of the deck\n2 agents working");
   });
 
   test("its menu talks to T-3PO or lists the working threads, and a tap opens one live", () => {

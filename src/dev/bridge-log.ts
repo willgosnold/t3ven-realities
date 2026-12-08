@@ -4,6 +4,7 @@
 //   bun scripts/sim.ts up --path /dev/bridge-log.html [--fake <scenario>]
 import { waitForEvenAppBridge } from "@evenrealities/even_hub_sdk";
 import { log, startApp } from "../app/start.ts";
+import { evenSurface } from "../surface/even/index.ts";
 
 const PAINTS = ["createStartUpPageContainer", "rebuildPageContainer", "textContainerUpgrade"] as const;
 
@@ -17,4 +18,6 @@ for (const name of PAINTS) {
     return call(arg);
   };
 }
-void startApp().catch((e) => log(`fatal: ${String(e)}`));
+void evenSurface(log)
+  .then(startApp)
+  .catch((e) => log(`fatal: ${String(e)}`));

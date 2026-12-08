@@ -52,7 +52,7 @@ function rowLabel(state: State, t: ThreadShell): string {
 function rows(state: State): Item[] {
   const threads = workingThreads(state.shell);
   const row = (t: ThreadShell): Item => ({ label: rowLabel(state, t), target: { kind: "thread", threadId: t.id } });
-  if (threads.length === 0) return [{ label: "(no agents working)" }];
+  if (threads.length === 0) return [{ label: "No agents working" }];
   if (threads.length <= MAX_ROWS) return threads.map(row);
   // The list holds 20 rows. The oldest runs give way to a last row that says so. It carries no
   // count, so threads starting and finishing out of sight never rebuild the list.

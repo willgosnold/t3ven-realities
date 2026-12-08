@@ -2,6 +2,7 @@
 // first, a page at a time. The body is one text container whose text changes, so every update
 // is an upgrade in place.
 import type { ActivityState, ThreadFeed, ThreadId, ThreadShell } from "../../t3/types.ts";
+import { factsLine } from "../facts.ts";
 import { BODY, MAX_TEXT_BYTES } from "../page.ts";
 import { attention, isWorking, runStart, threadName, type Shell } from "../shell.ts";
 import { seeing, tapThread } from "../open.ts";
@@ -36,7 +37,7 @@ function ticker(t: ThreadShell, feed: ThreadFeed | undefined): string {
   if (reply?.streaming) lines.push(line(`> ${wrap(asciiOnly(stripMarkdown(reply.text)), BODY.width).at(-1) ?? ""}`));
   const lead = ask(t).map(line);
   const shown = [...lead, ...lines.slice(-(BODY.lines - lead.length))];
-  return shown.join("\n") || "Starting";
+  return shown.join("\n") || "Starting...";
 }
 
 /**
@@ -47,12 +48,14 @@ export function replyText(t: ThreadShell, feed: ThreadFeed | undefined, brief = 
   const error = t.lastError ?? [...(feed?.activity ?? [])].reverse().find((a) => a.state === "failed")?.label;
   const failed = t.status === "failed" ? [error ? `Failed: ${error}` : "Failed"] : [];
   const did = feed?.activity.map((a) => MARKS[a.state] + a.label).join("\n");
-  const reply = !feed ? "(loading...)" : feed.reply ? outcomeFirst(feed.reply.text, brief) : did || "(no reply yet)";
+  const reply = !feed ? "Loading..." : feed.reply ? outcomeFirst(feed.reply.text, brief) : did || "No reply yet";
   return asciiOnly([...ask(t), ...failed, reply].join("\n\n"));
 }
 
+/** The reply in pages, the facts line first. */
 function replyPages(t: ThreadShell, feed: ThreadFeed | undefined): { replyId: string; pages: string[] } {
-  return { replyId: feed?.reply?.messageId ?? "", pages: paginate(replyText(t, feed), BODY.width, BODY.lines, MAX_TEXT_BYTES) };
+  const text = [factsLine(t, BODY.width), replyText(t, feed)].filter(Boolean).join("\n\n");
+  return { replyId: feed?.reply?.messageId ?? "", pages: paginate(text, BODY.width, BODY.lines, MAX_TEXT_BYTES) };
 }
 
 function paging(state: State, s: Thread) {

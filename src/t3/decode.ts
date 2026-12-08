@@ -1,6 +1,9 @@
 import type {
+  ChecksState,
   Unseen,
   PendingRuntimeRequest,
+  PullRequest,
+  PullRequestState,
   ProjectShell,
   ShellItem,
   ThreadShell,
@@ -55,6 +58,49 @@ function unseenOf(v: Obj, status: ThreadStatus, lastVisitedAt: string | null): U
   return Number.isNaN(visited) || done > visited ? "finished" : null;
 }
 
+const count = (v: unknown): number | null => (typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : null);
+const CHECKS: ReadonlySet<string> = new Set(["passing", "failing", "pending"]);
+
+function decodeLink(v: unknown): PullRequest | null {
+  if (!isObj(v) || !count(v.number)) return null;
+  const s = isObj(v.snapshot) ? v.snapshot : null;
+  const known = s?.state === "open" || s?.state === "merged" || s?.state === "closed";
+  const additions = count(s?.additions);
+  const deletions = count(s?.deletions);
+  return {
+    number: v.number as number,
+    state: !known ? null : s.state === "open" && s.isDraft === true ? "draft" : (s.state as PullRequestState),
+    checks: CHECKS.has(str(s?.checksState)) ? (s!.checksState as ChecksState) : null,
+    diff: additions === null || deletions === null ? null : { additions, deletions, files: count(s?.changedFiles) },
+  };
+}
+
+const timeOf = (v: Obj, ...keys: string[]): number => {
+  for (const k of keys) {
+    const t = Date.parse(str(v[k]));
+    if (!Number.isNaN(t)) return t;
+  }
+  return 0;
+};
+
+/**
+ * The PR T3 Code's sidebar shows for a thread (source-control-core resolveThreadCurrentPullRequest,
+ * then the branch's PR): the one open link, else the open link linked last, else the link
+ * updated last. Links the operator dismissed do not count. Servers that send no `pullRequests`
+ * fall back to `linkedPullRequest`, which carries only a number.
+ */
+function currentPullRequest(v: Obj): PullRequest | null {
+  if (!Array.isArray(v.pullRequests)) return decodeLink(v.linkedPullRequest) ?? decodeLink(v.branchPullRequest);
+  const links = v.pullRequests.filter((l): l is Obj => isObj(l) && l.source !== "stack-dismissed" && decodeLink(l) !== null);
+  const isOpen = (l: Obj) => !isObj(l.snapshot) || l.snapshot.state === "open";
+  const open = links.filter(isOpen);
+  const newest = (ls: Obj[], at: (l: Obj) => number) => ls.reduce<Obj | null>((best, l) => (best && at(best) >= at(l) ? best : l), null);
+  const pick = open.length
+    ? newest(open, (l) => timeOf(l, "linkedAt"))
+    : newest(links, (l) => (isObj(l.snapshot) ? timeOf(l.snapshot, "updatedAt") : 0) || timeOf(l, "linkedAt"));
+  return pick ? decodeLink(pick) : decodeLink(v.branchPullRequest);
+}
+
 export function decodeThread(v: unknown): ThreadShell | null {
   if (!isObj(v) || typeof v.id !== "string") return null;
   const lineage = isObj(v.lineage) ? v.lineage : null;
@@ -80,7 +126,9 @@ export function decodeThread(v: unknown): ThreadShell | null {
     latestRunCompletedAt: strOrNull(v.latestRunCompletedAt),
     snoozedUntil: strOrNull(v.snoozedUntil),
     snoozedAt: strOrNull(v.snoozedAt),
+    createdAt: strOrNull(v.createdAt),
     tags: Array.isArray(v.tags) ? v.tags.filter((tag): tag is string => typeof tag === "string") : [],
+    pullRequest: currentPullRequest(v),
   };
 }
 
