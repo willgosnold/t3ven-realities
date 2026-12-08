@@ -41,12 +41,15 @@ function ticker(t: ThreadShell, feed: ThreadFeed | undefined): string {
   return shown.join("\n") || "Starting";
 }
 
-/** The reply, the error or the pending request leading. With no reply, what it did. Now's cards show it too. */
-export function replyText(t: ThreadShell, feed: ThreadFeed | undefined): string {
+/**
+ * The reply, the error or the pending request leading. With no reply, what it did. Now's cards
+ * show it `brief`: a reply's HUD lines alone when it has them.
+ */
+export function replyText(t: ThreadShell, feed: ThreadFeed | undefined, brief = false): string {
   const error = t.lastError ?? [...(feed?.activity ?? [])].reverse().find((a) => a.state === "failed")?.label;
   const failed = t.status === "failed" ? [error ? `Failed: ${error}` : "Failed"] : [];
   const did = feed?.activity.map((a) => MARKS[a.state] + a.label).join("\n");
-  const reply = !feed ? "(loading...)" : feed.reply ? stripMarkdown(outcomeFirst(feed.reply.text)) : did || "(no reply yet)";
+  const reply = !feed ? "(loading...)" : feed.reply ? outcomeFirst(feed.reply.text, brief) : did || "(no reply yet)";
   return asciiOnly([...ask(t), ...failed, reply].join("\n\n"));
 }
 

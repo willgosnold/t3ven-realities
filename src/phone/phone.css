@@ -313,15 +313,6 @@ h2 + .row {
   font-size: 14px;
 }
 
-.soon {
-  flex: none;
-  font-size: 13px;
-  color: var(--muted);
-  border: 1px dashed var(--line);
-  border-radius: 999px;
-  padding: 4px 10px;
-}
-
 .badge {
   width: 44px;
   height: 44px;
@@ -374,6 +365,12 @@ h2 + .row {
   color: var(--green);
   border-color: rgba(74, 222, 128, 0.4);
   border-radius: 999px;
+}
+
+.chip.armed {
+  background: var(--red);
+  border-color: var(--red);
+  color: #2a0905;
 }
 
 .row.ear {

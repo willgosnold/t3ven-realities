@@ -24,6 +24,8 @@ export interface PhoneOptions {
   onSession?(session: Session | null): void;
   /** Every state change. `activeSession` and `glassesText` of it say what the app should do. */
   onState?(state: PhoneState): void;
+  /** Starts T-3PO fresh on the paired server. Rejects when that failed. */
+  resetT3po?(): Promise<void>;
 }
 
 export interface PhoneApp {
@@ -68,6 +70,7 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
       return true;
     },
     clearEar: () => setEar(null),
+    resetT3po: () => opts.resetT3po?.() ?? Promise.reject(new Error("no T3 connection")),
   });
 
   function setEar(next: EarSetting | null) {

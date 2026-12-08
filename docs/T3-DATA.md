@@ -9,8 +9,7 @@ rows carry `unseen`: `"finished"` or `"failed"` by T3 Code's own sidebar rule, o
 ## Read a thread
 
 `client.subscribeThread(threadId, onFeed)` streams a `ThreadFeed` and returns an unsubscribe.
-`client.readThread(threadId)` is one bounded read. `client.latestReply(threadId)` returns the
-newest user or assistant message. The feed has these fields:
+`client.readThread(threadId)` is one bounded read. The feed has these fields:
 
 - `status`, `activeRunId` and `queued`, the count of messages waiting for a turn.
 - `activity`: at most 8 ASCII lines, newest last, each with a `running`, `done` or `failed` state.
@@ -46,13 +45,18 @@ const { delivery } = await client.sendMessage({ threadId, text: "also add a test
 if (delivery === "queued") flash("Queued"); // mode: "auto" (default), "steer" or "queue"
 ```
 
-`client.listProjects()` lists projects. Opening a thread should call `markVisited`.
+The HUD never calls `sendMessage` from a screen. It returns a `say` effect, whose driver adds the
+HUD suffix and shows the delivery in the strip (see `docs/T3PO.md`).
+
+`client.listProjects()` lists projects. `client.ensureScratch()` returns T3's "No project" scratch
+project, made if missing. Opening a thread should call `markVisited`.
 
 ## Fake server
 
 `scripts/fake-t3.ts` plays scripted threads over the real protocol, driven by the app's
 commands. Scenarios: `question`, `finished`, `failure`, `streaming` (steer, queue, stop),
-`approval`, `working` (a long run that started 20 minutes ago), and `all`. Run `bun scripts/sim.ts up --fake streaming` for the simulator. In a
+`approval`, `working` (a long run that started 20 minutes ago), and `all`. It prints every message
+it receives to its log (`.sim/fake.log` under the simulator), suffix and all. Run `bun scripts/sim.ts up --fake streaming` for the simulator. In a
 test, `startFakeT3("question", { speed: 0.02 })` returns `{ origin, ready, stop }`.
 
 ## Prove it

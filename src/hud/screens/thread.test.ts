@@ -152,6 +152,12 @@ describe("thread: outcome", () => {
     expect(view(state).strip).toEqual({ text: "web: refactor billing", aside: "" });
   });
 
+  test("a HUD block leads without its label, then a blank line and the rest of the reply", () => {
+    const md = "I traced it to the callback handler.\n\nHUD:\n**Redirect loop fixed**\n12 auth tests pass";
+    const { state } = opened(thread({ status: "completed" }), feed(reply(md)));
+    expect(textOf(view(state))).toBe("Redirect loop fixed\n12 auth tests pass\n\nI traced it to the callback handler.");
+  });
+
   test("a failed thread leads with its error", () => {
     const failed = thread({ status: "failed", unseen: "failed", lastError: "Provider crashed" });
     const text = textOf(view(opened(failed, feed(reply("Partial work."))).state));

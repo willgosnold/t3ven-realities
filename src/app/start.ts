@@ -9,7 +9,7 @@ import { startPhone, type PhoneApp } from "../phone/app.ts";
 import { connectT3, type T3Client } from "../t3/client.ts";
 import { onlyTitled } from "../t3/filter.ts";
 import type { ShellItem } from "../t3/types.ts";
-import { T3PO_NAME } from "../t3po/t3po.ts";
+import { resetT3po, T3PO_NAME } from "../t3po/t3po.ts";
 import { createLink, liveStatus, NAV_KEY, readNav, saveNav } from "./boot.ts";
 import { createBridgeQueue, queuedStorage } from "./bridge.ts";
 import { createDrivers, run } from "./drivers.ts";
@@ -28,6 +28,8 @@ const dev: DevEnv =
     ? { origin: import.meta.env.VITE_T3_ORIGIN as string | undefined, token: import.meta.env.VITE_T3_TOKEN as string | undefined }
     : {};
 const titleFilter = import.meta.env.DEV ? ((import.meta.env.VITE_T3_TITLE_FILTER as string | undefined) ?? "") : "";
+/** T-3PO's title and tag. A dev checkout's carries the demo tag, so the dev fence lets it through. */
+const t3poName = titleFilter ? `${titleFilter}: ${T3PO_NAME}` : T3PO_NAME;
 
 export function log(msg: string): void {
   console.log(`[t3ven-realities] ${msg}`);
@@ -139,7 +141,7 @@ export async function startApp(): Promise<App> {
     log,
     streams,
     threads: () => state.shell.threads.values(),
-    t3poName: titleFilter ? `${titleFilter}: ${T3PO_NAME}` : T3PO_NAME,
+    t3poName,
   });
 
   /** The page or the glasses app came back. Check the socket and the session now, not on the next retry. */
@@ -162,7 +164,16 @@ export async function startApp(): Promise<App> {
   });
   window.addEventListener("online", () => wake("online"));
 
-  phone = await startPhone({ root: document.getElementById("phone") ?? document.body.appendChild(document.createElement("div")), store, dev, onState: (s) => link.follow(s) });
+  phone = await startPhone({
+    root: document.getElementById("phone") ?? document.body.appendChild(document.createElement("div")),
+    store,
+    dev,
+    onState: (s) => link.follow(s),
+    async resetT3po() {
+      if (!link.client) throw new Error("not paired");
+      await resetT3po(link.client, { threads: state.shell.threads.values(), name: t3poName });
+    },
+  });
   phone.setLive(liveStatus(state));
   const app = phone;
   return { bridge, dispatch, streams, ear: () => app.ear() };

@@ -36,7 +36,7 @@ function outcome(state: State, t: ThreadShell): string {
   const questions = r?.kind === "user_input" ? state.questions.get(r.id) : null;
   const q = questions?.[0];
   if (q) return asciiLine(q.question) + "\n" + q.options.map((o) => `- ${asciiLine(o.label)}`).join("\n");
-  return replyText(t, state.reads.get(t.id) === stoppedAt(t) ? state.feeds.get(t.id) : undefined);
+  return replyText(t, state.reads.get(t.id) === stoppedAt(t) ? state.feeds.get(t.id) : undefined, true);
 }
 
 const SLACK = 6;
