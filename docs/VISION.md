@@ -55,13 +55,16 @@ has not seen, `x` failed, `>` working, `!` waiting for an approval (rare), two s
 
 ## Screens
 
-- **Now** (home). The threads waiting for the operator, one card at a time, and a count.
-- **Thread**. Live ticker of what the agent is doing, then its latest reply, outcome first.
+- **Now** (home). The threads waiting for the operator, one card at a time, and a count. A tap
+  opens the card's menu: send T3 Code's suggestion, answer or open, talk, snooze, settle. After
+  the last card, the base card says how many agents work and lists them under **Working**.
+- **Thread**. Live ticker of what the agent is doing, then its latest reply, outcome first, paged
+  when it is long.
 - **Decision**. An agent's question with its choices. Approvals get a plain list.
-- **Reader**. A long reply, paged.
-- **Actions**. Interrupt, quick replies, read, settle.
+- **Actions**. Talk, interrupt while it works, quick replies, settle.
 - **Voice**. Listening, then the transcript, then confirm.
-- **Launch**. Speak a task, pick a project, go.
+- **T-3PO** has no screen of its own. Speak on Now and the concierge thread starts the work in
+  the right project.
 
 ## Architecture decisions
 
