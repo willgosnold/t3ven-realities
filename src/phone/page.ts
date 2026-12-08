@@ -15,6 +15,8 @@ export interface PageHandlers {
   /** True when the form was good and the setting is saved. False leaves the form open. */
   saveEar(address: string, secret: string): boolean;
   clearEar(): void;
+  /** Starts T-3PO fresh and archives the old one. Rejects when that failed. */
+  resetT3po(): Promise<void>;
 }
 
 export type Field = "address" | "code" | "ear-address" | "ear-secret";
@@ -158,8 +160,8 @@ function paired(state: Extract<PhoneState, { kind: "paired" }>, now: number, ear
       <h2>Settings</h2>
       ${earRow(state, ear, earOpen)}
       <div class="row" data-slot="reset-t3po">
-        <div><div class="row-title">Reset T-3PO</div><div class="row-sub">Start the concierge thread fresh</div></div>
-        <span class="soon">Soon</span>
+        <div><div class="row-title">Reset T-3PO</div><div class="row-sub">Start the concierge thread fresh and archive the old one</div></div>
+        <button class="chip" data-action="reset-t3po">Reset</button>
       </div>
     </section>`;
   const forget = `<button class="danger" data-action="forget">Forget ${esc(session.serverName)}</button>`;
@@ -212,6 +214,9 @@ function single(state: Exclude<PhoneState, { kind: "paired" }>): string {
     }
   }
 }
+
+/** What a destructive button says after its first tap. A second tap within 4 s does it. */
+const CONFIRM: Record<string, string> = { forget: "Tap again to forget", "reset-t3po": "Tap again" };
 
 export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): PhonePage {
   let armed: { button: HTMLElement; label: string; timer: ReturnType<typeof setTimeout> } | null = null;
@@ -284,17 +289,31 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
       earOpen = false;
       return handlers.clearEar();
     }
-    if (action !== "forget") return;
-    // Forgetting is destructive: the first tap asks, a second tap on the same button within 4 s does it.
+    const confirm = CONFIRM[action];
+    if (!confirm) return;
+    // Destructive: the first tap asks, a second tap on the same button within 4 s does it.
     if (armed?.button === button) {
       disarm();
-      return handlers.forget();
+      return action === "forget" ? handlers.forget() : void reset(button);
     }
     disarm();
     armed = { button, label: button.textContent ?? "", timer: setTimeout(disarm, 4000) };
-    button.textContent = "Tap again to forget";
+    button.textContent = confirm;
     button.classList.add("armed");
   });
+
+  /** The button says what is happening, then how it went, then goes back to its label. */
+  async function reset(button: HTMLButtonElement) {
+    const label = button.textContent ?? "";
+    button.disabled = true;
+    button.textContent = "Resetting...";
+    const ok = await handlers.resetT3po().then(() => true, () => false);
+    button.textContent = ok ? "Done" : "Failed";
+    setTimeout(() => {
+      button.disabled = false;
+      button.textContent = label;
+    }, 3000);
+  }
 
   return {
     render(state, now, ear = null) {
