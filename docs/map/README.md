@@ -48,8 +48,9 @@ lines are gone, for a person to cite again. Then rebuild:
 	docs/map/build.sh
 
 The script turns off Archify's update check, which fetches a version manifest from archify.si.
-Nothing else in the build reaches the network. Archify's browser check needs a Chromium. On bob,
-point `ARCHIFY_CHROME` at a script that runs Playwright's Chromium with `--no-sandbox`. Then
+Nothing else in the build reaches the network. Archify's browser check needs a Chromium. Unless
+`ARCHIFY_CHROME` names one, the build uses Playwright's through `scripts/lib/archify-chrome.sh`,
+which runs it with `--no-sandbox` as bob needs. Then
 copy the pages to the tailnet:
 
 	mkdir -p ~/.local/share/t3ven/apk/map && cp docs/map/*.html ~/.local/share/t3ven/apk/map/
