@@ -35,18 +35,20 @@ Drivers at the edge run the effects and report results back as more msgs.
   because the screen left the top or its data changed. So a subscription is one line:
   `wants: (state, s) => [{ type: "t3.subscribeThread", threadId: s.threadId }]`. Actions go out
   from `update`.
-- Input paints at once. Data paints at most every 300 ms. `patch` sends `textContainerUpgrade`
+- Input, and a notice saying how a send landed, paint at once. Data paints at most every 300 ms. `patch` sends `textContainerUpgrade`
   when only text changed (about 59 ms on glasses) and `rebuildPageContainer` otherwise (slow,
   flickers). Keep a screen's structure stable while its data moves: change text, not rows.
   `bun scripts/sim.ts up --path /dev/bridge-log.html` runs the app with each call logged to the
   console, to prove it.
 - Keep every union and table in alphabetical order, so parallel branches touch different lines.
 - `src/hud/open.ts` decides where a tap on a thread leads (`openThread` from a list, `tapThread`
-  on the thread itself). Screens call it and never route by hand.
+  on the thread itself). Screens call it and never route by hand. A screen that shows a thread
+  wants `seeing(t)`, the visit that keeps T3 Code's unseen mark in step with what is on screen.
 - Words from the glasses, to a thread, T-3PO or a question, go out as one `say` effect with a
   `Destination`. Its driver adds the HUD suffix to messages and reports `Steered`, `Started` or
-  `Queued`. `talk(state, to)` in `src/hud/open.ts` starts voice for a destination, and
-  `destinationLabel(state, to)` names it.
+  `Queued`. `talk(state, to)` in `src/hud/open.ts` starts voice for a destination,
+  `confirm(state, to, text)` puts words the operator did not say on the same confirm page, and
+  `destinationLabel(state, to)` names the destination.
 - An action says it was taken with `notify(step, "Sent")` from `src/hud/notice.ts`: one word in
   the strip's aside for 3 s, wherever the operator lands. A driver reports a failure the same way
   by dispatching `{ type: "notice", text: "Send failed" }`.

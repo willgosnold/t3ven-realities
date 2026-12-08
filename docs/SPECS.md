@@ -29,9 +29,11 @@ a time. Working threads are not here.
 - The card under the operator's eyes does not move when another thread stops. The count
   changes, and the new card is where the order puts it.
 - Tap: the card's menu. When T3 Code suggests a next message, the first row sends it:
-  `Send "commit this"`. Then `Answer` for a question and `Open` otherwise, then
+  `Send "commit this"`. A suggestion too long for its row shows whole on the voice confirm page
+  first, so nothing goes out unread. Then `Answer` for a question and `Open` otherwise, then
   `Talk`, `Snooze` and `Settle`. Snooze offers `1 hour`, `3 hours` and `Tomorrow`. Settle and
-  Snooze take the card away and show the next one.
+  Snooze take the card away and show the next one. The menu lives only while its card is in the
+  deck, so once words sent from it start the thread, the operator is back on Now.
 - After the last card is the base card. It says `All clear` when nothing waits, and how many
   agents are working. Its menu is `Talk to T-3PO` and `Working`, a plain list of the working
   threads for when the operator wants to watch one or steer it.
@@ -48,7 +50,10 @@ a time. Working threads are not here.
 - Working: a ticker of the last activity lines, newest last, updated in place with no flicker.
 - Not working: the reply, outcome first. If the reply has a `HUD:` block, show that block first.
   Scroll past the end to page through the full reply.
-- Strip: project and title, glyph, elapsed time.
+- Strip: project and title, glyph, elapsed time. A long project is cut to its first word here as
+  on Now, and T-3PO reads `T-3PO`, without the "No project" it lives in.
+- A run that ends while the thread is on screen counts as seen, here and in T3 Code, as T3
+  Code's own client does for the thread on screen.
 - Tap: Decision if something is pending, otherwise Actions. Hold: talk to this thread, which
   steers it if it is working. Double tap: back.
 
@@ -72,15 +77,16 @@ a time. Working threads are not here.
 
 ## Actions
 
-    web: refactor billing
-    > Interrupt
+    web: refactor billing                 running
+    > Talk
+      Interrupt
       Quick reply
-      Read full reply
       Settle
 
-- At most five rows. Only rows that apply: `Interrupt` only while working.
+- Only rows that apply: `Interrupt` only while working. The strip's aside is T3's status.
 - Quick reply opens a short list: T3 Code's suggested next message in quotes, if there is one,
-  then Continue, Run the tests, Commit it, Explain briefly, Stop and summarize. A tap sends it.
+  then Continue, Run the tests, Commit it, Explain briefly, Stop and summarize. A tap sends it,
+  and a suggestion too long for its row shows whole first.
 
 ## Voice
 
@@ -95,8 +101,8 @@ a time. Working threads are not here.
 
 - Hold starts it from any screen. The strip always shows where the words will go.
 - There is always a tap path too, because a plain hold may not reach apps on real glasses:
-  `Talk` is the first row of Actions and of a card's menu on Now, and `Talk to T-3PO` is the
-  first row of the base card's menu.
+  `Talk` is the first row of Actions and a row of a card's menu on Now, `Say it` a row of a
+  question that takes words, and `Talk to T-3PO` the first row of the base card's menu.
 - Words appear while the operator speaks. Recording ends on release, on a tap, or after about
   two seconds of silence, whichever comes first, and never runs past a minute. It never depends
   on the release event alone, which can go missing.
@@ -108,9 +114,9 @@ a time. Working threads are not here.
   `Sends in 2` counting down, then sends it. A double tap cancels. Words to T-3PO always wait
   for a tap.
 - Nothing heard, or only noise: it says so and sends nothing. A tap tries again.
-- Destination: Thread sends to that thread, a question on Decision answers it. On Now, a card
-  sends to its thread (answering its question when it asks one that takes words), and the base
-  card sends to T-3PO.
+- Destination: Thread sends to that thread, a question on Decision answers it. On Now, a card,
+  its menu and its snooze choices send to its thread (answering its question when it asks one
+  that takes words), and the base card sends to T-3PO.
 - Steering: words sent to a working thread go into its running turn, the way a message typed
   into T3 Code mid-run does. An idle thread starts a new turn. Nothing is queued silently. The
   strip says which will happen before sending (`steer ->` or `->`), and the thread's ticker
@@ -131,6 +137,10 @@ the phone page.
 
 ## Labs
 
-- **Canvas.** Own every pixel with four image tiles. Ships only if hardware update time allows.
-- **Head gestures.** Nod allows and shake denies on a Decision card. Starts with a recorder so
-  the operator can capture real IMU data. Thresholds tuned on guesses do not ship.
+- **Canvas** (`labs/canvas.html`). Own every pixel with four image tiles. Ships only if hardware
+  update time allows.
+- **Ear** (`labs/ear.html`). The ear alone on the glasses: words while you speak, then the final
+  text, from the mic or a WAV, without the rest of the HUD.
+- **Head gestures.** Not built. The plan: nod allows and shake denies on a Decision card, starting
+  with a recorder so the operator can capture real IMU data. Thresholds tuned on guesses do not
+  ship. `events.ts` already routes IMU frames to `streams.imu`, which nothing reads yet.
