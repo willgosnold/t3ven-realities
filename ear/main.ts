@@ -10,11 +10,13 @@
 // the settings file, so an ear of your own on another port keeps its own.
 // --host 0.0.0.0 or a tailnet address exposes it beyond this machine. The secret is EAR_SECRET,
 // or a random one the ear keeps in its cache directory. The recorder page is at /record, and
-// recordings land in ~/.local/share/t3ven-ear/corpus.
+// recordings land in ~/.local/share/t3ven-ear/corpus. The lexicon (scripts/lexicon.ts writes it)
+// is read from the same directory and served at /lexicon.
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { FINALS, sherpaEngine } from "./engine.ts";
+import { lexiconStore } from "./lexicon.ts";
 import { cacheDir, dataDir } from "./models.ts";
 import { recordPage } from "./recordPage.ts";
 import { claudeBin, CLAUDE_MODEL_IDS, switchableReviser } from "./revise.ts";
@@ -44,7 +46,7 @@ const engine = await sherpaEngine({ engine: running, threads: Number(values.thre
 const bin = values["no-revise"] ? null : claudeBin();
 const reviser = switchableReviser(bin, stored.correction);
 const settings = earSettings({ file: settingsFile, reviser, running, installed: installed.includes(running) ? installed : [...installed, running] });
-const server = serveEar({ hostname: values.host, port: Number(values.port), secret, engine, reviser, settings, corpusDir: join(dataDir(), "corpus"), recordPage: await recordPage() });
+const server = serveEar({ hostname: values.host, port: Number(values.port), secret, engine, reviser, settings, corpusDir: join(dataDir(), "corpus"), recordPage: await recordPage(), lexicon: lexiconStore(dataDir()) });
 console.log(`ear: listening on ws://${server.hostname}:${server.port} with ${running}, recorder at http://${server.hostname}:${server.port}/record`);
 const c = reviser.current();
 console.log(`ear: corrections ${!bin ? (values["no-revise"] ? "off (--no-revise)" : "off, no claude CLI (set CLAUDE_BIN)") : c.model === "off" ? "off (settings)" : `by ${CLAUDE_MODEL_IDS[c.model]} at ${c.effort} effort through ${bin}`}; settings in ${settingsFile}`);

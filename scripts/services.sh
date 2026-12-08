@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The ear, the notifier, pocket, the gateway and the digest as systemd user services on the T3
-# machine. See docs/GO-LIVE.md.
+# machine, and the lexicon's nightly rebuild as a timer. See docs/GO-LIVE.md.
 #
 #   scripts/services.sh install   # write the units, give the notifier and the digest read-only tokens once, start them all
 #   scripts/services.sh status    # each unit's state, and whether each answers
@@ -53,23 +53,28 @@ case "${1:-}" in
     for n in "${names[@]}"; do
       sed -e "s|@REPO@|$PWD|g" -e "s|@BUN@|$bun|g" "deploy/systemd/$n.service" > "$units/$n.service"
     done
+    sed -e "s|@REPO@|$PWD|g" -e "s|@BUN@|$bun|g" deploy/systemd/t3ven-lexicon.service > "$units/t3ven-lexicon.service"
+    cp deploy/systemd/t3ven-lexicon.timer "$units/t3ven-lexicon.timer"
     systemctl --user daemon-reload
     systemctl --user enable "${names[@]/%/.service}"
     systemctl --user restart "${names[@]/%/.service}"
+    systemctl --user enable --now t3ven-lexicon.timer
+    echo "the lexicon rebuilds each night; build it now with: systemctl --user start t3ven-lexicon"
     [ "$(loginctl show-user "$USER" -p Linger --value)" = yes ] ||
       echo "To keep them running after logout and start them at boot, run: sudo loginctl enable-linger $USER"
     echo "started ${names[*]}. The ear loads its models and pocket builds for a few seconds; then: scripts/services.sh status"
     ;;
   status)
-    systemctl --user --no-pager --lines=0 status "${names[@]/%/.service}" | grep -E '^●|Active:' || true
+    systemctl --user --no-pager --lines=0 status "${names[@]/%/.service}" t3ven-lexicon.timer | grep -E '^●|Active:|Trigger:' || true
     probe
     ;;
   logs)
     exec journalctl --user -f -u t3ven-ear -u t3ven-notify -u t3ven-pocket -u t3ven-gateway -u t3ven-digest
     ;;
   remove)
-    systemctl --user disable --now "${names[@]/%/.service}" 2>/dev/null || true
+    systemctl --user disable --now "${names[@]/%/.service}" t3ven-lexicon.timer 2>/dev/null || true
     for n in "${names[@]}"; do rm -f "$units/$n.service"; done
+    rm -f "$units/t3ven-lexicon.service" "$units/t3ven-lexicon.timer"
     systemctl --user daemon-reload
     echo "removed ${names[*]}. $env_file and $digest_env stay; delete them and revoke t3ven-notify and t3ven-digest (t3 auth session list) to undo the tokens."
     ;;

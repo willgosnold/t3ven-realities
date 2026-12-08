@@ -25,6 +25,7 @@ import { G2, type Hardware } from "../surface/profile.ts";
 import type { SurfaceKind } from "../surface/surface.ts";
 import { loadVoice, saveVoice, type VoiceSettings } from "./voice.ts";
 import { mountPhonePage, type EarNote, type T3poView } from "./page.ts";
+import { mountWords } from "./words.ts";
 import type { ModelChoice } from "../t3/models.ts";
 import type { ModelSelection } from "../t3/types.ts";
 import { activeSession, type Live, type PhoneState } from "./state.ts";
@@ -181,6 +182,7 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
     setEngine: (engine) => void changeEar({ engine }),
   });
 
+  mountWords(opts.root, currentEar, fetchFn);
   const draw = () => page.render(state, now(), ear, { ...voice, note }, rest, phrases, t3po, hardware, models);
 
   function digestEndpoint(): DigestEndpoint | null {

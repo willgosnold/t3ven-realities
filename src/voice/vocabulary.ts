@@ -2,6 +2,7 @@
 // branches, files and identifiers their threads are working on and the names they use themselves.
 // Only code-shaped tokens and proper nouns are taken, never a plain word, because every hint is a
 // spelling the ear may snap a near-miss to.
+import { forTake, type Entry, type Limits, type Word } from "./lexicon.ts";
 import { MAX_HINT_LENGTH, MAX_HINTS } from "./protocol.ts";
 
 export interface VocabularySource {
@@ -18,8 +19,10 @@ export interface VocabularySource {
 
 /** camelCase, PascalCase with an inner capital, snake_case, kebab-case, or letters with digits. */
 const CODE = [/^[a-z][a-z0-9]*[A-Z][A-Za-z0-9]*$/, /^[A-Z][a-z0-9]+[A-Z][A-Za-z0-9]*$/, /^[A-Za-z0-9]+(?:_[A-Za-z0-9]+)+$/, /^[a-z0-9]+(?:-[a-z0-9]+)+$/, /^[A-Za-z]+[0-9][A-Za-z0-9]*$/];
-const isCode = (t: string) => t.length >= 3 && /[A-Za-z]/.test(t) && !/^[0-9a-f]{7,}$/.test(t) && CODE.some((re) => re.test(t));
-const FILE = /^[A-Za-z0-9_.-]*[A-Za-z0-9]\.[A-Za-z0-9]{1,5}$/;
+/** A code-shaped token: an identifier, a kebab name, letters with digits. */
+export const isCode = (t: string) => t.length >= 3 && /[A-Za-z]/.test(t) && !/^[0-9a-f]{7,}$/.test(t) && CODE.some((re) => re.test(t));
+/** A file name: a stem, a dot and a short extension. */
+export const FILE = /^[A-Za-z0-9_.-]*[A-Za-z0-9]\.[A-Za-z0-9]{1,5}$/;
 /** A capitalized word inside a sentence (Jarvis, Moonshine), not its first word. */
 const PROPER = /^[A-Z][a-z]{2,}$/;
 
@@ -53,3 +56,6 @@ export function vocabulary({ names, branches, activity }: VocabularySource): str
   for (const n of all) if (!unique.has(n.toLowerCase())) unique.set(n.toLowerCase(), n);
   return [...unique.values()].slice(0, MAX_HINTS);
 }
+
+/** The session's words merged with the lexicon's, as `{term, aliases}` within an engine's limits. */
+export const customWords = (source: VocabularySource, lexicon: readonly Entry[], limits: Limits): Word[] => forTake(vocabulary(source), lexicon, limits);

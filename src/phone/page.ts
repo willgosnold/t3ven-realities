@@ -381,6 +381,7 @@ function paired(state: Extract<PhoneState, { kind: "paired" }>, now: number, ear
     <section class="card settings" aria-label="Settings">
       <h2>Settings</h2>
       ${earRow(state, ear, earOpen, voice.note)}
+      <div class="row" data-slot="words"><div><div class="row-title">Words</div><div class="row-sub">What the ear knows you say, and how it mishears it</div></div><button class="chip" data-action="words-open">See words</button></div>
       ${autoSendRow(voice.autoSend)}
       ${restRows(rest)}
     </section>`;

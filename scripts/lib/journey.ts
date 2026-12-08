@@ -22,6 +22,8 @@ export interface Journey {
   digest?: "stub" | "down";
   /** Starts the ear and the simulator's mic. Only these journeys may hold in the simulator. */
   ear?: boolean;
+  /** The lexicon the ear knows, a file in the repo, such as an invented one in ear/fixtures. */
+  lexicon?: string;
   /**
    * Pocket only: the page to open instead of the journey page, such as `@ear/record`, the page the
    * ear serves. It has no hand, so the journey reads and clicks it with `j.evaluate`.

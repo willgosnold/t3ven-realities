@@ -13,7 +13,9 @@ how to prove it does.
 - The app starts on the dev session the fake answers, except where a journey says `?dev=0`.
 - Bridge storage does not survive a simulator restart, so each journey starts with no saved
   screen, no learned phrases and default phone settings.
-- Ear journeys need the ear's models in `~/.cache/t3ven-ear` (570 MB on first run).
+- Ear journeys need the ear's models in `~/.cache/t3ven-ear` (570 MB on first run). Their ear
+  keeps its data in `.sim/ear-data`, never the deployed ear's, and knows the journey's `lexicon`
+  or none.
 
 ## Conventions
 
@@ -52,6 +54,7 @@ server show), and `Gotchas`.
 - [First-day check](day-one.md): the Hardware switches, the check that sets them, pocket's Simulate.
 - [T-3PO for Android](android.md): the phone app's cards and talk sheet, and the gateway; on an emulator, not `verify.ts`.
 - [The ear's recorder](recorder.md): the operator reads sentences into the ear's corpus at `/record`.
+- [Words](words.md): the lexicon on the phone page (pin, remove, add with sounds-like spellings), and a lexicon word spelled right on the voice page.
 
 ## Owed
 
