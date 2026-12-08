@@ -1,4 +1,5 @@
 // Text helpers for the HUD. The hardware font is unverified beyond ASCII, so everything folds to it.
+import { extractHud, HUD_MAX_LINES } from "../t3po/hud.ts";
 
 const ASCII_MAP: Record<string, string> = {
   "‘": "'", "’": "'", "“": '"', "”": '"',
@@ -44,11 +45,16 @@ export function stripMarkdown(md: string): string {
 }
 
 /**
- * What a reply leads with on the glasses. Gets the reply as the agent wrote it, Markdown and all.
- * Today the text as written; an agent's `HUD:` summary block will lead once it is parsed here.
+ * A reply as the glasses show it, from the reply as the agent wrote it, Markdown and all: its
+ * `HUD:` lines first, without the label, then the rest. `brief` keeps only the HUD lines when
+ * there are any. A reply with no block is the whole reply.
  */
-export function outcomeFirst(replyText: string): string {
-  return replyText;
+export function outcomeFirst(replyText: string, brief = false): string {
+  const { hud, body } = extractHud(replyText);
+  const rest = stripMarkdown(body);
+  if (!hud) return rest;
+  const lead = hud.slice(0, HUD_MAX_LINES).join("\n");
+  return brief || !rest ? lead : `${lead}\n\n${rest}`;
 }
 
 // Advance widths in px of ASCII 32..126 in the G2 font, from @evenrealities/pretext 0.1.4
