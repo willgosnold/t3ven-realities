@@ -277,6 +277,16 @@ export class Driver {
     }
   }
 
+  /** Waits `ms` and fails if the fake logged a line matching `re` since the last match: an effect that must not happen. */
+  async never(re: RegExp, ms = 3_000): Promise<void> {
+    await sleep(ms);
+    const log = this.rig.fakeLog;
+    const lines = existsSync(log) ? readFileSync(log, "utf8").split("\n").slice(this.fakeFrom) : [];
+    const hit = lines.find((l) => re.test(l));
+    if (hit) throw new Error(`the fake server logged ${hit}`);
+    this.note(`= server never logged ${re}`);
+  }
+
   /** Plays a WAV into the simulator's mic. */
   say(wav: string) {
     if (!this.rig.canHold) throw new Error("say needs an ear journey");

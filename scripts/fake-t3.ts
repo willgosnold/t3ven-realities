@@ -5,7 +5,7 @@
 //
 //   bun scripts/fake-t3.ts [scenario] [--port 4999] [--speed 1]
 //
-// Scenarios: question, finished, failure, streaming, approval, working, suggestion, facts, phrases, next, all (default).
+// Scenarios: question, finished, failure, streaming, approval, working, suggestion, late, facts, phrases, next, all (default).
 // The token is not checked; pairing takes the code FAKE-PAIR. Commands from the client drive the
 // threads: answer the question, steer or queue a message, stop, approve, settle, snooze, archive,
 // visit, mark unread, launch. Each logs one `[fake-t3]` line, which scripts/verify.ts reads.
@@ -63,8 +63,8 @@ interface Turn {
   approve(command: string): Promise<string>;
   fail(message: string): Promise<never>;
   wait(ms: number): Promise<void>;
-  /** The next message the operator might send, offered once this run completes. */
-  suggest(text: string): void;
+  /** The next message the operator might send, offered `ms` after this run completes (1.5 s, as T3 Code does). */
+  suggest(text: string, ms?: number): void;
 }
 type Script = (turn: Turn, text: string) => Promise<void>;
 
@@ -207,14 +207,15 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
     putItem(t, { ...item(t, runId, "user_message", { messageId, text, inputIntent, createdBy: "user" }), status: "completed" });
   }
 
-  const suggestions = new Map<string, string>();
+  const suggestions = new Map<string, { text: string; ms: number }>();
 
   /** As T3 Code does, a few seconds after the run completed and only while nothing runs. */
   async function offerSuggestion(t: Thread, runId: string) {
-    const text = suggestions.get(runId);
-    if (text === undefined) return;
+    const offer = suggestions.get(runId);
+    if (offer === undefined) return;
+    const { text, ms } = offer;
     suggestions.delete(runId);
-    await sleep(1500);
+    await sleep(ms);
     if (activeRun(t)) return;
     t.suggestion = { runId, text };
     for (const sub of t.suggestionSubs) send(sub, [t.suggestion]);
@@ -292,7 +293,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
         throw Object.assign(new Error(message), { failedRun: true });
       },
       wait: (ms) => sleep(ms).then(check),
-      suggest: (text) => void suggestions.set(runId, text),
+      suggest: (text, ms = 1500) => void suggestions.set(runId, { text, ms }),
     };
   }
 
@@ -473,6 +474,16 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
         turn.suggest("apply the same rate limit to the stripe and github webhook handlers and add a test for each");
       });
       await sleep(1600);
+    },
+    /** A finished card whose suggestion arrives 45 s after its run, after the simulator boots, so a menu opened at once gets the row late. */
+    async late() {
+      const t = newThread("fake-late", "proj-api", "add rate limit");
+      t.lastVisitedAt = now();
+      await startRun(t, "Add a rate limit to the public API.", async (turn) => {
+        await turn.tool(...edit("/fake/api/src/limit.ts"), 0);
+        await turn.say("HUD: rate limit added.\n100 requests a minute per token.\n4 new tests pass.\nNot committed yet.");
+        turn.suggest("commit this", 45_000);
+      });
     },
     async facts() {
       const green = newThread("fake-green", "proj-api", "add retry to the webhook sender");
@@ -773,7 +784,8 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
     },
   });
 
-  const names = scenario === "all" ? Object.keys(BOOT) : [scenario];
+  // `late` runs only by name: its suggestion lands well after boot, which would move the other scenarios' cards.
+  const names = scenario === "all" ? Object.keys(BOOT).filter((n) => n !== "late") : [scenario];
   for (const n of names) if (!BOOT[n]) throw new Error(`unknown scenario "${n}"; one of ${Object.keys(BOOT).join(", ")}, all`);
   const ready = names.reduce((p, n) => p.then(() => BOOT[n]!()), Promise.resolve());
 
