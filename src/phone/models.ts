@@ -22,7 +22,7 @@ export interface ModelsView {
 export const NO_MODELS: ModelsView = { digest: { url: "", custom: false, state: { kind: "loading" } }, ear: null, suggestions: null };
 
 /** Measured in docs/DIGEST.md: a digest's delay after its turn ends. */
-export const DIGEST_COST: Record<Exclude<DigestModel, "off">, string> = { haiku: "about 2 s a card", sonnet: "about 4 s a card", opus: "about 5 s a card" };
+export const DIGEST_COST: Record<Exclude<DigestModel, "off">, string> = { haiku: "about 3 s", sonnet: "about 4 s", opus: "about 2 s" };
 
 /** Measured in docs/EAR.md: a correction's median, at low effort, against the ear's 1.5 s cutoff. */
 export const CORRECTION_COST: Record<Exclude<CorrectionModel, "off">, string> = { haiku: "about 1.0 s", sonnet: "about 1.4 s, some dropped", opus: "about 1.6 s, most dropped" };
@@ -99,8 +99,8 @@ export function earRows(ear: ModelsView["ear"]): string {
       <div class="row ear" data-slot="correction-model">
         <div class="row-title">Voice correction</div>
         <p class="row-sub">${esc(sub)} Applies from your next words.</p>
-        <select class="pick" data-action="correction-model"${disabled} aria-label="Correction model">${models.join("")}</select>
-        ${off ? "" : `<select class="pick" data-action="correction-effort"${disabled} aria-label="Correction effort">${efforts.join("")}</select>`}
+        <label class="field"><span>Correction model</span><select data-action="correction-model"${disabled}>${models.join("")}</select></label>
+        ${off ? "" : `<label class="field"><span>Correction effort</span><select data-action="correction-effort"${disabled}>${efforts.join("")}</select></label>`}
       </div>${failedLine(ear.failed, "The ear")}
       <label class="row" data-slot="engine">
         <div><div class="row-title">Voice engine</div><div class="row-sub">${esc(`Writes the final text of what you say. Applies when the ear restarts.${later}`)}</div></div>

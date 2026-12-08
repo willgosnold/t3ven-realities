@@ -185,7 +185,7 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
 
   function digestEndpoint(): DigestEndpoint | null {
     const session = activeSession(state);
-    return session ? { url: digestUrl(digestAddress, session.origin), token: session.token } : null;
+    return session ? { url: digestUrl(digestAddress ?? opts.dev?.digest ?? null, session.origin), token: session.token } : null;
   }
 
   const why = (e: unknown) => (e instanceof Error && e.name === "TimeoutError" ? "no answer" : e instanceof Error ? e.message.replace(/^.*fetch.*$/i, "can't reach it") : String(e));

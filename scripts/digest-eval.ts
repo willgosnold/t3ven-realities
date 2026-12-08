@@ -10,8 +10,8 @@
 // candidate: digests are shuffled under letters, and the key stays in candidates.json.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { claudeBin } from "../ear/revise.ts";
-import { claudeSummarize, MODEL_IDS } from "../digest/model.ts";
+import { CLAUDE_MODEL_IDS, claudeBin } from "../ear/revise.ts";
+import { claudeSummarize, writeDigest } from "../digest/model.ts";
 import { DIGEST_SYSTEM, digestPrompt, type TurnInput } from "../digest/prompt.ts";
 import { acceptDigest, DIGEST_CHARS, freeDigest } from "../src/digest/digest.ts";
 import { grid } from "../src/hud/page.ts";
@@ -30,8 +30,8 @@ interface Candidate {
   /** The card's lines without a digest: the reply's first four screen lines. */
   first: string[];
   free: "fits" | "block" | null;
-  haiku: { lines: string[] | null; raw: string; ms: number };
-  sonnet: { lines: string[] | null; raw: string; ms: number };
+  haiku: { lines: string[] | null; raw: string; calls: number; ms: number };
+  sonnet: { lines: string[] | null; raw: string; calls: number; ms: number };
   /** The choices lab, on Haiku: lines and up to three choices the reply offers. */
   lab: { lines: string[] | null; choices: string[]; raw: string; ms: number } | null;
   /** Letters A to C for first, haiku and sonnet, shuffled per turn. */
@@ -114,14 +114,14 @@ async function candidates() {
     const input: TurnInput = { request: t.prompt, status: t.status === "failed" ? "failed" : "completed", reply: t.reply };
     const timed = async (m: "haiku" | "sonnet") => {
       const t0 = performance.now();
-      const raw = await summarize(input, m).catch((e) => `ERROR ${String(e)}`);
-      return { lines: acceptDigest(raw), raw, ms: Math.round(performance.now() - t0) };
+      const out = await writeDigest(summarize, input, m).catch(() => ({ lines: null, calls: 0 }));
+      return { lines: out.lines, raw: out.lines?.join("\n") ?? "", calls: out.calls, ms: Math.round(performance.now() - t0) };
     };
     const free = freeDigest(t.reply);
     const haiku = await timed("haiku");
     const sonnet = await timed("sonnet");
     const t0 = performance.now();
-    const labRaw = await ask(MODEL_IDS.haiku, LAB_SYSTEM, digestPrompt(input)).catch((e) => `ERROR ${String(e)}`);
+    const labRaw = await ask(CLAUDE_MODEL_IDS.haiku, LAB_SYSTEM, digestPrompt(input)).catch((e) => `ERROR ${String(e)}`);
     const lab = { ...parseLab(labRaw), raw: labRaw, ms: Math.round(performance.now() - t0) };
     done.push({ key: keyOf(t), turn: t, first: firstLines(t.reply), free: free?.source === "block" ? "block" : free ? "fits" : null, haiku, sonnet, lab, order: shuffle<"first" | "haiku" | "sonnet">(["first", "haiku", "sonnet"], keyOf(t)) });
     await Bun.write(CANDIDATES, JSON.stringify(done, null, 1) + "\n");
