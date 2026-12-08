@@ -2,15 +2,15 @@
   "package_id": "dev.willgosnold.t3venrealities",
   "edition": "202601",
   "name": "T3ven Realities",
-  "version": "0.1.0",
-  "min_app_version": "2.2.10",
+  "version": "0.2.0",
+  "min_app_version": "2.5.0",
   "min_sdk_version": "0.0.16",
   "entrypoint": "index.html",
   "permissions": [
     {
       "name": "network",
-      "desc": "Talks to your T3 Code server",
-      "whitelist": ["https://bob.tail3b824a.ts.net", "http://100.81.1.81:3773"]
+      "desc": "Talks to your T3 Code server and its speech-to-text service",
+      "whitelist": ["https://bob.tail3b824a.ts.net", "wss://bob.tail3b824a.ts.net", "http://100.81.1.81:3773"]
     },
     {
       "name": "g2-microphone",
