@@ -5,6 +5,8 @@
 // never as a control that does nothing. Pure HTML; page.ts mounts it.
 import { DIGEST_EFFORTS, type DigestModel, type DigestSettings } from "../digest/client.ts";
 import { CORRECTION_EFFORTS, type CorrectionModel, type EarSettings } from "../voice/earSettings.ts";
+import { REVISE_WITHIN_MS } from "../voice/protocol.ts";
+import type { SpeechBy, VoiceSettings } from "./voice.ts";
 
 /** What the page knows of a service's settings. */
 export type Remote<T> =
@@ -79,6 +81,26 @@ export function digestRow(d: ModelsView["digest"], editing: boolean): string {
         <label class="field"><span>Summary model</span><select data-action="digest-model"${disabled}>${choices.join("")}</select></label>
         ${efforts ? `<label class="field"><span>Summary effort</span><select data-action="digest-effort"${disabled}>${efforts.join("")}</select></label>` : ""}
       </div>${failedLine(s.failed, "The digest service")}${address}`;
+}
+
+/** Measured in docs/EAR.md on the operator's 40 recordings: word errors shown, and first words after speech starts. */
+export const SPEECH_COST: Record<SpeechBy, string> = {
+  ear: "The ear: 3.4% word errors, first words in about 0.5 s.",
+  t3: "T3 Code: 5.2% with the ear's correction, first words in about 2.2 s.",
+};
+
+/** Who writes down what the operator says, and with T3's speech who corrects it. Kept on this device. */
+export function speechRow(voice: Pick<VoiceSettings, "speech" | "correctedBy">): string {
+  const pick = (action: string, label: string, now: SpeechBy, names: Record<SpeechBy, string>) =>
+    `<label class="field"><span>${label}</span><select data-action="${action}">${(["ear", "t3"] as const).map((x) => option(x, names[x], x === now)).join("")}</select></label>`;
+  const cleanup = `T3's own cleanup takes 2.0 to 2.4 s, so it misses the ${(REVISE_WITHIN_MS / 1000).toFixed(1)} s cutoff today.`;
+  return `
+      <div class="row ear" data-slot="speech">
+        <div class="row-title">Speech to text</div>
+        <p class="row-sub">${esc(SPEECH_COST.ear)}<br>${esc(SPEECH_COST.t3)}<br>Both on your own 40 recordings. T3 Code serves one take at a time, so a take on the glasses and dictation at your desk refuse each other.</p>
+        ${pick("speech", "Speech to text", voice.speech, { ear: "The ear", t3: "T3 Code" })}
+        ${voice.speech === "t3" ? `<p class="row-sub">${esc(cleanup)}</p>${pick("corrected-by", "Corrected by", voice.correctedBy, { ear: "The ear's correction", t3: "T3's own cleanup" })}` : ""}
+      </div>`;
 }
 
 /** The parts that run with no choice, named so the operator sees everything that runs. Read only. */

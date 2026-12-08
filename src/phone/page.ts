@@ -11,12 +11,12 @@ import { choiceOf, describeModel, effortOf, levelFor, sameSelection, selectionFo
 import type { ModelSelection } from "../t3/types.ts";
 import type { RestSettings } from "../hud/state.ts";
 import { restLabel, restSub } from "./rest.ts";
-import { VOICE_DEFAULTS, type VoiceSettings } from "./voice.ts";
+import { VOICE_DEFAULTS, type SpeechBy, type VoiceSettings } from "./voice.ts";
 import { reportOf, unchecked, summaryOf, SWITCH_ORDER, SWITCHES, type HardwareSettings } from "./hardware.ts";
 import { G2, type HardwareKey } from "../surface/profile.ts";
 import type { DigestEffort, DigestModel, DigestSettings } from "../digest/client.ts";
 import type { Correction } from "../voice/earSettings.ts";
-import { digestRow, earRows, fixedRow, NO_MODELS, suggestionsLine, type ModelsView } from "./models.ts";
+import { digestRow, earRows, fixedRow, NO_MODELS, speechRow, suggestionsLine, type ModelsView } from "./models.ts";
 
 /** The line under the ear setting: a test running or its answer, or why talking last failed. */
 export type EarNote = { kind: "testing" } | { kind: "ok"; ms: number } | { kind: "problem"; problem: VoiceProblem };
@@ -67,6 +67,8 @@ export interface PageHandlers {
   setT3poModel(model: ModelSelection): Promise<void>;
   testEar(): void;
   setAutoSend(on: boolean): void;
+  /** Picks who writes down what the operator says, or who corrects T3's speech. Applies from the next take. */
+  setSpeech(change: Partial<Pick<VoiceSettings, "speech" | "correctedBy">>): void;
   setRest(change: Partial<RestSettings>): void;
   /** Sets one hardware answer. */
   setSwitch(key: HardwareKey, on: boolean): void;
@@ -341,7 +343,7 @@ function phrasesCard(phrases: Phrases, suggestions: boolean | null): string {
 }
 
 /** Every model the app calls, one row each, with what the choice costs. */
-function modelsCard(t3po: string, models: ModelsView, digestEditing: boolean): string {
+function modelsCard(t3po: string, models: ModelsView, voice: VoiceView, digestEditing: boolean): string {
   return `
     <section class="card settings" aria-label="Models">
       <h2>Models</h2>
@@ -352,6 +354,7 @@ function modelsCard(t3po: string, models: ModelsView, digestEditing: boolean): s
         <button class="chip" data-action="reset-t3po">Reset</button>
       </div>
       ${digestRow(models.digest, digestEditing)}
+      ${speechRow(voice)}
       ${earRows(models.ear)}
       ${fixedRow()}
     </section>`;
@@ -399,7 +402,7 @@ function paired(state: Extract<PhoneState, { kind: "paired" }>, now: number, ear
   return [
     ["server", server],
     ["settings", settings],
-    ["models", modelsCard(t3po, models, digestEditing)],
+    ["models", modelsCard(t3po, models, voice, digestEditing)],
     ["hardware", hardwareCard(hardware)],
     ["phrases", phrasesCard(phrases, models.suggestions)],
     ["forget", forget],
@@ -537,6 +540,8 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
   root.addEventListener("change", (e) => {
     const input = e.target as HTMLInputElement;
     if (input.dataset.action === "auto-send") handlers.setAutoSend(input.checked);
+    if (input.dataset.action === "speech") handlers.setSpeech({ speech: input.value as SpeechBy });
+    if (input.dataset.action === "corrected-by") handlers.setSpeech({ correctedBy: input.value as SpeechBy });
     if (input.dataset.action === "rest-after") handlers.setRest({ afterMs: input.value === "never" ? null : Number(input.value) });
     if (input.dataset.action === "rest-count") handlers.setRest({ count: input.checked });
     if (input.dataset.action === "learn") handlers.setLearning(input.checked);

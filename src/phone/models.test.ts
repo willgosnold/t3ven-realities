@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { digestRow, fixedRow, type ModelsView } from "./models.ts";
+import { digestRow, fixedRow, speechRow, type ModelsView } from "./models.ts";
 
 const digest = (value: ModelsView["digest"]["state"]): ModelsView["digest"] => ({ url: "https://bob/digest", custom: false, state: value });
 
@@ -24,4 +24,21 @@ test("the Models section names the parts that run with no choice", () => {
   const html = fixedRow();
   for (const part of ["Moonshine", "Silero", "Piper"]) expect(html).toContain(part);
   expect(html).not.toContain("<select");
+});
+
+test("Speech to text offers the ear and T3, one line each with its cost on the operator's own recordings, and says T3 serves one take at a time", () => {
+  const html = speechRow({ speech: "ear", correctedBy: "ear" });
+  expect(html).toMatch(/data-action="speech"[^]*<option value="ear" selected>The ear<[^]*<option value="t3">T3 Code</);
+  expect(html).toContain("The ear: 3.4% word errors, first words in about 0.5 s.");
+  expect(html).toContain("T3 Code: 5.2% with the ear&#39;s correction, first words in about 2.2 s.");
+  expect(html).toContain("one take at a time");
+  expect(html).not.toContain("corrected-by");
+  expect(html).not.toContain("cutoff");
+});
+
+test("with T3's speech the row picks who corrects, and says T3's cleanup misses the cutoff", () => {
+  const html = speechRow({ speech: "t3", correctedBy: "t3" });
+  expect(html).toMatch(/data-action="speech"[^]*<option value="t3" selected>/);
+  expect(html).toMatch(/data-action="corrected-by"[^]*<option value="t3" selected>/);
+  expect(html).toContain("T3&#39;s own cleanup takes 2.0 to 2.4 s, so it misses the 1.5 s cutoff today.");
 });

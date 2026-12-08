@@ -23,6 +23,7 @@ import { t3poReset } from "./t3po-reset.ts";
 import { t3poUndo } from "./t3po-undo.ts";
 import { reply, thread } from "./thread.ts";
 import { voice } from "./voice.ts";
+import { voicePick } from "./voice-pick.ts";
 import { voiceRevise } from "./voice-revise.ts";
 import { voiceT3 } from "./voice-t3.ts";
 import { words } from "./words.ts";
@@ -58,6 +59,7 @@ export const JOURNEYS: Record<string, Journey> = {
   "t3po-undo": t3poUndo,
   thread,
   voice,
+  "voice-pick": voicePick,
   "voice-revise": voiceRevise,
   "voice-t3": voiceT3,
   words,

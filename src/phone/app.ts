@@ -158,11 +158,8 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
     loadModels: () => void loadModels(),
     setT3poModel: (model) => opts.setT3poModel?.(model) ?? Promise.reject(new Error("no T3 connection")),
     testEar: () => void testEar(),
-    setAutoSend(on) {
-      voice = { ...voice, autoSend: on };
-      saveVoice(opts.store, voice).catch((e) => console.warn(`[t3ven] could not store the voice setting: ${e}`));
-      draw();
-    },
+    setAutoSend: (on) => setVoice({ autoSend: on }),
+    setSpeech: (change) => setVoice(change),
     setRest(change) {
       rest = { ...rest, ...change };
       saveRest(opts.store, rest).catch((e) => console.warn(`[t3ven] could not store the rest setting: ${e}`));
@@ -265,6 +262,12 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
     setNote({ kind: "testing" });
     const result = await checkEar((opts.transcriber ?? earTranscriber)(target));
     setNote(result.ok ? { kind: "ok", ms: result.ms } : { kind: "problem", problem: result.problem });
+  }
+
+  function setVoice(change: Partial<VoiceSettings>) {
+    voice = { ...voice, ...change };
+    saveVoice(opts.store, voice).catch((e) => console.warn(`[t3ven] could not store the voice setting: ${e}`));
+    draw();
   }
 
   function setNote(next: EarNote | null) {
