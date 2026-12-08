@@ -2,7 +2,7 @@
 // Measures the ear's correction pass (ear/revise.ts) on finals the bench saved
 // (RUNS=... bun scripts/ear-bench.ts): the same reviser the ear runs, one utterance at a time.
 //
-//   bun scripts/ear-correct.ts <runs.json> [--vocabulary] [--limit n] [--out corrected.json]
+//   bun scripts/ear-correct.ts <runs.json> [--vocabulary] [--model haiku|sonnet|opus] [--effort low] [--limit n] [--out corrected.json]
 //
 // --vocabulary sends the session vocabulary and recent lines (src/labs/ear/sentences.ts), as the
 // app does for words to a thread. Prints raw and corrected WER and names, how long each
@@ -18,7 +18,7 @@ import { namesRight, wordErrors, words } from "./ear-score.ts";
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { vocabulary: { type: "boolean", default: false }, limit: { type: "string" }, out: { type: "string" } },
+  options: { vocabulary: { type: "boolean", default: false }, model: { type: "string", default: "haiku" }, effort: { type: "string", default: "low" }, limit: { type: "string" }, out: { type: "string" } },
 });
 
 type RunRecord = { text: string; final: string; set: string };
@@ -27,7 +27,7 @@ const context = values.vocabulary ? { vocabulary: vocabulary(SESSION), recent: S
 const names = vocabulary(SESSION);
 const bin = claudeBin();
 if (!bin) throw new Error("no claude CLI: set CLAUDE_BIN");
-const reviser = claudeReviser(bin);
+const reviser = claudeReviser(bin, { model: values.model as "haiku", effort: values.effort as "low" });
 
 const out: (RunRecord & { corrected: string; ms: number })[] = [];
 for (const [i, r] of runs.entries()) {
@@ -53,7 +53,8 @@ const better = out.filter((r) => wordErrors(r.text, shown(r)) < wordErrors(r.tex
 const worse = out.filter((r) => wordErrors(r.text, shown(r)) > wordErrors(r.text, r.final)).length;
 const sets = [...new Set(out.map((r) => r.set))].sort();
 console.log(JSON.stringify({
-  clips: out.length, vocabulary: values.vocabulary,
+  model: values.model, effort: values.effort, clips: out.length, vocabulary: values.vocabulary,
+  ms_max: Math.max(...out.map((r) => r.ms)),
   ms_p50: quantile(out.map((r) => r.ms), 0.5), ms_p90: quantile(out.map((r) => r.ms), 0.9), dropped: out.filter((r) => r.ms > REVISE_WITHIN_MS).length,
   clips_better: better, clips_worse: worse,
   wer_raw: wer(out, (r) => r.final), wer_shown: wer(out, shown),

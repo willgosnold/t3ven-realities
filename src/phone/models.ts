@@ -1,0 +1,113 @@
+// The Models section's rows besides T-3PO's: the digest that writes the cards, the ear's
+// correction pass, and the ear's engine. Each choice lives on the service that makes the call, so
+// the rows show what the service says, and a service that is down or older shows as unavailable,
+// never as a control that does nothing. Pure HTML; page.ts mounts it.
+import type { DigestModel, DigestSettings } from "../digest/client.ts";
+import { CORRECTION_EFFORTS, type CorrectionModel, type EarSettings } from "../voice/earSettings.ts";
+
+/** What the page knows of a service's settings. */
+export type Remote<T> =
+  | { kind: "loading" }
+  | { kind: "ok"; value: T; saving: boolean; failed: boolean }
+  | { kind: "unavailable"; why: string };
+
+export interface ModelsView {
+  digest: { url: string; custom: boolean; state: Remote<DigestSettings> };
+  /** Null until the operator sets up the ear. */
+  ear: Remote<EarSettings> | null;
+  /** T3 Code's Suggest next prompt, from the server's settings. Null: not known. */
+  suggestions: boolean | null;
+}
+
+export const NO_MODELS: ModelsView = { digest: { url: "", custom: false, state: { kind: "loading" } }, ear: null, suggestions: null };
+
+/** Measured in docs/DIGEST.md: a digest's delay after its turn ends. */
+export const DIGEST_COST: Record<Exclude<DigestModel, "off">, string> = { haiku: "about 3 s", sonnet: "about 4 s", opus: "about 2 s" };
+
+/** Measured in docs/EAR.md: a correction's median, at low effort, against the ear's 1.5 s cutoff. */
+export const CORRECTION_COST: Record<Exclude<CorrectionModel, "off">, string> = { haiku: "about 1.0 s", sonnet: "about 1.4 s, half dropped", opus: "about 1.1 s, 1 in 6 dropped" };
+
+const NAMES: Record<string, string> = { haiku: "Haiku 5.5", sonnet: "Sonnet 5.5", opus: "Opus 5.5", off: "Off" };
+const ENGINES: Record<string, string> = { parakeet: "Parakeet TDT 0.6B v2", "parakeet-unified": "Parakeet unified 0.6B" };
+const engineName = (id: string) => ENGINES[id] ?? id;
+
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const option = (value: string, label: string, selected: boolean) => `<option value="${esc(value)}"${selected ? " selected" : ""}>${esc(label)}</option>`;
+const failedLine = (failed: boolean, what: string) => (failed ? `<p class="ear-line bad" role="status">${esc(what)} did not take the change.</p>` : "");
+
+function unavailable(slot: string, title: string, why: string, retry: string) {
+  return `
+      <div class="row" data-slot="${slot}">
+        <div><div class="row-title">${title}</div><div class="row-sub">${esc(why)}</div></div>
+        <button class="chip" data-action="${retry}">Try again</button>
+      </div>`;
+}
+
+/** The digest row: which model writes the cards, or Off for the reply's first lines. */
+export function digestRow(d: ModelsView["digest"], editing: boolean): string {
+  if (editing) {
+    return `
+    <form class="row ear" data-digest-address novalidate>
+      <div class="row-title">Card summaries</div>
+      <p class="row-sub">The digest service. Leave the address empty to use the one beside your T3 server.</p>
+      <label class="field">
+        <span>Address</span>
+        <input name="digest-address" value="${d.custom ? esc(d.url) : ""}" placeholder="${d.custom ? "" : esc(d.url)}" inputmode="url"
+          autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" />
+        <small data-error="digest-address"></small>
+      </label>
+      <button class="primary" type="submit">Save</button>
+      <button class="quiet" type="button" data-action="digest-address-cancel">Cancel</button>
+    </form>`;
+  }
+  const s = d.state;
+  const address = `<button class="quiet test" type="button" data-action="digest-address">Address: ${esc(d.url.replace(/^https?:\/\//, ""))}</button>`;
+  if (s.kind === "loading") return `<div class="row" data-slot="digest-model"><div><div class="row-title">Card summaries</div><div class="row-sub">Asking the digest service...</div></div></div>${address}`;
+  if (s.kind === "unavailable") return unavailable("digest-model", "Card summaries", `Unavailable: ${s.why}. Cards show the reply's first lines.`, "models-retry") + address;
+  const m = s.value.model;
+  const sub = m === "off" ? "Off: cards show the reply's first lines, with no model call." : `${NAMES[m]} writes each finished card in four short lines, ${DIGEST_COST[m]} after it stops. Until then, and if it fails, cards show the reply's first lines.`;
+  const choices = (["haiku", "sonnet", "opus", "off"] as const).map((x) => option(x, x === "off" ? "Off" : `${NAMES[x]}, ${DIGEST_COST[x]}`, x === m));
+  return `
+      <label class="row" data-slot="digest-model">
+        <div><div class="row-title">Card summaries</div><div class="row-sub">${esc(sub)}</div></div>
+        <select class="pick" data-action="digest-model"${s.saving ? " disabled" : ""}>${choices.join("")}</select>
+      </label>${failedLine(s.failed, "The digest service")}${address}`;
+}
+
+/** The correction row and the engine row, both read from the ear. */
+export function earRows(ear: ModelsView["ear"]): string {
+  if (!ear) {
+    return `
+      <div class="row" data-slot="correction-model"><div><div class="row-title">Voice correction</div><div class="row-sub">Set up the ear first, under Settings.</div></div></div>
+      <div class="row" data-slot="engine"><div><div class="row-title">Voice engine</div><div class="row-sub">Set up the ear first, under Settings.</div></div></div>`;
+  }
+  if (ear.kind === "loading") return `<div class="row" data-slot="correction-model"><div><div class="row-title">Voice correction</div><div class="row-sub">Asking the ear...</div></div></div>`;
+  if (ear.kind === "unavailable") return unavailable("correction-model", "Voice correction", `Unavailable: ${ear.why}`, "models-retry") + unavailable("engine", "Voice engine", `Unavailable: ${ear.why}`, "models-retry");
+  const { correction, cutoffMs, engine } = ear.value;
+  const m = correction.model;
+  const off = m === "off";
+  const cutoff = `${(cutoffMs / 1000).toFixed(1)} s`;
+  const sub = m === "off"
+    ? "Off: what you say is sent as the ear heard it."
+    : `${NAMES[m]} fixes names and punctuation in what you say to a thread, ${CORRECTION_COST[m]}. A correction later than ${cutoff} is dropped and the raw text stays.`;
+  const models = (["haiku", "sonnet", "opus", "off"] as const).map((x) => option(x, x === "off" ? "Off" : `${NAMES[x]}, ${CORRECTION_COST[x]}`, x === correction.model));
+  const efforts = CORRECTION_EFFORTS.map((x) => option(x, `${x[0]!.toUpperCase()}${x.slice(1)} effort${x === "low" ? "" : ", slower"}`, x === correction.effort));
+  const disabled = ear.saving ? " disabled" : "";
+  const engines = engine.installed.map((x) => option(x, engineName(x), x === engine.next));
+  const later = engine.next !== engine.running ? ` ${engineName(engine.next)} from the next restart; ${engineName(engine.running)} until then.` : "";
+  return `
+      <div class="row ear" data-slot="correction-model">
+        <div class="row-title">Voice correction</div>
+        <p class="row-sub">${esc(sub)} Applies from your next words.</p>
+        <label class="field"><span>Correction model</span><select data-action="correction-model"${disabled}>${models.join("")}</select></label>
+        ${off ? "" : `<label class="field"><span>Correction effort</span><select data-action="correction-effort"${disabled}>${efforts.join("")}</select></label>`}
+      </div>${failedLine(ear.failed, "The ear")}
+      <label class="row" data-slot="engine">
+        <div><div class="row-title">Voice engine</div><div class="row-sub">${esc(`Writes the final text of what you say. Applies when the ear restarts.${later}`)}</div></div>
+        <select class="pick" data-action="engine"${disabled}>${engines.join("")}</select>
+      </label>`;
+}
+
+/** One line under Quick reply when T3 Code will not suggest a reply, and how to change that. */
+export const suggestionsLine = (on: boolean | null): string =>
+  on === false ? `<p class="note" data-slot="suggestions-off">T3 Code's Suggest next prompt is off, so no row leads with its guess. Turn it on in T3 Code: Settings, Labs.</p>` : "";

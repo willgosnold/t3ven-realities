@@ -8,7 +8,9 @@ import { join } from "node:path";
 import { earTranscriber } from "../src/voice/earClient.ts";
 import { TranscriberError } from "../src/voice/transcriber.ts";
 import { REVISE_WITHIN_MS } from "../src/voice/protocol.ts";
-import type { Reviser } from "./revise.ts";
+import { switchableReviser, type Reviser } from "./revise.ts";
+import { earSettings } from "./settings.ts";
+import { readEarSettings, writeEarSettings } from "../src/voice/earSettings.ts";
 import { serveEar, type EarOptions, type Engine, type SpeechState } from "./serve.ts";
 
 const SECRET = "test-secret";
@@ -262,3 +264,26 @@ test("a revision later than the deadline is dropped, and none is made unasked", 
   expect(revised).toEqual([]);
   expect(calls.length).toBe(1);
 }, 10_000);
+
+test("the models live on the ear: read and changed with the secret, kept in a private file, and a correction change starts the next utterance's model", async () => {
+  const file = join(mkdtempSync(join(tmpdir(), "ear-settings-")), "settings.json");
+  const made: string[] = [];
+  const switchable = switchableReviser("claude", { model: "haiku", effort: "low" }, (_bin, c) => {
+    made.push(`${c.model} ${c.effort}`);
+    return { revise: async (t) => `${c.model}: ${t}`, close() {} };
+  });
+  const settings = earSettings({ file, reviser: switchable, running: "parakeet", installed: ["parakeet"] });
+  const { url } = start({}, { reviser: switchable, settings });
+  const ear = { url, secret: SECRET };
+  expect(await readEarSettings(ear)).toEqual({ correction: { model: "haiku", effort: "low" }, cutoffMs: REVISE_WITHIN_MS, engine: { running: "parakeet", next: "parakeet", installed: ["parakeet"] } });
+  expect((await readEarSettings({ url, secret: "wrong" }).catch((e: Error) => e.message))).toMatch(/401/);
+  expect((await writeEarSettings(ear, { correction: { model: "sonnet", effort: "medium" } })).correction).toEqual({ model: "sonnet", effort: "medium" });
+  expect(await switchable.revise("hi", { vocabulary: [], recent: [] })).toBe("sonnet: hi");
+  expect(made).toEqual(["haiku low", "sonnet medium"]);
+  expect(JSON.parse(readFileSync(file, "utf8"))).toEqual({ correction: { model: "sonnet", effort: "medium" }, engine: null });
+  expect(statSync(file).mode & 0o777).toBe(0o600);
+  await writeEarSettings(ear, { correction: { model: "off", effort: "low" } });
+  expect(switchable.on()).toBe(false);
+  expect(await switchable.revise("hi", { vocabulary: [], recent: [] })).toBeNull();
+  expect(await writeEarSettings(ear, { engine: "whisper" }).catch((e: Error) => e.message)).toMatch(/400/);
+});

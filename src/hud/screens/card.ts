@@ -1,6 +1,5 @@
-// A card's menu on Now: undo what T-3PO just launched, send a reply the agent offered, T3 Code's
-// suggested next message or what its PR calls for, answer or open it, talk to it, snooze it, or
-// settle it.
+// A card's menu on Now: undo what T-3PO just launched, send T3 Code's suggested next message or
+// what its PR calls for, answer or open it, talk to it, snooze it, or settle it.
 import type { ThreadId } from "../../t3/types.ts";
 import { factRows } from "../facts.ts";
 import { openThread, putAway, talk, talkTo } from "../open.ts";

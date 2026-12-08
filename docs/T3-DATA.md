@@ -32,7 +32,15 @@ const stop = client.subscribeThread(id, (feed) => {
 With T3 Code's Labs setting `promptSuggestionsEnabled` on, a completed Claude or Codex turn
 leaves one predicted next message. `client.subscribeSuggestion(threadId, fn)` streams it as
 `{ runId, text }` or null. `suggestionFor(thread, suggestion)` in `suggestion.ts` returns the text
-while its run is still the thread's latest and completed. See `docs/research/suggestions.md`.
+while its run is still the thread's latest and completed. It leads every menu's reply rows.
+`suggestionsOn(client)` reads whether the setting is on (`server.getSettings`, read scope). See
+`docs/research/suggestions.md`.
+
+## Last turn
+
+`client.readLastTurn(threadId)` reads the latest run that left the queue, the message that asked
+for it and the last reply after that, from one bounded read. The digest service (`docs/DIGEST.md`)
+digests that reply.
 
 ## Act
 
@@ -55,8 +63,8 @@ const { delivery } = await client.sendMessage({ threadId, text: "also add a test
 if (delivery === "queued") flash("Queued"); // mode: "auto" (default), "steer" or "queue"
 ```
 
-The HUD never calls `sendMessage` from a screen. It returns a `say` effect, whose driver adds the
-HUD suffix and shows the delivery in the strip (see `docs/T3PO.md`).
+The HUD never calls `sendMessage` from a screen. It returns a `say` effect, whose driver sends
+the operator's words as said and shows the delivery in the strip.
 
 `client.listProjects()` lists projects. `client.ensureScratch()` returns T3's "No project" scratch
 project, made if missing. A screen showing a thread calls `markVisited` through `seeing` in
@@ -67,8 +75,10 @@ project, made if missing. A screen showing a thread calls `markVisited` through 
 `scripts/fake-t3.ts` plays scripted threads over the real protocol, driven by the app's
 commands. Scenarios: `question`, `finished`, `failure`, `streaming` (steer, queue, stop),
 `approval`, `working` (a long run that started 20 minutes ago), `suggestion`, `facts` (a green PR that
-`Merge it` merges, and one with failing checks), and `all`. It prints every
-message it receives to its log (`.sim/fake.log` under the simulator), suffix and all. Run `bun scripts/sim.ts up --fake streaming` for the simulator. In a
+`Merge it` merges, and one with failing checks), `next` (replies as agents write now, one with a
+suggestion), `digest` (a run that stops with a long reply), and `all`. It prints every message it
+receives to its log (`.sim/fake.log` under the simulator), as received. Its `/api/auth/session`
+answers the token `refused` with no session. Run `bun scripts/sim.ts up --fake streaming` for the simulator. In a
 test, `startFakeT3("question", { speed: 0.02 })` returns `{ origin, ready, stop }`.
 
 ## Prove it

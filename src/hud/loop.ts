@@ -78,6 +78,8 @@ function slices(state: State, msg: Msg): State {
       return top(state).kind === "check" ? state : push(state, startCheck());
     case "clock":
       return { ...state, now: msg.now };
+    case "digest":
+      return { ...state, digests: new Map(state.digests).set(msg.digest.threadId, msg.digest) };
     case "hardware":
       return { ...state, profile: withHardware(state.profile, msg.hardware) };
     case "nav.restore":

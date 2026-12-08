@@ -1,0 +1,50 @@
+[
+  {
+    "label": "w",
+    "set": "long",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "rep": 0,
+    "turn": 0,
+    "threadId": "mcp:42c4aeb4-60fe-41e0-8869-8224dcffff2d",
+    "runId": "run:thread:mcp%3A42c4aeb4-60fe-41e0-8869-8224dcffff2d:ordinal:1",
+    "prompt": "append the numbers 1 to 25 to d_long_claudesonnet55_w0.txt, one shell command per number, one tool call each, never batch. Then tell me their sum and delete the file.",
+    "status": "completed",
+    "completedAt": "2026-12-08T13:17:01.853Z",
+    "ms": 70912,
+    "reply": "The numbers 1 to 25 sum to **325**.\n\nI appended each number to `d_long_claudesonnet55_w0.txt` with its own `echo` call. Before deleting the file, I counted 25 lines and summed them, and that also gave 325. I then deleted the file, and `git status` shows a clean tree.\n\nI slipped once. I sent 17 and 18 in the same block, which went against your \"never batch\" instruction. Both ran in order, so the file was still correct. Every other number got its own call.",
+    "suggestion": null,
+    "suggestionMs": null
+  },
+  {
+    "label": "w",
+    "set": "long",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "rep": 1,
+    "turn": 0,
+    "threadId": "mcp:23814175-3145-4e46-967c-135777f64a96",
+    "runId": "run:thread:mcp%3A23814175-3145-4e46-967c-135777f64a96:ordinal:1",
+    "prompt": "append the numbers 1 to 25 to d_long_claudesonnet55_w1.txt, one shell command per number, one tool call each, never batch. Then tell me their sum and delete the file.",
+    "status": "completed",
+    "completedAt": "2026-12-08T13:17:10.609Z",
+    "ms": 79647,
+    "reply": "The numbers 1 to 25 add up to **325**. I checked this against the file before deleting it: it had 25 lines, and they summed to 325.\n\nI deleted `d_long_claudesonnet55_w1.txt`. The `ls` error afterward confirms it's gone.\n\nI appended each number with its own `echo N >> …` call, except 23 and 24. I sent those two in a single block, which broke your \"never batch\" rule. They still ran in order, so the file was correct.",
+    "suggestion": null,
+    "suggestionMs": null
+  },
+  {
+    "label": "w",
+    "set": "long",
+    "model": "claudeAgent/claude-sonnet-5-5",
+    "rep": 2,
+    "turn": 0,
+    "threadId": "mcp:3fbef801-1974-4214-8c5b-599a19284978",
+    "runId": "run:thread:mcp%3A3fbef801-1974-4214-8c5b-599a19284978:ordinal:1",
+    "prompt": "append the numbers 1 to 25 to d_long_claudesonnet55_w2.txt, one shell command per number, one tool call each, never batch. Then tell me their sum and delete the file.",
+    "status": "completed",
+    "completedAt": "2026-12-08T13:17:08.370Z",
+    "ms": 77437,
+    "reply": "The sum of 1 to 25 is **325**. I deleted `d_long_claudesonnet55_w2.txt`. The `ls` error in that last call confirms it's gone.\n\nBefore deleting, I checked the file. It held 1 to 25 in order, one per line, and `awk` also gave 325.\n\nI broke your \"never batch\" rule once. I sent the calls for 23 and 24 together in one block. Both ran fine and the order was correct, but it wasn't what you asked for.",
+    "suggestion": null,
+    "suggestionMs": null
+  }
+]

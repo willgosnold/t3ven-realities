@@ -83,6 +83,8 @@ export interface DevEnv {
   readonly token?: string | undefined;
   /** `VITE_EAR_URL` and `VITE_EAR_SECRET`, used while the phone has no ear set up. */
   readonly ear?: { readonly url: string; readonly secret: string } | undefined;
+  /** `VITE_DIGEST_URL`, used while the phone has no digest address of its own. */
+  readonly digest?: string | undefined;
 }
 
 /** The stored session, else the dev session from .env.local, else null. */

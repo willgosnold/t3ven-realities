@@ -180,6 +180,16 @@ export type PendingRequest =
   /** A request the glasses cannot answer, such as a sign-in. */
   | { kind: "other"; id: RuntimeRequestId; requestKind: string };
 
+/** A thread's latest run that left the queue: what the operator asked, and what the agent last said. */
+export interface LastTurn {
+  runId: RunId;
+  status: Exclude<ThreadStatus, "idle">;
+  /** The message that asked for the run, or null when it fell outside the window read. */
+  request: string | null;
+  /** The latest assistant message after that request, or null when there is none. */
+  reply: string | null;
+}
+
 export interface FeedReply {
   messageId: string;
   text: string;
