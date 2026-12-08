@@ -1,6 +1,8 @@
 // Spotting: the ear listening for a wake phrase while the display is awake and no take runs.
-// Silero splits the audio into stretches of speech, Moonshine reads each stretch's first words,
-// and the router (src/voice/address.ts) decides. A stretch that starts with a wake phrase becomes
+// Silero splits the audio into stretches of speech, Moonshine reads each stretch's first words as
+// they come, and the router (src/voice/address.ts) decides. When the quick words never name it, the
+// final model reads the stretch's first seconds once before it is dropped: Moonshine writes "Hey
+// T-3PO" as "83 p.o." in some voices, which Parakeet writes right (docs/WAKE.md). A stretch that starts with a wake phrase becomes
 // an ordinary take for T-3PO, its audio from just before its first word. Any other stretch is
 // dropped once its first words are out: its audio and text are never kept, sent, logged or
 // corrected. Pure bookkeeping; the caller runs the decodes, so the service and the bench share it.
@@ -28,8 +30,11 @@ export interface Woke {
 
 export interface Spotter {
   hear(chunk: Float32Array): void;
-  /** Audio to read now, when a decode is due. The caller hands the decode's text to `heard`. */
-  due(): Float32Array | null;
+  /**
+   * Audio to read now, when a decode is due: quick (the partial model) as the stretch grows, then
+   * once careful (the final model). The caller hands the decode's text to `heard`.
+   */
+  due(): { audio: Float32Array; careful: boolean } | null;
   /** The text of the last `due` audio. An address wakes; the spotter starts over either way. */
   heard(text: string): Woke | null;
   /** Samples held now. Never more than the lead outside a stretch being read. */
@@ -45,22 +50,23 @@ export function spotter(o: { engine: Pick<Engine, "speechEnd">; phrases: readonl
   let detector = o.engine.speechEnd();
   let chunks: Float32Array[] = [];
   let held = 0;
-  /** Samples held from the stretch's start: speech, with its lead. Null outside a stretch. */
+  /** Inside a stretch of speech, whose audio is held from its lead on. */
   let speaking = false;
   let sinceRead = 0;
   let reading = false;
-  let lastRead = 0;
   /** The stretch's first words carried no address: drop it until it ends. */
   let dropped = false;
   let ended = false;
-  let readWhole = false;
+  /** The careful read is out: its answer decides the stretch. */
+  let carefulOut = false;
+  let lastCareful = false;
 
   const reset = () => {
     detector = o.engine.speechEnd();
     chunks = [];
     held = 0;
-    speaking = reading = dropped = ended = readWhole = false;
-    sinceRead = lastRead = 0;
+    speaking = reading = dropped = ended = carefulOut = lastCareful = false;
+    sinceRead = 0;
   };
   const whole = () => {
     const out = new Float32Array(held);
@@ -94,13 +100,18 @@ export function spotter(o: { engine: Pick<Engine, "speechEnd">; phrases: readonl
       if (state === "ended") ended = true;
     },
     due() {
-      if (!speaking || reading || dropped) return null;
-      if (ended ? readWhole : sinceRead < every) return null;
-      if (ended) readWhole = true;
+      if (!speaking || reading || dropped || carefulOut) return null;
+      // The window is out, or the stretch ended first: one careful read of its start decides it.
+      if (ended || held >= window) {
+        carefulOut = lastCareful = reading = true;
+        const all = whole();
+        return { audio: ended ? all : all.subarray(0, window), careful: true };
+      }
+      if (sinceRead < every) return null;
       reading = true;
+      lastCareful = false;
       sinceRead = 0;
-      lastRead = held;
-      return whole();
+      return { audio: whole(), careful: false };
     },
     heard(text) {
       reading = false;
@@ -109,11 +120,9 @@ export function spotter(o: { engine: Pick<Engine, "speechEnd">; phrases: readonl
         reset();
         return woke;
       }
-      if (ended) {
-        // A stretch that ended while it was read gets one more read, of all of it.
-        if (!readWhole) return null;
-        reset();
-      } else if (lastRead >= window) {
+      if (!lastCareful) return null;
+      if (ended) reset();
+      else {
         dropped = true;
         chunks = [];
         held = 0;

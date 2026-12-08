@@ -1,0 +1,63 @@
+journey open-ear-pocket: pocket, feature open-ear, fake scenario working, ready in 6 s
+= /^.*\bear\n/
+    Now                                                                                               ear
+    
+    
+    
+                                                    All clear
+    
+                                             1 agent working
+    ____________________________________________________________
+> click
+> choose /^Working$/ (row 2 of 2)
+> down
+> click
+> choose /rotate staging certs/ (row 1 of 1)
+> click
+= /^infra: rotate staging certs.*\bear\n/
+    infra: rotate staging certs                                            > 19m ear
+    You: Rotate the staging TLS certificates.
+    > Run: kubectl rollout status deploy/edge-0
+    ____________________________________________________________
+# shot docs/shots/open-ear-pocket/01-thread-listening.png
+    infra: rotate staging certs                                            > 19m ear
+    You: Rotate the staging TLS certificates.
+    > Run: kubectl rollout status deploy/edge-0
+    ____________________________________________________________
+= server never logged /message\.dispatch/
+= /^infra: rotate staging certs.*\bear\n/
+    infra: rotate staging certs                                           > 20m ear
+    You: Rotate the staging TLS certificates.
+    Run: kubectl rollout status deploy/edge-0
+    > Run: kubectl rollout status deploy/edge-1
+    ____________________________________________________________
+# shot docs/shots/open-ear-pocket/02-thread-no-name-nothing.png
+    infra: rotate staging certs                                           > 20m ear
+    You: Rotate the staging TLS certificates.
+    Run: kubectl rollout status deploy/edge-0
+    > Run: kubectl rollout status deploy/edge-1
+    ____________________________________________________________
+= /^-> T-3PO/
+    -> T-3PO                                                                                     REC
+    Listening...
+    ____________________________________________________________
+    Tap when done. Double tap cancels.
+# shot docs/shots/open-ear-pocket/03-thread-woke.png
+    -> T-3PO                                                                                     REC
+    Listening...
+    ____________________________________________________________
+    Tap when done. Double tap cancels.
+= /^-> T-3PO\n[\s\S]*start a new thread[\s\S]*Tap sends\. Double tap cancels\./
+    -> T-3PO
+    start a new thread to fix the NOAA 3 direct.
+    ____________________________________________________________
+    Tap sends. Double tap cancels.
+# shot docs/shots/open-ear-pocket/04-confirm.png
+    -> T-3PO
+    start a new thread to fix the NOAA 3 direct.
+    ____________________________________________________________
+    Tap sends. Double tap cancels.
+> click
+= server: [fake-t3] command message.dispatch on T-3PO: "start a new thread to fix the NOAA 3 direct."
+= server never logged /message\.dispatch on rotate staging certs/
+PASS

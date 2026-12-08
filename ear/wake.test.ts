@@ -22,18 +22,19 @@ function speechEnd() {
   };
 }
 
-/** Feeds chunks, decoding whenever the spotter asks, with `say(seconds)` as the partial. */
-async function feed(s: Spotter, chunks: Float32Array[], say: (seconds: number) => string) {
+/** Feeds chunks, decoding whenever the spotter asks, with `say(seconds, careful)` as the decode. */
+async function feed(s: Spotter, chunks: Float32Array[], say: (seconds: number, careful: boolean) => string) {
   const decoded: number[] = [];
+  const careful: number[] = [];
   for (const c of chunks) {
     s.hear(c);
     const due = s.due();
     if (!due) continue;
-    decoded.push(due.length);
-    const woke = s.heard(say(due.length / 16000));
-    if (woke) return { woke, decoded };
+    (due.careful ? careful : decoded).push(due.audio.length);
+    const woke = s.heard(say(due.audio.length / 16000, due.careful));
+    if (woke) return { woke, decoded, careful };
   }
-  return { woke: null, decoded };
+  return { woke: null, decoded, careful };
 }
 
 const make = () => spotter({ engine: { speechEnd }, phrases: ["Hey T-3PO", "T-3PO"], partialEveryMs: 300, windowMs: 3000 });
@@ -51,10 +52,11 @@ test("a stretch that starts with the name wakes, with its audio from before the 
 test("a stretch without the name is dismissed once its first words are out, and the next stretch is heard fresh", async () => {
   const s = make();
   const talk = [...Array(40)].map(loud);
-  const { woke, decoded } = await feed(s, talk, () => "so the build is green again today");
+  const { woke, decoded, careful } = await feed(s, talk, () => "so the build is green again today");
   expect(woke).toBeNull();
-  // Decodes stop once the window has passed: the rest of the stretch costs only the detector.
+  // Decodes stop once the window has passed, after one careful read: the rest of the stretch costs only the detector.
   expect(decoded.length).toBeLessThan(15);
+  expect(careful).toHaveLength(1);
   expect(s.held()).toBe(0);
   const next = await feed(s, [...Array(3)].map(quiet).concat([...Array(6)].map(loud)), () => "T-3PO, what is running?");
   expect(next.woke?.text).toBe("T-3PO, what is running?");
@@ -72,6 +74,13 @@ test("silence holds no more than the lead, and an unaddressed stretch leaves not
   expect(s.held()).toBeLessThanOrEqual(8 * CHUNK + CHUNK);
   await feed(s, [...Array(6)].map(loud).concat([...Array(4)].map(quiet)), () => "okay");
   expect(s.held()).toBeLessThanOrEqual(8 * CHUNK + CHUNK);
+});
+
+test("when the quick words never carry the name, one careful read of the stretch's start still can", async () => {
+  const s = make();
+  const { woke, careful } = await feed(s, [...Array(40)].map(loud), (_sec, slow) => (slow ? "Hey T-3PO. Start a new thread" : "83 p.o. Start a new thread"));
+  expect(woke?.text).toBe("Hey T-3PO. Start a new thread");
+  expect(careful).toEqual([30 * CHUNK]);
 });
 
 test("a name later in the stretch never wakes", async () => {

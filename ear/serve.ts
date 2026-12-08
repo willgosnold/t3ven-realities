@@ -152,7 +152,7 @@ export function serveEar({ hostname, port, secret, engine, reviser, partialEvery
     const u = ws.data;
     const due = u.spot?.due();
     if (!due) return;
-    engine.partial(due, u.hints).then(
+    (due.careful ? engine.final(due.audio, u.hints) : engine.partial(due.audio, u.hints)).then(
       (text) => {
         if (u.phase !== "spotting") return;
         const woke = u.spot!.heard(text);
