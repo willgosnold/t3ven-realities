@@ -2,12 +2,13 @@
 // text says how much audio it decoded. Its speech detector hears any non-zero frame as speech and
 // ends the utterance after three silent frames.
 import { afterEach, expect, test } from "bun:test";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { earTranscriber } from "../src/voice/earClient.ts";
 import { TranscriberError } from "../src/voice/transcriber.ts";
 import { REVISE_WITHIN_MS } from "../src/voice/protocol.ts";
+import { lexiconFiles, lexiconStore } from "./lexicon.ts";
 import { switchableReviser, type Reviser } from "./revise.ts";
 import { earSettings } from "./settings.ts";
 import { readEarSettings, writeEarSettings } from "../src/voice/earSettings.ts";
@@ -182,7 +183,7 @@ test("an utterance stops at the length cap, and nobody speaking ends it early", 
 });
 
 test("hints reach the engine", async () => {
-  const { url } = start({ final: async (_, hints) => hints.join("|") });
+  const { url } = start({ final: async (_, hints) => hints.map((h) => h.term).join("|") });
   const session = earTranscriber({ url, secret: SECRET }).open({ hints: ["T-3PO", "worktree"] });
   session.push(frame());
   expect(await session.end()).toEqual({ text: "T-3PO|worktree" });
@@ -217,6 +218,57 @@ test("the recorder page uploads a recording with its text, and only with the sec
   expect(files.map((f) => f.replace(/^\d+-/, ""))).toEqual(["open-earclient.json", "open-earclient.wav"]);
   expect(JSON.parse(readFileSync(join(dir, files[0]!), "utf8"))).toMatchObject({ text: "Open earClient.ts and check how it reconnects.", set: "operator", seconds: 1 });
   expect(statSync(join(dir, files[1]!)).mode & 0o777).toBe(0o600);
+  rmSync(dir, { recursive: true });
+});
+
+function lexiconDir() {
+  const dir = mkdtempSync(join(tmpdir(), "ear-lexicon-"));
+  const entry = (term: string, aliases: string[]) => ({ term, aliases, sources: ["messages"], said: 3, lastSeen: "2026-12-01", heard: { right: 0, of: 5 }, corrected: 0, pinned: false });
+  writeFileSync(lexiconFiles(dir).lexicon, JSON.stringify({ builtAt: "2026-12-08T00:00:00.000Z", entries: [entry("Tailscale", ["tail scale"]), entry("kubelet", ["cube lit"])] }));
+  return dir;
+}
+
+test("every take hears the session's words, then the lexicon's with how each is misheard", async () => {
+  const dir = lexiconDir();
+  const { url } = start({ final: async (_, hints) => hints.map((h) => [h.term, ...h.aliases].join("=")).join("|") }, { lexicon: lexiconStore(dir) });
+  const session = earTranscriber({ url, secret: SECRET }).open({ hints: ["T-3PO", "tailscale"] });
+  session.push(frame());
+  expect(await session.end()).toEqual({ text: "T-3PO|tailscale=tail scale|kubelet=cube lit" });
+  rmSync(dir, { recursive: true });
+});
+
+test("the Words page reads the lexicon and changes it, only with the secret, and a removal outlives a rebuild", async () => {
+  const dir = lexiconDir();
+  const { url } = start({}, { lexicon: lexiconStore(dir) });
+  const http = `${url.replace("ws:", "http:")}/ear/lexicon`;
+  const call = (secret: string, body?: object) =>
+    fetch(http, { method: body ? "POST" : "GET", headers: { authorization: `Bearer ${secret}`, "content-type": "application/json" }, body: body && JSON.stringify(body) });
+  const terms = async (r: Response) => ((await r.json()) as { entries: { term: string }[] }).entries.map((e) => e.term);
+
+  expect((await call("wrong")).status).toBe(401);
+  expect((await call("wrong", { op: "remove", term: "kubelet" })).status).toBe(401);
+  expect(await terms(await call(SECRET))).toEqual(["Tailscale", "kubelet"]);
+  expect(await terms(await call(SECRET, { op: "remove", term: "kubelet" }))).toEqual(["Tailscale"]);
+  expect(await terms(await call(SECRET, { op: "add", term: "Grafana", aliases: ["graph ana"] }))).toEqual(["Grafana", "Tailscale"]);
+  expect((await call(SECRET, { op: "drop", term: "x" })).status).toBe(400);
+  expect(statSync(lexiconFiles(dir).edits).mode & 0o777).toBe(0o600);
+
+  writeFileSync(lexiconFiles(dir).lexicon, JSON.stringify({ builtAt: "2026-12-09T00:00:00.000Z", entries: [{ term: "kubelet", aliases: [] }, { term: "Tailscale", aliases: [] }] }));
+  expect(await terms(await call(SECRET))).toEqual(["Grafana", "Tailscale"]);
+  rmSync(dir, { recursive: true });
+});
+
+test("a correction notes the words it changed, never the sentence", async () => {
+  const dir = lexiconDir();
+  const fix: Reviser = { revise: async () => "Move the ear behind Tailscale, then ask Siobhan.", close() {} };
+  const { url } = start({ final: async () => "um move the ear behind tail scale then ask shivon" }, { reviser: fix, lexicon: lexiconStore(dir) });
+  const session = earTranscriber({ url, secret: SECRET }).open({ revise: true });
+  session.push(frame());
+  await session.end();
+  await new Promise((r) => setTimeout(r, 100));
+  const file = lexiconFiles(dir).corrections;
+  expect(readFileSync(file, "utf8").trim().split("\n").map((l) => { const { heard, wrote } = JSON.parse(l); return [heard, wrote]; })).toEqual([["tail scale", "Tailscale"], ["shivon", "Siobhan"]]);
+  expect(statSync(file).mode & 0o777).toBe(0o600);
   rmSync(dir, { recursive: true });
 });
 

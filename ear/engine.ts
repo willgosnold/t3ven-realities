@@ -4,6 +4,7 @@
 // The measurements behind the choice are in docs/EAR.md.
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import type { Word } from "../src/voice/lexicon.ts";
 import { correctWithHints, squash } from "./hints.ts";
 import { MODELS, ensureFile, ensureModel } from "./models.ts";
 import type { Engine, SpeechState } from "./serve.ts";
@@ -24,7 +25,7 @@ const sherpa = createRequire(import.meta.url)("sherpa-onnx-node") as {
 };
 
 /** Decodes a whole utterance, 16 kHz mono float samples, into text. */
-export type Final = (samples: Float32Array, hints: readonly string[]) => Promise<string>;
+export type Final = (samples: Float32Array, hints: readonly Word[]) => Promise<string>;
 
 export interface FinalOptions {
   threads: number;
@@ -105,10 +106,10 @@ function hotwordEncoder(tokensFile: string, score: number) {
     }
     return out;
   };
-  let last: { hints: readonly string[]; encoded: string } = { hints: [], encoded: "" };
-  return (hints: readonly string[]): string => {
+  let last: { hints: readonly Word[]; encoded: string } = { hints: [], encoded: "" };
+  return (hints: readonly Word[]): string => {
     if (hints !== last.hints) {
-      const phrases = hints.map((h) => h.split(/[\s-]+/).map(squash).filter(Boolean).flatMap(encodeWord).join(" ")).filter(Boolean);
+      const phrases = hints.map(({ term }) => term.split(/[\s-]+/).map(squash).filter(Boolean).flatMap(encodeWord).join(" ")).filter(Boolean);
       last = { hints, encoded: phrases.map((p) => `${p} :${score}`).join("/") };
     }
     return last.encoded;
@@ -129,7 +130,7 @@ export async function sherpaEngine({ engine = "parakeet", threads, silenceMs, ho
     }),
     spec.load(dir, { threads, hotwordScore }),
   ]);
-  const fix = (text: string, hints: readonly string[]) => (correct ? correctWithHints(text, hints) : text);
+  const fix = (text: string, hints: readonly Word[]) => (correct ? correctWithHints(text, hints) : text);
   const vadDetector = () =>
     new sherpa.Vad(
       { sileroVad: { model: vad, threshold: 0.5, minSilenceDuration: silenceMs / 1000, minSpeechDuration: 0.25, windowSize: 512 }, sampleRate: 16000, numThreads: 1 },

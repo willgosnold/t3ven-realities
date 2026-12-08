@@ -1,0 +1,53 @@
+journey words: simulator, feature words, fake scenario working, ready in 31 s
+= /1 agent working/
+    Now
+    
+    
+    
+                                                    All clear
+    
+                                             1 agent working
+    ____________________________________________________________
+> phone: scroll to "Settings"
+# shot docs/shots/lexicon/01-settings-link.png (phone)
+> phone: tap "See words"
+= phone /Xiomara[\s\S]*Heard as .CEO Mara/
+# shot docs/shots/lexicon/02-words.png (phone)
+> phone: "Word" = "Grafana"
+> phone: "Sounds like" = "graph ana, graffana"
+> phone: scroll to "Add a word"
+# shot docs/shots/lexicon/03-add-word.png (phone)
+> phone: tap "Add"
+= phone /Grafana\s+From you\s+Heard as .graph ana., .graffana./
+# shot docs/shots/lexicon/04-word-added.png (phone)
+> phone: tap "Back"
+> click
+> down
+> choose /^Working$/ (row 2 of the 2 shown, as text)
+> click
+> choose /rotate staging certs/ (row 1 of the 1 shown, as text)
+> click
+= /infra: rotate staging certs/
+    infra: rotate staging certs                                                  > 20m
+    Starting...
+    ____________________________________________________________
+> long_press
+= /steer -> infra: rotate staging certs +REC/
+    steer -> infra: rotate staging certs                                      REC
+    Listening...
+    ____________________________________________________________
+    Let go when done. Double tap cancels.
+> mic: ear/fixtures/xiomara-staging-certs.wav
+= /^Ask Xiomara to check the staging certs[\s\S]*Tap sends\./m
+    steer -> infra: rotate staging certs
+    Ask Xiomara to check the staging certs.
+    ____________________________________________________________
+    Tap sends. Double tap cancels.
+# shot docs/shots/lexicon/05-lexicon-word.png
+    steer -> infra: rotate staging certs
+    Ask Xiomara to check the staging certs.
+    ____________________________________________________________
+    Tap sends. Double tap cancels.
+> click
+= server: [fake-t3] command message.dispatch on rotate staging certs: "Ask Xiomara to check the staging certs."
+PASS

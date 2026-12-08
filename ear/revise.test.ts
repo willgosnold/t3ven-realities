@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
-import { acceptRevision } from "./revise.ts";
+import { asWords } from "./hints.ts";
+import { acceptRevision, revisionPrompt } from "./revise.ts";
 
-const vocab = ["T-3PO", "earClient.ts"];
+const vocab = asWords(["T-3PO", "earClient.ts"]);
 
 test("a revision that fixes the words is kept, with the hints' spelling restored", () => {
   expect(acceptRevision("tell tea three po to open ear client dot ts", "Tell T3PO to open earClient.ts.", vocab)).toBe("Tell T-3PO to open earClient.ts.");

@@ -72,3 +72,20 @@ export function namesRight(ref: string, hyp: string, names: readonly string[]): 
   const r = squash(ref), h = squash(hyp);
   return names.filter((n) => squash(n) && r.includes(squash(n))).map((n) => h.includes(squash(n)));
 }
+
+/**
+ * The terms a hypothesis spells as written, as whole words, that its reference does not have in
+ * any spelling: a plain word turned into a term. A snap writes the term's exact spelling, so words
+ * the recogniser wrote itself that only squash to a term ("in so") are not counted.
+ */
+export function falseSnaps(ref: string, hyp: string, terms: readonly string[]): string[] {
+  const spans = (text: string) => {
+    const toks = text.split(/[^A-Za-z0-9]+/).filter(Boolean).map(squash);
+    const out = new Set<string>();
+    for (let i = 0; i < toks.length; i++) for (let j = i, acc = ""; j < toks.length && j < i + 10; j++) out.add((acc += toks[j]));
+    return out;
+  };
+  const r = spans(ref);
+  const written = (t: string) => new RegExp(`(^|[^A-Za-z0-9])${t.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}($|[^A-Za-z0-9])`, "i").test(hyp);
+  return terms.filter((t) => squash(t) && written(t) && !r.has(squash(t)));
+}

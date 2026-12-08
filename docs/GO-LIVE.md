@@ -44,7 +44,10 @@ in `t3 auth session list`, with `orchestration:read` and `orchestration:operate`
    hears, and the digest writes each finished card, through this machine's Claude Code login
    (`ear: corrections by claude-haiku-5-5 at low effort` in the logs; the digest logs
    `model-failed` once if the CLI cannot start). Both models are rows of the phone page's
-   Models section. Logs: `scripts/services.sh logs`.
+   Models section. Logs: `scripts/services.sh logs`. The lexicon (docs/EAR.md, Lexicon) rebuilds
+   each night on `t3ven-lexicon.timer` with the notifier's read-only session; the first build
+   probes every word and takes the longest, so start it now: `systemctl --user start t3ven-lexicon`.
+   It prints counts only (`journalctl --user -u t3ven-lexicon`); the phone page's `Words` shows it.
 3. **One address.** Mount both under T3's HTTPS name, tailnet only, then check them:
 
        tailscale serve --bg --set-path /ear http://127.0.0.1:8765

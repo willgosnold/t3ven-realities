@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { namesRight, wordErrors, words } from "./ear-score.ts";
+import { falseSnaps, namesRight, wordErrors, words } from "./ear-score.ts";
 
 test("numbers, punctuation and case score the same however an engine writes them", () => {
   expect(wordErrors("I have twenty five cats and one dog", "I have 25 cats, and 1 dog.")).toBe(0);
@@ -20,4 +20,10 @@ test("word errors count substitutions, insertions and deletions", () => {
 
 test("a name counts as right only when the hypothesis spells it", () => {
   expect(namesRight("tell T-3PO to open t3ven-realities", "tell T3PO to open tea seven realities", ["T-3PO", "t3ven-realities", "pstack"])).toEqual([true, false]);
+});
+
+test("a false snap is a term written where the reference has none, not letters that run together", () => {
+  expect(falseSnaps("Cut the silence to 1.5 seconds.", "Cut the silenceMs 1.5 seconds.", ["silenceMs"])).toEqual(["silenceMs"]);
+  expect(falseSnaps("We went in so far.", "We went in so far.", ["Inso"])).toEqual([]);
+  expect(falseSnaps("Open earClient.ts now.", "Open your client.ts now.", ["earClient.ts", "client.ts"])).toEqual(["client.ts"]);
 });

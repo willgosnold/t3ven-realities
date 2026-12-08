@@ -2,12 +2,16 @@
 // It answers on any path, so it works behind a reverse proxy that mounts it under a prefix
 // (Tailscale Serve --set-path /ear) whether or not the proxy strips the prefix. Plain HTTP routes
 // sit beside it: GET .../record, the recorder page; POST .../corpus, one recording with its text;
-// and GET and PUT .../settings, the ear's models. The last two take the same secret as a socket,
+// GET and PUT .../settings, the ear's models; and GET and POST .../lexicon, the operator's words
+// and one change to them from the Words page. All but the page take the same secret as a socket,
 // or none from the operator over the tailnet (tailnet/trust.ts); GET .../whoami says which.
 import { timingSafeEqual } from "node:crypto";
 import type { Server, ServerWebSocket } from "bun";
 import { CLOSE_UNAUTHORIZED, REVISE_WITHIN_MS, SAMPLE_RATE, decodeClientMessage, type ServerMessage } from "../src/voice/protocol.ts";
+import { decodeEdit, EAR_LIMITS, forTake, type Word } from "../src/voice/lexicon.ts";
 import { saveRecording } from "./corpus.ts";
+import { asWords, near } from "./hints.ts";
+import type { LexiconStore } from "./lexicon.ts";
 import type { Reviser } from "./revise.ts";
 import type { EarSettingsControl } from "./settings.ts";
 import { caller, funnelRefused, type Trust } from "../tailnet/trust.ts";
@@ -18,9 +22,9 @@ export type SpeechState = "waiting" | "speaking" | "ended";
 /** Speech-to-text behind the ear. Decodes take the whole utterance as 16 kHz mono float samples. */
 export interface Engine {
   /** Fast and rough, called again and again while the operator speaks. */
-  partial(samples: Float32Array, hints: readonly string[]): Promise<string>;
+  partial(samples: Float32Array, hints: readonly Word[]): Promise<string>;
   /** The best text for the whole utterance, called once when it ends. */
-  final(samples: Float32Array, hints: readonly string[]): Promise<string>;
+  final(samples: Float32Array, hints: readonly Word[]): Promise<string>;
   /** A fresh end-of-speech detector for one utterance. Feed it every chunk in order. */
   speechEnd(): { push(samples: Float32Array): SpeechState };
 }
@@ -42,6 +46,8 @@ export interface EarOptions {
   corpusDir?: string;
   /** The page GET .../record serves. */
   recordPage?: string;
+  /** The operator's words, merged into every take's hints. Without it .../lexicon is off. */
+  lexicon?: LexiconStore;
   /** The models the phone page reads and changes at .../settings. Without it the route is off. */
   settings?: EarSettingsControl;
   /** The operator, who needs no secret through Tailscale Serve. Null: the secret only. */
@@ -54,7 +60,10 @@ interface Utterance {
   /** The operator asked over the tailnet, so the start message needs no secret. */
   operator: boolean;
   phase: Phase;
-  hints: readonly string[];
+  /** The session's hints merged with the lexicon. */
+  hints: readonly Word[];
+  /** The terms the app sent: the session's own. */
+  session: ReadonlySet<string>;
   context: readonly string[];
   revise: boolean;
   speech: ReturnType<Engine["speechEnd"]> | null;
@@ -76,7 +85,7 @@ const samplesIn = (ms: number) => (ms * SAMPLE_RATE) / 1000;
 
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST, PUT", "access-control-allow-headers": "authorization, content-type" };
 
-export function serveEar({ hostname, port, secret, engine, reviser, partialEveryMs = 300, noSpeechMs = 8_000, maxUtteranceMs = 60_000, corpusDir, recordPage, settings, trust = null }: EarOptions): Server<Utterance> {
+export function serveEar({ hostname, port, secret, engine, reviser, partialEveryMs = 300, noSpeechMs = 8_000, maxUtteranceMs = 60_000, corpusDir, recordPage, settings, lexicon, trust = null }: EarOptions): Server<Utterance> {
   const expected = Buffer.from(secret);
   const authorized = (given: string) => {
     const g = Buffer.from(given);
@@ -156,9 +165,18 @@ export function serveEar({ hostname, port, secret, engine, reviser, partialEvery
     if (u.revise && reviser && text.trim()) {
       // A revision that misses the deadline is dropped: the operator may already have tapped.
       const late = new Promise<null>((r) => setTimeout(() => r(null), REVISE_WITHIN_MS));
-      const revised = await Promise.race([reviser.revise(text, { vocabulary: u.hints, recent: u.context }), late]);
+      // The model hears the session's words, as before the lexicon, and only the lexicon's that sound close to this take.
+      const vocabulary = [...u.hints.filter((w) => u.session.has(w.term)), ...near(text, u.hints.filter((w) => !u.session.has(w.term)))];
+      const revised = await Promise.race([reviser.revise(text, { vocabulary, recent: u.context }), late]);
       if (u.phase !== "finishing") return;
-      if (revised && revised !== text) send(ws, { type: "revised", text: revised });
+      if (revised && revised !== text) {
+        send(ws, { type: "revised", text: revised });
+        try {
+          lexicon?.corrected(text, revised);
+        } catch (e) {
+          console.error(`ear: could not note a correction: ${e instanceof Error ? e.message : String(e)}`);
+        }
+      }
     }
     u.phase = "closed";
     ws.close(1000);
@@ -191,6 +209,18 @@ export function serveEar({ hostname, port, secret, engine, reviser, partialEvery
     }
   }
 
+  /** The operator's words: GET reads them, POST makes one change. */
+  async function words(req: Request): Promise<Response> {
+    const reply = (status: number, body: object) => Response.json(body, { status, headers: CORS });
+    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+    if (!allowed(req)) return reply(401, { error: "unauthorized" });
+    if (req.method === "GET") return reply(200, lexicon!.shown());
+    if (req.method !== "POST") return reply(405, { error: "GET or POST" });
+    const change = decodeEdit(await req.json().catch(() => null));
+    if (!change) return reply(400, { error: "not a change: {op: pin, unpin, remove, restore or add, term, aliases}" });
+    return reply(200, lexicon!.edit(change));
+  }
+
   /** The ear's models: read with GET, changed with PUT, both with the secret. */
   async function settingsRoute(req: Request, control: EarSettingsControl): Promise<Response> {
     const reply = (status: number, body: object) => Response.json(body, { status, headers: { ...CORS, "cache-control": "no-store" } });
@@ -212,13 +242,14 @@ export function serveEar({ hostname, port, secret, engine, reviser, partialEvery
       const who = caller(req.headers, trust);
       if (who.kind === "funnel") return funnelRefused();
       const fresh: Utterance = {
-        operator: who.kind === "operator", phase: "awaiting-start", hints: [], context: [], revise: false, speech: null, chunks: [], samples: 0, carry: null,
+        operator: who.kind === "operator", phase: "awaiting-start", hints: [], session: new Set(), context: [], revise: false, speech: null, chunks: [], samples: 0, carry: null,
         partialFrom: 0, speechFrom: null, decodingPartial: false, lastPartial: "", startTimer: null,
       };
       if (server.upgrade(req, { data: fresh })) return undefined;
       const path = new URL(req.url).pathname;
       if (recordPage && req.method === "GET" && path.endsWith("/record")) return new Response(recordPage, { headers: { "content-type": "text/html; charset=utf-8" } });
       if (corpusDir && path.endsWith("/corpus")) return record(req);
+      if (lexicon && path.endsWith("/lexicon")) return words(req);
       if (settings && path.endsWith("/settings")) return settingsRoute(req, settings);
       if (path.endsWith("/whoami")) return who.kind === "operator" ? Response.json({ login: who.login }, { headers: CORS }) : Response.json({ error: "not the operator on the tailnet" }, { status: 401, headers: CORS });
       return new Response("t3ven ear: connect with a WebSocket\n");
@@ -238,7 +269,8 @@ export function serveEar({ hostname, port, secret, engine, reviser, partialEvery
         if (m?.type === "start" && u.phase === "awaiting-start") {
           clearTimeout(u.startTimer!);
           if (!u.operator && !authorized(m.secret)) return fail(ws, "unauthorized", CLOSE_UNAUTHORIZED);
-          Object.assign(u, { phase: "listening", hints: m.hints, context: m.context, revise: m.revise, speech: engine.speechEnd() });
+          const hints = lexicon ? forTake(m.hints, lexicon.shown().entries, EAR_LIMITS) : asWords(m.hints);
+          Object.assign(u, { phase: "listening", hints, session: new Set(m.hints), context: m.context, revise: m.revise, speech: engine.speechEnd() });
         } else if (m?.type === "end") {
           // The ear may have ended the utterance itself a moment before the operator did.
           if (u.phase === "listening") void finish(ws);

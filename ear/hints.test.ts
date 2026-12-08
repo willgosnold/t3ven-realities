@@ -1,5 +1,8 @@
 import { expect, test } from "bun:test";
-import { correctWithHints } from "./hints.ts";
+import { asWords, correctWithHints as snap, near } from "./hints.ts";
+import type { Word } from "../src/voice/lexicon.ts";
+
+const correctWithHints = (text: string, hints: readonly string[] | readonly Word[]) => snap(text, hints.map((h) => (typeof h === "string" ? asWords([h])[0]! : h)));
 
 const HINTS = ["T-3PO", "t3ven-realities", "worktree", "sherpa-onnx", "Qwen", "Ear Lab"];
 
@@ -39,4 +42,20 @@ test("a file hint needs its extension heard, so plain words that sound alike sta
 test("a file name the recognizer wrote with a dot may have its extension one letter off", () => {
   expect(correctWithHints("Look at open.tes where the hints are built.", ["open.ts"])).toBe("Look at open.ts where the hints are built.");
   expect(correctWithHints("It opens the tests.", ["open.ts"])).toBe("It opens the tests.");
+});
+
+test("a short word is never made of everyday words run together", () => {
+  expect(correctWithHints("We went in so far that it broke.", ["Inso"])).toBe("We went in so far that it broke.");
+  expect(correctWithHints("Ask inso about it.", ["Inso"])).toBe("Ask Inso about it.");
+});
+
+test("an alias snaps exactly, and only exactly", () => {
+  const words = [{ term: "Xiomara", aliases: ["CEO Mara"] }];
+  expect(snap("Ask CEO Mara to check it.", words)).toBe("Ask Xiomara to check it.");
+  expect(snap("Ask the CEO, Maria, to check it.", words)).toBe("Ask the CEO, Maria, to check it.");
+});
+
+test("near finds the lexicon words that sound close to a take, and only those", () => {
+  const words = [{ term: "Grafana", aliases: [] }, { term: "kubelet", aliases: [] }];
+  expect(near("add a graffana panel", words).map((w) => w.term)).toEqual(["Grafana"]);
 });
