@@ -179,9 +179,9 @@ describe("checkSession", () => {
   });
 });
 
-test("ALLOWED_ORIGINS matches the network whitelist in app.json", async () => {
+test("ALLOWED_ORIGINS matches the http(s) origins in app.json's network whitelist", async () => {
   const manifest = (await Bun.file(new URL("../../app.json", import.meta.url)).json()) as {
     permissions: { name: string; whitelist?: string[] }[];
   };
-  expect(manifest.permissions.find((p) => p.name === "network")?.whitelist).toEqual([...ALLOWED_ORIGINS]);
+  expect(manifest.permissions.find((p) => p.name === "network")?.whitelist?.filter((o) => !o.startsWith("ws"))).toEqual([...ALLOWED_ORIGINS]);
 });

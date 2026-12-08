@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# The ear and the notifier as systemd user services on the T3 machine. See docs/GO-LIVE.md.
+#
+#   scripts/services.sh install   # write the units, give the notifier a read-only token once, start both
+#   scripts/services.sh status    # each unit's state, and whether each answers
+#   scripts/services.sh logs      # follow both logs (journalctl)
+#   scripts/services.sh remove    # stop and delete both units; the token file stays
+#
+# Run it from the checkout the services should run from. Installing again is safe.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+units="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+env_file="${XDG_CONFIG_HOME:-$HOME/.config}/t3ven/notify.env"
+names=(t3ven-ear t3ven-notify)
+
+probe() {
+  local secret
+  secret=$(cat "${EAR_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/t3ven-ear}/secret" 2>/dev/null || true)
+  printf 'ear       %s\n' "$(curl -fsS -m 3 http://127.0.0.1:${EAR_PORT:-8765}/ 2>&1 | head -1)"
+  [ -n "$secret" ] && printf 'ear secret in %s\n' "${EAR_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/t3ven-ear}/secret"
+  printf 'notifier  %s\n' "$(curl -fsS -m 3 http://127.0.0.1:${NOTIFY_PORT:-8791}/even/widget 2>&1)"
+}
+
+case "${1:-}" in
+  install)
+    bun=$(command -v bun)
+    if [ ! -s "$env_file" ]; then
+      rt="${T3_RUNTIME_FILE:-$HOME/.t3/userdata/server-runtime.json}"
+      origin=$(bun -e 'console.log(JSON.parse(await Bun.file(process.argv[1]).text()).origin)' "$rt")
+      token=$(t3 auth session issue --scope orchestration:read --ttl "${T3VEN_NOTIFY_TTL:-365d}" --label t3ven-notify --token-only)
+      mkdir -p "$(dirname "$env_file")"
+      (umask 077 && printf 'VITE_T3_ORIGIN=%s\nVITE_T3_TOKEN=%s\n' "$origin" "$token" > "$env_file")
+      echo "wrote $env_file: a read-only T3 session for the notifier (t3 auth session list shows t3ven-notify)"
+    fi
+    mkdir -p "$units"
+    for n in "${names[@]}"; do
+      sed -e "s|@REPO@|$PWD|g" -e "s|@BUN@|$bun|g" "deploy/systemd/$n.service" > "$units/$n.service"
+    done
+    systemctl --user daemon-reload
+    systemctl --user enable "${names[@]/%/.service}"
+    systemctl --user restart "${names[@]/%/.service}"
+    [ "$(loginctl show-user "$USER" -p Linger --value)" = yes ] ||
+      echo "To keep them running after logout and start them at boot, run: sudo loginctl enable-linger $USER"
+    echo "started ${names[*]}. The ear loads its models for a few seconds; then: scripts/services.sh status"
+    ;;
+  status)
+    systemctl --user --no-pager --lines=0 status "${names[@]/%/.service}" | grep -E '^●|Active:' || true
+    probe
+    ;;
+  logs)
+    exec journalctl --user -f -u t3ven-ear -u t3ven-notify
+    ;;
+  remove)
+    systemctl --user disable --now "${names[@]/%/.service}" 2>/dev/null || true
+    for n in "${names[@]}"; do rm -f "$units/$n.service"; done
+    systemctl --user daemon-reload
+    echo "removed ${names[*]}. $env_file stays; delete it and revoke t3ven-notify (t3 auth session list) to undo the token."
+    ;;
+  *)
+    sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'
+    exit 1
+    ;;
+esac

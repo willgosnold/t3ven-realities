@@ -44,7 +44,7 @@ still miss, such as "Croco" for Kroko and "Q1" for Qwen.
 
 ## Reach it from the phone
 
-A packaged app reaches only fixed HTTPS origins, so serve the ear under T3's name. On bob, run
-`tailscale serve --bg --set-path /ear http://127.0.0.1:8765` and point the app at
-`wss://bob.tail3b824a.ts.net/ear`. The ear answers on any path, so prefix stripping does not
-matter. Whether a packaged build also needs a `wss://` entry in `app.json` is unverified.
+On bob the ear runs as a user service and sits under T3's HTTPS name at
+`wss://bob.tail3b824a.ts.net/ear`: steps 2, 3 and 11 of [GO-LIVE.md](GO-LIVE.md). Tailscale Serve
+strips the `/ear` prefix before proxying (`ipn/ipnlocal/serve.go` at v1.104.6), and the ear
+answers on any path anyway.

@@ -1,0 +1,90 @@
+# Go live
+
+From this repo to talking to your agents through the G2 glasses. Run bob's steps in
+`~/Projects/t3ven-realities` on `main`. If a step shows something else, send us its number and what you saw.
+
+## On bob, once
+
+1. **Update.** `git pull && bun install --ignore-scripts`.
+2. **Services.** `scripts/services.sh install`, then ten seconds later `scripts/services.sh status`
+   shows two `Active: active (running)` lines, `ear  t3ven ear: connect with a WebSocket` and
+   `notifier  {"status":"All clear"}`. Both restart after a crash and start at boot. The notifier
+   gets its own read-only T3 session, `t3ven-notify`, for 365 days. Logs: `scripts/services.sh logs`.
+3. **One address.** Mount both under T3's HTTPS name, tailnet only, then check them:
+
+       tailscale serve --bg --set-path /ear http://127.0.0.1:8765
+       tailscale serve --bg --set-path /even http://127.0.0.1:8791
+       curl https://bob.tail3b824a.ts.net/even/widget
+       bun scripts/ear-check.ts ear/fixtures/run-tests-commit.wav --url wss://bob.tail3b824a.ts.net/ear
+
+   curl prints `{"status":"All clear"}`; ear-check ends `final  Run the tests again and commit if
+   they pass.` `/ear` needs the ear's secret. `/even/notify` and `/even/widget`, which the Even app
+   polls, show alert text to anyone on the tailnet. `tailscale serve status` lists all three paths.
+
+4. **Pack.** `bun scripts/pack.ts` says `not in the package` for the T3 token and the ear secret,
+   lists 19 files from `widget/manifest.json` to `labs/pages.html`, and ends with
+   `t3ven-0.2.0.ehpk (... bytes, dev.willgosnold.t3venrealities 0.2.0, min app 2.5.0)`.
+
+## Your Even account, once
+
+5. **Log in.** `bunx evenhub login` asks for your Even email and password. `bunx evenhub self-check`
+   shows role 1, developer. If it shows 0, sign in once at hub.evenrealities.com/login.
+6. **Upload.** `bunx evenhub create t3ven-0.2.0.ehpk --name "T3ven Realities" --tagline "Your T3 Code agents on your glasses"`.
+   Then `bunx evenhub ls dev.willgosnold.t3venrealities` lists 0.2.0.
+7. **Make it your beta.** Even's docs say a Private build never shows in the glasses menu and
+   dies within five minutes of a phone lock. A beta has neither limit and needs no review.
+   `bunx evenhub testers add <your Even email>`, accept the invite Even sends, then
+   `bunx evenhub promote 0.2.0 --to beta`. `evenhub ls` shows beta; `evenhub testers`, Active.
+
+## On the Pixel and the glasses
+
+8. **Reach bob.** With Tailscale on, Chrome opens `https://bob.tail3b824a.ts.net/.well-known/t3/environment`
+   as JSON with `"label":"bob"`. The Even app must be 2.5.0 or later, the firmware current.
+9. **Install.** Force-quit and reopen the Even app. Me > Beta tester > T3ven Realities > Install
+   (before step 7: Me > Apps > Private builds). Open it, allow what it asks, and tap **Enable**
+   on the one-time notifications prompt. The glasses say `Not paired yet. Open T3ven on your
+   phone`, and the phone shows `Pair with your T3 server`.
+10. **Pair.** On bob: `t3 pair --scope orchestration:read --scope orchestration:operate`. On the
+    phone, type `bob.tail3b824a.ts.net` as the address and paste only the printed `Token` as the
+    code. Not the Pairing URL: it points at `http://100.81.1.81:3773`, where the app would then
+    look for the ear. Tap Pair. The phone shows `bob`, `Live` and how many threads need you; the
+    glasses show `1/N waiting  live` over a card, or `All clear`.
+11. **The ear.** On bob: `bunx qrcode-terminal@0.12.0 < ~/.cache/t3ven-ear/secret`. Scan it with
+    the Pixel camera and copy the text. On the phone page tap Ear > Set up, paste it as the
+    shared secret, leave the address empty, Save. It reads `wss://bob.tail3b824a.ts.net/ear`.
+12. **First card.** On bob: `bun scripts/demo.ts launch question`. Within about ten seconds a `?`
+    card asks which color the demo should use. Swipe moves between cards. Tap it, tap `Answer`,
+    tap `Red`. The card leaves, and the agent's reply comes back as a `+` card.
+13. **First spoken steer.** On bob: `bun scripts/demo.ts launch busy`, eight 5-second steps. Swipe
+    past the last card to `End of the deck` (or `All clear`), tap, scroll to `Working`, tap, tap
+    the demo thread. Its ticker shows `Run: sleep 5; echo step N`. Hold the ring and say "Stop
+    and reply done". If the hold opens the system menu, tap and pick `Talk` instead. Words appear
+    as you speak; release or tap to stop. The strip reads `steer ->`; tap to send. The thread
+    drops its steps and its reply comes back as a `+` page.
+14. **First T-3PO request.** Double tap back to Now, swipe past the last card, hold, ask "Which
+    projects do I have?" (or tap, `Talk to T-3PO`) and tap to send. The first time, the app makes
+    T-3PO on Claude Sonnet 5.5. A `+ No project: T-3PO` card answers in a few short lines.
+15. **Notifications.** Missed the prompt? Even app > Settings > General > Notifications >
+    Glasses: turn on Glasses notifications, Sources > Plugins > T3ven Realities, and Display >
+    Notification pop-ups. Leave the app, lock the phone, and on bob run
+    `bun scripts/demo.ts launch finished`. Within 60 seconds the glasses show
+    `+ t3ven demo:...` over `Demo finished.` `bun scripts/demo.ts cleanup` archives the demos.
+
+To ship a change: bump `version` in `app.json`, `bun scripts/pack.ts`, `bunx evenhub upload t3ven-<version>.ehpk -m "<what>"`,
+`bunx evenhub promote <version> --to beta`, reinstall. To undo bob's side: `scripts/services.sh remove`,
+then `tailscale serve --https=443 --set-path /ear off` and the same for `/even`.
+
+## Hardware checks
+
+Fill in the last column and paste the table into an issue on this repo.
+
+| Check | How | Send back | Result |
+|---|---|---|---|
+| Plain hold | On Now, hold the ring 1 s with no tap first. Then the temple. | Each: listening or system menu; did letting go stop it | |
+| Even app restart | Force-quit the Even app, reopen, open T3ven | Still paired? Which screen? | |
+| Phone lock | Open a busy thread, lock 5 min, unlock | Same screen? Pairing screen flash? Ticker moving? | |
+| Notify while locked | Step 15 locked, then again with another app open | Arrived? Seconds after the thread ended? What a tap did | |
+| Rebuild time | Tap a card on Now: its menu is a page rebuild | By eye: instant, half a second, a second or more; flicker? | |
+| Canvas bench | `bun run dev`, then `bunx evenhub qr --url "http://100.81.1.81:5173/labs/canvas.html?mode=bench"`; scan from the Even Hub tab's developer section; wait 10 s | `TILE`, `FRAME`, `TEXT` and `EST` | |
+
+More: [pairing after day one](CONNECTING.md), [the ear](EAR.md), [why notifications work this way](research/notifications.md).

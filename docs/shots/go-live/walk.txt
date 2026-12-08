@@ -1,0 +1,108 @@
+# GO-LIVE.md followed on bob, 2026-12-08, as far as it goes without a phone
+
+## Step 1 (git pull skipped: this is a worktree of the branch, not the operator's main checkout)
+$ bun install --ignore-scripts | tail -2
+[0.04ms] ".env.local"
+
+Checked 29 installs across 85 packages (no changes) [2.00ms]
+
+## Step 2 (with test-only drop-ins moving the units to 18765/18791; the fix/gauntlet worker's hand-run ear holds 8765)
+$ scripts/services.sh install
+wrote /home/willgosnold/.config/t3ven/notify.env: a read-only T3 session for the notifier (t3 auth session list shows t3ven-notify)
+Created symlink '/home/willgosnold/.config/systemd/user/default.target.wants/t3ven-ear.service' → '/home/willgosnold/.config/systemd/user/t3ven-ear.service'.
+Created symlink '/home/willgosnold/.config/systemd/user/default.target.wants/t3ven-notify.service' → '/home/willgosnold/.config/systemd/user/t3ven-notify.service'.
+started t3ven-ear t3ven-notify. The ear loads its models for a few seconds; then: scripts/services.sh status
+
+$ EAR_PORT=18765 NOTIFY_PORT=18791 scripts/services.sh status
+● t3ven-ear.service - t3ven ear: speech-to-text for the glasses (docs/EAR.md)
+     Active: active (running) since Tue 2026-12-08 03:14:46 CET; 10s ago
+● t3ven-notify.service - t3ven notifier: Even Hub notifications for finished, failed and asking threads
+     Active: active (running) since Tue 2026-12-08 03:14:46 CET; 10s ago
+ear       t3ven ear: connect with a WebSocket
+ear secret in /home/willgosnold/.cache/t3ven-ear/secret
+notifier  {"status":"All clear"}
+
+## Step 3: serve config not changed (brief). Current status, then each check against the path Tailscale would forward after stripping the prefix
+$ tailscale serve status
+https://bob.tail3b824a.ts.net (tailnet only)
+|-- / proxy http://100.81.1.81:3773
+
+https://bob.tail3b824a.ts.net:8443 (tailnet only)
+|-- / proxy http://127.0.0.1:8787
+
+
+$ curl -sS http://127.0.0.1:18791/widget
+{"status":"All clear"}
+
+$ bun scripts/ear-check.ts ear/fixtures/run-tests-commit.wav --url ws://127.0.0.1:18765
+ear/fixtures/run-tests-commit.wav (3.24 s)
+    525 ms  partial  Round round.
+    821 ms  partial  Run the test
+   1125 ms  partial  Run the tests again.
+   1433 ms  partial  Wrong the tests again and
+   1740 ms  partial  Wrong the tests again and commitment.
+   2050 ms  partial  Run the tests again and commit if you want.
+   2353 ms  partial  Run the tests again and commit if they pay.
+   2654 ms  partial  Wrong the tests again and commit if they pass.
+   3455 ms  final    Run the tests again and commit if they pass.
+  release->final 212 ms | 8 partials, 2.5/s, first at 525 ms, longest gap 310 ms
+
+## Step 4
+$ bun scripts/pack.ts | grep -v -E '^\s+"|^\s+[\]\}]|^\{|^\}|^  +[0-9]+  assets/'
+token from .env.local: not found
+made-up origin: not found
+made-up title filter: not found
+made-up ear secret: not found
+Keeping min_app_version 2.5.0 from app.json (stricter than SDK 0.0.16's floor 2.2.10).
+Stamped /home/willgosnold/.t3/worktrees/t3ven-realities/feat-go-live-4506f27957a92645/t3ven-0.2.0.ehpk (79791 bytes)
+searched 17 files in dist/
+T3 token in .env.local: not in the package
+ear secret: not in the package
+notifier token: not in the package
+
+stamped app.json:
+    {
+    {
+
+19 files packed:
+      528  widget/manifest.json
+      434  widget/layout.json
+      751  dev/bridge-log.html
+      634  dev/pairing.html
+      890  index.html
+      681  labs/canvas.html
+      418  labs/ear.html
+      528  labs/pages.html
+
+/home/willgosnold/.t3/worktrees/t3ven-realities/feat-go-live-4506f27957a92645/t3ven-0.2.0.ehpk (79791 bytes, dev.willgosnold.t3venrealities 0.2.0, min app 2.5.0)
+
+## Step 5 (no Even login on bob)
+$ bunx evenhub self-check; echo exit $?
+Not authenticated or credentials are invalid.
+Run evenhub login interactively.
+exit 2
+
+## Step 8 (from bob, standing in for the Pixel's Chrome)
+$ curl -sS https://bob.tail3b824a.ts.net/.well-known/t3/environment | head -c 120
+{"environmentId":"ba479a58-44f1-4d19-a133-cfae4291309e","label":"bob","platform":{"os":"linux","arch":"x64","machine":"d
+
+## Steps 12 and 13 in the simulator: docs/shots/go-live/01 to 06. Step 14 not run live (see PR). Step 15's notifier path: services.txt.
+$ bun scripts/demo.ts cleanup
+archived t3ven demo feat-go-live-4506f27957a92645: busy
+archived t3ven demo feat-go-live-4506f27957a92645: question
+2 demo threads archived
+
+$ scripts/services.sh remove
+removed t3ven-ear t3ven-notify. /home/willgosnold/.config/t3ven/notify.env stays; delete it and revoke t3ven-notify (t3 auth session list) to undo the token.
+
+$ t3 auth session revoke 45a16a46-e36e-4023-8c11-27b73028c0d4
+Revoked session 45a16a46-e36e-4023-8c11-27b73028c0d4.
+
+
+$ systemctl --user list-unit-files 't3ven*' --no-pager | tail -1; ss -ltn | grep -E ':18765|:18791|:8791' || echo 'nothing on 18765, 18791 or 8791'
+0 unit files listed.
+nothing on 18765, 18791 or 8791
+
+$ t3 auth session list --json 2>/dev/null | grep -c t3ven-notify
+0
+

@@ -1,0 +1,12 @@
+[Unit]
+Description=t3ven ear: speech-to-text for the glasses (docs/EAR.md)
+After=network-online.target
+
+[Service]
+WorkingDirectory=@REPO@
+ExecStart=@BUN@ ear/main.ts --host 127.0.0.1 --port 8765
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

@@ -68,13 +68,9 @@ Use Even Hub Notifications, fed by `scripts/notify-watch.ts` on bob. It is the p
 route for this job: our name, our text, no extra phone app, nothing off the tailnet. A 60 s delay
 suits "tell me when it's done". If the hardware test fails, switch to ntfy on the same watcher.
 
-## Confirm on the phone and glasses (five minutes)
+## Confirm on the phone and glasses
 
 Unknown until tried: delivery while locked, what a tap does, and behaviour over another plugin.
-1. On bob: `tailscale serve --bg --https=8444 http://127.0.0.1:8791`, then
-   `bun scripts/notify-watch.ts` (demo threads only; `T3VEN_NOTIFY_ALL=1` for all).
-2. `bun scripts/notify-pack.ts`, then `evenhub upload <printed .ehpk>`. Install it from Developer
-   hub > In development, open it once and allow notifications.
-3. Lock the phone and run `bun scripts/demo.ts launch finished`. Expect `+ t3ven demo...` and two
-   lines on the glasses within 60 s.
-4. Open another plugin, run the demo again, and note when the card shows. Tap the card.
+The notifier now runs as a service under `https://bob.tail3b824a.ts.net/even`, and the widget
+ships in the build from `scripts/pack.ts`. Step 15 of [GO-LIVE.md](../GO-LIVE.md) and its
+"Notify while locked" check settle all three.

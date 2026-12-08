@@ -3,6 +3,7 @@
 //   for example with `tailscale serve`), and the glasses show the card under this app's name.
 // - ntfy, when NTFY_TOPIC is set: an Android notification that the Even app can mirror.
 // By default it only alerts on this checkout's demo threads; T3VEN_NOTIFY_ALL=1 lifts that fence.
+// On bob it runs as a user service: scripts/services.sh install.
 import { appendFileSync } from "node:fs";
 import { compose, emptyOutbox, enqueue, initialWatch, poll, said, step, type Alert, type Push } from "../notify/core.ts";
 import { connectT3 } from "../src/t3/client.ts";
@@ -42,21 +43,24 @@ async function deliver(alert: Alert) {
   if (topic) await sendNtfy(push);
 }
 
+const noStore = { "cache-control": "no-store" };
+
 Bun.serve({
   hostname: "127.0.0.1",
   port,
   async fetch(req) {
     const url = new URL(req.url);
-    if (req.method === "GET" && url.pathname === "/even/widget") {
-      return Response.json({ status: outbox.pending.length ? `${outbox.pending.length} to look at` : "All clear" });
+    // Tailscale Serve mounts this at /even and may or may not strip the prefix, so match the end.
+    if (req.method === "GET" && url.pathname.endsWith("/widget")) {
+      return Response.json({ status: outbox.pending.length ? `${outbox.pending.length} to look at` : "All clear" }, { headers: noStore });
     }
-    if (req.method !== "POST" || url.pathname !== "/even/notify") return new Response("not found", { status: 404 });
+    if (req.method !== "POST" || !url.pathname.endsWith("/notify")) return new Response("not found", { status: 404 });
     const body = (await req.json().catch(() => ({}))) as { receivedIds?: unknown };
     const receivedIds = Array.isArray(body.receivedIds) ? body.receivedIds.filter((x): x is string => typeof x === "string") : [];
     const r = poll(outbox, receivedIds);
     outbox = r.outbox;
     log({ route: "even-poll", recipient: req.headers.get("x-evenhub-recipient-id"), receivedIds, reply: r.reply });
-    return Response.json(r.reply);
+    return Response.json(r.reply, { headers: noStore });
   },
 });
 

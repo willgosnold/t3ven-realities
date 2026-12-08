@@ -9,6 +9,7 @@ first. Its interaction grammar and taste rules bind every feature.
     scripts/dev-env.sh            # .env.local: T3 origin, token, demo project (a worktree copies the main checkout's)
     bun run typecheck && bun test && bun run build     # CI runs these three
     bun scripts/check-build.ts    # and this: no dev token, origin or title filter in a build
+    bun scripts/pack.ts           # the .ehpk the operator installs; docs/GO-LIVE.md is the rest
 
 ## Verify on the real surface
 
