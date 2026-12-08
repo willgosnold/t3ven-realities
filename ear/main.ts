@@ -20,6 +20,7 @@ import { recordPage } from "./recordPage.ts";
 import { claudeBin, CLAUDE_MODEL_IDS, switchableReviser } from "./revise.ts";
 import { earSettings, loadStored } from "./settings.ts";
 import { earSecret, secretFile } from "./secret.ts";
+import { loadTrust } from "../tailnet/trust.ts";
 import { serveEar } from "./serve.ts";
 
 const { values } = parseArgs({
@@ -44,7 +45,7 @@ const engine = await sherpaEngine({ engine: running, threads: Number(values.thre
 const bin = values["no-revise"] ? null : claudeBin();
 const reviser = switchableReviser(bin, stored.correction);
 const settings = earSettings({ file: settingsFile, reviser, running, installed: installed.includes(running) ? installed : [...installed, running] });
-const server = serveEar({ hostname: values.host, port: Number(values.port), secret, engine, reviser, settings, corpusDir: join(dataDir(), "corpus"), recordPage: await recordPage() });
+const server = serveEar({ hostname: values.host, port: Number(values.port), secret, engine, reviser, settings, corpusDir: join(dataDir(), "corpus"), recordPage: await recordPage(), trust: loadTrust() });
 console.log(`ear: listening on ws://${server.hostname}:${server.port} with ${running}, recorder at http://${server.hostname}:${server.port}/record`);
 const c = reviser.current();
 console.log(`ear: corrections ${!bin ? (values["no-revise"] ? "off (--no-revise)" : "off, no claude CLI (set CLAUDE_BIN)") : c.model === "off" ? "off (settings)" : `by ${CLAUDE_MODEL_IDS[c.model]} at ${c.effort} effort through ${bin}`}; settings in ${settingsFile}`);
