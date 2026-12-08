@@ -47,3 +47,10 @@ test("a stored record that is not one reads as the surface's own answers, field 
   expect(await loadHardware(bad, "glasses", G2.hardware)).toEqual({ hardware: { ...G2.hardware, levels: true }, last: null });
   expect(await loadHardware(memory({ [key]: "{" }), "glasses", G2.hardware)).toEqual(unchecked(G2.hardware));
 });
+
+test("the table says which pages bob refused with the operator's login, so a glasses page that could not pair is in the issue", () => {
+  const refused = [{ origin: "https://even.example", count: 5, lastAt: 1, by: ["pairing" as const, "alerts" as const] }];
+  expect(reportOf(run, refused)).toContain("| The T3 machine takes this app's requests over your tailnet | Refused https://even.example 5 times (pairing, alerts) |");
+  expect(reportOf(run, [])).toContain("| The T3 machine takes this app's requests over your tailnet | Nothing refused |");
+  expect(reportOf(run, null)).toContain("| The T3 machine takes this app's requests over your tailnet | Not read |");
+});

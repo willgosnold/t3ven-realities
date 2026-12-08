@@ -10,6 +10,7 @@ import { compose, emptyOutbox, enqueue, initialWatch, said, step, type Alert, ty
 import { notifyRoutes, type Mailbox } from "../notify/http.ts";
 import { connectT3 } from "../src/t3/client.ts";
 import { demoTag } from "./lib/tag.ts";
+import { refusalLog } from "../tailnet/refused.ts";
 import { loadTrust } from "../tailnet/trust.ts";
 
 const origin = process.env.VITE_T3_ORIGIN?.replace(/\/+$/, "");
@@ -49,7 +50,7 @@ async function deliver(alert: Alert) {
 // Only the operator's poll takes alerts: the Even app on their phone, through Tailscale Serve.
 const trust = loadTrust(console.error);
 if (!trust) console.error("notify: no operator login, so every Even poll is refused and alerts wait; see the tailnet line above");
-Bun.serve({ hostname: "127.0.0.1", port, fetch: notifyRoutes(box, { trust, log }) });
+Bun.serve({ hostname: "127.0.0.1", port, fetch: notifyRoutes(box, { trust, log, refused: refusalLog({ trust, log: console.error }) }) });
 
 const client = connectT3({
   origin,

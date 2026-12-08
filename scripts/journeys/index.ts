@@ -16,6 +16,7 @@ import { pairing } from "./pairing.ts";
 import { pairingTailnet, pairingTailnetGlasses } from "./pairing-tailnet.ts";
 import { pocket } from "./pocket.ts";
 import { recorder } from "./recorder.ts";
+import { refused } from "./refused.ts";
 import { rest } from "./rest.ts";
 import { t3po } from "./t3po.ts";
 import { t3poModel } from "./t3po-model.ts";
@@ -51,6 +52,7 @@ export const JOURNEYS: Record<string, Journey> = {
   "pairing-tailnet-glasses": pairingTailnetGlasses,
   pocket,
   recorder,
+  refused,
   reply,
   rest,
   t3po,
