@@ -8,11 +8,13 @@ the operator's own voice (`docs/EAR.md`, Record your own voice).
 
 - `recorder-page`: `Ear recorder`, `Sentence N of 40`, the sentence, `Tap to record`, `Back`, `Skip`.
 - `recorder-save`: tap, read, tap: `Recording...`, `Saving...`, `Saved sentence N (x.x s).`
-- `recorder-secret`: uploads need the ear's secret, pasted once and kept in the browser.
+- `recorder-secret`: over the tailnet the page reads `Connected over your tailnet as <login>` and
+  asks for nothing (the ear's `GET whoami`); elsewhere uploads need the ear's secret, pasted once
+  and kept in the browser. The journey runs the second path: pocket's ear has no Serve in front.
 
 ## How to get to it (user POV)
 
-- Chrome on the phone: `https://bob.tail3b824a.ts.net/ear/record`. Paste the ear's secret.
+- Chrome on the phone: `https://bob.tail3b824a.ts.net/ear/record`. Off the tailnet, paste the ear's secret.
 
 ## Driving it with verify.ts
 

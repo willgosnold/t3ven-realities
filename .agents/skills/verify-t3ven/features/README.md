@@ -46,7 +46,7 @@ server show), and `Gotchas`.
 - [T-3PO](t3po.md): talk on the base card; the concierge thread is made and gets the words; Undo;
   its model on the phone page.
 - [Rest and peek](rest.md): the glasses go dark, a stop peeks, a tap opens its card.
-- [Pairing and the phone page](pairing.md): pair with a code; the phone page's settings.
+- [Pairing and the phone page](pairing.md): over the tailnet, nothing to pair; else a code; the phone page's settings.
 - [Notifications](notify.md): the notifier's card for the Even app's poll, and its widget.
 - [Pocket](pocket.md): the same HUD in a phone browser, with typed words.
 - [First-day check](day-one.md): the Hardware switches, the check that sets them, pocket's Simulate.
