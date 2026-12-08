@@ -110,16 +110,18 @@ describe("liveStatus", () => {
     expect(liveStatus(initialState())).toEqual({ connection: "connecting", needsYou: null });
   });
 
-  test("counts the threads the home strip marks as needing the operator", () => {
+  test("counts what the home strip counts as news: questions, approvals, and unseen failures and finishes", () => {
     const state = withThreads(
       thread("question", { pendingRuntimeRequest: { id: "r1", kind: "user_input", blocking: true } }),
       thread("approval", { pendingRuntimeRequest: { id: "r2", kind: "command", blocking: true } }),
-      thread("failed", { status: "failed" }),
+      thread("failed", { status: "failed", unseen: "failed" }),
+      thread("finished", { unseen: "finished" }),
+      thread("failed and seen", { status: "failed" }),
       thread("running", { status: "running" }),
       thread("idle"),
-      thread("archived", { status: "failed", archivedAt: "2026-01-01T00:00:00.000Z" }),
+      thread("archived", { status: "failed", unseen: "failed", archivedAt: "2026-01-01T00:00:00.000Z" }),
     );
-    expect(liveStatus(state)).toEqual({ connection: "live", needsYou: 3 });
+    expect(liveStatus(state)).toEqual({ connection: "live", needsYou: 4 });
     expect(liveStatus(withThreads(thread("idle")))).toEqual({ connection: "live", needsYou: 0 });
   });
 });

@@ -47,11 +47,11 @@ export function createLink<C extends { close(): void }>(deps: LinkDeps<C>): Link
   };
 }
 
-/** What the phone page shows: the connection, and the threads waiting on the operator once the shell has arrived. */
+/** What the phone page shows: the connection, and once the shell has arrived, how many threads the home strip counts as news. */
 export function liveStatus(state: State): Live {
   if (state.shell.sequence < 0) return { connection: state.connection, needsYou: null };
   const needsYou = attentionCounts(state.shell)
-    .filter((c) => c.class.needsOperator)
+    .filter((c) => c.class.news)
     .reduce((sum, c) => sum + c.count, 0);
   return { connection: state.connection, needsYou };
 }
