@@ -5,10 +5,10 @@
 // By default it only alerts on this checkout's demo threads; T3VEN_NOTIFY_ALL=1 lifts that fence.
 // On bob it runs as a user service: scripts/services.sh install.
 import { appendFileSync } from "node:fs";
-import { compose, emptyOutbox, enqueue, initialWatch, poll, said, step, still, widget, type Alert, type Push } from "../notify/core.ts";
+import { compose, emptyOutbox, enqueue, initialWatch, said, step, type Alert, type Push } from "../notify/core.ts";
+import { notifyRoutes, type Mailbox } from "../notify/http.ts";
 import { connectT3 } from "../src/t3/client.ts";
 import { demoTag } from "./lib/tag.ts";
-import { caller, funnelRefused } from "../tailnet/trust.ts";
 
 const origin = process.env.VITE_T3_ORIGIN?.replace(/\/+$/, "");
 const token = process.env.VITE_T3_TOKEN;
@@ -34,48 +34,25 @@ async function sendNtfy(push: Push) {
   log({ route: "ntfy", to: `${ntfy}/${topic}`, status: res.status, body });
 }
 
-let outbox = emptyOutbox();
+const box: Mailbox = { outbox: emptyOutbox(), watch: initialWatch() };
 
 async function deliver(alert: Alert) {
   const feed = await client.readThread(alert.threadId).catch(() => null);
   const push = compose(alert, feed ? said(feed) : { reply: null, question: null });
-  outbox = enqueue(outbox, alert, push);
+  box.outbox = enqueue(box.outbox, alert, push);
   log({ route: "even-outbox", alert, push });
   if (topic) await sendNtfy(push);
 }
 
-const noStore = { "cache-control": "no-store" };
+Bun.serve({ hostname: "127.0.0.1", port, fetch: notifyRoutes(box, { log }) });
 
-Bun.serve({
-  hostname: "127.0.0.1",
-  port,
-  async fetch(req) {
-    // Open to the tailnet, as the Even app polls it with no secret. Never to Funnel.
-    if (caller(req.headers, null).kind === "funnel") return funnelRefused();
-    const url = new URL(req.url);
-    // Tailscale Serve mounts this at /even and may or may not strip the prefix, so match the end.
-    if (req.method === "GET" && url.pathname.endsWith("/widget")) {
-      outbox = still(outbox, watch, Date.now());
-      return Response.json({ status: widget(outbox) }, { headers: noStore });
-    }
-    if (req.method !== "POST" || !url.pathname.endsWith("/notify")) return new Response("not found", { status: 404 });
-    const body = (await req.json().catch(() => ({}))) as { receivedIds?: unknown };
-    const receivedIds = Array.isArray(body.receivedIds) ? body.receivedIds.filter((x): x is string => typeof x === "string") : [];
-    const r = poll(still(outbox, watch, Date.now()), receivedIds);
-    outbox = r.outbox;
-    log({ route: "even-poll", recipient: req.headers.get("x-evenhub-recipient-id"), receivedIds, reply: r.reply });
-    return Response.json(r.reply, { headers: noStore });
-  },
-});
-
-let watch = initialWatch();
 const client = connectT3({
   origin,
   token,
   onStatus: (s) => console.error(`t3: ${s}`),
   onShellItems(items) {
-    const r = step(watch, items, only);
-    watch = r.watch;
+    const r = step(box.watch, items, only);
+    box.watch = r.watch;
     for (const alert of r.alerts) deliver(alert).catch((e) => console.error(`deliver failed: ${e}`));
   },
 });
