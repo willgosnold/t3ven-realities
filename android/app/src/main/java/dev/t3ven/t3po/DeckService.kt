@@ -53,8 +53,10 @@ class DeckService : Service() {
             getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(network)
             loop = Thread(::listen, "t3po-events").also { it.start() }
         } else {
-            // Opened again: skip any backoff wait and reconnect now.
+            // Opened again: skip any backoff wait and reconnect now, and post what was held back
+            // while notifications were off.
             loop?.interrupt()
+            apply(DeckStore.deck, online = DeckStore.deck !== Deck.EMPTY)
         }
         return START_STICKY
     }
@@ -115,7 +117,10 @@ class DeckService : Service() {
 
     @Synchronized
     private fun apply(deck: Deck, online: Boolean) {
-        if (online) {
+        if (online) DeckStore.deck = deck
+        // Android drops posts silently while notifications are off. Record nothing as shown then,
+        // so the cards post once they are allowed.
+        if (online && notifier.enabled()) {
             val ops = plan(shown, deck)
             val words = spoken(shown, deck)
             notifier.apply(ops)
@@ -123,7 +128,6 @@ class DeckService : Service() {
                 is Op.Post -> shown[op.card.id] = shownOf(op.card)
                 is Op.Cancel -> shown.remove(op.id)
             }
-            DeckStore.deck = deck
             if (words.isNotEmpty() && prefs.speak && headphones()) speak(words)
         }
         notifier.updateStatus(summary(deck, online))

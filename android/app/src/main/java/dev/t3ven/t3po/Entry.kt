@@ -31,6 +31,8 @@ class TalkTile : TileService() {
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val prefs = Prefs(context)
-        if (prefs.paired && prefs.listen) DeckService.start(context)
+        if (!prefs.paired || !prefs.listen) return
+        // A refused start must not crash the app at boot; opening T-3PO starts the stream too.
+        runCatching { DeckService.start(context) }.onFailure { android.util.Log.w("t3po", "start at ${intent.action}: $it") }
     }
 }

@@ -49,7 +49,7 @@ class Notifier(private val context: Context) {
         }
     }
 
-    fun cancelAll() = shown().keys.forEach { nm.cancel(it, CARD_ID) }
+    fun enabled(): Boolean = nm.areNotificationsEnabled()
 
     /** Posts the card. `note` is the word an action left on it (Steered, Failed: ...), and stops the reply spinner. */
     fun post(card: Card, alert: Boolean, note: String?, sent: String? = null) {
