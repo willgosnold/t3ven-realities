@@ -320,6 +320,47 @@ corrections already rank first and count as two sightings of an alias; these num
 should, and that the operator's recordings are the better source of aliases. Forty sentences
 are small: the 8 misses are the whole sample.
 
+### Your own voice
+
+The day-one check above says the synthetic probe is a poor stand-in for the operator. So the
+operator's own recordings now teach the lexicon (`ear/learn.ts`), and outrank the probe.
+
+- **Each recording teaches as it lands.** The ear decodes it with its running engine and no
+  hints, and keeps the sentence and what the recogniser wrote in `voice.json` beside the lexicon
+  (mode 0600, the ear the only writer). The evidence is worked out from those whenever the
+  lexicon is read, against whatever words it holds then, so a word mined tomorrow learns from
+  today's recordings without a decode.
+- **A mention** is a lexicon word in the sentence whose neighbours came back right; the words
+  between them are what the recogniser wrote for it. Where the neighbours came back wrong the
+  recording says nothing about the word, unless the word itself came back whole.
+- **Real outranks synthetic, both ways.** A word the voice got right every time it was heard gives
+  up its slot, though every synthetic voice missed it, unless the operator pinned or added it or
+  a real correction holds it. A word the voice got wrong keeps or takes a slot, even one the probe
+  heard right (the miner now keeps those as `fine`), and what the voice wrote replaces the
+  synthetic aliases, through the same `goodAlias` rule. Such words rank above the guesses.
+- **The first recordings count.** On start the ear decodes every recording in its corpus it has
+  no transcript of from the running engine, one at a time, and logs how many: once for the 40,
+  then none.
+- **The "Your words" round.** `GET .../round` builds 40 sentences from templates (`ear/round.ts`),
+  two of the operator's words each, by rank, the words no recording has heard first, each in a
+  clause that suits its kind: a person, a file, an identifier, a tool. No model writes them. The
+  recorder holds them in memory only; recordings land in the corpus as set `words`.
+
+Rules, written before the runs (`bun scripts/ear-own-words.ts`, counts only):
+
+7. **Held out on the operator's voice.** The 40 starter recordings, in the order recorded,
+   recording i in fold i mod 4. Learn from three folds, score the fourth, rotate. Hints: the
+   session vocabulary; session and today's lexicon; session and the lexicon after it learned from
+   the three folds. Report names and terms right (a mention of a session name or a lexicon word in
+   the reference, spelled right in the final) and WER, pooled and per fold, with the spread across
+   folds. If the per-fold differences straddle zero, this cannot show a difference, and the
+   report says so.
+8. **What the 40 change.** Learning from all 40: how many entries of the deployed lexicon give up
+   their slot, how many entries' aliases the voice replaces (aliases dropped, aliases added), and
+   how many words have evidence, right and wrong. Counts only.
+9. **False snaps.** The 158 real-speech clips with today's lexicon and with the lexicon after the
+   40, no session. If false snaps rise, stop: it does not ship.
+
 **The operator's history** (measured 2026-12-08, counts only). 114 threads (T3's 569 archived
 threads are all this project's demo threads), 151 typed messages, 10 repositories, 720 pull
 requests, 9,049 commit authorships, no T3 project words (personal ones are out of reach, above),
