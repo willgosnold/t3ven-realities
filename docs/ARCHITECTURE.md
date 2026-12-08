@@ -40,8 +40,8 @@ Drivers at the edge run the effects and report results back as more msgs.
   `scripts/serve-dist.ts` (unit `t3ven-pocket`), does two jobs: it serves the built pages under
   `/t3ven`, and it issues T3 sessions to the operator's own pages over the tailnet
   (`tailnet/session.ts`), so the phone page and pocket need no pairing code there. The
-  notifier, the gateway and the
-  digest reuse `src/hud/shell.ts`'s `deck` and `waits`, so all of them count the same cards. A
+  notifier, the gateway and the digest reuse `src/hud/shell.ts`'s `deck` and `waits`, so all of
+  them count the same cards. A
   digest reaches the loop as a `digest` msg from the `digest.watch` driver
   (`src/digest/client.ts`); nothing waits on one.
 
