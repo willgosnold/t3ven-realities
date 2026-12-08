@@ -85,10 +85,19 @@ test("the stream sends what it has, then each new digest", async () => {
   expect(text).toContain("event: digest");
 });
 
+test("the effort is a setting beside the model, kept in the same private file", async () => {
+  expect(await (await get("/v1/settings")).json()).toMatchObject({ model: "haiku", effort: "low", efforts: ["low", "medium", "high"] });
+  const res = await get("/v1/settings", "fake", { method: "PUT", body: JSON.stringify({ effort: "high" }) });
+  expect(await res.json()).toMatchObject({ model: "haiku", effort: "high" });
+  expect(JSON.parse(readFileSync(settingsFile, "utf8"))).toEqual({ model: "haiku", effort: "high" });
+  expect(svc.status()).toMatchObject({ model: "haiku", effort: "high" });
+  expect((await get("/v1/settings", "fake", { method: "PUT", body: JSON.stringify({ effort: "max" }) })).status).toBe(400);
+});
+
 test("Off stops the calls and keeps the free digests; the choice is kept in a private file", async () => {
   const res = await get("/v1/settings", "fake", { method: "PUT", body: JSON.stringify({ model: "off" }) });
   expect(await res.json()).toMatchObject({ model: "off" });
-  expect(JSON.parse(readFileSync(settingsFile, "utf8"))).toEqual({ model: "off" });
+  expect(JSON.parse(readFileSync(settingsFile, "utf8"))).toEqual({ model: "off", effort: "high" });
   expect(statSync(settingsFile).mode & 0o777).toBe(0o600);
   expect((await get("/v1/settings", "fake", { method: "PUT", body: JSON.stringify({ model: "gpt" }) })).status).toBe(400);
   expect(svc.status().model).toBe("off");

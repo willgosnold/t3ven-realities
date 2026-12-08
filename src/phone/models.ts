@@ -1,8 +1,9 @@
 // The Models section's rows besides T-3PO's: the digest that writes the cards, the ear's
-// correction pass, and the ear's engine. Each choice lives on the service that makes the call, so
+// correction pass, the ear's engine, and one line for the parts that run with no choice. Each
+// choice lives on the service that makes the call, so
 // the rows show what the service says, and a service that is down or older shows as unavailable,
 // never as a control that does nothing. Pure HTML; page.ts mounts it.
-import type { DigestModel, DigestSettings } from "../digest/client.ts";
+import { DIGEST_EFFORTS, type DigestModel, type DigestSettings } from "../digest/client.ts";
 import { CORRECTION_EFFORTS, type CorrectionModel, type EarSettings } from "../voice/earSettings.ts";
 
 /** What the page knows of a service's settings. */
@@ -64,14 +65,28 @@ export function digestRow(d: ModelsView["digest"], editing: boolean): string {
   const address = `<button class="quiet test" type="button" data-action="digest-address">Address: ${esc(d.url.replace(/^https?:\/\//, ""))}</button>`;
   if (s.kind === "loading") return `<div class="row" data-slot="digest-model"><div><div class="row-title">Card summaries</div><div class="row-sub">Asking the digest service...</div></div></div>${address}`;
   if (s.kind === "unavailable") return unavailable("digest-model", "Card summaries", `Unavailable: ${s.why}. Cards show the reply's first lines.`, "models-retry") + address;
-  const m = s.value.model;
-  const sub = m === "off" ? "Off: cards show the reply's first lines, with no model call." : `${NAMES[m]} writes each finished card in four short lines, ${DIGEST_COST[m]} after it stops. Until then, and if it fails, cards show the reply's first lines.`;
+  const { model: m, effort } = s.value;
+  const who = effort ? `${NAMES[m]} at ${effort} effort` : NAMES[m];
+  const sub = m === "off" ? "Off: cards show the reply's first lines, with no model call." : `${who} writes each finished card in four short lines, ${DIGEST_COST[m]} after it stops${effort && effort !== "low" ? " at low effort, longer at this one" : ""}. Until then, and if it fails, cards show the reply's first lines.`;
   const choices = (["haiku", "sonnet", "opus", "off"] as const).map((x) => option(x, x === "off" ? "Off" : `${NAMES[x]}, ${DIGEST_COST[x]}`, x === m));
+  const disabled = s.saving ? " disabled" : "";
+  // A service older than the setting reports no effort, so it gets no control that would do nothing.
+  const efforts = effort && m !== "off" ? DIGEST_EFFORTS.map((x) => option(x, `${x[0]!.toUpperCase()}${x.slice(1)} effort${x === "low" ? "" : ", slower"}`, x === effort)) : null;
   return `
-      <label class="row" data-slot="digest-model">
-        <div><div class="row-title">Card summaries</div><div class="row-sub">${esc(sub)}</div></div>
-        <select class="pick" data-action="digest-model"${s.saving ? " disabled" : ""}>${choices.join("")}</select>
-      </label>${failedLine(s.failed, "The digest service")}${address}`;
+      <div class="row ear" data-slot="digest-model">
+        <div class="row-title">Card summaries</div>
+        <p class="row-sub">${esc(sub)}</p>
+        <label class="field"><span>Summary model</span><select data-action="digest-model"${disabled}>${choices.join("")}</select></label>
+        ${efforts ? `<label class="field"><span>Summary effort</span><select data-action="digest-effort"${disabled}>${efforts.join("")}</select></label>` : ""}
+      </div>${failedLine(s.failed, "The digest service")}${address}`;
+}
+
+/** The parts that run with no choice, named so the operator sees everything that runs. Read only. */
+export function fixedRow(): string {
+  return `
+      <div class="row" data-slot="fixed-models">
+        <div><div class="row-title">Fixed, no choice</div><div class="row-sub">Moonshine base writes your words while you speak and Silero VAD v5 hears you stop, both in the ear. Five Piper voices speak each new word for the lexicon's nightly probe.</div></div>
+      </div>`;
 }
 
 /** The correction row and the engine row, both read from the ear. */

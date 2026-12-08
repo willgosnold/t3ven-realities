@@ -24,3 +24,7 @@ export const saveRest = (store: Store, settings: RestSettings): Promise<void> =>
 
 /** `10 s`, `5 min`, `Never`. */
 export const restLabel = (ms: number | null): string => (ms === null ? "Never" : ms < 60_000 ? `${ms / 1000} s` : `${ms / 60_000} min`);
+
+/** What the Rest after row says. It promises a hold only while holds reach the app. */
+export const restSub = (hold: boolean): string =>
+  `The glasses go dark when you leave them alone, and show one line when a thread stops. A tap wakes them. ${hold ? "A hold talks at once." : "Then Talk, on a card's menu, talks."}`;

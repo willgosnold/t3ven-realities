@@ -16,7 +16,7 @@
 // T-3PO, asked to start something, launches a long thread in web, which its Undo can take back.
 // T3's speech (/ws/voice and the cleanup request) is scripted too: it hears no words, only that
 // the mic is loud, and writes VOICE_SAID a word for every 250 ms of loud audio.
-import { withoutHudSuffix } from "../src/t3po/hud.ts";
+import { withoutHudSuffix } from "../src/t3/old-hud.ts";
 import { T3PO_INSTRUCTIONS } from "../src/t3po/prompt.ts";
 import { sessionRoute } from "../tailnet/session.ts";
 import { LOGIN_HEADER } from "../tailnet/trust.ts";

@@ -1,7 +1,7 @@
 // Text helpers for the HUD. The hardware font is unverified beyond ASCII, so text folds to it
 // unless the operator's glyphs answer says the font draws more (`fold`).
 import { G2 } from "../surface/profile.ts";
-import { extractHud, HUD_MAX_LINES } from "../t3po/hud.ts";
+import { extractHud, HUD_MAX_LINES } from "../t3/old-hud.ts";
 
 const ASCII_MAP: Record<string, string> = {
   "‘": "'", "’": "'", "“": '"', "”": '"',

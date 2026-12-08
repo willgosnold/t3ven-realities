@@ -11,7 +11,7 @@
 import { learned, NO_PHRASES, phraseKey, remember, type Sent } from "../src/hud/phrases.ts";
 import { BOUNDED_QUERY } from "../src/t3/feed.ts";
 import { toAscii } from "../src/t3/thread-decode.ts";
-import { withoutHudSuffix } from "../src/t3po/hud.ts";
+import { withoutHudSuffix } from "../src/t3/old-hud.ts";
 import { connectLive } from "./lib/live.ts";
 
 const args = process.argv.slice(2);

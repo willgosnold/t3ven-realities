@@ -57,8 +57,11 @@ in `t3 auth session list`, with `orchestration:read` and `orchestration:operate`
        bun scripts/ear-check.ts ear/fixtures/run-tests-commit.wav --url wss://bob.tail3b824a.ts.net/ear
 
    curl prints `{"status":"All clear"}`; ear-check ends `final  Run the tests again and commit if
-   they pass.` `/ear` needs the ear's secret, except from your login over the tailnet. `/even/notify` and `/even/widget`, which the Even app
-   polls, show alert text to anyone on the tailnet. `/digest` answers only a token T3 lets read
+   they pass.` `/ear` needs the ear's secret, except from your login over the tailnet. `/even/widget`, which the Even app
+   polls, shows a count to anyone on the tailnet. `/even/notify` gives alerts only to your login: a poll takes them
+   off the queue, so `curl -X POST https://bob.tail3b824a.ts.net/even/notify` from a tagged machine answers 401, and
+   the notifier logs `even-poll-refused` with the reason. If the Even app's poll is refused, the log names its origin to
+   add to `"origins"` in `~/.config/t3ven/tailnet.json`. `/digest` answers only a token T3 lets read
    threads, or your login over the tailnet: `curl https://bob.tail3b824a.ts.net/digest/v1/status`
    prints counts, and `curl http://127.0.0.1:8794/v1/digest` answers 401 without a token. `tailscale serve status` lists every path.
    Without `/digest` the glasses show each card's first lines, as before.
@@ -123,9 +126,12 @@ in `t3 auth session list`, with `orchestration:read` and `orchestration:operate`
     `+ t3ven demo:...` over `Demo finished.` `bun scripts/demo.ts cleanup` archives the demos.
 
 To ship a change: bump `version` in `app.json`, `bun scripts/pack.ts`, `bunx evenhub upload t3ven-<version>.ehpk -m "<what>"`,
-`bunx evenhub promote <version> --to beta`, reinstall. To undo bob's side: `scripts/services.sh remove`,
-then `tailscale serve --https=443 --set-path /ear off` and the same for `/even`, `/digest`, `/t3ven` and,
-if you mounted the gateway for Android, its path.
+`bunx evenhub promote <version> --to beta`, reinstall. To undo bob's side: `scripts/services.sh remove`.
+It stops and deletes the units, then prints what stays with the command that ends each: a
+`t3 auth session revoke` for every t3ven session (the notifier's, the gateway's, the digest's and
+each device pocket paired), an `rm` for every env file and secret, and the Serve paths to turn off
+(`tailscale serve --https=443 --set-path /ear off`, and the same for `/even`, `/digest`, `/t3ven`
+and the gateway's path if you mounted it).
 
 ## Hardware checks
 

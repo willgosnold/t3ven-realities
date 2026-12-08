@@ -5,7 +5,7 @@
 import { createHash } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { DIGEST_MODELS, type DigestModel } from "../src/digest/client.ts";
+import { DIGEST_DEFAULT_EFFORT, DIGEST_EFFORTS, DIGEST_MODELS, type DigestEffort, type DigestModel, type DigestSettings } from "../src/digest/client.ts";
 import { freeDigest, type Digest } from "../src/digest/digest.ts";
 import { applyShellItems, attention, deck, emptyShell, type Shell } from "../src/hud/shell.ts";
 import { connectT3, type T3Client } from "../src/t3/client.ts";
@@ -22,7 +22,7 @@ export interface DigestOptions {
   /** A title prefix. With one set, only threads titled with it are digested or served. */
   only: string;
   summarize: Summarize;
-  /** Where the operator's model choice lives, mode 0600. */
+  /** Where the operator's model and effort live, mode 0600. */
   settingsFile: string;
   /** The model before the operator picks one. */
   defaultModel: DigestModel;
@@ -38,6 +38,7 @@ export interface DigestStatus {
   version: 1;
   t3: ConnectionStatus;
   model: DigestModel;
+  effort: DigestEffort;
   /** Model calls made, and how many failed to run or broke the contract. */
   calls: number;
   failures: number;
@@ -74,19 +75,31 @@ class HttpError extends Error {
 const timeout = <T>(p: Promise<T>, ms: number): Promise<T> =>
   Promise.race([p, new Promise<T>((_, reject) => setTimeout(() => reject(new Error(`timed out after ${ms} ms`)), ms))]);
 
-export function loadModel(file: string, fallback: DigestModel): DigestModel {
+/** The operator's choices, each one missing or unknown taken from the default. */
+export function loadSettings(file: string, fallback: DigestModel): Required<DigestSettings> {
+  let v: { model?: unknown; effort?: unknown } = {};
   try {
-    const model = (JSON.parse(readFileSync(file, "utf8")) as { model?: unknown }).model;
-    return DIGEST_MODELS.includes(model as DigestModel) ? (model as DigestModel) : fallback;
-  } catch {
-    return fallback;
-  }
+    v = JSON.parse(readFileSync(file, "utf8")) as typeof v;
+  } catch {}
+  return {
+    model: DIGEST_MODELS.includes(v.model as DigestModel) ? (v.model as DigestModel) : fallback,
+    effort: DIGEST_EFFORTS.includes(v.effort as DigestEffort) ? (v.effort as DigestEffort) : DIGEST_DEFAULT_EFFORT,
+  };
 }
 
-function saveModel(file: string, model: DigestModel) {
+function saveSettings(file: string, settings: Required<DigestSettings>) {
   mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
-  writeFileSync(file, JSON.stringify({ model }) + "\n", { mode: 0o600 });
+  writeFileSync(file, JSON.stringify(settings) + "\n", { mode: 0o600 });
   chmodSync(file, 0o600);
+}
+
+/** The settings after a `PUT`: a model, an effort, or both, each one sent known. */
+function changed(now: Required<DigestSettings>, raw: unknown): Required<DigestSettings> {
+  const body = (raw ?? {}) as { model?: unknown; effort?: unknown };
+  if (body.model === undefined && body.effort === undefined) throw new HttpError(400, "send a model, an effort, or both");
+  if (body.model !== undefined && !DIGEST_MODELS.includes(body.model as DigestModel)) throw new HttpError(400, `model is one of ${DIGEST_MODELS.join(", ")}`);
+  if (body.effort !== undefined && !DIGEST_EFFORTS.includes(body.effort as DigestEffort)) throw new HttpError(400, `effort is one of ${DIGEST_EFFORTS.join(", ")}`);
+  return { model: (body.model as DigestModel | undefined) ?? now.model, effort: (body.effort as DigestEffort | undefined) ?? now.effort };
 }
 
 /** T3's own answer to "may this token read threads?": a live session with the read scope. */
@@ -113,7 +126,7 @@ export function startDigest(opts: DigestOptions): DigestService {
   const log = opts.log ?? ((entry: object) => console.log(JSON.stringify({ at: new Date().toISOString(), ...entry })));
   const now = opts.now ?? Date.now;
   const checkToken = opts.checkToken ?? t3TokenCheck(opts.t3.origin);
-  let model = loadModel(opts.settingsFile, opts.defaultModel);
+  let { model, effort } = loadSettings(opts.settingsFile, opts.defaultModel);
   let shell: Shell = emptyShell();
   let t3: ConnectionStatus = "connecting";
   const digests = new Map<ThreadId, Digest>();
@@ -180,7 +193,7 @@ export function startDigest(opts: DigestOptions): DigestService {
     counts.calls++;
     const t0 = now();
     try {
-      const { lines, calls } = await writeDigest(opts.summarize, job.turn!, m);
+      const { lines, calls } = await writeDigest(opts.summarize, job.turn!, m, effort);
       counts.calls += calls - 1;
       if (lines) store({ threadId: job.threadId, runId: job.runId, lines, source: "model" }, now() - t0);
       else {
@@ -266,7 +279,7 @@ export function startDigest(opts: DigestOptions): DigestService {
   const status = (): DigestStatus => {
     const all = [...jobs.values()];
     return {
-      version: 1, t3, model, ...counts, digests: digests.size,
+      version: 1, t3, model, effort, ...counts, digests: digests.size,
       queued: all.filter((j) => j.phase === "waiting").length,
       running: all.filter((j) => j.phase === "calling").length,
     };
@@ -292,15 +305,14 @@ export function startDigest(opts: DigestOptions): DigestService {
           return json({ digests: current(ids) });
         }
         if (req.method === "GET" && path === "/v1/events") return events();
-        if (path === "/v1/settings" && req.method === "GET") return json({ model, models: DIGEST_MODELS });
+        const settings = () => json({ model, effort, models: DIGEST_MODELS, efforts: DIGEST_EFFORTS });
+        if (path === "/v1/settings" && req.method === "GET") return settings();
         if (path === "/v1/settings" && req.method === "PUT") {
-          const body = (await req.json().catch(() => null)) as { model?: unknown } | null;
-          if (!DIGEST_MODELS.includes(body?.model as DigestModel)) throw new HttpError(400, `model is one of ${DIGEST_MODELS.join(", ")}`);
-          model = body!.model as DigestModel;
-          saveModel(opts.settingsFile, model);
-          log({ event: "settings", model });
+          ({ model, effort } = changed({ model, effort }, await req.json().catch(() => null)));
+          saveSettings(opts.settingsFile, { model, effort });
+          log({ event: "settings", model, effort });
           scan();
-          return json({ model, models: DIGEST_MODELS });
+          return settings();
         }
         return json({ error: "not found" }, 404);
       } catch (err) {

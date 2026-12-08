@@ -29,7 +29,7 @@ import { HELD_OUT } from "../src/labs/ear/heldout.ts";
 import { SESSION } from "../src/labs/ear/sentences.ts";
 import { SOURCES, type Word } from "../src/voice/lexicon.ts";
 import { vocabulary } from "../src/voice/vocabulary.ts";
-import { withoutHudSuffix } from "../src/t3po/hud.ts";
+import { withoutHudSuffix } from "../src/t3/old-hud.ts";
 
 const { values } = parseArgs({
   options: {

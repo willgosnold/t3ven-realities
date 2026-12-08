@@ -4,7 +4,7 @@ import { attention, deck, shortProject, stoppedAt, workingThreads, type Shell } 
 import { asciiLine, stripMarkdown } from "../src/hud/text.ts";
 import { suggestionFor } from "../src/t3/suggestion.ts";
 import type { ConnectionStatus, Question, Suggestion, ThreadFeed, ThreadId, ThreadShell } from "../src/t3/types.ts";
-import { extractHud, HUD_MAX_LINES } from "../src/t3po/hud.ts";
+import { extractHud, HUD_MAX_LINES } from "../src/t3/old-hud.ts";
 
 /** Why the card waits, in deck order: a question, an approval, a failure, an unseen finish, a seen one. */
 export type CardKind = "asking" | "approval" | "failed" | "finished" | "seen";

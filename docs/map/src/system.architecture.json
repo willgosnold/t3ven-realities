@@ -12,7 +12,7 @@
       "url": "https://github.com/willgosnold/t3ven-realities.git",
       "provider": "github",
       "link_mode": "web",
-      "revision": "8c2b82019747fe42ca20304e10d815ed38f7c873"
+      "revision": "a8d3961817cddd37613a428732adcd0bead145f7"
     },
     "views": [
       {
@@ -144,7 +144,7 @@
         {
           "path": "src/surface/pocket/index.ts",
           "line": 150,
-          "end_line": 187
+          "end_line": 193
         },
         {
           "path": "src/pocket.ts",
@@ -170,13 +170,13 @@
         },
         {
           "path": "src/app/drivers.ts",
-          "line": 98,
-          "end_line": 154
+          "line": 96,
+          "end_line": 152
         },
         {
           "path": "src/surface/surface.ts",
-          "line": 57,
-          "end_line": 75
+          "line": 50,
+          "end_line": 68
         }
       ]
     },
@@ -221,8 +221,8 @@
         },
         {
           "path": "ear/serve.ts",
-          "line": 241,
-          "end_line": 271
+          "line": 271,
+          "end_line": 302
         }
       ]
     },
@@ -231,12 +231,12 @@
       "type": "backend",
       "label": "notifier :8791",
       "sublabel": "Even Hub alerts, /even",
-      "explanation": "Watches the shell and queues one alert per waiting card. GET /widget and POST /notify take no secret and refuse Funnel; a POST acknowledges queued alerts.",
+      "explanation": "Watches the shell and queues one alert per waiting card. GET /widget is a count, open to the tailnet. A POST /notify takes alerts off the queue, so only the operator's tailnet login may poll; the Even app sends no secret. A refused poll is logged with why and takes nothing. Funnel refused.",
       "sources": [
         {
-          "path": "scripts/notify-watch.ts",
-          "line": 49,
-          "end_line": 69
+          "path": "notify/http.ts",
+          "line": 18,
+          "end_line": 55
         },
         {
           "path": "deploy/systemd/t3ven-notify.service"
@@ -248,7 +248,7 @@
       "type": "backend",
       "label": "pocket :8792",
       "sublabel": "page + sessions, /t3ven",
-      "explanation": "Serves the built page with no token in it, and POST /t3ven/v1/session: a page that reaches it with the operator's tailnet login gets a 30-day T3 session, issued with the t3 CLI. Rebuilds dist/ on every start.",
+      "explanation": "Two jobs. It serves the built page with no token in it, and POST /t3ven/v1/session: a page that reaches it with the operator's tailnet login gets a 30-day T3 session, issued with the t3 CLI. Rebuilds dist/ on every start.",
       "sources": [
         {
           "path": "scripts/serve-dist.ts",
@@ -291,12 +291,12 @@
       "type": "backend",
       "label": "digest :8794",
       "sublabel": "4-line cards, /digest",
-      "explanation": "Writes each finished card's four lines. Admits the operator's tailnet login, or a T3 token it checks at T3's /api/auth/session. /v1/status is open, counts only.",
+      "explanation": "Writes each finished card's four lines, on the model and effort the phone sets. Admits the operator's tailnet login, or a T3 token it checks at T3's /api/auth/session. /v1/status is open, counts only.",
       "sources": [
         {
           "path": "digest/service.ts",
-          "line": 275,
-          "end_line": 303
+          "line": 288,
+          "end_line": 314
         },
         {
           "path": "deploy/systemd/t3ven-digest.service"
@@ -419,7 +419,7 @@
       "id": "evenapp-notifier",
       "from": "evenapp",
       "to": "notifier",
-      "label": "poll 60 s, tailnet only",
+      "label": "poll 60 s, operator's login",
       "variant": "dashed"
     },
     {
@@ -486,11 +486,11 @@
       "dot": "rose",
       "title": "What each arrow carries",
       "items": [
-        "Tailnet login: Tailscale Serve stamps Tailscale-User-Login; pocket's session route, the ear, the gateway and the digest take it as the key and refuse Funnel",
+        "Tailnet login: Tailscale Serve stamps Tailscale-User-Login; pocket's session route, the notifier's poll, the ear, the gateway and the digest take it as the key and refuse Funnel",
         "T3 token: read + operate, 30 days, claimed over the tailnet or paired with a code, kept per surface",
         "Ear secret, gateway secret, pairing code: the fallback when the login does not arrive",
         "Service tokens: notifier and digest read-only, gateway read + operate, 365 days",
-        "No auth: the notifier and pocket's static page, tailnet only"
+        "No auth: the notifier's widget count and pocket's static page, tailnet only"
       ]
     },
     {

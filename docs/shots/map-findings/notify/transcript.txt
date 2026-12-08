@@ -1,0 +1,35 @@
+journey notify: simulator, feature notify, fake scenario approval, ready in 30 s
+> start notify: bun scripts/notify-watch.ts
+= notify: notify: watching all threads; Even poll at http://127.0.0.1:36323/even/notify
+= poll [] -> {"notification":{"available":false}}
+= /asked for OK[\s\S]*migrate staging/
+    1/1 asked for OK just now
+    ! api: migrate staging
+    
+    Waiting for your OK to run a command
+    
+    You: Run the staging migration.
+    > Run: pnpm db:migrate --env staging
+    ____________________________________________________________
+> click
+> choose /^Open$/ (row 1 of the 3 shown, as text)
+> click
+> click
+> choose /^Allow$/ (row 1 of the 3 shown, as text)
+> click
+= server: [fake-t3] command runtime-request.respond on migrate staging: "accept"
+= notify: {"at":"2026-12-08T17:36:47.242Z","route":"even-outbox","alert":{"threadId":"fake-approval","moment":"finished","name":"api: migrate staging","key":"fake-approval:finished:2026-12-08T17:36:43.667Z"},"push":{"title":"+ api: migrate staging","message":"staging migrated.","tags":["finished"],"priority":3}}
+= stray poll, no tailnet login -> 401
+= notify: {"at":"2026-12-08T17:36:47.432Z","route":"even-poll-refused","why":"refused a poll with no tailnet login: Tailscale Serve adds one only for a request from the operator's own device","origin":null,"waiting":1}
+= poll [] -> {"notification":{"available":true,"id":"t3ven-5627e36a-1","title":"+ api: migrate staging","description":"staging migrated."}}
+= widget {"status":"1 to look at"}
+= poll ["t3ven-5627e36a-1"] -> {"notification":{"available":false}}
+= /staging migrated/
+    api: migrate staging
+    staging migrated.
+    ____________________________________________________________
+# shot docs/shots/map-findings/notify/01-glasses-after-allow.png
+    api: migrate staging
+    staging migrated.
+    ____________________________________________________________
+PASS

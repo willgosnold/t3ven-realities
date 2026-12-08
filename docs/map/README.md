@@ -2,7 +2,8 @@
 
 Interactive maps of the whole project, drawn with [Archify](https://github.com/tt-a1i/archify)
 3.3.5 (tag `v3.3.5`, commit `9045d28304f325409b5170198633bb653fc203b9`). Each box cites its
-source lines at commit `8c2b820`, and Archify checks every citation against that commit.
+source lines at commit `a8d3961`, and Archify checks every citation against that commit. The
+diagnosis review reads the analysis at `8c2b820`, the commit it reviewed.
 
 **The built pages are not in git.** They are about 12 MB and rebuild in under a minute, so this
 folder holds their sources, `build.sh` and nothing generated. Read them on the tailnet at
@@ -35,7 +36,13 @@ Install Archify for your user from the tag, not with `npx skills@latest`:
 	git clone --depth 1 --branch v3.3.5 https://github.com/tt-a1i/archify /tmp/archify
 	cp -r /tmp/archify/archify ~/.claude/skills/archify
 
-Edit a source in `src/`, then rebuild that map, or all of them:
+Edit a source in `src/`, then rebuild that map, or all of them. When the code a map cites has
+moved on, commit the code first, then move every citation to that commit:
+
+	python3 docs/map/src/repin.py HEAD
+
+It follows each cited range through the diff and through renames, and names any citation whose
+lines are gone, for a person to cite again. Then rebuild:
 
 	docs/map/build.sh bob
 	docs/map/build.sh

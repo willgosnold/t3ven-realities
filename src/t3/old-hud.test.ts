@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
-import { OLD_HUD_SUFFIXES, extractHud, withoutHudSuffix } from "./hud.ts";
+import { OLD_HUD_SUFFIXES, extractHud, withoutHudSuffix } from "./old-hud.ts";
 
 describe("extractHud on the shapes models write", () => {
   const cases: [string, string, string[], string][] = [
@@ -83,7 +83,7 @@ test("withoutHudSuffix takes either old suffix off a message, and leaves the ope
 });
 
 interface Sample { model: string; turn: number; status: string; reply: string }
-const dir = join(import.meta.dir, "fixtures");
+const dir = join(import.meta.dir, "fixtures", "old-hud");
 const samples: Sample[] = readdirSync(dir)
   .filter((f) => f.startsWith("hud-") && f.endsWith(".json"))
   .flatMap((f) => require(join(dir, f)) as Sample[])

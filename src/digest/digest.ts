@@ -3,7 +3,7 @@
 // to be its own; no working agent is asked for one. Pure, no network.
 import { asciiLine, stripMarkdown } from "../hud/text.ts";
 import type { RunId, ThreadId, ThreadShell } from "../t3/types.ts";
-import { extractHud, HUD_MAX_LINES } from "../t3po/hud.ts";
+import { extractHud, HUD_MAX_LINES } from "../t3/old-hud.ts";
 
 export const DIGEST_LINES = HUD_MAX_LINES;
 export const DIGEST_CHARS = 40;

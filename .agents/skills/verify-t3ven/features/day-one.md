@@ -13,6 +13,8 @@ pocket behave like the bad case of a guess.
 - `check-sim`: the check in the simulator, where holds and releases arrive and paints are quick.
 - `check-pocket`: the check in pocket with two bad cases simulated, which it finds.
 - `report`: the phone's Last check summary and the table to copy.
+- `hold-off`: the hold switch off. The phone's Rest after row and pocket's pad offer no hold and
+  point at the `Talk` rows; Talk opens the voice page, whose hint says tap; a real hold still talks.
 
 ## How to get to it (user POV)
 
@@ -23,6 +25,7 @@ pocket behave like the bad case of a guess.
 
     bun scripts/verify.ts run day-one          # the simulator
     bun scripts/verify.ts run day-one-pocket   # pocket, releases dropped and rebuilds 1 s late
+    bun scripts/verify.ts run hold-off hold-off-list   # the hold switch off, menus as text, then as lists
 
 Preconditions:
 
@@ -36,10 +39,19 @@ Preconditions:
 - **Done.** `Hold yes   Release yes   Rebuild quick yes` in the simulator; `Release no ... Rebuild quick no` in pocket. Shot `check-done`.
 - **Phone.** `Last check` names each answer (`Letting go arrives: no.`). Shot `phone-switches-set`.
 
+`hold-off` and `hold-off-list` (fake `working`, an ear journey so the hold is safe):
+
+- **Switch.** Rest after says `A hold talks at once.`; toggle `Hold reaches the app` off and it
+  says `A tap wakes them. Then Talk, on a card's menu, talks.` Shots `phone-hold-off`, `phone-rest-after-talk`.
+- **Talk row.** Working, `rotate staging certs`, `click`, choose `Talk`: `steer -> ... REC` and
+  `Tap when done. Double tap cancels.`, with no `hold` on the page. Shot `voice-by-talk-row`.
+- **A hold still talks.** Back on the thread, `long_press`: `steer -> ... REC`. Shot `hold-still-talks`.
+
 ## Gotchas
 
-- `hold` changes nothing the app does: a hold that arrives always talks. Its switch only records
-  what the check found, for the copy and the table.
+- `hold` changes only what the copy offers: a hold that arrives always talks. No glasses hint
+  offers a hold with the switch on either, so the glasses look the same both ways; the phone
+  and pocket's pad change.
 - Bridge storage does not survive a simulator restart, so each run starts on the G2's own answers.
 - Pocket's hold is press and release in one (`pocket.ts input hold=1200`), so its
   `long_press_release` does nothing; with Drop releases on, the release step waits its 3 s.

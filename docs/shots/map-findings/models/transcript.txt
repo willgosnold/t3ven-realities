@@ -1,0 +1,28 @@
+journey models: simulator, feature models, fake scenario digest, ?rest=never, ready in 32 s
+= /Now|agent working|1\/1/
+    1/1 done just now
+    api: add rate limit to the public api
+    
+    Rate limit added to the public API
+    Each token gets 100 requests a minute
+    Four new tests pass
+    ____________________________________________________________
+> phone: scroll to "Models"
+= phone /Card summaries\s*Sonnet 5\.5 at low effort writes each finished card/
+= phone /Voice correction\s*Haiku 5\.5 fixes names/
+= phone /Voice engine\s*Writes the final text/
+# shot docs/shots/map-findings/models/01-models-default.png (phone)
+> phone: "Correction model" = "sonnet"
+= phone /Voice correction\s*Sonnet 5\.5 fixes names/
+= phone /Fixed, no choice\s*Moonshine base[^\n]*Silero VAD v5[^\n]*Five Piper voices/
+> phone: "Summary effort" = "medium"
+= phone /Card summaries\s*Sonnet 5\.5 at medium effort writes/
+> phone: scroll to "Card summaries"
+# shot docs/shots/map-findings/models/02-models-digest-effort.png (phone)
+> phone: "Summary model" = "off"
+= phone /Card summaries\s*Off: cards show the reply's first lines/
+> phone: scroll to "Models"
+# shot docs/shots/map-findings/models/03-models-changed.png (phone)
+> phone: scroll to "Voice engine"
+# shot docs/shots/map-findings/models/04-models-fixed.png (phone)
+PASS

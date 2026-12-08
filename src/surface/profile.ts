@@ -2,7 +2,7 @@
 // nothing else, so a device, or an answer to a guess about one, is a profile and never a code
 // change. Pure: no imports.
 
-/** The gestures the app understands. A surface sends only the ones its profile lists. */
+/** The gestures the app understands. */
 export type Gesture = "double" | "hold" | "scroll" | "tap";
 
 /**
@@ -14,7 +14,11 @@ export type Gesture = "double" | "hold" | "scroll" | "tap";
 export interface Hardware {
   /** The font draws accents and typographic punctuation. False: all text folds to ASCII. */
   readonly glyphs: boolean;
-  /** A plain hold reaches the app. Read for what the copy promises; holds that arrive always talk. */
+  /**
+   * A plain hold reaches the app. False: no copy offers a hold (the phone's Rest after row,
+   * pocket's pad), and each points at the `Talk` rows. No glasses hint offers one either way.
+   * Holds that arrive always talk.
+   */
   readonly hold: boolean;
   /** `textColor` levels look different. False: every line is drawn at one level. */
   readonly levels: boolean;
@@ -67,7 +71,10 @@ export interface Profile {
   };
   /** Advance width in px of each ASCII char from 32 to 126, in order. */
   readonly advance: readonly number[];
-  /** The gestures the device can send. */
+  /**
+   * The gestures the device can send. A description, not a filter: the Even surface passes on
+   * whatever the glasses send, and only pocket's Simulate drops one from this list.
+   */
   readonly gestures: readonly Gesture[];
   /** The answers the device starts with, before the operator or the first-day check sets any. */
   readonly hardware: Hardware;

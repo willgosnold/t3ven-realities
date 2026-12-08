@@ -22,19 +22,12 @@ function port<T>(): Port<T> {
   };
 }
 
-export interface Imu {
-  x: number;
-  y: number;
-  z: number;
-}
-
 /** High-rate input that bypasses the loop. Mic frames are 16 kHz signed 16-bit little-endian mono PCM. */
 export interface Streams {
   audio: Port<Uint8Array>;
-  imu: Port<Imu>;
 }
 
-export const createStreams = (): Streams => ({ audio: port(), imu: port() });
+export const createStreams = (): Streams => ({ audio: port() });
 
 /** How long the device took to show a page, from the call to its confirmation. */
 export interface Painted {

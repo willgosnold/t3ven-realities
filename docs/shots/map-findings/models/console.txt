@@ -1,0 +1,21 @@
+log   [EvenAppBridge] Bridge initialized
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+debug [ShadowTimers] setInterval id=4 delay=30000ms queued (queue=4)
+debug [vite] connected.
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+debug [ShadowTimers] setInterval id=10 delay=10000ms queued (queue=3)
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+debug [ShadowTimers] setInterval id=18 delay=20000ms queued (queue=4)
+log   [t3ven-realities] live
+debug [ShadowTimers] setInterval id=19 delay=10000ms queued (queue=5)
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage
+log   [Simulator] Flutter Bridge intercepted: evenAppMessage

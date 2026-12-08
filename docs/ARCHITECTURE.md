@@ -36,17 +36,26 @@ Drivers at the edge run the effects and report results back as more msgs.
 - Beside the HUD, each its own program on bob: `ear/` (speech to text, and the correction pass),
   `notify/` with `scripts/notify-watch.ts` (Even Hub notifications), `gateway/`, which holds
   the T3 protocol for `android/`, T-3PO for Android, and `digest/`, which writes each finished
-  card's four lines from a read-only session (`docs/DIGEST.md`). The notifier, the gateway and the
-  digest reuse `src/hud/shell.ts`'s `deck` and `waits`, so all of them count the same cards. A
+  card's four lines from a read-only session (`docs/DIGEST.md`). The pocket service,
+  `scripts/serve-dist.ts` (unit `t3ven-pocket`), does two jobs: it serves the built pages under
+  `/t3ven`, and it issues T3 sessions to the operator's own pages over the tailnet
+  (`tailnet/session.ts`), so the phone page and pocket need no pairing code there. The
+  notifier, the gateway and the digest reuse `src/hud/shell.ts`'s `deck` and `waits`, so all of
+  them count the same cards. A
   digest reaches the loop as a `digest` msg from the `digest.watch` driver
   (`src/digest/client.ts`); nothing waits on one.
 
 ## Rules the loop keeps
 
-- `update` order: data msgs (`t3.*`) update their slices. Screens whose `alive` is false are
-  popped. Rest takes the msg next and keeps a gesture that only wakes the glasses. The top screen's `update` takes the msg, or returns nothing for the default: `double`
+- `update` order: a `notice` shows its word in the strip's aside and returns at once, and so
+  does `t3po.undone`, after it updates its slice, with `Undone` or `Nothing to undo`. Otherwise
+  data msgs (`t3.*` and the rest of `slices`) update their slices. Screens whose `alive` is false
+  are popped. Rest takes the msg next and keeps a gesture that only wakes the glasses. A scroll
+  on a menu moves the cursor and stops there. A `typed` msg goes where a hold would send words.
+  Otherwise the top screen's `update` takes the msg, or returns nothing for the default: `double`
   pops, and exits at the root, and `hold.start` talks to the screen's `talksTo` (T-3PO when a
-  screen has none, nowhere when it returns null). Then the top screen's new `wants` are issued.
+  screen has none, nowhere when it returns null). Then the cursor follows its row, and the top
+  screen's new `wants` are issued.
 - Voice: `talk(state, to)` starts a take in `State.voice` and pushes the voice screen. While it
   records, the screen wants `voice.listen`, whose driver (`src/app/voice.ts`) holds the mic and
   the ear's session, so every way off the screen closes both. Only transcripts enter `update`.
@@ -107,8 +116,8 @@ Drivers at the edge run the effects and report results back as more msgs.
 5. If the driver keeps running (a subscription, a timer), pass its stop to `keep(effect, stop)`.
    The `cancel` driver calls it when the kernel cancels the want. Return it from `wants`, never
    from `update`, since only wants get cancelled.
-6. For mic or IMU frames, call `ctx.streams.audio.subscribe(fn)` or `ctx.streams.imu.subscribe(fn)`
-   in the driver and `keep` the function it returns. Frames never go through `update`.
+6. For mic frames, call `ctx.streams.audio.subscribe(fn)` in the driver and `keep` the function
+   it returns. Frames never go through `update`.
 
 ## Add a lab page
 
@@ -124,6 +133,8 @@ Drivers at the edge run the effects and report results back as more msgs.
    glyph advances, gestures, and its `hardware` answers. Guesses get a row in
    `docs/ASSUMPTIONS.md`, and a guess code can act on gets a `Hardware` field and a check step.
 2. Implement `Surface` in `src/surface/<device>/`. Resolve a list tap to the target of the row
-   that was on screen, as `targetAt` does, and send only the gestures the profile lists.
+   that was on screen, as `targetAt` does, and pass on every gesture the device sends: the
+   profile's `gestures` describes the device and filters nothing (answers never gate input).
+   Only pocket's Simulate drops gestures, on purpose.
 3. Add an entry page that calls `startApp(surface)`. Prove it with screenshots beside the
    simulator's, as `bun scripts/pocket.ts pair` makes for pocket.

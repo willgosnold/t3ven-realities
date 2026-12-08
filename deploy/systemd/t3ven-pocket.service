@@ -1,5 +1,5 @@
 [Unit]
-Description=t3ven pocket: the HUD in a browser, from dist/, and T3 sessions for the operator over the tailnet (docs/GO-LIVE.md)
+Description=t3ven pocket: two jobs, serving dist/ (pocket and the phone page) and issuing T3 sessions to the operator's own pages over the tailnet (docs/ARCHITECTURE.md)
 After=network-online.target
 
 [Service]

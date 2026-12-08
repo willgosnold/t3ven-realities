@@ -43,6 +43,7 @@ ROWS = {
         ("Tailscale Serve vouches for the operator", "The ear secret, the pairing form, the t3po://pair link"),
     ],
     "alerts": [
+        ("Even app's notify poll carries the operator's login", "Its origin in tailnet.json; ntfy, or T-3PO for Android"),
         ("Even app mirrors phone notifications to the glasses", "Even Hub notifications from the notifier"),
         ("Notifications arrive while locked", "ntfy, or T-3PO for Android"),
     ],
@@ -52,6 +53,7 @@ ROWS = {
         ("Pocket text is as wide as on the glasses", "None needed: layout never overflows"),
     ],
     "ear": [
+        ("T3 Code's speech interface stays as read", "The ear, the default speech"),
         ("Synthetic voices mishear a word as the operator's voice does", "Correction pass; real corrections outrank; Words page. Measured 2026-12-08: mostly wrong"),
     ],
 }
@@ -148,7 +150,7 @@ def main() -> None:
         "schema_version": 1,
         "diagram_type": "architecture",
         "meta": {
-            "title": "What is unproven: 28 guesses, 4 more for Android",
+            "title": f"What is unproven: {len(placed)} guesses, {len(ANDROID)} more for Android",
             "output": "docs/map/unproven.html",
             "quality_profile": "showcase",
             "locale": "en",
@@ -167,7 +169,7 @@ def main() -> None:
     print(f"{len(placed)} rows from ASSUMPTIONS.md and {len(ANDROID)} from ANDROID.md placed on {len(cards)} parts")
 
 
-REVISION = "8c2b82019747fe42ca20304e10d815ed38f7c873"
+REVISION = "a8d3961817cddd37613a428732adcd0bead145f7"
 
 if __name__ == "__main__":
     main()

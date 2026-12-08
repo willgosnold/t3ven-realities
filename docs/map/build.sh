@@ -13,6 +13,16 @@ trap 'rm -rf "$evidence"; rm -f docs/map/*.delivery.json docs/map/*.finalize*.js
 diagrams=(system:architecture voice:sequence kernel:architecture screens:lifecycle bob:architecture models:architecture unproven:architecture maps:architecture)
 pages=(diagnosis-review phone)
 want=("$@")
+# One map: Archify's JSON verdict is printed only when it fails, and the build stops there.
+finalize() {
+	local name=$1 out
+	shift
+	if out=$(node "$archify" finalize "$@" --json); then echo "ok   $name"; else
+		echo "FAIL $name"
+		echo "$out"
+		exit 1
+	fi
+}
 wanted() { [ ${#want[@]} -eq 0 ] || [[ " ${want[*]} " == *" $1 "* ]]; }
 
 wanted unproven && python3 docs/map/src/unproven.py
@@ -21,11 +31,11 @@ for d in "${diagrams[@]}"; do
 	wanted "$name" || continue
 	repo=(--repo-root .)
 	[ "$name" = maps ] && repo=()
-	node "$archify" finalize "$type" "docs/map/src/$name.$type.json" "docs/map/$name.html" "${repo[@]}" --quality showcase --out-dir "$evidence/$name" --json >/dev/null && echo "ok   $name"
+	finalize "$name" "$type" "docs/map/src/$name.$type.json" "docs/map/$name.html" "${repo[@]}" --quality showcase --out-dir "$evidence/$name"
 done
 for p in "${pages[@]}"; do
 	wanted "$p" || continue
-	node "$archify" finalize explainer "docs/map/src/$p.archify.md" "docs/map/$p.html" --repo-root . --json >/dev/null && echo "ok   $p"
+	finalize "$p" explainer "docs/map/src/$p.archify.md" "docs/map/$p.html" --repo-root .
 done
 if wanted diagnosis; then
 	node "$archify" code-analysis prepare . --out "$evidence/analysis" --language ts --locale en >/dev/null

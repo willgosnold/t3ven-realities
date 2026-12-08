@@ -5,6 +5,7 @@ import { card } from "./card.ts";
 import { dayOne, dayOnePocket } from "./day-one.ts";
 import { decide } from "./decide.ts";
 import { digest, digestDown } from "./digest.ts";
+import { holdOffList, holdOffText } from "./hold-off.ts";
 import { menus } from "./menus.ts";
 import { menusSends, menusSendsList } from "./menus-sends.ts";
 import { models } from "./models.ts";
@@ -35,6 +36,8 @@ export const JOURNEYS: Record<string, Journey> = {
   decide,
   digest,
   "digest-down": digestDown,
+  "hold-off": holdOffText,
+  "hold-off-list": holdOffList,
   menus,
   "menus-sends": menusSends,
   "menus-sends-list": menusSendsList,

@@ -5,8 +5,8 @@ T-3PO is one long-lived T3 thread that the glasses talk to from the home screen.
 ## API for a screen author
 | Call | Does |
 |---|---|
-| `withoutHudSuffix(text)` | Takes an old build's suffix off a message, so messages sent before the digest service show as said. Nothing adds one now. |
-| `extractHud(reply)` | `{ hud: string[] \| null, body }` for replies written before the digest service. The block is hidden from the body and its lines may stand as that reply's digest; a `NEXT:` block under it is dropped and never becomes a row. `replyRows` in `src/hud/screens/quick.ts` orders the menus' reply rows: T3 Code's suggestion, then the facts, then phrases and defaults. |
+| `withoutHudSuffix(text)`, in `src/t3/old-hud.ts` | Takes an old build's suffix off a message, so messages sent before the digest service show as said. Nothing adds one now. |
+| `extractHud(reply)`, in `src/t3/old-hud.ts` | `{ hud: string[] \| null, body }` for replies written before the digest service. The block is hidden from the body and its lines may stand as that reply's digest; a `NEXT:` block under it is dropped and never becomes a row. `replyRows` in `src/hud/screens/quick.ts` orders the menus' reply rows: T3 Code's suggestion, then the facts, then phrases and defaults. |
 | `findT3po(threads, name?)` | The live T-3PO thread from the shell, or null. |
 | `ensureT3po(client, { threads, name? })` | Finds T-3PO, or creates, tags and pins it with the standing instructions. Returns `{ threadId, created }`. |
 | `resetT3po(client, { threads, name? })` | Launches a fresh T-3PO on the old one's model, then archives every older one. The phone page's Reset T-3PO. |
@@ -88,7 +88,7 @@ Five runs each, three then two at once, Opus 5.5 medium, seconds the median of T
 
 ## Before the digest service
 
-Until prompt v5, every message from the glasses carried `HUD_SUFFIX`, which asked the working agent for a `HUD:` block of four lines and up to three `NEXT:` replies; the runs that tuned it (87 of 87 blocks parsed; NEXT options 93% sendable but 58% on failures) are in [`docs/shots/next-rows/runs.md`](shots/next-rows/runs.md). It changed the operator's words, gave the agent a second job, showed in the thread at the desk, and covered only turns sent from the glasses. It is gone, with the scripts that asked for and scored blocks (`t3po-hud-collect.ts`, `t3po-hud-measure.ts`, `next-vs-suggestion.ts`). The fixtures in `src/t3po/fixtures/` stay as `extractHud`'s test data, since threads on the server still hold such replies.
+Until prompt v5, every message from the glasses carried `HUD_SUFFIX`, which asked the working agent for a `HUD:` block of four lines and up to three `NEXT:` replies; the runs that tuned it (87 of 87 blocks parsed; NEXT options 93% sendable but 58% on failures) are in [`docs/shots/next-rows/runs.md`](shots/next-rows/runs.md). It changed the operator's words, gave the agent a second job, showed in the thread at the desk, and covered only turns sent from the glasses. It is gone, with the scripts that asked for and scored blocks (`t3po-hud-collect.ts`, `t3po-hud-measure.ts`, `next-vs-suggestion.ts`). The fixtures in `src/t3/fixtures/old-hud/` stay as `extractHud`'s test data, since threads on the server still hold such replies.
 
 The recommendation to turn T3 Code's **Suggest next prompt** off is reversed: it must be on. That advice was an artefact of the suffix: on Claude threads the suggestion pass read the reply and copied one of our own `NEXT:` lines, 41 of 41 times. With the suffix gone, T3 Code's suggestion is the only suggested reply, and `docs/DIGEST.md` measures it.
 

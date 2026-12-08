@@ -8,7 +8,11 @@ service that does not answer, or is older, shows its row as unavailable with `Tr
 ## Sub-features
 
 - `models-t3po`: T-3PO's model and Reset ([T-3PO](t3po.md), journey `t3po-model`).
-- `models-digest`: `Card summaries`: Haiku, Sonnet or Opus 5.5, or Off, each with its cost.
+- `models-digest`: `Card summaries`: `Summary model` (Haiku, Sonnet or Opus 5.5, or Off, each
+  with its cost) and `Summary effort` (low, medium, high). A digest service older than the effort
+  setting shows no effort field.
+- `models-fixed`: `Fixed, no choice`: one read-only line naming Moonshine, Silero VAD and the
+  lexicon's Piper voices, which run with no setting.
 - `models-correction`: `Voice correction`: model and effort, or Off; applies from the next words.
 - `models-engine`: `Voice engine`: the engines on disk; applies when the ear restarts.
 - `models-unavailable`: an unreachable service's row says `Unavailable` and offers `Try again`.
@@ -26,9 +30,11 @@ Preconditions:
 - Fake scenario `digest`, `?rest=never`, `--digest stub`, and an ear of the journey's own on a
   free port whose settings file is `.sim/ear-settings.json`. Neither touches a deployed service.
 
-- **Defaults.** `Card summaries  Sonnet 5.5 writes each finished card ...`, `Voice correction  Haiku 5.5 fixes names ...`, `Voice engine  Writes the final text ...`. Shot `models-default`.
+- **Defaults.** `Card summaries  Sonnet 5.5 at low effort writes each finished card ...`, `Voice correction  Haiku 5.5 fixes names ...`, `Voice engine  Writes the final text ...`. Shot `models-default`.
 - **Correction.** Pick `Sonnet 5.5` under `Correction model`. The row reads `Sonnet 5.5 fixes names`, and `.sim/ear-settings.json` holds `"model":"sonnet"`.
-- **Digest.** Pick `Off` under `Card summaries`. The row reads `Off: cards show the reply's first lines`, and `.sim/digest.json` holds `"model":"off"`. Shot `models-changed`.
+- **Fixed.** `Fixed, no choice` names `Moonshine base`, `Silero VAD v5` and `Five Piper voices`. Shot `models-fixed`.
+- **Effort.** Pick `Medium` under `Summary effort`. The row reads `Sonnet 5.5 at medium effort writes`, and `.sim/digest.json` holds `"effort":"medium"`. Shot `models-digest-effort`.
+- **Digest.** Pick `Off` under `Summary model`. The row reads `Off: cards show the reply's first lines`, and `.sim/digest.json` holds `"model":"off"`. Shot `models-changed`.
 
 ## Gotchas
 

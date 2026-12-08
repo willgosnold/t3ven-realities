@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "What is unproven: 28 guesses, 4 more for Android",
+    "title": "What is unproven: 30 guesses, 4 more for Android",
     "output": "docs/map/unproven.html",
     "quality_profile": "showcase",
     "locale": "en",
@@ -12,7 +12,7 @@
       "url": "https://github.com/willgosnold/t3ven-realities.git",
       "provider": "github",
       "link_mode": "web",
-      "revision": "8c2b82019747fe42ca20304e10d815ed38f7c873"
+      "revision": "a8d3961817cddd37613a428732adcd0bead145f7"
     },
     "legend": {
       "entries": {
@@ -49,13 +49,13 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 35,
-          "end_line": 35
+          "line": 36,
+          "end_line": 36
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 38,
-          "end_line": 40
+          "line": 39,
+          "end_line": 41
         }
       ]
     },
@@ -75,7 +75,7 @@
         {
           "path": "docs/ASSUMPTIONS.md",
           "line": 22,
-          "end_line": 44
+          "end_line": 46
         }
       ]
     },
@@ -95,7 +95,7 @@
         {
           "path": "docs/ASSUMPTIONS.md",
           "line": 19,
-          "end_line": 34
+          "end_line": 35
         }
       ]
     },
@@ -139,13 +139,13 @@
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 37,
-          "end_line": 37
+          "line": 38,
+          "end_line": 38
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 45,
-          "end_line": 46
+          "line": 47,
+          "end_line": 48
         }
       ]
     },
@@ -169,8 +169,8 @@
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 42,
-          "end_line": 43
+          "line": 44,
+          "end_line": 45
         }
       ]
     },
@@ -189,25 +189,25 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 30,
-          "end_line": 30
+          "line": 31,
+          "end_line": 31
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 32,
-          "end_line": 32
+          "line": 33,
+          "end_line": 33
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 36,
-          "end_line": 36
+          "line": 37,
+          "end_line": 37
         }
       ]
     },
     {
       "id": "alerts",
       "type": "security",
-      "label": "Alerts (2)",
+      "label": "Alerts (3)",
       "sublabel": "Even Hub, phone mirror",
       "row": 2,
       "col": 0,
@@ -215,24 +215,29 @@
         210,
         62
       ],
-      "explanation": "Even app mirrors phone notifications to the glasses: else Even Hub notifications from the notifier. Notifications arrive while locked: else ntfy, or T-3PO for Android.",
+      "explanation": "Even app's notify poll carries the operator's login: else Its origin in tailnet.json; ntfy, or T-3PO for Android. Even app mirrors phone notifications to the glasses: else Even Hub notifications from the notifier. Notifications arrive while locked: else ntfy, or T-3PO for Android.",
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 24,
-          "end_line": 24
+          "line": 23,
+          "end_line": 23
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 33,
-          "end_line": 33
+          "line": 25,
+          "end_line": 25
+        },
+        {
+          "path": "docs/ASSUMPTIONS.md",
+          "line": 34,
+          "end_line": 34
         }
       ]
     },
     {
       "id": "ear",
       "type": "security",
-      "label": "ear (1)",
+      "label": "ear (2)",
       "sublabel": "tested: mostly wrong",
       "row": 3,
       "col": 1,
@@ -240,13 +245,13 @@
         210,
         62
       ],
-      "explanation": "Synthetic voices mishear a word as the operator's voice does: else Correction pass; real corrections outrank; Words page. Measured 2026-12-08: mostly wrong.",
+      "explanation": "T3 Code's speech interface stays as read: else The ear, the default speech. Synthetic voices mishear a word as the operator's voice does: else Correction pass; real corrections outrank; Words page. Measured 2026-12-08: mostly wrong.",
       "emphasis": true,
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 41,
-          "end_line": 41
+          "line": 42,
+          "end_line": 43
         }
       ]
     },
@@ -401,8 +406,9 @@
     },
     {
       "dot": "emerald",
-      "title": "Alerts: 2",
+      "title": "Alerts: 3",
       "items": [
+        "Even app's notify poll carries the operator's login. Else: Its origin in tailnet.json; ntfy, or T-3PO for Android",
         "Even app mirrors phone notifications to the glasses. Else: Even Hub notifications from the notifier",
         "Notifications arrive while locked. Else: ntfy, or T-3PO for Android"
       ]
@@ -418,8 +424,9 @@
     },
     {
       "dot": "rose",
-      "title": "ear: 1",
+      "title": "ear: 2",
       "items": [
+        "T3 Code's speech interface stays as read. Else: The ear, the default speech",
         "Synthetic voices mishear a word as the operator's voice does. Else: Correction pass; real corrections outrank; Words page. Measured 2026-12-08: mostly wrong"
       ]
     },

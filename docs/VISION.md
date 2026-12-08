@@ -33,7 +33,8 @@ One gesture has one meaning on every screen. Temple and ring send the same gestu
 Hold routes by context: on a thread it messages that thread, on a question it answers it, on
 home it goes to T-3PO, the concierge thread that starts new work. Tap-then-hold belongs to the
 system menu, so nothing uses it. Whether a plain hold reaches an app on real glasses is not yet
-known, so talking always has a tap path as well, and recording never depends on the release. Head gestures (nod yes, shake no) are a lab experiment.
+known, so talking always has a tap path as well, and recording never depends on the release. Head gestures (nod yes, shake no) are an idea not yet
+tried (`docs/SPECS.md`, Labs).
 
 Status glyphs are ASCII and fixed: `?` asks a question, `+` finished with a result the operator
 has not seen, `x` failed, `>` working, `!` waiting for an approval (rare), two spaces for idle.
@@ -84,7 +85,8 @@ has not seen, `x` failed, `>` working, `!` waiting for an approval (rare), two s
    separate digest service writes each finished card's four lines, and the thread screen shows
    them first; suggested replies are T3 Code's own (`docs/DIGEST.md`).
 6. **Labs.** Risky ideas live in `src/labs/`, off by default, and merge only with evidence.
-   Current labs: a full-bitmap canvas renderer, and head gestures from the IMU.
+   Current labs: a full-bitmap canvas renderer, the ear alone, and menus painted as text. Head
+   gestures from the IMU are an idea not yet tried, with no lab.
 7. **Proof on the real surface.** Every feature ships with simulator screenshots and tests of
    its pure logic.
 8. **Every wake is a cold start.** The page can die whenever the phone locks. The session and

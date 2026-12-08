@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { idlePad, padStep, PAD_TIMING, type PadEvent, type PadGesture } from "./pad.ts";
+import { idlePad, padCaption, padStep, PAD_TIMING, type PadEvent, type PadGesture } from "./pad.ts";
 
 /** Runs events in order, ticking every timer that falls due before the next event. */
 function gestures(events: PadEvent[]): PadGesture[] {
@@ -58,4 +58,10 @@ test("a sideways drag is not a swipe", () => {
 
 test("a swipe right after a tap sends the tap first", () => {
   expect(gestures([down(0), up(50), down(120, 200), move(150, 150), up(170)])).toEqual(["tap", "next"]);
+});
+
+test("the pad's caption offers a hold only while pocket's hold answer is yes, else the Mic and the Talk rows", () => {
+  expect(padCaption(true)).toContain("hold to talk");
+  expect(padCaption(false)).not.toMatch(/hold/i);
+  expect(padCaption(false)).toContain("Talk");
 });

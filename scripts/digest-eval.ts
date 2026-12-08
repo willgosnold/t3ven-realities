@@ -12,6 +12,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { CLAUDE_MODEL_IDS, claudeBin } from "../ear/revise.ts";
 import { claudeSummarize, writeDigest } from "../digest/model.ts";
+import { DIGEST_DEFAULT_EFFORT } from "../src/digest/client.ts";
 import { DIGEST_SYSTEM, digestPrompt, type TurnInput } from "../digest/prompt.ts";
 import { acceptDigest, DIGEST_CHARS, freeDigest } from "../src/digest/digest.ts";
 import { grid } from "../src/hud/page.ts";
@@ -114,7 +115,7 @@ async function candidates() {
     const input: TurnInput = { request: t.prompt, status: t.status === "failed" ? "failed" : "completed", reply: t.reply };
     const timed = async (m: "haiku" | "sonnet") => {
       const t0 = performance.now();
-      const out = await writeDigest(summarize, input, m).catch(() => ({ lines: null, calls: 0 }));
+      const out = await writeDigest(summarize, input, m, DIGEST_DEFAULT_EFFORT).catch(() => ({ lines: null, calls: 0 }));
       return { lines: out.lines, raw: out.lines?.join("\n") ?? "", calls: out.calls, ms: Math.round(performance.now() - t0) };
     };
     const free = freeDigest(t.reply);
