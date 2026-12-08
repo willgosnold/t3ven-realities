@@ -206,6 +206,11 @@ describe("the door: dictated text from anything on the tailnet", () => {
     expect(await lastToT3po()).toBe(before);
   });
 
+  test("a shell tool may send the words as plain text", async () => {
+    const res = await fetch(gw.url + "/v1/say", { method: "POST", headers: { authorization: `Bearer ${SECRET}`, "content-type": "text/plain" }, body: 'He said "hi" \\ ok\n' });
+    expect(await res.json()).toEqual({ routed: "none", text: 'He said "hi" \\ ok\n', sent: false });
+  });
+
   test("a bare address is addressed but sends nothing: the door cannot open a take", async () => {
     expect((await post("/v1/say", { text: "Hey T-3PO." })).body).toEqual({ routed: "t3po", text: "", sent: false });
   });

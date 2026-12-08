@@ -1,0 +1,35 @@
+#!/bin/sh
+# Say its name at the desk and the words go to T-3PO. Handy's transcription hook (docs/WAKE.md):
+# Handy writes the transcript to stdin and pastes what this prints. Also a command for any tool
+# that can run one: `t3po-hook "Hey T-3PO, what's running?"`.
+#
+# The gateway on bob decides (POST /v1/say): words that start with a wake phrase go to T-3PO and
+# nothing is pasted; anything else pastes exactly as it came. If the gateway is down, slow or
+# refuses, the text pastes as it came, so nothing is lost. Over the tailnet it needs no secret.
+#
+#   T3PO_GATEWAY   the gateway (default https://bob.tail3b824a.ts.net/t3po)
+#   T3PO_SECRET    the gateway's secret, only off the tailnet
+GATEWAY="${T3PO_GATEWAY:-https://bob.tail3b824a.ts.net/t3po}"
+# Handy started from the Dock has no shell PATH, so look where curl lives.
+CURL=$(command -v curl 2>/dev/null || echo /usr/bin/curl)
+
+if [ "$#" -gt 0 ]; then
+  text="$*"
+else
+  # Keep trailing newlines: the x stops $(...) from eating them.
+  text=$(cat; printf x)
+  text=${text%x}
+fi
+
+answer=$(printf '%s' "$text" | "$CURL" -sS --fail --max-time 4 \
+  -H 'content-type: text/plain; charset=utf-8' \
+  ${T3PO_SECRET:+-H "authorization: Bearer $T3PO_SECRET"} \
+  --data-binary @- "$GATEWAY/v1/say" 2>/dev/null)
+
+case "$answer" in
+  *'"routed":"t3po"'*)
+    sent=$(printf '%s' "$answer" | sed -n 's/.*"text":"\(.*\)","sent".*/\1/p')
+    echo "Sent to T-3PO: $sent" >&2
+    ;;
+  *) printf '%s' "$text" ;;
+esac

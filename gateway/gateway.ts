@@ -74,9 +74,11 @@ function sameSecret(given: string, secret: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/** The words in a request, trimmed unless `asSaid`: the door hands unaddressed text back exactly as it came. */
+/** The words in a request, trimmed unless `asSaid`: the door hands unaddressed text back exactly as it came, JSON or plain. */
 async function textOf(req: Request, { asSaid = false } = {}): Promise<string> {
-  const body = (await req.json().catch(() => null)) as { text?: unknown } | null;
+  // A shell tool sends the words as plain text: no JSON to escape them in.
+  const plain = asSaid && (req.headers.get("content-type") ?? "").startsWith("text/plain");
+  const body = plain ? { text: await req.text() } : ((await req.json().catch(() => null)) as { text?: unknown } | null);
   const raw = typeof body?.text === "string" ? body.text : "";
   if (!raw.trim()) throw new HttpError(400, "say what? send {\"text\": \"...\"}");
   if (raw.length > TEXT_MAX) throw new HttpError(413, `text over ${TEXT_MAX} characters`);
