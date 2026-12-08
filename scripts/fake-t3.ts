@@ -345,7 +345,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
       });
       seen.lastVisitedAt = now();
       shellChanged(seen);
-      const t = newThread("fake-finished", "proj-api", "fix oauth redirect");
+      const t = newThread("fake-finished", "proj-api", "fix the oauth redirect loop in the callback handler and add a regression test");
       t.lastVisitedAt = now();
       await startRun(t, "Fix the oauth redirect loop.", async (turn) => {
         await turn.tool(...read("/fake/api/src/auth.ts"), 0);
