@@ -1,0 +1,28 @@
+// Every journey, by name. `bun scripts/verify.ts list` prints them. Keep the table alphabetical.
+import type { Journey } from "../lib/journey.ts";
+import { actions } from "./actions.ts";
+import { card } from "./card.ts";
+import { decide } from "./decide.ts";
+import { notify } from "./notify.ts";
+import { now } from "./now.ts";
+import { pairing } from "./pairing.ts";
+import { rest } from "./rest.ts";
+import { t3po } from "./t3po.ts";
+import { t3poUndo } from "./t3po-undo.ts";
+import { reply, thread } from "./thread.ts";
+import { voice } from "./voice.ts";
+
+export const JOURNEYS: Record<string, Journey> = {
+  actions,
+  card,
+  decide,
+  notify,
+  now,
+  pairing,
+  reply,
+  rest,
+  t3po,
+  "t3po-undo": t3poUndo,
+  thread,
+  voice,
+};
