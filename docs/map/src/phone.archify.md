@@ -2,28 +2,29 @@
 
 The HUD is one pure kernel. It runs in the Even app for the glasses and in a browser as pocket. It talks to T3 Code and two services on bob over one tailnet name. Android reaches T3 only through the gateway.
 
-- Glasses and pocket hold a paired T3 token and the ear's secret, and nothing else.[](source:system)
+- Over the tailnet the operator's login is the key. A T3 token and the ear's secret are the fallback.[](source:trust)
 - Five services on bob run as user units on 127.0.0.1, behind Tailscale Serve.[](source:units)
-- 26 hardware guesses each have a fallback that works today.[](source:assumptions)
+- 28 guesses each have a fallback that works today.[](source:assumptions)
 
-@answer scope="main at commit 1ee7fc7, 2026-12-08. The diagrams with the same facts are on the other maps."
-@meta locale=en repo_url=https://github.com/willgosnold/t3ven-realities.git repo_revision=1ee7fc778ed0ba36980e9750fff53f7311aa4f62
-@source system title="app.json: the network whitelist" path=app.json lines=10:18
-@source units title="scripts/services.sh install" path=scripts/services.sh lines=30:62
-@source assumptions title="docs/ASSUMPTIONS.md" path=docs/ASSUMPTIONS.md lines=17:44
-@source ear title="The ear's final and correction" path=ear/serve.ts lines=147:175
+@answer scope="main at commit 8c2b820, 2026-12-08. The diagrams with the same facts are on the other maps."
+@meta locale=en repo_url=https://github.com/willgosnold/t3ven-realities.git repo_revision=8c2b82019747fe42ca20304e10d815ed38f7c873
+@source trust title="tailnet/trust.ts: the login is the key" path=tailnet/trust.ts lines=1:6
+@source units title="scripts/services.sh install" path=scripts/services.sh lines=31:63
+@source assumptions title="docs/ASSUMPTIONS.md" path=docs/ASSUMPTIONS.md lines=17:46
+@source ear title="The ear's final and correction" path=ear/serve.ts lines=154:182
 @source say title="The say driver" path=src/app/drivers.ts lines=118:129
 
 ## What each arrow carries {#arrows}
 
 | From, to | Carries |
 | --- | --- |
-| HUD to T3 Code | WSS and HTTPS on `/`, the paired T3 token: read and operate, 30 days |
-| HUD to ear | WSS on `/ear`, the ear's secret in the first message |
-| HUD to digest | Server-sent events on `/digest`, the same T3 token |
-| Even app to notifier | A poll of `/even/notify` every 60 s, no auth |
+| HUD to pocket | `POST /t3ven/v1/session` with the tailnet login; back comes a T3 token: read and operate, 30 days |
+| HUD to T3 Code | WSS and HTTPS on `/`, that T3 token, or one paired with a code |
+| HUD to ear | WSS on `/ear`, the tailnet login, else the ear's secret |
+| HUD to digest | Server-sent events on `/digest`, the login or the T3 token |
+| Even app to notifier | A poll of `/even/notify` every 60 s, no secret, Funnel refused |
 | Browser to pocket | `GET /t3ven/pocket.html`, no auth, no token in the page |
-| Android to gateway | HTTPS on `/t3po`, the gateway's secret |
+| Android to gateway | HTTPS on `/t3po`, the tailnet login, else the gateway's secret |
 | Gateway to T3 Code | The `t3ven-gateway` token: read and operate, 365 days |
 | Notifier, digest to T3 | Read-only tokens, 365 days |
 | Ear, digest to Claude | `claude -p` on bob, no tools |
@@ -32,7 +33,7 @@ The HUD is one pure kernel. It runs in the Even app for the glasses and in a bro
 
 @list ordered=true
 | Hold, or tap Talk. The voice screen opens and the strip names the destination. |
-| The HUD opens `/ear` with the ear's secret, the hints and the thread's last lines. The ear merges in the lexicon. |
+| The HUD opens `/ear` with the tailnet login or the ear's secret, the hints and the thread's last lines. The ear merges in the lexicon. |
 | Mic frames stream to the ear. Partials come back every 300 ms. |
 | Let go, tap, or 2 s of silence ends it. The final arrives with names snapped. |
 | Haiku corrects the final. It lands in place only within 1.5 s. |
@@ -46,7 +47,7 @@ The HUD is one pure kernel. It runs in the Even app for the glasses and in a bro
 | --- | --- |
 | `t3ven-ear` | 8765, `/ear`, no T3 session |
 | `t3ven-notify` | 8791, `/even`, `t3ven-notify` read |
-| `t3ven-pocket` | 8792, `/t3ven`, none; rebuilds `dist/` at start |
+| `t3ven-pocket` | 8792, `/t3ven`, issues device sessions with the `t3` CLI; rebuilds `dist/` at start |
 | `t3ven-gateway` | 8793, `/t3po`, `t3ven-gateway` read and operate |
 | `t3ven-digest` | 8794, `/digest`, `t3ven-digest` read |
 | `t3ven-lexicon` | Timer at 04:00, the notifier's read token |
@@ -71,8 +72,8 @@ The HUD is one pure kernel. It runs in the Even app for the glasses and in a bro
 | G2 display | 7: rest settings, ASCII, one brightness level, text only |
 | Paint path | 4: text menus and slow pacing by switch |
 | Gestures | 4: Talk rows, silence ends a take, firmware lists |
-| Even app and phone | 3: cold-start restore, pair again, phrases in memory |
-| Network | 2: pocket in the browser, first lines without the digest |
+| Even app and phone | 4: cold-start restore, pair again, phrases in memory, the pairing form |
+| Tailnet and network | 3: secrets and codes, pocket in the browser, first lines |
 | Alerts | 2: Even Hub notifications, ntfy, Android |
 | Pocket | 3: the simulator is the reference |
 | Ear | 1: measured mostly wrong; real corrections outrank it |

@@ -12,7 +12,7 @@
       "url": "https://github.com/willgosnold/t3ven-realities.git",
       "provider": "github",
       "link_mode": "web",
-      "revision": "1ee7fc778ed0ba36980e9750fff53f7311aa4f62"
+      "revision": "8c2b82019747fe42ca20304e10d815ed38f7c873"
     }
   },
   "layout": {
@@ -39,8 +39,8 @@
         },
         {
           "path": "src/phone/page.ts",
-          "line": 227,
-          "end_line": 274
+          "line": 233,
+          "end_line": 280
         }
       ],
       "row": 2,
@@ -322,7 +322,7 @@
       "id": "phone-correct",
       "from": "phone",
       "to": "correct",
-      "label": "PUT /settings, ear secret",
+      "label": "PUT /settings, login or ear secret",
       "variant": "security"
     },
     {
@@ -336,7 +336,7 @@
       "id": "phone-digest",
       "from": "phone",
       "to": "digestm",
-      "label": "PUT /v1/settings, T3 token",
+      "label": "PUT /v1/settings, login or token",
       "variant": "security"
     },
     {

@@ -2,7 +2,7 @@
 
 Interactive maps of the whole project, drawn with [Archify](https://github.com/tt-a1i/archify)
 3.3.5 (tag `v3.3.5`, commit `9045d28304f325409b5170198633bb653fc203b9`). Each box cites its
-source lines at commit `1ee7fc7`, and Archify checks every citation against that commit. Open
+source lines at commit `8c2b820`, and Archify checks every citation against that commit. Open
 `maps.html`. On the tailnet the same pages are at `https://bob.tail3b824a.ts.net/apk/map/`.
 Tailscale Serve's file server redirects any URL ending in `index.html` to the parent folder, so
 the hub is `maps.html`, and `index.html` is a copy of it that the folder URL serves.
@@ -53,4 +53,4 @@ one.
   carries the same facts as tables.
 - `screens.html` leaves out the hold and double-tap arrows and the Approve screen, and names
   them in a card. Archify could not lay out all 21 moves readably.
-- The diagnosis covers the 189 TypeScript files only, not the Python or the Kotlin.
+- The diagnosis covers the 192 TypeScript files only, not the Python or the Kotlin.

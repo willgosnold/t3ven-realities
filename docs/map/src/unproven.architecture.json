@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "What is unproven: 26 hardware guesses, 4 Android guesses",
+    "title": "What is unproven: 28 guesses, 4 more for Android",
     "output": "docs/map/unproven.html",
     "quality_profile": "showcase",
     "locale": "en",
@@ -12,7 +12,7 @@
       "url": "https://github.com/willgosnold/t3ven-realities.git",
       "provider": "github",
       "link_mode": "web",
-      "revision": "1ee7fc778ed0ba36980e9750fff53f7311aa4f62"
+      "revision": "8c2b82019747fe42ca20304e10d815ed38f7c873"
     },
     "legend": {
       "entries": {
@@ -49,13 +49,13 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 34,
-          "end_line": 34
+          "line": 35,
+          "end_line": 35
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 37,
-          "end_line": 39
+          "line": 38,
+          "end_line": 40
         }
       ]
     },
@@ -75,14 +75,14 @@
         {
           "path": "docs/ASSUMPTIONS.md",
           "line": 22,
-          "end_line": 42
+          "end_line": 44
         }
       ]
     },
     {
       "id": "evenapp",
       "type": "security",
-      "label": "Even app + phone (3)",
+      "label": "Even app + phone (4)",
       "sublabel": "storage, restarts, lock",
       "row": 1,
       "col": 0,
@@ -90,22 +90,12 @@
         210,
         62
       ],
-      "explanation": "Bridge storage keeps 20 KB under one key: else Default rows; phrases kept in memory. Even app restart keeps the session: else Pair again with one code. Page survives a phone lock: else Every wake is a cold start, restored.",
+      "explanation": "Bridge storage keeps 20 KB under one key: else Default rows; phrases kept in memory. Even app restart keeps the session: else Pair again with one code. Even app's page counts as the operator's own: else The pairing form with a t3 pair code, or its origin in tailnet.json. Page survives a phone lock: else Every wake is a cold start, restored.",
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
           "line": 19,
-          "end_line": 19
-        },
-        {
-          "path": "docs/ASSUMPTIONS.md",
-          "line": 24,
-          "end_line": 24
-        },
-        {
-          "path": "docs/ASSUMPTIONS.md",
-          "line": 33,
-          "end_line": 33
+          "end_line": 34
         }
       ]
     },
@@ -149,28 +139,28 @@
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 36,
-          "end_line": 36
+          "line": 37,
+          "end_line": 37
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 43,
-          "end_line": 44
+          "line": 45,
+          "end_line": 46
         }
       ]
     },
     {
       "id": "network",
       "type": "security",
-      "label": "Packaged build's network (2)",
-      "sublabel": "tailnet origin, /digest",
+      "label": "Tailnet and network (3)",
+      "sublabel": "Serve, origin, /digest",
       "row": 2,
       "col": 1,
       "size": [
         210,
         62
       ],
-      "explanation": "Digest service is reachable from the app: else Cards keep the reply's first lines. Tailnet HTTPS origin is allowed in a packaged build: else Pocket in the phone browser.",
+      "explanation": "Digest service is reachable from the app: else Cards keep the reply's first lines. Tailnet HTTPS origin is allowed in a packaged build: else Pocket in the phone browser. Tailscale Serve vouches for the operator: else The ear secret, the pairing form, the t3po://pair link.",
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
@@ -179,8 +169,8 @@
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 41,
-          "end_line": 41
+          "line": 42,
+          "end_line": 43
         }
       ]
     },
@@ -199,18 +189,18 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 29,
-          "end_line": 29
+          "line": 30,
+          "end_line": 30
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 31,
-          "end_line": 31
+          "line": 32,
+          "end_line": 32
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 35,
-          "end_line": 35
+          "line": 36,
+          "end_line": 36
         }
       ]
     },
@@ -229,13 +219,13 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 23,
-          "end_line": 23
+          "line": 24,
+          "end_line": 24
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 32,
-          "end_line": 32
+          "line": 33,
+          "end_line": 33
         }
       ]
     },
@@ -255,8 +245,8 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 40,
-          "end_line": 40
+          "line": 41,
+          "end_line": 41
         }
       ]
     },
@@ -275,8 +265,8 @@
       "sources": [
         {
           "path": "docs/ANDROID.md",
-          "line": 116,
-          "end_line": 130
+          "line": 125,
+          "end_line": 139
         }
       ]
     },
@@ -392,19 +382,21 @@
     },
     {
       "dot": "violet",
-      "title": "Even app + phone: 3",
+      "title": "Even app + phone: 4",
       "items": [
         "Bridge storage keeps 20 KB under one key. Else: Default rows; phrases kept in memory",
         "Even app restart keeps the session. Else: Pair again with one code",
+        "Even app's page counts as the operator's own. Else: The pairing form with a t3 pair code, or its origin in tailnet.json",
         "Page survives a phone lock. Else: Every wake is a cold start, restored"
       ]
     },
     {
       "dot": "cyan",
-      "title": "Packaged build's network: 2",
+      "title": "Tailnet and network: 3",
       "items": [
         "Digest service is reachable from the app. Else: Cards keep the reply's first lines",
-        "Tailnet HTTPS origin is allowed in a packaged build. Else: Pocket in the phone browser"
+        "Tailnet HTTPS origin is allowed in a packaged build. Else: Pocket in the phone browser",
+        "Tailscale Serve vouches for the operator. Else: The ear secret, the pairing form, the t3po://pair link"
       ]
     },
     {

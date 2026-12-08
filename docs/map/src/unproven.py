@@ -34,11 +34,13 @@ ROWS = {
     "evenapp": [
         ("Bridge storage keeps 20 KB under one key", "Default rows; phrases kept in memory"),
         ("Even app restart keeps the session", "Pair again with one code"),
+        ("Even app's page counts as the operator's own", "The pairing form with a t3 pair code, or its origin in tailnet.json"),
         ("Page survives a phone lock", "Every wake is a cold start, restored"),
     ],
     "network": [
         ("Digest service is reachable from the app", "Cards keep the reply's first lines"),
         ("Tailnet HTTPS origin is allowed in a packaged build", "Pocket in the phone browser"),
+        ("Tailscale Serve vouches for the operator", "The ear secret, the pairing form, the t3po://pair link"),
     ],
     "alerts": [
         ("Even app mirrors phone notifications to the glasses", "Even Hub notifications from the notifier"),
@@ -68,7 +70,7 @@ PARTS = {
     "evenapp": ("Even app + phone", "storage, restarts, lock", 1, 0),
     "hud": ("HUD kernel", "pure; no guess inside", 1, 1),
     "paint": ("Paint path", "rebuilds, updates", 1, 2),
-    "network": ("Packaged build's network", "tailnet origin, /digest", 2, 1),
+    "network": ("Tailnet and network", "Serve, origin, /digest", 2, 1),
     "pocket": ("Pocket", "the browser stand-in", 2, 2),
     "alerts": ("Alerts", "Even Hub, phone mirror", 2, 0),
     "ear": ("ear", "tested: mostly wrong", 3, 1),
@@ -127,7 +129,7 @@ def main() -> None:
                 ranges = [(ranges[0][0], ranges[-1][1])]
             c["sources"] = [{"path": "docs/ASSUMPTIONS.md", "line": a, "end_line": b} for a, b in ranges]
         if pid == "android":
-            c["sources"] = [{"path": "docs/ANDROID.md", "line": 116, "end_line": 130}]
+            c["sources"] = [{"path": "docs/ANDROID.md", "line": 125, "end_line": 139}]
         if pid == "hud":
             c["sources"] = [{"path": "src/surface/profile.ts", "line": 14, "end_line": 27}]
             c["href"] = "kernel.html?theme=dark"
@@ -146,7 +148,7 @@ def main() -> None:
         "schema_version": 1,
         "diagram_type": "architecture",
         "meta": {
-            "title": "What is unproven: 26 hardware guesses, 4 Android guesses",
+            "title": "What is unproven: 28 guesses, 4 more for Android",
             "output": "docs/map/unproven.html",
             "quality_profile": "showcase",
             "locale": "en",
@@ -165,7 +167,7 @@ def main() -> None:
     print(f"{len(placed)} rows from ASSUMPTIONS.md and {len(ANDROID)} from ANDROID.md placed on {len(cards)} parts")
 
 
-REVISION = "1ee7fc778ed0ba36980e9750fff53f7311aa4f62"
+REVISION = "8c2b82019747fe42ca20304e10d815ed38f7c873"
 
 if __name__ == "__main__":
     main()

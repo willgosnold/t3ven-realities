@@ -12,7 +12,7 @@
       "url": "https://github.com/willgosnold/t3ven-realities.git",
       "provider": "github",
       "link_mode": "web",
-      "revision": "1ee7fc778ed0ba36980e9750fff53f7311aa4f62"
+      "revision": "8c2b82019747fe42ca20304e10d815ed38f7c873"
     },
     "views": [
       {
@@ -69,17 +69,22 @@
       "label": "Tailscale Serve",
       "sublabel": "bob.tail3b824a.ts.net",
       "tag": "tailnet only",
-      "explanation": "Set by hand from docs/GO-LIVE.md; no script runs tailscale serve. Paths: / T3, /ear, /even, /t3ven, /t3po, /digest, and /apk/ for files.",
+      "explanation": "Set by hand from docs/GO-LIVE.md; no script runs tailscale serve. Stamps each request with the caller's Tailscale-User-Login, which the services take as the operator's key. Paths: / T3, /ear, /even, /t3ven, /t3po, /digest, and /apk/ for files.",
       "sources": [
         {
           "path": "docs/GO-LIVE.md",
-          "line": 43,
-          "end_line": 56
+          "line": 50,
+          "end_line": 64
+        },
+        {
+          "path": "tailnet/trust.ts",
+          "line": 1,
+          "end_line": 6
         },
         {
           "path": "docs/ANDROID.md",
           "line": 53,
-          "end_line": 60
+          "end_line": 64
         }
       ],
       "row": 2,
@@ -99,7 +104,7 @@
       "sources": [
         {
           "path": "scripts/services.sh",
-          "line": 33,
+          "line": 34,
           "end_line": 51
         }
       ],
@@ -115,7 +120,7 @@
       "type": "backend",
       "label": "t3ven-ear",
       "sublabel": ":8765, bash -lc",
-      "explanation": "Restart on failure. WebSocket on any path takes the ear secret in its first message. /settings, /lexicon, /corpus take it as a bearer. /record is an open page.",
+      "explanation": "Restart on failure. WebSocket on any path admits the operator's tailnet login, else the ear secret in its first message. /settings, /lexicon, /corpus take the login or the secret as a bearer. /record is an open page.",
       "sources": [
         {
           "path": "deploy/systemd/t3ven-ear.service",
@@ -124,8 +129,8 @@
         },
         {
           "path": "ear/serve.ts",
-          "line": 234,
-          "end_line": 261
+          "line": 241,
+          "end_line": 271
         }
       ],
       "row": 0,
@@ -140,7 +145,7 @@
       "type": "backend",
       "label": "t3ven-notify",
       "sublabel": ":8791, notify-watch.ts",
-      "explanation": "GET /widget and POST /notify, no auth. Would also post to ntfy if NTFY_TOPIC were set; install sets none.",
+      "explanation": "GET /widget and POST /notify, no secret, Funnel refused. Would also post to ntfy if NTFY_TOPIC were set; install sets none.",
       "sources": [
         {
           "path": "deploy/systemd/t3ven-notify.service",
@@ -149,8 +154,8 @@
         },
         {
           "path": "scripts/notify-watch.ts",
-          "line": 48,
-          "end_line": 64
+          "line": 49,
+          "end_line": 69
         }
       ],
       "row": 1,
@@ -164,18 +169,23 @@
       "id": "pocket",
       "type": "backend",
       "label": "t3ven-pocket",
-      "sublabel": ":8792, serve-dist.ts",
-      "explanation": "ExecStartPre runs bun run build, so every start rebuilds dist/. Serves it with no auth under /t3ven.",
+      "sublabel": ":8792, page + sessions",
+      "explanation": "ExecStartPre runs bun run build, so every start rebuilds dist/. Serves it with no auth under /t3ven, and issues 30-day T3 sessions to the operator's own pages through POST /t3ven/v1/session, with the t3 CLI.",
       "sources": [
         {
           "path": "deploy/systemd/t3ven-pocket.service",
           "line": 7,
-          "end_line": 9
+          "end_line": 10
         },
         {
           "path": "scripts/serve-dist.ts",
-          "line": 24,
-          "end_line": 41
+          "line": 38,
+          "end_line": 52
+        },
+        {
+          "path": "tailnet/session.ts",
+          "line": 74,
+          "end_line": 90
         }
       ],
       "row": 2,
@@ -190,7 +200,7 @@
       "type": "backend",
       "label": "t3ven-gateway",
       "sublabel": ":8793, gateway/main.ts",
-      "explanation": "T3VEN_GATEWAY_ALL=1 lifts the demo fence. Every request needs the gateway secret, compared in constant time.",
+      "explanation": "T3VEN_GATEWAY_ALL=1 lifts the demo fence. Admits the operator's tailnet login, else the gateway secret, compared in constant time.",
       "sources": [
         {
           "path": "deploy/systemd/t3ven-gateway.service",
@@ -200,7 +210,7 @@
         {
           "path": "gateway/main.ts",
           "line": 20,
-          "end_line": 27
+          "end_line": 28
         }
       ],
       "row": 3,
@@ -215,7 +225,7 @@
       "type": "backend",
       "label": "t3ven-digest",
       "sublabel": ":8794, bash -lc",
-      "explanation": "At most two model calls at once, newest card first. Memory cache only. /v1/status open; the rest checks a caller's T3 token at T3.",
+      "explanation": "At most two model calls at once, newest card first. Memory cache only. /v1/status open; the rest admits the operator's login, or a T3 token it checks at T3.",
       "sources": [
         {
           "path": "deploy/systemd/t3ven-digest.service",
@@ -224,8 +234,8 @@
         },
         {
           "path": "digest/service.ts",
-          "line": 271,
-          "end_line": 298
+          "line": 275,
+          "end_line": 303
         }
       ],
       "row": 4,
@@ -411,6 +421,13 @@
       "variant": "security"
     },
     {
+      "id": "pocket-t3",
+      "from": "pocket",
+      "to": "t3",
+      "label": "issues 30-day sessions",
+      "variant": "security"
+    },
+    {
       "id": "gateway-digest",
       "from": "gateway",
       "to": "digest",
@@ -469,7 +486,7 @@
         "t3ven-notify: read, 365 days, also used by the lexicon",
         "t3ven-digest: read, 365 days",
         "t3ven-gateway: read + operate, 365 days",
-        "Each paired glasses or pocket device: read + operate, 30 days"
+        "Each glasses or pocket device: read + operate, 30 days, issued by pocket over the tailnet or paired with a code"
       ]
     },
     {
@@ -481,7 +498,8 @@
         "notify, digest, gateway: tokens in ~/.config/t3ven/*.env, written by services.sh install",
         "gateway: ~/.config/t3ven/gateway-secret, mode 600",
         "digest: ~/.config/t3ven/digest.json (the model) and an empty ~/.cache/t3ven-digest/cwd",
-        "pocket: dist/, rebuilt from the checkout"
+        "pocket: dist/, rebuilt from the checkout",
+        "ear, gateway, digest, pocket: ~/.config/t3ven/tailnet.json, optional, overrides the login and adds page origins"
       ]
     },
     {

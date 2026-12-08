@@ -12,7 +12,7 @@
       "url": "https://github.com/willgosnold/t3ven-realities.git",
       "provider": "github",
       "link_mode": "web",
-      "revision": "1ee7fc778ed0ba36980e9750fff53f7311aa4f62"
+      "revision": "8c2b82019747fe42ca20304e10d815ed38f7c873"
     },
     "views": [
       {
@@ -198,7 +198,7 @@
       "label": "T3 Code server",
       "sublabel": "bob :3773, served at /",
       "emphasis": true,
-      "explanation": "The operator's real workspace and the backend. Agents and T-3PO run turns here. Read and act over its own WebSocket protocol.",
+      "explanation": "The operator's real workspace and the backend. Agents and T-3PO run turns here. Read and act over its own WebSocket protocol, with a bearer token.",
       "sources": [
         {
           "path": "src/t3/client.ts",
@@ -221,8 +221,8 @@
         },
         {
           "path": "ear/serve.ts",
-          "line": 234,
-          "end_line": 261
+          "line": 241,
+          "end_line": 271
         }
       ]
     },
@@ -231,12 +231,12 @@
       "type": "backend",
       "label": "notifier :8791",
       "sublabel": "Even Hub alerts, /even",
-      "explanation": "Watches the shell and queues one alert per waiting card. GET /widget and POST /notify take no auth; a POST acknowledges queued alerts.",
+      "explanation": "Watches the shell and queues one alert per waiting card. GET /widget and POST /notify take no secret and refuse Funnel; a POST acknowledges queued alerts.",
       "sources": [
         {
           "path": "scripts/notify-watch.ts",
-          "line": 48,
-          "end_line": 64
+          "line": 49,
+          "end_line": 69
         },
         {
           "path": "deploy/systemd/t3ven-notify.service"
@@ -247,18 +247,23 @@
       "id": "pocketsvc",
       "type": "backend",
       "label": "pocket :8792",
-      "sublabel": "static dist/, /t3ven",
-      "explanation": "Serves the built page with no auth and no token in it. Rebuilds dist/ on every start.",
+      "sublabel": "page + sessions, /t3ven",
+      "explanation": "Serves the built page with no token in it, and POST /t3ven/v1/session: a page that reaches it with the operator's tailnet login gets a 30-day T3 session, issued with the t3 CLI. Rebuilds dist/ on every start.",
       "sources": [
         {
           "path": "scripts/serve-dist.ts",
-          "line": 24,
-          "end_line": 41
+          "line": 38,
+          "end_line": 52
+        },
+        {
+          "path": "tailnet/session.ts",
+          "line": 74,
+          "end_line": 90
         },
         {
           "path": "deploy/systemd/t3ven-pocket.service",
           "line": 7,
-          "end_line": 8
+          "end_line": 10
         }
       ]
     },
@@ -267,17 +272,17 @@
       "type": "backend",
       "label": "gateway :8793",
       "sublabel": "deck + actions, /t3po",
-      "explanation": "Holds the T3 protocol for Android: deck, events, say, answer, snooze, settle, T-3PO. Every request needs the gateway secret.",
+      "explanation": "Holds the T3 protocol for Android: deck, events, say, answer, snooze, settle, T-3PO. Admits the operator's tailnet login, else the gateway secret.",
       "sources": [
         {
           "path": "gateway/gateway.ts",
-          "line": 253,
-          "end_line": 276
+          "line": 256,
+          "end_line": 280
         },
         {
           "path": "gateway/main.ts",
           "line": 20,
-          "end_line": 27
+          "end_line": 28
         }
       ]
     },
@@ -286,12 +291,12 @@
       "type": "backend",
       "label": "digest :8794",
       "sublabel": "4-line cards, /digest",
-      "explanation": "Writes each finished card's four lines. Checks a caller's T3 token at T3's /api/auth/session; /v1/status is open, counts only.",
+      "explanation": "Writes each finished card's four lines. Admits the operator's tailnet login, or a T3 token it checks at T3's /api/auth/session. /v1/status is open, counts only.",
       "sources": [
         {
           "path": "digest/service.ts",
-          "line": 271,
-          "end_line": 298
+          "line": 275,
+          "end_line": 303
         },
         {
           "path": "deploy/systemd/t3ven-digest.service"
@@ -383,38 +388,45 @@
       "variant": "dashed"
     },
     {
+      "id": "hud-session",
+      "from": "hud",
+      "to": "pocketsvc",
+      "label": "claim T3 token, login",
+      "variant": "security"
+    },
+    {
       "id": "hud-t3",
       "from": "hud",
       "to": "t3",
-      "label": "WSS + HTTPS, paired T3 token",
+      "label": "WSS + HTTPS, T3 token",
       "variant": "security"
     },
     {
       "id": "hud-ear",
       "from": "hud",
       "to": "ear",
-      "label": "WSS /ear, ear secret",
+      "label": "WSS /ear, login or ear secret",
       "variant": "security"
     },
     {
       "id": "hud-digest",
       "from": "hud",
       "to": "digest",
-      "label": "SSE /digest, same T3 token",
+      "label": "SSE /digest, login or T3 token",
       "variant": "security"
     },
     {
       "id": "evenapp-notifier",
       "from": "evenapp",
       "to": "notifier",
-      "label": "poll 60 s, no auth",
+      "label": "poll 60 s, tailnet only",
       "variant": "dashed"
     },
     {
       "id": "android-gateway",
       "from": "android",
       "to": "gateway",
-      "label": "HTTPS /t3po, gateway secret",
+      "label": "HTTPS /t3po, login or secret",
       "variant": "security"
     },
     {
@@ -452,6 +464,12 @@
       "from": "ear",
       "to": "claude",
       "label": "final + thread lines"
+    },
+    {
+      "id": "pocketsvc-t3",
+      "from": "pocketsvc",
+      "to": "t3",
+      "label": "t3 auth session issue"
     }
   ],
   "cards": [
@@ -468,9 +486,9 @@
       "dot": "rose",
       "title": "What each arrow carries",
       "items": [
-        "Paired T3 token: read + operate, 30 days, stored per surface",
-        "Ear secret: one shared value, sent in the socket's first message",
-        "Gateway secret: the Android app's only key",
+        "Tailnet login: Tailscale Serve stamps Tailscale-User-Login; pocket's session route, the ear, the gateway and the digest take it as the key and refuse Funnel",
+        "T3 token: read + operate, 30 days, claimed over the tailnet or paired with a code, kept per surface",
+        "Ear secret, gateway secret, pairing code: the fallback when the login does not arrive",
         "Service tokens: notifier and digest read-only, gateway read + operate, 365 days",
         "No auth: the notifier and pocket's static page, tailnet only"
       ]

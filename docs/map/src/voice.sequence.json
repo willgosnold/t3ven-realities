@@ -12,7 +12,7 @@
       "url": "https://github.com/willgosnold/t3ven-realities.git",
       "provider": "github",
       "link_mode": "web",
-      "revision": "1ee7fc778ed0ba36980e9750fff53f7311aa4f62"
+      "revision": "8c2b82019747fe42ca20304e10d815ed38f7c873"
     }
   },
   "participants": [
@@ -55,13 +55,13 @@
       "sources": [
         {
           "path": "ear/serve.ts",
-          "line": 147,
-          "end_line": 175
+          "line": 154,
+          "end_line": 182
         },
         {
           "path": "ear/serve.ts",
-          "line": 258,
-          "end_line": 264
+          "line": 266,
+          "end_line": 274
         }
       ]
     },
@@ -112,8 +112,8 @@
       "sources": [
         {
           "path": "digest/service.ts",
-          "line": 132,
-          "end_line": 162
+          "line": 135,
+          "end_line": 165
         },
         {
           "path": "src/digest/client.ts",
@@ -160,7 +160,7 @@
       "from": "hud",
       "to": "ear",
       "y": 245,
-      "label": "WSS start: ear secret, hints, thread lines",
+      "label": "WSS start: login or ear secret, hints, lines",
       "variant": "security",
       "note": "Hints are the session vocabulary. The ear merges the lexicon in: the operator's words, then the session's, then the lexicon's."
     },
