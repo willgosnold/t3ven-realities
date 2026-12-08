@@ -5,22 +5,30 @@ From this repo to talking to your agents through the G2 glasses. Run bob's steps
 
 ## Before the glasses arrive
 
-Pocket is the same HUD in a browser, on the Pixel or the laptop. It draws what the glasses will
-show. On bob, do steps 1 and 2 below, then mount it beside T3, tailnet only:
+Open `https://bob.tail3b824a.ts.net/t3ven/pocket.html` in Chrome on the Pixel or the laptop, with
+Tailscale on. It goes straight to the deck: nothing to pair, paste or scan.
 
-    tailscale serve --bg --set-path /t3ven http://127.0.0.1:8792
-
-With Tailscale on, Chrome opens `https://bob.tail3b824a.ts.net/t3ven/pocket.html`. On the Pixel,
-Chrome's menu > Add to home screen makes it an app without the browser bar. Settings, on the pad,
-is the phone page: pair there (step 10) and set up the ear (step 11). Its Hardware card holds
+Pocket is the same HUD in a browser. It draws what the glasses will show. On the Pixel, Chrome's
+menu > Add to home screen makes it an app without the browser bar. Settings, on the pad, is the
+phone page; it reads `Connected over your tailnet as <your login>`. Its Hardware card holds
 pocket's own answers, all true, since a browser is no guess; the glasses keep theirs apart. Its
 Simulate group makes pocket behave like the bad case of a guess, to feel a fallback before the
 glasses arrive. The pad takes tap, double tap, swipe and hold; a laptop's arrows, Enter, Escape and a held Space do the same. Words typed or
 dictated into the field (Wispr Flow works there) wait on the confirm page like spoken ones.
 
 T-3PO for Android is the other way in before the glasses: notifications for every waiting card
-and a talk sheet on long-press power. It talks to the gateway that step 2 installs; build,
-install and pair it with [ANDROID.md](ANDROID.md).
+and a talk sheet on long-press power. Install it ([ANDROID.md](ANDROID.md)) and tap Save: the
+gateway address is filled in, and it needs no secret over the tailnet.
+
+**Why nothing asks for a secret.** The tailnet is the trust boundary. Tailscale Serve stamps each
+request from your login with `Tailscale-User-Login`, and every service here (pocket, the ear, the
+gateway, the digest) lets that login in with no secret. Funnel traffic never gets in. A page on a
+website you visit cannot use your login. A request with no login still needs the old secret or
+code, so everything below keeps working off the tailnet. The login is the one Tailscale reports for
+bob; `~/.config/t3ven/tailnet.json` (`{"login": "...", "origins": ["..."]}`) overrides it, and
+`{"login": ""}` turns this off. A process on bob can forge the header; bob is yours, so that is
+accepted. Each browser gets one T3 session, labelled `t3ven-pocket-<device>` (or `t3ven-glasses-`)
+in `t3 auth session list`, with `orchestration:read` and `orchestration:operate`; it renews itself.
 
 ## On bob, once
 
@@ -36,7 +44,10 @@ install and pair it with [ANDROID.md](ANDROID.md).
    hears, and the digest writes each finished card, through this machine's Claude Code login
    (`ear: corrections by claude-haiku-5-5 at low effort` in the logs; the digest logs
    `model-failed` once if the CLI cannot start). Both models are rows of the phone page's
-   Models section. Logs: `scripts/services.sh logs`.
+   Models section. Logs: `scripts/services.sh logs`. The lexicon (docs/EAR.md, Lexicon) rebuilds
+   each night on `t3ven-lexicon.timer` with the notifier's read-only session; the first build
+   probes every word and takes the longest, so start it now: `systemctl --user start t3ven-lexicon`.
+   It prints counts only (`journalctl --user -u t3ven-lexicon`); the phone page's `Words` shows it.
 3. **One address.** Mount both under T3's HTTPS name, tailnet only, then check them:
 
        tailscale serve --bg --set-path /ear http://127.0.0.1:8765
@@ -46,10 +57,10 @@ install and pair it with [ANDROID.md](ANDROID.md).
        bun scripts/ear-check.ts ear/fixtures/run-tests-commit.wav --url wss://bob.tail3b824a.ts.net/ear
 
    curl prints `{"status":"All clear"}`; ear-check ends `final  Run the tests again and commit if
-   they pass.` `/ear` needs the ear's secret. `/even/notify` and `/even/widget`, which the Even app
+   they pass.` `/ear` needs the ear's secret, except from your login over the tailnet. `/even/notify` and `/even/widget`, which the Even app
    polls, show alert text to anyone on the tailnet. `/digest` answers only a token T3 lets read
-   threads: `curl https://bob.tail3b824a.ts.net/digest/v1/status` prints counts, and
-   `/digest/v1/digest` answers 401 without a token. `tailscale serve status` lists every path.
+   threads, or your login over the tailnet: `curl https://bob.tail3b824a.ts.net/digest/v1/status`
+   prints counts, and `curl http://127.0.0.1:8794/v1/digest` answers 401 without a token. `tailscale serve status` lists every path.
    Without `/digest` the glasses show each card's first lines, as before.
 3b. **Reset T-3PO once.** A T-3PO started before this version keeps its old instructions, which
    ask the threads it launches for a `HUD:` block. Tap Reset T-3PO on the phone page's Models
@@ -80,16 +91,18 @@ install and pair it with [ANDROID.md](ANDROID.md).
    as JSON with `"label":"bob"`. The Even app must be 2.5.0 or later, the firmware current.
 9. **Install.** Force-quit and reopen the Even app. Me > Beta tester > T3ven Realities > Install
    (before step 7: Me > Apps > Private builds). Open it, allow what it asks, and tap **Enable**
-   on the one-time notifications prompt. The glasses say `Not paired yet. Open T3ven on your
-   phone`, and the phone shows `Pair with your T3 server`.
-10. **Pair.** On bob: `t3 pair --scope orchestration:read --scope orchestration:operate`. On the
-    phone, type `bob.tail3b824a.ts.net` as the address and paste only the printed `Token` as the
-    code. Not the Pairing URL: it points at `http://100.81.1.81:3773`, where the app would then
-    look for the ear. Tap Pair. The phone shows `bob`, `Live` and how many threads need you; the
-    glasses show `1/N waiting  live` over a card, or `All clear`.
-11. **The ear.** On bob: `bunx qrcode-terminal@0.12.0 < ~/.cache/t3ven-ear/secret`. Scan it with
-    the Pixel camera and copy the text. On the phone page tap Ear > Set up, paste it as the
-    shared secret, leave the address empty, Save. It reads `wss://bob.tail3b824a.ts.net/ear`.
+   on the one-time notifications prompt. The phone page connects over your tailnet at once
+   (step 10); without Tailscale the glasses say `Not paired yet. Open T3ven on your phone`.
+10. **Pair: nothing to do.** With Tailscale on the phone, the phone page connects by itself and
+    reads `Connected over your tailnet as <your login>`, `bob`, `Live` and how many threads need
+    you; the glasses show `1/N waiting  live` over a card, or `All clear`. If it shows the form
+    instead (the Even app's page may not count as yours: `docs/ASSUMPTIONS.md`), tap Pair with the
+    address alone; failing that, on bob run `t3 pair --scope orchestration:read --scope
+    orchestration:operate` and paste only the printed `Token` as the code, with
+    `bob.tail3b824a.ts.net` as the address.
+11. **The ear: nothing to do.** The phone page's Ear row reads `wss://bob.tail3b824a.ts.net/ear ·
+    Connected over your tailnet`; Test the ear answers in milliseconds. Off the tailnet, Ear > Edit
+    takes the secret (`~/.cache/t3ven-ear/secret` on bob).
 12. **First card.** On bob: `bun scripts/demo.ts launch question`. Within about ten seconds a `?`
     card asks which color the demo should use. Swipe moves between cards. Tap it, tap `Answer`,
     tap `Red`. The card leaves, and the agent's reply comes back as a `+` card.

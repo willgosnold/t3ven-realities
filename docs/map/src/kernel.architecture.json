@@ -1,0 +1,447 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "The kernel: one pure loop and the edge around it",
+    "output": "docs/map/kernel.html",
+    "quality_profile": "showcase",
+    "locale": "en",
+    "feedback_links": false,
+    "parentHref": "maps.html?theme=dark",
+    "repository": {
+      "url": "https://github.com/willgosnold/t3ven-realities.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "8c2b82019747fe42ca20304e10d815ed38f7c873"
+    },
+    "views": [
+      {
+        "id": "loop",
+        "label": "The loop",
+        "focus": [
+          "surface",
+          "update",
+          "state",
+          "screens",
+          "view",
+          "layout"
+        ],
+        "note": "Input becomes a msg; update makes state; view makes a page; layout makes containers."
+      },
+      {
+        "id": "effects",
+        "label": "Effects and drivers",
+        "focus": [
+          "update",
+          "effects",
+          "drivers",
+          "t3client",
+          "earclient",
+          "digestclient"
+        ],
+        "note": "A screen's wants are issued once and cancelled when they stop appearing."
+      },
+      {
+        "id": "hardware",
+        "label": "Where the six answers act",
+        "focus": [
+          "hardware",
+          "layout",
+          "pacing",
+          "screens",
+          "cursor"
+        ],
+        "note": "glyphs, levels, rebuild in layout; update and rebuild in pacing; release in the voice hint; hold nowhere."
+      }
+    ]
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "surface",
+      "type": "frontend",
+      "label": "Surface",
+      "sublabel": "Even or pocket",
+      "explanation": "Turns glasses events, or pocket's pad and keys, into msgs. Mic frames go to Streams, never through update. Paints a page with the active profile.",
+      "sources": [
+        {
+          "path": "src/surface/surface.ts",
+          "line": 57,
+          "end_line": 75
+        },
+        {
+          "path": "src/surface/even/events.ts"
+        }
+      ]
+    },
+    {
+      "id": "update",
+      "type": "backend",
+      "label": "update(state, msg)",
+      "sublabel": "src/hud/loop.ts",
+      "emphasis": true,
+      "explanation": "Order: notice and t3po.undone return early; data slices; prune dead screens; rest; a scroll on a menu moves the cursor and stops there; typed words; the top screen's update or the default; follow; issue the top screen's wants.",
+      "sources": [
+        {
+          "path": "src/hud/loop.ts",
+          "line": 43,
+          "end_line": 57
+        },
+        {
+          "path": "src/hud/loop.ts",
+          "line": 88,
+          "end_line": 143
+        }
+      ]
+    },
+    {
+      "id": "state",
+      "type": "database",
+      "label": "State",
+      "sublabel": "nav stack, cursor, slices",
+      "explanation": "Screen stack (push, pop, replace), the T3 shell and feeds, digests, suggestions, voice take, rest, notice, cursor, profile with its hardware answers.",
+      "sources": [
+        {
+          "path": "src/hud/state.ts",
+          "line": 24,
+          "end_line": 48
+        },
+        {
+          "path": "src/hud/state.ts",
+          "line": 106,
+          "end_line": 156
+        }
+      ]
+    },
+    {
+      "id": "screens",
+      "type": "backend",
+      "label": "Screen modules",
+      "sublabel": "13 kinds: view, update, wants",
+      "explanation": "actions, approve, base, card, check, home, pair, question, quick, snooze, thread, voice, working. The voice screen's hint reads the release answer.",
+      "href": "screens.html?theme=dark",
+      "sources": [
+        {
+          "path": "src/hud/screens/index.ts",
+          "line": 17,
+          "end_line": 31
+        },
+        {
+          "path": "src/hud/screens/voice.ts",
+          "line": 44,
+          "end_line": 47
+        }
+      ]
+    },
+    {
+      "id": "cursor",
+      "type": "backend",
+      "label": "Cursor rule",
+      "sublabel": "State.cursor for text menus",
+      "explanation": "A scroll on a menu moves the cursor and the screen never sees it. The cursor follows its row when rows change. A tap resolves with targetAt: the cursor's row on a text menu, the firmware's highlight on a list.",
+      "sources": [
+        {
+          "path": "src/hud/loop.ts",
+          "line": 48,
+          "end_line": 53
+        },
+        {
+          "path": "src/hud/page.ts",
+          "line": 55,
+          "end_line": 58
+        }
+      ]
+    },
+    {
+      "id": "view",
+      "type": "backend",
+      "label": "view(state)",
+      "sublabel": "the top screen's Page",
+      "explanation": "The rest page while resting, else the top screen's page. A menu gets the cursor or list order, then the notice.",
+      "sources": [
+        {
+          "path": "src/hud/loop.ts",
+          "line": 19,
+          "end_line": 30
+        }
+      ]
+    },
+    {
+      "id": "layout",
+      "type": "backend",
+      "label": "layout(page, profile)",
+      "sublabel": "containers within the caps",
+      "explanation": "Enforces 20 rows of 63 bytes and 999 bytes of text on the G2. Folds to ASCII unless glyphs; dims strip and hint only if levels; firmware list or text menu by rebuild.",
+      "sources": [
+        {
+          "path": "src/hud/page.ts",
+          "line": 180,
+          "end_line": 199
+        }
+      ]
+    },
+    {
+      "id": "pacing",
+      "type": "backend",
+      "label": "Paint pacing",
+      "sublabel": "paceMs, src/app/start.ts",
+      "explanation": "Input paints at once. Data paints every 0.3 s with update on, once a second off. A data paint that would rebuild waits 2 s while rebuild is off. patch sends a text update or a rebuild.",
+      "sources": [
+        {
+          "path": "src/hud/page.ts",
+          "line": 245,
+          "end_line": 250
+        },
+        {
+          "path": "src/app/start.ts",
+          "line": 76,
+          "end_line": 95
+        }
+      ]
+    },
+    {
+      "id": "hardware",
+      "type": "security",
+      "label": "Hardware answers",
+      "sublabel": "6 switches, src/surface/profile.ts",
+      "tag": "G2 starts pessimistic",
+      "explanation": "glyphs off, hold on, levels off, rebuild off, release on, update off on the G2; all on for pocket. Set on the phone's Hardware card or by the first-day check. hold changes no paint: holds that arrive always talk.",
+      "href": "unproven.html?theme=dark",
+      "sources": [
+        {
+          "path": "src/surface/profile.ts",
+          "line": 14,
+          "end_line": 27
+        },
+        {
+          "path": "src/surface/profile.ts",
+          "line": 105,
+          "end_line": 120
+        }
+      ]
+    },
+    {
+      "id": "effects",
+      "type": "messagebus",
+      "label": "Effects",
+      "sublabel": "wants issued once, cancelled",
+      "explanation": "Actions go out from update. A screen's wants run while it is on top and get a cancel when they stop appearing. While resting the top screen wants nothing.",
+      "sources": [
+        {
+          "path": "src/hud/state.ts",
+          "line": 166,
+          "end_line": 204
+        },
+        {
+          "path": "src/hud/loop.ts",
+          "line": 185,
+          "end_line": 199
+        }
+      ]
+    },
+    {
+      "id": "drivers",
+      "type": "backend",
+      "label": "Drivers",
+      "sublabel": "src/app/drivers.ts",
+      "explanation": "Run effects and report back with dispatch(msg). Timers for clock, rest, check and notices; bridge storage through the phone page.",
+      "sources": [
+        {
+          "path": "src/app/drivers.ts",
+          "line": 98,
+          "end_line": 154
+        }
+      ]
+    },
+    {
+      "id": "t3client",
+      "type": "external",
+      "label": "T3 client",
+      "sublabel": "src/t3, the only T3 code",
+      "sources": [
+        {
+          "path": "src/t3/client.ts",
+          "line": 130,
+          "end_line": 150
+        }
+      ]
+    },
+    {
+      "id": "earclient",
+      "type": "external",
+      "label": "Mic + ear",
+      "sublabel": "src/app/voice.ts",
+      "sources": [
+        {
+          "path": "src/app/voice.ts",
+          "line": 47,
+          "end_line": 111
+        }
+      ]
+    },
+    {
+      "id": "digestclient",
+      "type": "external",
+      "label": "Digest client",
+      "sublabel": "src/digest/client.ts",
+      "sources": [
+        {
+          "path": "src/digest/client.ts",
+          "line": 40,
+          "end_line": 60
+        }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "src/hud: pure, no SDK or network imports",
+      "wraps": [
+        "update",
+        "state",
+        "screens",
+        "cursor",
+        "view",
+        "layout",
+        "effects"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "surface-update",
+      "from": "surface",
+      "to": "update",
+      "label": "Msg",
+      "variant": "emphasis"
+    },
+    {
+      "id": "update-state",
+      "from": "update",
+      "to": "state",
+      "label": "next State"
+    },
+    {
+      "id": "update-screens",
+      "from": "update",
+      "to": "screens",
+      "label": "top screen's update"
+    },
+    {
+      "id": "update-cursor",
+      "from": "update",
+      "to": "cursor",
+      "label": "scroll on a menu"
+    },
+    {
+      "id": "state-view",
+      "from": "state",
+      "to": "view",
+      "label": "State"
+    },
+    {
+      "id": "view-layout",
+      "from": "view",
+      "to": "layout",
+      "label": "Page"
+    },
+    {
+      "id": "layout-pacing",
+      "from": "layout",
+      "to": "pacing",
+      "label": "containers"
+    },
+    {
+      "id": "pacing-surface",
+      "from": "pacing",
+      "to": "surface",
+      "label": "paint",
+      "variant": "emphasis"
+    },
+    {
+      "id": "update-effects",
+      "from": "update",
+      "to": "effects",
+      "label": "effects, wants"
+    },
+    {
+      "id": "effects-drivers",
+      "from": "effects",
+      "to": "drivers",
+      "label": "run or cancel"
+    },
+    {
+      "id": "drivers-t3",
+      "from": "drivers",
+      "to": "t3client",
+      "label": "read, send, subscribe"
+    },
+    {
+      "id": "drivers-ear",
+      "from": "drivers",
+      "to": "earclient",
+      "label": "voice.listen"
+    },
+    {
+      "id": "drivers-digest",
+      "from": "drivers",
+      "to": "digestclient",
+      "label": "digest.watch"
+    },
+    {
+      "id": "drivers-update",
+      "from": "drivers",
+      "to": "update",
+      "label": "result msgs",
+      "variant": "dashed"
+    },
+    {
+      "id": "hw-layout",
+      "from": "hardware",
+      "to": "layout",
+      "label": "glyphs, levels, rebuild",
+      "variant": "security"
+    },
+    {
+      "id": "hw-pacing",
+      "from": "hardware",
+      "to": "pacing",
+      "label": "update, rebuild",
+      "variant": "security"
+    },
+    {
+      "id": "hw-screens",
+      "from": "hardware",
+      "to": "screens",
+      "label": "release: voice hint",
+      "variant": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Rules the loop keeps",
+      "items": [
+        "Only transcripts enter update; mic frames never do",
+        "A tap carries the target of the row that was on screen",
+        "Screens never route by hand: openThread and tapThread decide",
+        "Words go out as one say effect with a destination"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "The six answers",
+      "items": [
+        "glyphs: ASCII fold and byte counts",
+        "levels: dim strip and hint, or one level",
+        "rebuild: list or text menus; 2 s wait for data rebuilds",
+        "update: data paints at 0.3 s or 1 s",
+        "release: Let go or Tap when done",
+        "hold: changes no paint"
+      ]
+    }
+  ]
+}

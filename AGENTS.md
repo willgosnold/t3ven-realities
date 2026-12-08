@@ -1,7 +1,9 @@
 # t3ven-realities: agent guide
 
 An Even Realities G2 glasses app that drives a running T3 Code server. Read `docs/VISION.md`
-first. Its interaction grammar and taste rules bind every feature.
+first. Its interaction grammar and taste rules bind every feature. `docs/map/` holds the whole
+project as Archify maps: a change to the architecture changes the source of the map it touches
+(`docs/map/README.md`). The built pages stay out of git and are served on the tailnet.
 
 ## No hardware yet
 

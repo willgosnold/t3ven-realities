@@ -10,11 +10,14 @@ import { onlyTitled } from "../src/t3/filter.ts";
 import type { ConnectionStatus, Suggestion, ThreadFeed, ThreadId } from "../src/t3/types.ts";
 import { ensureT3po, findT3po } from "../src/t3po/t3po.ts";
 import { deckOf, resolveAnswer, waiting, type Deck, type Read } from "./deck.ts";
+import { admit, type Trust } from "../tailnet/trust.ts";
 
 export interface GatewayOptions {
   t3: { origin: string; token: string };
-  /** The bearer secret the phone sends. */
+  /** The bearer secret the phone sends, unless it is the operator over the tailnet. */
   secret: string;
+  /** The operator, who needs no secret through Tailscale Serve. Null or absent: the secret only. */
+  trust?: Trust | null;
   host?: string;
   port?: number;
   /** A title prefix. With one set, only threads titled with it are seen or touched. */
@@ -259,7 +262,7 @@ export function startGateway(opts: GatewayOptions): Gateway {
       // Tailscale Serve mounts the gateway on a path and may or may not strip it, so route on what follows /v1.
       const path = url.pathname.slice(Math.max(0, url.pathname.indexOf("/v1/")));
       const auth = req.headers.get("authorization") ?? "";
-      if (!sameSecret(auth.replace(/^Bearer\s+/i, ""), opts.secret)) return Response.json({ error: "unauthorized" }, { status: 401 });
+      if (!(await admit(req, opts.trust ?? null, () => sameSecret(auth.replace(/^Bearer\s+/i, ""), opts.secret)))) return Response.json({ error: "unauthorized" }, { status: 401 });
       try {
         if (req.method === "GET" && path === "/v1/deck") return Response.json(current(), { headers: { "cache-control": "no-store" } });
         if (req.method === "GET" && path === "/v1/events") return events();

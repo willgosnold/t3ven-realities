@@ -1,23 +1,24 @@
 // What the app needs from speech-to-text. The app holds a Transcriber and never learns which
 // engine or service is behind it.
+import type { Word } from "./lexicon.ts";
 
 /** 16 kHz, signed 16-bit little-endian, mono PCM: what the glasses mic delivers. */
 export type Pcm16 = Uint8Array;
 
 /**
- * A word the operator is likely to say, spelled as it should be written. `aliases` are spellings
- * the recognizer writes for it instead. A plain string is a term with no aliases.
+ * A word the operator is likely to say, spelled as it should be written: a lexicon `Word` with the
+ * spellings the recognizer writes for it instead, or a plain string, a term with no aliases.
  */
-export type Word = string | { readonly term: string; readonly aliases: readonly string[] };
+export type Hint = string | Word;
 
-export const termOf = (word: Word): string => (typeof word === "string" ? word : word.term);
+export const termOf = (hint: Hint): string => (typeof hint === "string" ? hint : hint.term);
 
 /** Rewrites a final with what the session knows. Resolves null when it has nothing better. */
-export type Corrector = (text: string, session: { words: readonly Word[]; context: readonly string[] }) => Promise<string | null>;
+export type Corrector = (text: string, session: { words: readonly Hint[]; context: readonly string[] }) => Promise<string | null>;
 
 export interface OpenOptions {
   /** Names the operator is likely to say: project names, thread titles, jargon. */
-  hints?: readonly Word[];
+  hints?: readonly Hint[];
   /** The best guess so far for everything said since open. Each call replaces the last. */
   onPartial?: (text: string) => void;
   /**

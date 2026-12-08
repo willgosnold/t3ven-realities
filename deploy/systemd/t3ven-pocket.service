@@ -1,9 +1,11 @@
 [Unit]
-Description=t3ven pocket: the HUD in a browser, from dist/ (docs/GO-LIVE.md)
+Description=t3ven pocket: the HUD in a browser, from dist/, and T3 sessions for the operator over the tailnet (docs/GO-LIVE.md)
 After=network-online.target
 
 [Service]
 WorkingDirectory=@REPO@
+# The t3 CLI issues the operator's sessions over the tailnet (tailnet/session.ts).
+Environment=T3_BIN=@T3@
 ExecStartPre=@BUN@ run build
 ExecStart=@BUN@ scripts/serve-dist.ts --host 127.0.0.1 --port 8792 --mount /t3ven
 Restart=on-failure

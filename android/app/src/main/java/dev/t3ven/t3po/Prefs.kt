@@ -30,7 +30,8 @@ class Prefs(context: Context) {
         get() = p.getBoolean("speak", false)
         set(v) = p.edit().putBoolean("speak", v).apply()
 
-    val paired: Boolean get() = gateway.isNotEmpty() && secret.isNotEmpty()
+    /** The address is enough: over the tailnet the gateway knows the operator, and the secret is the fallback. */
+    val paired: Boolean get() = gateway.isNotEmpty()
 
     fun pocketUrl(): String? = pocket.ifBlank { null } ?: defaultPocketUrl(gateway)
 

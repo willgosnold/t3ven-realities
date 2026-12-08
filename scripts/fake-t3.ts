@@ -3,7 +3,11 @@
 // reads the app makes, playing scripted threads. Same script, same events in the same order.
 // Every thread is made up here; nothing comes from a real server.
 //
-//   bun scripts/fake-t3.ts [scenario] [--port 4999] [--speed 1]
+//   bun scripts/fake-t3.ts [scenario] [--port 4999] [--speed 1] [--tailnet <login>]
+//
+// It also serves pocket's POST /t3ven/v1/session (tailnet/session.ts), as bob does beside T3.
+// --tailnet stands in for Tailscale Serve: every request carries that login, as from the operator
+// on the tailnet, so a fresh page gets a session with nothing typed. Without it the route says 401.
 //
 // Scenarios: question, finished, failure, streaming, approval, working, suggestion, late, facts, phrases, next, all (default).
 // The token is not checked; pairing takes the code FAKE-PAIR. Commands from the client drive the
@@ -14,6 +18,8 @@
 // the mic is loud, and writes VOICE_SAID a word for every 250 ms of loud audio.
 import { withoutHudSuffix } from "../src/t3po/hud.ts";
 import { T3PO_INSTRUCTIONS } from "../src/t3po/prompt.ts";
+import { sessionRoute } from "../tailnet/session.ts";
+import { LOGIN_HEADER } from "../tailnet/trust.ts";
 
 type Json = Record<string, unknown>;
 
@@ -143,7 +149,7 @@ export interface FakeT3 {
   stop(): void;
 }
 
-export function startFakeT3(scenario = "all", opts: { port?: number; speed?: number; epoch?: number } = {}): FakeT3 {
+export function startFakeT3(scenario = "all", opts: { port?: number; speed?: number; epoch?: number; tailnet?: string } = {}): FakeT3 {
   const speed = opts.speed ?? 1;
   const threads = new Map<string, Thread>();
   const projects = [...PROJECTS];
@@ -783,12 +789,28 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
   };
   const json = (body: unknown, status = 200) => Response.json(body, { status, headers: CORS });
 
+  let claims = 0;
+  const claim = sessionRoute({
+    trust: opts.tailnet ? { login: opts.tailnet, origins: [] } : null,
+    labelPrefix: "t3ven",
+    device: () => "fake-phone",
+    issue: async (label) => ({ token: `fake-tailnet-${++claims}`, sessionId: `fake-tailnet-${claims}`, expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString() }),
+    log: (line) => console.log(`[fake-t3] ${line}`),
+  });
+  const viaServe = (req: Request) => {
+    if (!opts.tailnet) return req;
+    const headers = new Headers(req.headers);
+    headers.set(LOGIN_HEADER, opts.tailnet);
+    return new Request(req, { headers });
+  };
+
   const server = Bun.serve<{ voice?: VoiceTake }>({
     port: opts.port ?? 0,
     hostname: "127.0.0.1",
     fetch(req, srv) {
       const url = new URL(req.url);
       if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
+      if (url.pathname === "/t3ven/v1/session") return claim(viaServe(req));
       if (url.pathname === "/api/auth/websocket-ticket/rpc") return json({ ticket: "fake-ticket" });
       if (url.pathname === "/ws") return srv.upgrade(req, { data: {} }) ? undefined : new Response("upgrade failed", { status: 400 });
       if (url.pathname === "/api/auth/websocket-ticket/media") return json({ ticket: "fake-media-ticket" });
@@ -878,7 +900,7 @@ if (import.meta.main) {
     return i >= 0 ? args[i + 1] : undefined;
   };
   const scenario = args.find((a, i) => !a.startsWith("--") && !args[i - 1]?.startsWith("--")) ?? "all";
-  const fake = startFakeT3(scenario, { port: Number(flag("port") ?? 0), speed: Number(flag("speed") ?? 1), epoch: Date.now() });
+  const fake = startFakeT3(scenario, { port: Number(flag("port") ?? 0), speed: Number(flag("speed") ?? 1), epoch: Date.now(), tailnet: flag("tailnet") });
   await fake.ready;
   console.log(`fake T3 (${scenario}) on ${fake.origin}`);
 }

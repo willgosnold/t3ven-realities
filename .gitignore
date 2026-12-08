@@ -4,3 +4,6 @@ dist
 *.ehpk
 .sim
 .pocket/
+
+# Archify builds these from docs/map/src (docs/map/build.sh). About 12 MB, so they stay out of git.
+docs/map/*.html

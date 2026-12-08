@@ -12,6 +12,7 @@ import { connectT3, type T3Client } from "../src/t3/client.ts";
 import { onlyTitled } from "../src/t3/filter.ts";
 import type { ConnectionStatus, ThreadId } from "../src/t3/types.ts";
 import { writeDigest, type Summarize } from "./model.ts";
+import { caller, funnelRefused, type Trust } from "../tailnet/trust.ts";
 
 export interface DigestOptions {
   /** A read-only T3 session: the service never acts on a thread. */
@@ -25,6 +26,8 @@ export interface DigestOptions {
   settingsFile: string;
   /** The model before the operator picks one. */
   defaultModel: DigestModel;
+  /** The operator, who needs no token through Tailscale Serve. Null or absent: the token only. */
+  trust?: Trust | null;
   /** Whether a bearer token may read threads on T3. Default: ask T3's `/api/auth/session`. */
   checkToken?(token: string): Promise<boolean>;
   log?(entry: object): void;
@@ -212,6 +215,7 @@ export function startDigest(opts: DigestOptions): DigestService {
   const clock = setInterval(scan, CLOCK_MS);
 
   async function authorize(req: Request) {
+    if (caller(req.headers, opts.trust ?? null).kind === "operator") return;
     const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
     if (!token) throw new HttpError(401, "send your T3 bearer token");
     const key = createHash("sha256").update(token).digest("hex");
@@ -274,6 +278,7 @@ export function startDigest(opts: DigestOptions): DigestService {
     idleTimeout: 60,
     async fetch(req) {
       if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
+      if (caller(req.headers, opts.trust ?? null).kind === "funnel") return funnelRefused();
       const url = new URL(req.url);
       // Tailscale Serve mounts the service on /digest and may or may not strip it.
       const path = url.pathname.slice(Math.max(0, url.pathname.indexOf("/v1/")));

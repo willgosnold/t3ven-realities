@@ -14,7 +14,7 @@
 // and `down` leave it in place. `md` prints the Markdown that embeds committed, pushed shots in a
 // PR body, pinned to the commit.
 import { spawn, spawnSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { join, relative, resolve } from "node:path";
 import { earSecret } from "../ear/secret.ts";
@@ -81,23 +81,32 @@ const alivePid = (pid?: number) => {
   }
 };
 
-function detached(name: string, args: string[]): number {
+function detached(name: string, args: string[], env: NodeJS.ProcessEnv = process.env): number {
   const log = openSync(join(SIM_DIR, `${name}.log`), "w");
-  const child = spawn("bun", args, { cwd: repoRoot, detached: true, stdio: ["ignore", log, log], env: process.env });
+  const child = spawn("bun", args, { cwd: repoRoot, detached: true, stdio: ["ignore", log, log], env });
   child.unref();
   return child.pid!;
 }
 
-/** The ear on a free port and the simulator's mic feeder, both owned by this checkout. */
-async function startEar(): Promise<{ url: string; secret: string }> {
-  mkdirSync(SIM_DIR, { recursive: true });
+/** The journey ear's data: its own, never the deployed ear's recordings, lexicon or corrections. */
+const EAR_DATA = join(SIM_DIR, "ear-data");
+
+/**
+ * The ear on a free port and the simulator's mic feeder, both owned by this checkout. The ear
+ * knows the journey's lexicon, or none; it reads the file again whenever it changes.
+ */
+async function startEar(lexicon?: string): Promise<{ url: string; secret: string }> {
+  mkdirSync(EAR_DATA, { recursive: true, mode: 0o700 });
+  rmSync(join(EAR_DATA, "lexicon-edits.json"), { force: true });
+  if (lexicon) copyFileSync(join(repoRoot, lexicon), join(EAR_DATA, "lexicon.json"));
+  else rmSync(join(EAR_DATA, "lexicon.json"), { force: true });
   const own = readOwn();
   if (!(alivePid(own.earPid) && own.earPort)) {
     const port = await freePort();
     // Its own settings file, so a journey that changes the models never touches the deployed ear's.
     process.env.EAR_SETTINGS = join(SIM_DIR, "ear-settings.json");
     rmSync(process.env.EAR_SETTINGS, { force: true });
-    own.earPid = detached("ear", [join(repoRoot, "ear/main.ts"), "--port", String(port), "--silence-ms", "1000"]);
+    own.earPid = detached("ear", [join(repoRoot, "ear/main.ts"), "--port", String(port), "--silence-ms", "1000"], { ...process.env, EAR_DATA });
     own.earPort = port;
   }
   if (!alivePid(own.micPid)) own.micPid = detached("mic", [join(repoRoot, "scripts/ear-sim-mic.ts"), "serve"]);
@@ -172,15 +181,15 @@ function pocketRig(): Rig {
 /** Starts the journey's surface on the fake T3 and returns its rig. */
 async function launch(journey: Journey, query: string): Promise<Rig> {
   if (journey.surface === "pocket") {
-    pocket("up", "--fake", journey.scenario, "--path", journey.path ?? `/dev/pocket-journey.html?${query}`, ...(journey.ear ? ["--ear"] : []), ...(journey.wav ? ["--wav", journey.wav] : []));
+    pocket("up", "--fake", journey.scenario, "--path", journey.path ?? `/dev/pocket-journey.html?${query}`, ...(journey.ear ? ["--ear"] : []), ...(journey.wav ? ["--wav", journey.wav] : []), ...(journey.tailnet ? ["--tailnet", journey.tailnet] : []));
     return pocketRig();
   }
   let env: NodeJS.ProcessEnv = { ...process.env };
   if (journey.ear) {
-    const ear = await startEar();
+    const ear = await startEar(journey.lexicon);
     env = { ...env, VITE_EAR_URL: ear.url, VITE_EAR_SECRET: ear.secret, ALSA_CONFIG_PATH: join(SIM_DIR, "asound.conf") };
   }
-  const state = JSON.parse(simEnv(env, "up", "--fake", journey.scenario, "--speed", String(journey.speed ?? 1), ...(journey.digest ? ["--digest", journey.digest] : []), "--path", `/dev/journey.html?${query}`)) as { simPort: number };
+  const state = JSON.parse(simEnv(env, "up", "--fake", journey.scenario, "--speed", String(journey.speed ?? 1), ...(journey.digest ? ["--digest", journey.digest] : []), ...(journey.tailnet ? ["--tailnet", journey.tailnet] : []), "--path", `/dev/journey.html?${query}`)) as { simPort: number };
   return simRig(state.simPort, journey.ear === true);
 }
 

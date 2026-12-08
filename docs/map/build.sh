@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Rebuilds every map in docs/map from docs/map/src with Archify, from the repo root.
+#   ARCHIFY=~/.claude/skills/archify docs/map/build.sh            all of them
+#   ARCHIFY=~/.claude/skills/archify docs/map/build.sh bob voice  only these
+# ARCHIFY_CHROME may point at a Chromium; on bob that is a wrapper adding --no-sandbox.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+archify="${ARCHIFY:-$HOME/.claude/skills/archify}/bin/archify.mjs"
+export ARCHIFY_UPDATE_CHECK_DISABLED=1
+evidence=$(mktemp -d)
+trap 'rm -rf "$evidence"; rm -f docs/map/*.delivery.json docs/map/*.finalize*.json' EXIT
+
+diagrams=(system:architecture voice:sequence kernel:architecture screens:lifecycle bob:architecture models:architecture unproven:architecture maps:architecture)
+pages=(diagnosis-review phone)
+want=("$@")
+wanted() { [ ${#want[@]} -eq 0 ] || [[ " ${want[*]} " == *" $1 "* ]]; }
+
+wanted unproven && python3 docs/map/src/unproven.py
+for d in "${diagrams[@]}"; do
+	name=${d%%:*} type=${d##*:}
+	wanted "$name" || continue
+	repo=(--repo-root .)
+	[ "$name" = maps ] && repo=()
+	node "$archify" finalize "$type" "docs/map/src/$name.$type.json" "docs/map/$name.html" "${repo[@]}" --quality showcase --out-dir "$evidence/$name" --json >/dev/null && echo "ok   $name"
+done
+for p in "${pages[@]}"; do
+	wanted "$p" || continue
+	node "$archify" finalize explainer "docs/map/src/$p.archify.md" "docs/map/$p.html" --repo-root . --json >/dev/null && echo "ok   $p"
+done
+if wanted diagnosis; then
+	node "$archify" code-analysis prepare . --out "$evidence/analysis" --language ts --locale en >/dev/null
+	cp "$evidence/analysis/analysis/repo.analysis.html" docs/map/diagnosis.html && echo "ok   diagnosis"
+fi
+# Tailscale Serve's file server redirects any .../index.html to the parent folder, so the hub is
+# maps.html and every back link points there; index.html is a copy for the folder URL.
+cp docs/map/maps.html docs/map/index.html

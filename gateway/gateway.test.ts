@@ -40,7 +40,7 @@ beforeAll(async () => {
   await fake.ready;
   const settingsFile = join(mkdtempSync(join(tmpdir(), "gw-digest-")), "digest.json");
   digest = startDigest({ t3: { origin: fake.origin, token: "fake" }, only: "", summarize: stubSummarize, settingsFile, defaultModel: "haiku", log: () => {} });
-  gw = startGateway({ t3: { origin: fake.origin, token: "fake" }, secret: SECRET, only: "", t3poName: "T-3PO", digest: { url: digest.url, token: "fake" }, log: () => {} });
+  gw = startGateway({ t3: { origin: fake.origin, token: "fake" }, secret: SECRET, trust: { login: "op@github", origins: [] }, only: "", t3poName: "T-3PO", digest: { url: digest.url, token: "fake" }, log: () => {} });
   await until((d) => d.cards.length >= 6 && d.cards.some((c) => c.suggestion) && card(d, "fake-next-done")?.lines[0] === "Rate limit added to the public API");
 });
 afterAll(() => {
@@ -53,6 +53,14 @@ describe("gateway", () => {
   test("turns away a request without the secret", async () => {
     expect((await call("/v1/deck", {}, "wrong")).status).toBe(401);
     expect((await fetch(gw.url + "/v1/deck")).status).toBe(401);
+  });
+
+  test("lets the operator in over the tailnet with no secret, and no one else", async () => {
+    const as = (headers: Record<string, string>) => fetch(gw.url + "/v1/deck", { headers }).then((r) => r.status);
+    expect(await as({ "tailscale-user-login": "op@github" })).toBe(200);
+    expect(await as({ "tailscale-user-login": "friend@github" })).toBe(401);
+    expect(await as({ "tailscale-user-login": "op@github", origin: "https://evil.example" })).toBe(401);
+    expect(await as({ "tailscale-funnel-request": "?1", authorization: `Bearer ${SECRET}` })).toBe(401);
   });
 
   test("serves the deck in the glasses' order with each card's outcome", async () => {

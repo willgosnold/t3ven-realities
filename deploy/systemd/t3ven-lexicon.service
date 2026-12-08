@@ -1,0 +1,14 @@
+[Unit]
+Description=t3ven lexicon: the operator's words for the ear, with how each is misheard (docs/EAR.md)
+
+[Service]
+Type=oneshot
+WorkingDirectory=@REPO@
+# The notifier's read-only T3 session: the miner reads, never acts.
+EnvironmentFile=%h/.config/t3ven/notify.env
+# bob is shared: synthesis and decoding yield to the operator's own work.
+Nice=15
+CPUWeight=20
+IOSchedulingClass=idle
+# Through a login shell, for uv (Piper runs under it).
+ExecStart=/bin/bash -lc 'exec "@BUN@" scripts/lexicon.ts'

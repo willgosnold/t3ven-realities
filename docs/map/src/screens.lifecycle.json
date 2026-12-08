@@ -1,0 +1,292 @@
+{
+  "schema_version": 3,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "The screens and how navigation moves between them",
+    "output": "docs/map/screens.html",
+    "quality_profile": "showcase",
+    "locale": "en",
+    "feedback_links": false,
+    "parentHref": "kernel.html?theme=dark",
+    "repository": {
+      "url": "https://github.com/willgosnold/t3ven-realities.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "8c2b82019747fe42ca20304e10d815ed38f7c873"
+    }
+  },
+  "mainPath": [
+    "home",
+    "card",
+    "thread",
+    "actions",
+    "voice"
+  ],
+  "states": [
+    {
+      "id": "home",
+      "type": "start",
+      "label": "Now",
+      "sublabel": "one card at a time",
+      "tag": "root",
+      "explanation": "The root of the stack. Swipe moves between cards as a text update. After the last card, the base card.",
+      "sources": [
+        {
+          "path": "src/hud/screens/home.ts",
+          "line": 100,
+          "end_line": 154
+        }
+      ]
+    },
+    {
+      "id": "card",
+      "type": "decision",
+      "label": "Card menu",
+      "sublabel": "reply rows, Answer or Open",
+      "explanation": "Undo for T-3PO, T3 Code's suggestion, facts rows, then Answer or Open, Talk, Snooze, Settle.",
+      "sources": [
+        {
+          "path": "src/hud/screens/card.ts",
+          "line": 40,
+          "end_line": 60
+        }
+      ]
+    },
+    {
+      "id": "thread",
+      "type": "active",
+      "label": "Thread",
+      "sublabel": "ticker, then reply pages",
+      "explanation": "Wants the thread's feed, its digest and a visit that keeps T3 Code's unseen mark in step.",
+      "sources": [
+        {
+          "path": "src/hud/screens/thread.ts"
+        }
+      ]
+    },
+    {
+      "id": "actions",
+      "type": "decision",
+      "label": "Actions",
+      "sublabel": "Talk, Interrupt, Quick, Settle",
+      "sources": [
+        {
+          "path": "src/hud/screens/actions.ts"
+        }
+      ]
+    },
+    {
+      "id": "voice",
+      "type": "active",
+      "label": "Voice",
+      "sublabel": "listening, then confirm",
+      "explanation": "Pushed by talk() or confirm(). A send returns to the thread or pops; a double tap cancels.",
+      "sources": [
+        {
+          "path": "src/hud/open.ts",
+          "line": 104,
+          "end_line": 120
+        },
+        {
+          "path": "src/hud/screens/voice.ts"
+        }
+      ]
+    },
+    {
+      "id": "base",
+      "type": "decision",
+      "label": "Base card menu",
+      "sublabel": "Talk to T-3PO, Working",
+      "sources": [
+        {
+          "path": "src/hud/screens/base.ts"
+        }
+      ]
+    },
+    {
+      "id": "working",
+      "type": "active",
+      "label": "Working",
+      "sublabel": "running agents",
+      "sources": [
+        {
+          "path": "src/hud/screens/working.ts"
+        }
+      ]
+    },
+    {
+      "id": "question",
+      "type": "waiting",
+      "label": "Decision",
+      "sublabel": "question, options, Say it",
+      "explanation": "Screen kind question. After an answer, the next asking thread replaces it, or it pops.",
+      "sources": [
+        {
+          "path": "src/hud/screens/question.ts"
+        },
+        {
+          "path": "src/hud/open.ts",
+          "line": 55,
+          "end_line": 61
+        }
+      ]
+    },
+    {
+      "id": "quick",
+      "type": "decision",
+      "label": "Quick reply",
+      "sublabel": "suggestion, phrases",
+      "sources": [
+        {
+          "path": "src/hud/screens/quick.ts"
+        }
+      ]
+    },
+    {
+      "id": "snooze",
+      "type": "decision",
+      "label": "Snooze",
+      "sublabel": "1 h, 3 h, Tomorrow",
+      "sources": [
+        {
+          "path": "src/hud/screens/snooze.ts"
+        }
+      ]
+    }
+  ],
+  "transitions": [
+    {
+      "id": "home-card",
+      "from": "home",
+      "to": "card",
+      "label": "tap a card"
+    },
+    {
+      "id": "card-thread",
+      "from": "card",
+      "to": "thread",
+      "label": "Open"
+    },
+    {
+      "id": "thread-actions",
+      "from": "thread",
+      "to": "actions",
+      "label": "tap"
+    },
+    {
+      "id": "actions-voice",
+      "from": "actions",
+      "to": "voice",
+      "label": "Talk"
+    },
+    {
+      "id": "voice-thread",
+      "from": "voice",
+      "to": "thread",
+      "label": "sent"
+    },
+    {
+      "id": "home-base",
+      "from": "home",
+      "to": "base",
+      "label": "tap base card"
+    },
+    {
+      "id": "base-voice",
+      "from": "base",
+      "to": "voice",
+      "label": "Talk to T-3PO"
+    },
+    {
+      "id": "base-working",
+      "from": "base",
+      "to": "working",
+      "label": "Working"
+    },
+    {
+      "id": "working-thread",
+      "from": "working",
+      "to": "thread",
+      "label": "tap"
+    },
+    {
+      "id": "card-question",
+      "from": "card",
+      "to": "question",
+      "label": "Answer"
+    },
+    {
+      "id": "card-snooze",
+      "from": "card",
+      "to": "snooze",
+      "label": "Snooze"
+    },
+    {
+      "id": "card-home",
+      "from": "card",
+      "to": "home",
+      "label": "Settle, Undo, sent"
+    },
+    {
+      "id": "snooze-home",
+      "from": "snooze",
+      "to": "home",
+      "label": "pick a time"
+    },
+    {
+      "id": "thread-question",
+      "from": "thread",
+      "to": "question",
+      "label": "tap, asking"
+    },
+    {
+      "id": "question-voice",
+      "from": "question",
+      "to": "voice",
+      "label": "Say it"
+    },
+    {
+      "id": "actions-quick",
+      "from": "actions",
+      "to": "quick",
+      "label": "Quick reply"
+    },
+    {
+      "id": "quick-thread",
+      "from": "quick",
+      "to": "thread",
+      "label": "row sent"
+    },
+    {
+      "id": "actions-home",
+      "from": "actions",
+      "to": "home",
+      "label": "Settle"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "One rule for every screen",
+      "items": [
+        "Double tap pops; on Now it exits",
+        "Navigation is a stack: push, pop, replace",
+        "Tap a thread from a list: openThread decides question or Thread",
+        "Tap on a thread: tapThread decides approval, question or Actions"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Not every arrow is drawn",
+      "items": [
+        "Double tap back from every screen",
+        "Hold talks from every screen with a destination, straight to Voice",
+        "Approve (Allow, Allow for session, Deny): a tap on a thread waiting for approval; rare by design",
+        "After an answer: the next asking thread, or back",
+        "Rest can cover any screen except check, pair and voice",
+        "First-day check: pushed over anything from the phone, pops when done",
+        "Pair: the whole stack while there is no session; pairing starts a fresh Now"
+      ]
+    }
+  ]
+}

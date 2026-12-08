@@ -11,7 +11,7 @@
 // It has no end of speech: a take ends when the app says so, so this adapter ends it itself once
 // the text has not changed for `silenceMs` of audio, as the ear does.
 import { REVISE_WITHIN_MS } from "../voice/protocol.ts";
-import { termOf, TranscriberError, type Corrector, type OpenOptions, type Pcm16, type Transcriber, type TranscriptionSession, type Word } from "../voice/transcriber.ts";
+import { termOf, TranscriberError, type Corrector, type OpenOptions, type Pcm16, type Transcriber, type Hint, type TranscriptionSession } from "../voice/transcriber.ts";
 
 export interface T3SpeechConfig {
   origin: string;
@@ -52,7 +52,7 @@ const FILE = /\.[A-Za-z0-9]{1,5}$/;
  * left out: on bob they cost 0.5 WER points on real speech and fixed no name (docs/EAR.md). The
  * first eight terms also go as hints, which bias recognition on models that take a vocabulary.
  */
-export function speechOptions(words: readonly Word[]): SpeechOptions {
+export function speechOptions(words: readonly Hint[]): SpeechOptions {
   const seen = new Set<string>();
   const fresh = (s: string) => {
     const key = s.normalize("NFC").toLocaleLowerCase();

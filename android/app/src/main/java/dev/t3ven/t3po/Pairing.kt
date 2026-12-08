@@ -6,6 +6,9 @@ import java.net.URLDecoder
 /** Where the gateway is and the secret it wants. */
 data class Pairing(val gateway: String, val secret: String)
 
+/** bob's gateway on the tailnet, where the operator needs no secret. */
+const val DEFAULT_GATEWAY = "https://bob.tail3b824a.ts.net/t3po"
+
 private val PAIR = Regex("""^t3po://pair\?(.+)$""")
 
 /**

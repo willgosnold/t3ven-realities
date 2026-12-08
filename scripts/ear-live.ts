@@ -10,7 +10,7 @@
 // operator dictating, and it stops if T3 is slow to answer or fails three clips in a row.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { REVISE_WITHIN_MS } from "../src/voice/protocol.ts";
-import { TranscriberError, type Transcriber, type Word } from "../src/voice/transcriber.ts";
+import { TranscriberError, type Hint, type Transcriber } from "../src/voice/transcriber.ts";
 import { wavPcm16 } from "../src/voice/wav.ts";
 
 export interface LiveClip {
@@ -19,7 +19,7 @@ export interface LiveClip {
   set: string;
   seconds: number;
   samples: Float32Array;
-  hints: readonly Word[];
+  hints: readonly Hint[];
 }
 
 export interface LiveRun {

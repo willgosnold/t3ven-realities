@@ -3,7 +3,7 @@
 // protocol, so pocket is proved in a real browser with no new dependency. State lives in .pocket/
 // (gitignored). Chromium's headless shell comes from Playwright's cache (~/.cache/ms-playwright) or $CHROME.
 //
-//   bun scripts/pocket.ts up [--fake <scenario>] [--ear] [--wav <file>] [--size 412x915] [--path /pocket.html | @ear/record]
+//   bun scripts/pocket.ts up [--fake <scenario> [--tailnet <login>]] [--ear] [--wav <file>] [--size 412x915] [--path /pocket.html | @ear/record]
 //   bun scripts/pocket.ts input tap double next previous hold=1500 talk=3000 type="words" key=Enter sleep=500
 //   bun scripts/pocket.ts shot docs/shots/pocket/01-now.png [--hud]
 //   bun scripts/pocket.ts console | eval '<js>' | status | down
@@ -128,7 +128,8 @@ async function up() {
   let env: Record<string, string | undefined> = { ...process.env, VITE_T3_TITLE_FILTER: fake ? "" : demoTag() };
   if (fake) {
     const port = await freePort();
-    spawned(detached("fake", "bun", [join(repoRoot, "scripts/fake-t3.ts"), fake, "--port", String(port)]));
+    const tailnet = option("tailnet");
+    spawned(detached("fake", "bun", [join(repoRoot, "scripts/fake-t3.ts"), fake, "--port", String(port), ...(tailnet ? ["--tailnet", tailnet] : [])]));
     const origin = `http://127.0.0.1:${port}`;
     await waitFor("fake T3", () => fetch(`${origin}/api/projects`).then((r) => r.ok));
     env = { ...env, VITE_T3_ORIGIN: origin, VITE_T3_TOKEN: "fake" };

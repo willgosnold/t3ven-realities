@@ -1,0 +1,353 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "A spoken message, end to end",
+    "output": "docs/map/voice.html",
+    "quality_profile": "showcase",
+    "locale": "en",
+    "feedback_links": false,
+    "parentHref": "maps.html?theme=dark",
+    "repository": {
+      "url": "https://github.com/willgosnold/t3ven-realities.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "8c2b82019747fe42ca20304e10d815ed38f7c873"
+    }
+  },
+  "participants": [
+    {
+      "id": "op",
+      "type": "external",
+      "label": "Operator",
+      "sublabel": "glasses or pocket"
+    },
+    {
+      "id": "hud",
+      "type": "frontend",
+      "label": "HUD",
+      "sublabel": "voice screen + drivers",
+      "explanation": "The voice screen wants voice.listen while it records. Its driver holds the mic and the ear's socket, so every way off the screen closes both. Only transcripts enter update.",
+      "sources": [
+        {
+          "path": "src/app/voice.ts",
+          "line": 47,
+          "end_line": 111
+        },
+        {
+          "path": "src/hud/screens/voice.ts",
+          "line": 160,
+          "end_line": 170
+        },
+        {
+          "path": "src/app/drivers.ts",
+          "line": 118,
+          "end_line": 129
+        }
+      ]
+    },
+    {
+      "id": "ear",
+      "type": "backend",
+      "label": "ear",
+      "sublabel": "bob :8765",
+      "explanation": "Silero hears the end of speech, Moonshine writes partials, Parakeet writes the final, then hints snap names. Audio never leaves bob.",
+      "sources": [
+        {
+          "path": "ear/serve.ts",
+          "line": 154,
+          "end_line": 182
+        },
+        {
+          "path": "ear/serve.ts",
+          "line": 266,
+          "end_line": 274
+        }
+      ]
+    },
+    {
+      "id": "claude",
+      "type": "cloud",
+      "label": "Claude",
+      "sublabel": "claude -p, no tools",
+      "explanation": "Two separate one-shot calls through the Claude Code CLI on bob: the ear's correction and the digest. Neither can use a tool.",
+      "sources": [
+        {
+          "path": "ear/revise.ts",
+          "line": 74,
+          "end_line": 78
+        },
+        {
+          "path": "digest/model.ts",
+          "line": 30,
+          "end_line": 36
+        }
+      ]
+    },
+    {
+      "id": "t3",
+      "type": "backend",
+      "label": "T3 Code",
+      "sublabel": "and the agent's turn",
+      "explanation": "Takes the words as message.dispatch with delivery auto, runs the agent's turn, then offers its own suggested next prompt.",
+      "sources": [
+        {
+          "path": "src/t3/client.ts",
+          "line": 281,
+          "end_line": 290
+        },
+        {
+          "path": "src/t3/suggestion.ts",
+          "line": 1,
+          "end_line": 19
+        }
+      ]
+    },
+    {
+      "id": "digest",
+      "type": "backend",
+      "label": "digest",
+      "sublabel": "bob :8794",
+      "explanation": "Watches the shell with a read-only session. A finished or failed card gets one model call unless the reply already fits four lines of 40.",
+      "sources": [
+        {
+          "path": "digest/service.ts",
+          "line": 135,
+          "end_line": 165
+        },
+        {
+          "path": "src/digest/client.ts",
+          "line": 40,
+          "end_line": 60
+        }
+      ]
+    }
+  ],
+  "segments": [
+    {
+      "from": 153,
+      "to": 508,
+      "label": "Speak"
+    },
+    {
+      "from": 516,
+      "to": 743,
+      "label": "Final and correction"
+    },
+    {
+      "from": 751,
+      "to": 938,
+      "label": "Send"
+    },
+    {
+      "from": 946,
+      "to": 1358,
+      "label": "The turn, the suggestion, the digest, the card"
+    }
+  ],
+  "messages": [
+    {
+      "id": "hold",
+      "from": "op",
+      "to": "hud",
+      "y": 175,
+      "label": "hold, or tap Talk",
+      "variant": "emphasis",
+      "note": "talk() pushes the voice screen. The strip shows where the words go."
+    },
+    {
+      "id": "start",
+      "from": "hud",
+      "to": "ear",
+      "y": 245,
+      "label": "WSS start: login or ear secret, hints, lines",
+      "variant": "security",
+      "note": "Hints are the session vocabulary. The ear merges the lexicon in: the operator's words, then the session's, then the lexicon's."
+    },
+    {
+      "id": "frames",
+      "from": "hud",
+      "to": "ear",
+      "y": 348,
+      "label": "mic frames, 16 kHz mono",
+      "variant": "dashed",
+      "note": "Frames skip update and go straight from the mic to the socket."
+    },
+    {
+      "id": "partial",
+      "from": "ear",
+      "to": "hud",
+      "y": 418,
+      "label": "partial, every 300 ms",
+      "variant": "return",
+      "note": "Painted once a second while the update answer is off."
+    },
+    {
+      "id": "stop",
+      "from": "op",
+      "to": "hud",
+      "y": 488,
+      "label": "let go, tap, or 2 s silence",
+      "note": "Never depends on the release alone. Capped at 60 s."
+    },
+    {
+      "id": "end",
+      "from": "hud",
+      "to": "ear",
+      "y": 538,
+      "label": "end"
+    },
+    {
+      "id": "final",
+      "from": "ear",
+      "to": "hud",
+      "y": 568,
+      "label": "final, names snapped",
+      "variant": "return",
+      "note": "Confirm page: Tap sends. Double tap cancels."
+    },
+    {
+      "id": "correct",
+      "from": "ear",
+      "to": "claude",
+      "y": 623,
+      "label": "final, nearby words, thread lines",
+      "note": "Haiku 5.5, low effort. Skipped for words to T-3PO."
+    },
+    {
+      "id": "oneline",
+      "from": "claude",
+      "to": "ear",
+      "y": 693,
+      "label": "one line",
+      "variant": "return"
+    },
+    {
+      "id": "revised",
+      "from": "ear",
+      "to": "hud",
+      "y": 718,
+      "label": "revised, only within 1.5 s",
+      "variant": "return",
+      "note": "Replaces the words in place. The pair feeds the nightly lexicon."
+    },
+    {
+      "id": "send",
+      "from": "op",
+      "to": "hud",
+      "y": 773,
+      "label": "tap sends",
+      "variant": "emphasis",
+      "note": "Or the 2 s countdown when Send without confirming is on."
+    },
+    {
+      "id": "dispatch",
+      "from": "hud",
+      "to": "t3",
+      "y": 833,
+      "label": "message.dispatch, paired T3 token",
+      "variant": "security",
+      "note": "Words as said. A running turn is steered; an idle thread starts one."
+    },
+    {
+      "id": "landed",
+      "from": "t3",
+      "to": "hud",
+      "y": 903,
+      "label": "Steered, Started or Queued",
+      "variant": "return",
+      "note": "One word in the strip for 3 s."
+    },
+    {
+      "id": "stopped",
+      "from": "t3",
+      "to": "hud",
+      "y": 968,
+      "label": "shell: thread stopped",
+      "variant": "return",
+      "note": "The agent's turn ran in T3. Now shows the card with the reply's first lines."
+    },
+    {
+      "id": "suggest",
+      "from": "t3",
+      "to": "hud",
+      "y": 1033,
+      "label": "suggested next prompt",
+      "variant": "return",
+      "note": "Only while T3 Code Labs Suggest next prompt is on."
+    },
+    {
+      "id": "readturn",
+      "from": "digest",
+      "to": "t3",
+      "y": 1098,
+      "label": "read last turn, read-only token",
+      "variant": "dashed"
+    },
+    {
+      "id": "summarize",
+      "from": "digest",
+      "to": "claude",
+      "y": 1133,
+      "label": "request + reply",
+      "note": "Sonnet 5.5, low effort. One retry if a line breaks the rules."
+    },
+    {
+      "id": "lines",
+      "from": "claude",
+      "to": "digest",
+      "y": 1203,
+      "label": "up to 4 lines of 40",
+      "variant": "return"
+    },
+    {
+      "id": "event",
+      "from": "digest",
+      "to": "hud",
+      "y": 1238,
+      "label": "SSE digest event",
+      "variant": "return",
+      "note": "Swaps the first lines for the digest. Nothing waited on it."
+    },
+    {
+      "id": "card",
+      "from": "hud",
+      "to": "op",
+      "y": 1308,
+      "label": "card on Now: glyph, title, 4 lines",
+      "variant": "emphasis",
+      "note": "A tap opens its menu, led by the suggestion."
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "What the operator sees",
+      "items": [
+        "Words while speaking, then the final on the confirm page",
+        "Corrected words a second later, in place",
+        "One word in the strip when the send lands",
+        "The card on Now when the agent stops"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "What can drop out",
+      "items": [
+        "No ear set up: nothing records",
+        "Correction later than 1.5 s: the raw final stays",
+        "Suggestion off or silent: the menu starts at Answer or Open",
+        "Digest down or Off: the card keeps the reply's first lines"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "What leaves bob",
+      "items": [
+        "Audio: never",
+        "The final, nearby words and thread lines: to Anthropic for the correction",
+        "The request and reply: to Anthropic for the digest"
+      ]
+    }
+  ]
+}
