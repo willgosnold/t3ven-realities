@@ -13,7 +13,8 @@ export type T3poClient = Pick<T3Client, "dispatch" | "ensureScratch" | "launchTh
 
 export type T3poModel = ModelSelection;
 
-export const T3PO_DEFAULT_MODEL: T3poModel = { instanceId: "claudeAgent", model: "claude-sonnet-5-5", options: [{ id: "effort", value: "low" }] };
+/** What a new T-3PO runs on. Chosen by `scripts/t3po-check.ts`; the numbers are in docs/T3PO.md. */
+export const T3PO_DEFAULT_MODEL: T3poModel = { instanceId: "claudeAgent", model: "claude-opus-5-5", options: [{ id: "effort", value: "medium" }] };
 
 export interface T3poPlace {
   /** Live threads from the shell stream. */

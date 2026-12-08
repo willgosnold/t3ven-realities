@@ -83,7 +83,7 @@ describe("ensureT3po", () => {
       workspaceStrategy: { type: "root" },
       initialMessage: { text: T3PO_INSTRUCTIONS, attachments: [] },
     });
-    expect(T3PO_DEFAULT_MODEL).toEqual({ instanceId: "claudeAgent", model: "claude-sonnet-5-5", options: [{ id: "effort", value: "low" }] });
+    expect(T3PO_DEFAULT_MODEL).toEqual({ instanceId: "claudeAgent", model: "claude-opus-5-5", options: [{ id: "effort", value: "medium" }] });
     expect(sent[2]!.payload).toMatchObject({ type: "thread.tag.set", threadId: "new1", tag: T3PO_NAME, tagged: true });
     expect(sent[3]!.payload).toMatchObject({ type: "thread.pin", threadId: "new1" });
   });
