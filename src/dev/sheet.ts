@@ -4,6 +4,8 @@
 import { waitForEvenAppBridge } from "@evenrealities/even_hub_sdk";
 import { createBridgeQueue } from "../surface/even/bridge.ts";
 import { createRenderer } from "../surface/even/render.ts";
+import { devProfile } from "../surface/dev.ts";
+import { G2 } from "../surface/profile.ts";
 import { view } from "../hud/loop.ts";
 import { SHEET } from "./sheet-states.ts";
 
@@ -11,7 +13,7 @@ const ctl = `http://127.0.0.1:${new URLSearchParams(location.search).get("ctl")}
 const status = document.getElementById("status")!;
 const bridge = await waitForEvenAppBridge();
 const serial = createBridgeQueue();
-const renderer = createRenderer(bridge, (m) => console.log(`sheet: ${m}`), serial);
+const renderer = createRenderer(bridge, (m) => console.log(`sheet: ${m}`), devProfile(G2).menus, serial);
 
 let shown = "";
 async function poll() {

@@ -125,8 +125,8 @@ describe("thread: working", () => {
     const a = opened(working, feed({ activity: [act("Run: a", "running")] })).state;
     const b = run(a, feed({ activity: [act("Run: a"), act("Run: b", "running")] })).state;
     const done = run(b, updated(11, thread({ status: "completed" })), feed(reply("All done."))).state;
-    expect(patch(layout(view(a)), layout(view(b))).kind).toBe("upgrade");
-    expect(patch(layout(view(b)), layout(view(done))).kind).toBe("upgrade");
+    expect(patch(layout(view(a), "text"), layout(view(b), "text")).kind).toBe("upgrade");
+    expect(patch(layout(view(b), "text"), layout(view(done), "text")).kind).toBe("upgrade");
   });
 });
 
@@ -223,6 +223,6 @@ describe("thread: paging", () => {
 
   test("paging is a text upgrade, not a rebuild", () => {
     const first = reading();
-    expect(patch(layout(view(first)), layout(view(run(first, bottom).state))).kind).toBe("upgrade");
+    expect(patch(layout(view(first), "text"), layout(view(run(first, bottom).state), "text")).kind).toBe("upgrade");
   });
 });

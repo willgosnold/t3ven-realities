@@ -89,7 +89,7 @@ describe("listening", () => {
     const one = run(state, partial("also add")).state;
     const two = run(one, partial("also add a test for the zero tax case")).state;
     expect(textOf(view(two))).toBe("also add a test for the zero tax case");
-    expect(patch(layout(view(one)), layout(view(two))).kind).toBe("upgrade");
+    expect(patch(layout(view(one), "text"), layout(view(two), "text")).kind).toBe("upgrade");
     const long = run(two, partial("word ".repeat(400))).state;
     expect(screen(long).split("\n").length).toBeLessThanOrEqual(9);
   });

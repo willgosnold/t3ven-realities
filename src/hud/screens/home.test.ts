@@ -183,7 +183,7 @@ describe("Now: swiping", () => {
 
   test("a swipe and a new card are text updates in place, never a rebuild", () => {
     const state = live([finished("a"), finished("b")]);
-    const glasses = (s: State) => layout(view(s));
+    const glasses = (s: State) => layout(view(s), "text");
     expect(patch(glasses(state), glasses(run(state, next).state)).kind).toBe("upgrade");
     expect(patch(glasses(state), glasses(run(state, next, next).state)).kind).toBe("upgrade");
     expect(patch(glasses(state), glasses(run(state, changed(asking("c"))).state)).kind).toBe("upgrade");

@@ -4,8 +4,16 @@
 /** The gestures the app understands. A surface sends only the ones its profile lists. */
 export type Gesture = "double" | "hold" | "scroll" | "tap";
 
+/**
+ * How a menu's rows paint. `list`: a firmware list, which moves its own highlight but costs a
+ * page rebuild to open, close or change. `text`: lines in the page's text body with a cursor the
+ * app moves, so opening, closing and moving are text updates in place.
+ */
+export type Menus = "list" | "text";
+
 export interface Profile {
   readonly name: string;
+  readonly menus: Menus;
   /** The drawing area in px. */
   readonly screen: { readonly w: number; readonly h: number };
   readonly text: {
@@ -32,9 +40,12 @@ export interface Profile {
  * simulator rejects the page and the bridge call never settles. Advances are from
  * @evenrealities/pretext 0.1.4 (getAdvW / 16); kerning only narrows text, so sums are an upper
  * bound. Whether a plain hold reaches the app on hardware is unverified (docs/ASSUMPTIONS.md).
+ * Menus paint as text: a rebuild is the slow call that flickers, and text menus need nothing of
+ * the hardware that swiping Now's cards does not already need (docs/ASSUMPTIONS.md).
  */
 export const G2: Profile = {
   name: "g2",
+  menus: "text",
   screen: { w: 576, h: 288 },
   text: { createBytes: 999, upgradeBytes: 2000, lineH: 27 },
   list: { items: 20, itemBytes: 63, rowH: 40 },

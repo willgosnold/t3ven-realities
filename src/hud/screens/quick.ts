@@ -6,13 +6,12 @@ import { suggestionFor } from "../../t3/suggestion.ts";
 import { notify } from "../notice.ts";
 import { backToThread, confirm } from "../open.ts";
 import { replies, SITUATION } from "../phrases.ts";
+import { fitRow } from "../page.ts";
 import { attention, threadName } from "../shell.ts";
 import type { Effect, Screen, ScreenModule, State, Step } from "../state.ts";
-import { asciiLine, fit } from "../text.ts";
+import { asciiLine } from "../text.ts";
 
 type Quick = Extract<Screen, { kind: "quick" }>;
-
-const ROW_BYTES = 63;
 
 /** T3 Code's predicted next message for the thread, while the run that made it is the latest. */
 export function suggested(state: State, threadId: ThreadId): string | null {
@@ -23,11 +22,11 @@ export function suggested(state: State, threadId: ThreadId): string | null {
 /** What a screen that shows the suggestion wants while on top. */
 export const wantSuggestion = (threadId: ThreadId): Effect => ({ type: "t3.subscribeSuggestion", threadId });
 
-/** The suggestion as one list row: quoted, and cut to fit with `...` after `prefix`. */
-export const suggestionLabel = (text: string, prefix = ""): string => `${prefix}"${fit(asciiLine(text), ROW_BYTES - prefix.length - 2)}"`;
+/** The suggestion as one menu row: quoted, and cut to fit with `...` after `prefix`. */
+export const suggestionLabel = (text: string, prefix = ""): string => `${prefix}"${fitRow(asciiLine(text), `${prefix}""`)}"`;
 
 /** Whether `suggestionLabel` had to cut the text, so the row does not show all that a tap would send. */
-const cut = (text: string, prefix = ""): boolean => asciiLine(text).length > ROW_BYTES - prefix.length - 2;
+const cut = (text: string, prefix = ""): boolean => fitRow(asciiLine(text), `${prefix}""`) !== asciiLine(text);
 
 /**
  * A tap on a row that sends `text` to the thread: at once, landing on `back(state)`, or, when the
@@ -47,7 +46,7 @@ export const quick: ScreenModule<Quick> = {
     return {
       strip: { text: threadName(state.shell, t), aside: steer ? "steer ->" : "->" },
       body: {
-        kind: "list",
+        kind: "menu",
         items: [...(suggestion ? [row(suggestion, suggestionLabel(suggestion))] : []), ...replies(state.phrases, SITUATION[t.status], suggestion).map((text) => row(text))],
       },
     };

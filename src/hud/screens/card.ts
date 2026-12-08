@@ -34,7 +34,7 @@ export const card: ScreenModule<Card> = {
       ...(pendingApproval(t) ? [] : [{ label: "Snooze", target: { kind: "card", threadId, action: "snooze" } } as const]),
       { label: "Settle", target: { kind: "card", threadId, action: "settle" } },
     ];
-    return { strip: { text: threadName(state.shell, t), aside: glyph.trim() }, body: { kind: "list", items: rows } };
+    return { strip: { text: threadName(state.shell, t), aside: glyph.trim() }, body: { kind: "menu", items: rows } };
   },
 
   update(state, s, msg) {

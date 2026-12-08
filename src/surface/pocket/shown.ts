@@ -1,9 +1,9 @@
 // What pocket has on screen, kept the way the G2 firmware keeps it: the containers `layout` made,
 // and the highlighted row of the list. A rebuild puts the highlight back on the first row; a text
-// update leaves it. Pure.
+// update leaves it. A menu painted as text has no highlight: the page carries its cursor. Pure.
 import { layout, patch, targetAt, type Container, type Page } from "../../hud/page.ts";
 import type { Msg } from "../../hud/state.ts";
-import type { Gesture } from "../profile.ts";
+import type { Gesture, Menus } from "../profile.ts";
 import type { PadGesture } from "./pad.ts";
 
 export interface Shown {
@@ -11,12 +11,14 @@ export interface Shown {
   boxes: Container[];
   /** The highlighted row of the list that captures input. 0 when there is none. */
   selected: number;
+  /** How menus paint. */
+  menus: Menus;
 }
 
-export function show(prev: Shown | null, page: Page): Shown {
-  const boxes = layout(page);
+export function show(prev: Shown | null, page: Page, menus: Menus): Shown {
+  const boxes = layout(page, menus);
   const kept = prev && patch(prev.boxes, boxes).kind !== "rebuild" ? prev.selected : 0;
-  return { page, boxes, selected: kept };
+  return { page, boxes, selected: kept, menus };
 }
 
 /** The list that takes input, as the glasses would route a tap or a scroll to it. */
@@ -36,15 +38,15 @@ const GESTURE: Record<PadGesture, Gesture> = {
 
 /**
  * What a gesture does. On a list, a scroll moves the highlight and the loop never hears of it,
- * and a tap carries the highlighted row's target. Elsewhere a scroll is a Msg. A gesture the
- * profile lacks does nothing.
+ * and a tap carries the highlighted row's target. Elsewhere a scroll is a Msg, and a tap on a text
+ * menu carries the target of the row under its cursor. A gesture the profile lacks does nothing.
  */
 export function press(shown: Shown | null, g: PadGesture, gestures: readonly Gesture[]): { shown: Shown | null; msg: Msg | null } {
   if (!gestures.includes(GESTURE[g])) return { shown, msg: null };
   const list = shown && captureList(shown);
   switch (g) {
     case "tap":
-      return { shown, msg: { type: "tap", target: shown && list ? targetAt(shown.page, shown.selected) : null } };
+      return { shown, msg: { type: "tap", target: shown ? targetAt(shown.page, shown.menus, list ? shown.selected : null) : null } };
     case "next":
     case "previous": {
       if (!shown || !list) return { shown, msg: { type: "scroll", edge: g === "next" ? "bottom" : "top" } };

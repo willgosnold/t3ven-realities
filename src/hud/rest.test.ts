@@ -246,7 +246,7 @@ describe("peek", () => {
 });
 
 describe("on the glasses", () => {
-  const swap = (a: Page, b: Page) => patch(layout(a), layout(b)).kind;
+  const swap = (a: Page, b: Page, menus: "list" | "text" = "text") => patch(layout(a, menus), layout(b, menus)).kind;
 
   test("resting, peeking and waking on Now are text updates in place", () => {
     const g = glasses([finished("a"), working("w", 5)]);
@@ -264,6 +264,18 @@ describe("on the glasses", () => {
     const awake = g.page();
     g.advance(30 * SEC);
     expect(swap(awake, g.page())).toBe("upgrade");
+  });
+
+  test("a menu painted as text rests and wakes as a text update, its cursor where it was; as a list it rebuilds", () => {
+    const g = glasses([finished("a")]);
+    g.send(tap, down, down);
+    const awake = g.page();
+    g.advance(30 * SEC);
+    const dark = g.page();
+    g.send(tap);
+    expect([swap(awake, dark), swap(dark, g.page())]).toEqual(["upgrade", "upgrade"]);
+    expect(g.page()).toEqual(awake);
+    expect([swap(awake, dark, "list"), swap(dark, awake, "list")]).toEqual(["rebuild", "rebuild"]);
   });
 
   test("a screen at rest wants nothing, so a thread that finishes in the dark is not marked seen until it is on screen", () => {

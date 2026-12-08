@@ -196,6 +196,11 @@ export interface State {
   /** Cards the operator settled or snoozed here, until the shell says so or the command fails. */
   away: ReadonlySet<ThreadId>;
   connection: ConnectionStatus;
+  /**
+   * The row under a text menu's cursor on the top screen. A new top screen starts on its first
+   * row. Scroll moves it, and it stays on its row when rows come and go. See `menu` in ./loop.ts.
+   */
+  cursor: number;
   /** The latest feed of each thread a screen subscribed to. */
   feeds: ReadonlyMap<ThreadId, ThreadFeed>;
   /** The effects the top screen wanted after the last update, by `effectKey`. See `ScreenModule.wants`. */
@@ -229,6 +234,7 @@ export interface State {
 export const initialState = (): State => ({
   away: new Set(),
   connection: "connecting",
+  cursor: 0,
   feeds: new Map(),
   issued: new Map(),
   nav: [{ kind: "home" }],

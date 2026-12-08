@@ -1,7 +1,7 @@
 // The loop: update(state, msg) -> { state, effects } and view(state) -> Page. Pure.
 import { clearNotice, notify, withNotice } from "./notice.ts";
 import { confirm, talk } from "./open.ts";
-import type { Page } from "./page.ts";
+import type { Item, Page } from "./page.ts";
 import { rest, restView, restWants } from "./rest.ts";
 import { screens } from "./screens/index.ts";
 import { trackRunStarts } from "./screens/thread.ts";
@@ -13,22 +13,49 @@ const moduleOf = <S extends Screen>(s: S) => screens[s.kind] as unknown as Scree
 export function view(state: State): Page {
   if (state.rest.kind !== "awake") return restView(state);
   const s = top(state);
-  return withNotice(state, moduleOf(s).view(state, s));
+  const page = moduleOf(s).view(state, s);
+  return withNotice(state, page.body.kind === "menu" ? { ...page, body: { ...page.body, cursor: state.cursor } } : page);
 }
 
 /**
  * Data slices take the msg first. Screens whose data is gone are popped. Rest takes it next, and
- * keeps the gestures that only wake the glasses. Then the top screen takes the msg, or the default
- * applies: double pops, and exits at the root.
+ * keeps the gestures that only wake the glasses. A scroll on a menu moves its cursor. Then the top
+ * screen takes the msg, or the default applies: double pops, and exits at the root.
  */
 export function update(state: State, msg: Msg): Step {
   if (msg.type === "notice") return notify({ state, effects: [] }, msg.text);
   const rested = rest(state, prune(slices(state, msg)), msg);
-  if (rested.done) return issue(prune(rested.state), rested.effects);
+  if (rested.done) return issue(follow(state, prune(rested.state)), rested.effects);
   const before = rested.state;
+  const rows = msg.type === "scroll" ? menu(before) : null;
+  if (msg.type === "scroll" && rows) {
+    const cursor = Math.max(0, Math.min(rows.length - 1, before.cursor + (msg.edge === "bottom" ? 1 : -1)));
+    return issue({ ...before, cursor }, []);
+  }
   const s = top(before);
   const step = msg.type === "typed" ? typed(before, msg.text) : (moduleOf(s).update(before, s, msg) ?? fallback(before, msg));
-  return issue(prune(step.state), step.effects);
+  return issue(follow(state, prune(step.state)), step.effects);
+}
+
+/** The rows of the top screen's menu, or null when it shows none. Rest does not hide them. */
+function menu(state: State): Item[] | null {
+  const s = top(state);
+  const body = moduleOf(s).view(state, s).body;
+  return body.kind === "menu" ? body.items : null;
+}
+
+const rowKey = (item: Item) => JSON.stringify(item.target ?? item.label);
+
+/**
+ * Keeps the cursor on the row it was on when the rows change under it, or on its place when that
+ * row left. A new top screen starts on its first row, as a list does when it is rebuilt.
+ */
+function follow(prev: State, next: State): State {
+  const rows = menu(next);
+  const was = rows && top(prev) === top(next) ? menu(prev)?.[next.cursor] : undefined;
+  const found = was ? rows!.findIndex((r) => rowKey(r) === rowKey(was)) : -1;
+  const cursor = !rows || top(prev) !== top(next) ? 0 : found >= 0 ? found : Math.min(next.cursor, Math.max(0, rows.length - 1));
+  return cursor === next.cursor ? next : { ...next, cursor };
 }
 
 function slices(state: State, msg: Msg): State {
