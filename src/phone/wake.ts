@@ -48,7 +48,7 @@ export function wakeCard(view: WakeView): string {
     body = `${rows.join("")}
       <form class="row ear" data-wake novalidate>
         <label class="field"><span>Add a phrase</span>
-          <input name="wake-phrase" placeholder="Hey Jarvis" autocapitalize="words" autocomplete="off" autocorrect="off" spellcheck="false" />
+          <input name="wake-phrase" placeholder="Hey Friday" autocapitalize="words" autocomplete="off" autocorrect="off" spellcheck="false" />
           <small data-error="wake-phrase"></small>
         </label>
         <button class="primary" type="submit"${p.saving ? " disabled" : ""}>${p.saving ? "Saving..." : "Add"}</button>

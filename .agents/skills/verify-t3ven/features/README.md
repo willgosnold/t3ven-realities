@@ -48,6 +48,7 @@ server show), and `Gotchas`.
 - [Voice](voice.md): hold, words while speaking, the ear's correction, confirm, steer a running turn.
 - [T-3PO](t3po.md): talk on the base card; the concierge thread is made and gets the words; Undo;
   its model on the phone page.
+- [Wake phrases](wake.md): "Hey T-3PO" first sends the rest to T-3PO from any screen, typed or said; the phone page's list; the gateway's door and the desk hook; Undo.
 - [Rest and peek](rest.md): the glasses go dark, a stop peeks, a tap opens its card.
 - [Pairing and the phone page](pairing.md): over the tailnet, nothing to pair; else a code; the phone page's settings.
 - [Notifications](notify.md): the notifier's card for the Even app's poll, and its widget.

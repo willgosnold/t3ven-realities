@@ -1,0 +1,4 @@
+[vite] connecting...
+[vite] connected.
+[t3ven-realities] live
+[t3ven-realities] digest service: Error: digest events answered 404

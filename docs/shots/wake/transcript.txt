@@ -1,0 +1,55 @@
+journey wake-pocket: pocket, feature wake, fake scenario working, ready in 4 s
+= /1 agent working/
+    Now
+    
+    
+    
+                                                    All clear
+    
+                                             1 agent working
+    ____________________________________________________________
+> click
+> choose /^Working$/ (row 2 of 2)
+> down
+> click
+> choose /rotate staging certs/ (row 1 of 1)
+> click
+= /infra: rotate staging certs/
+    infra: rotate staging certs                                                   > 19m
+    You: Rotate the staging TLS certificates.
+    > Run: kubectl rollout status deploy/edge-0
+    ____________________________________________________________
+> type "also check the staging certs", Send
+= /^steer -> infra: rotate staging certs\n[\s\S]*also check the staging certs[\s\S]*Tap sends/
+    steer -> infra: rotate staging certs
+    also check the staging certs
+    ____________________________________________________________
+    Tap sends. Double tap cancels.
+# shot docs/shots/wake/01-typed-to-thread.png
+    steer -> infra: rotate staging certs
+    also check the staging certs
+    ____________________________________________________________
+    Tap sends. Double tap cancels.
+> click
+= server: [fake-t3] command message.dispatch on rotate staging certs: "also check the staging certs"
+= /infra: rotate staging certs/
+    infra: rotate staging certs                                               Steered
+    You: Rotate the staging TLS certificates.
+    > Run: kubectl rollout status deploy/edge-0
+    You: also check the staging certs
+    ____________________________________________________________
+> type "Hey T-3PO, what is running?", Send
+= /^-> T-3PO\nwhat is running\?[\s\S]*Tap sends/
+    -> T-3PO
+    what is running?
+    ____________________________________________________________
+    Tap sends. Double tap cancels.
+# shot docs/shots/wake/02-typed-to-t3po.png
+    -> T-3PO
+    what is running?
+    ____________________________________________________________
+    Tap sends. Double tap cancels.
+> click
+= server: [fake-t3] command message.dispatch on T-3PO: "what is running?"
+= server never logged /message\.dispatch on rotate staging certs: "Hey/
+PASS
