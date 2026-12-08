@@ -14,8 +14,9 @@ how to prove it does.
 - Bridge storage does not survive a simulator restart, so each journey starts with no saved
   screen, no learned phrases and default phone settings.
 - Ear journeys need the ear's models in `~/.cache/t3ven-ear` (570 MB on first run). Their ear
-  keeps its data in `.sim/ear-data`, never the deployed ear's, and knows the journey's `lexicon`
-  or none.
+  keeps its data in `.sim/ear-data` (pocket's in `.pocket/ear-data`), never the deployed ear's,
+  and knows the journey's `lexicon` or none. A pocket journey with a `lexicon` starts its ear
+  fresh: no edits, no recordings, nothing learned from a voice.
 
 ## Conventions
 
@@ -53,8 +54,8 @@ server show), and `Gotchas`.
 - [Pocket](pocket.md): the same HUD in a phone browser, with typed words.
 - [First-day check](day-one.md): the Hardware switches, the check that sets them, pocket's Simulate.
 - [T-3PO for Android](android.md): the phone app's cards and talk sheet, and the gateway; on an emulator, not `verify.ts`.
-- [The ear's recorder](recorder.md): the operator reads sentences into the ear's corpus at `/record`.
-- [Words](words.md): the lexicon on the phone page (pin, remove, add with sounds-like spellings), and a lexicon word spelled right on the voice page.
+- [The ear's recorder](recorder.md): the operator reads sentences into the ear's corpus at `/record`: the starter round, and "Your words".
+- [Words](words.md): the lexicon on the phone page (pin, remove, add with sounds-like spellings, where each fact came from), a lexicon word spelled right on the voice page, and a "Your words" round teaching it.
 
 ## Owed
 

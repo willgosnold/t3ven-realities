@@ -57,3 +57,12 @@
   min-height: 1.2em;
   color: var(--red);
 }
+
+.row-sub.evidence.voice {
+  color: var(--green);
+}
+
+.record-own a {
+  color: var(--green);
+  font-weight: 600;
+}

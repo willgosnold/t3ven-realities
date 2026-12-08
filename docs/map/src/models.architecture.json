@@ -56,7 +56,7 @@
       "label": "Speech models",
       "sublabel": "local CPU in the ear",
       "tag": "Parakeet v2",
-      "explanation": "Reads the PCM audio and the hints. Moonshine writes partials and Silero hears the end of speech; both are fixed, and the phone's Fixed line names them. Parakeet TDT 0.6B v2 writes finals; parakeet-unified is the other choice, applied when the ear restarts. Writes text only.",
+      "explanation": "Reads the PCM audio and the hints. Moonshine writes partials and Silero hears the end of speech; both are fixed, and the phone's Fixed line names them. Parakeet TDT 0.6B v2 writes finals; parakeet-unified is the other choice, applied when the ear restarts. Writes text only. Each recording from the recorder is decoded the same way with no hints, so the operator's voice teaches the lexicon.",
       "sources": [
         {
           "path": "ear/engine.ts",
@@ -187,7 +187,7 @@
       "type": "backend",
       "label": "Lexicon probe",
       "sublabel": "Piper voices + Parakeet",
-      "explanation": "Nightly. Speaks each candidate word in five Piper voices and decodes it with Parakeet, no hints. Writes lexicon.json only. No choice; the phone's Fixed line names its voices.",
+      "explanation": "Nightly. Speaks each candidate word in five Piper voices and decodes it with Parakeet, no hints. Writes lexicon.json only. Its guesses give way to the operator's own recordings. No choice; the phone's Fixed line names its voices.",
       "sources": [
         {
           "path": "ear/probe.ts",

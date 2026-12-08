@@ -14,14 +14,14 @@ export const words: Journey = {
     await j.revealPhone("Settings");
     await j.phoneShot("settings-link");
     await j.tapPhone("See words");
-    await j.seePhone(/Xiomara[\s\S]*Heard as .CEO Mara/);
+    await j.seePhone(/Xiomara[\s\S]*Guessed from synthetic voices[\s\S]*Listens for .CEO Mara/);
     await j.phoneShot("words");
     await j.fillPhone("Word", "Grafana");
     await j.fillPhone("Sounds like", "graph ana, graffana");
     await j.revealPhone("Add a word");
     await j.phoneShot("add-word");
     await j.tapPhone("Add");
-    await j.seePhone(/Grafana\s+From you\s+Heard as .graph ana., .graffana./);
+    await j.seePhone(/Grafana\s+From you\s+Listens for .graph ana., .graffana./);
     await j.phoneShot("word-added");
     await j.tapPhone("Back");
 

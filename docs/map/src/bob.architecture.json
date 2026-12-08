@@ -120,7 +120,7 @@
       "type": "backend",
       "label": "t3ven-ear",
       "sublabel": ":8765, bash -lc",
-      "explanation": "Restart on failure. WebSocket on any path admits the operator's tailnet login, else the ear secret in its first message. /settings, /lexicon, /corpus take the login or the secret as a bearer. /record is an open page.",
+      "explanation": "Restart on failure. WebSocket on any path admits the operator's tailnet login, else the ear secret in its first message. /settings, /lexicon, /corpus, /round take the login or the secret as a bearer. /record is an open page. Each recording is decoded on arrival, and any not yet heard on start, to teach the lexicon.",
       "sources": [
         {
           "path": "deploy/systemd/t3ven-ear.service",
@@ -279,8 +279,8 @@
       "id": "eardata",
       "type": "database",
       "label": "~/.local/share/t3ven-ear",
-      "sublabel": "corpus, lexicon, corrections",
-      "explanation": "corpus/ recordings, lexicon.json and lexicon-probes.json from the nightly build, lexicon-edits.json from the Words page, corrections.jsonl appended by the ear. Owner only.",
+      "sublabel": "corpus, lexicon, voice, corrections",
+      "explanation": "corpus/ recordings, lexicon.json and lexicon-probes.json from the nightly build, lexicon-edits.json from the Words page, corrections.jsonl appended by the ear, voice.json where the ear keeps what Parakeet wrote for each recording. Owner only.",
       "sources": [
         {
           "path": "ear/lexicon.ts",

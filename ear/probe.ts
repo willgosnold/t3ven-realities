@@ -25,8 +25,9 @@ export const CARRIERS: readonly (readonly [string, string])[] = [
 const VERSION = 1;
 
 /** The final model with no hints: what the recogniser writes on its own. */
-export async function rawRecogniser(threads = 2): Promise<Final> {
-  const spec = FINALS.parakeet!;
+export async function rawRecogniser(threads = 2, engine = "parakeet"): Promise<Final> {
+  const spec = FINALS[engine];
+  if (!spec) throw new Error(`unknown engine ${engine}; one of ${Object.keys(FINALS).join(", ")}`);
   return spec.load(await ensureModel(spec.model), { threads, hotwordScore: 0 });
 }
 

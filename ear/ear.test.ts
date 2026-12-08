@@ -9,6 +9,8 @@ import { earTranscriber } from "../src/voice/earClient.ts";
 import { TranscriberError } from "../src/voice/transcriber.ts";
 import { REVISE_WITHIN_MS } from "../src/voice/protocol.ts";
 import { lexiconFiles, lexiconStore } from "./lexicon.ts";
+import { parseEnglish } from "./english.ts";
+import type { Shown } from "../src/voice/lexicon.ts";
 import { switchableReviser, type Reviser } from "./revise.ts";
 import { earSettings } from "./settings.ts";
 import { readEarSettings, writeEarSettings } from "../src/voice/earSettings.ts";
@@ -220,6 +222,65 @@ test("the recorder page uploads a recording with its text, and only with the sec
   expect(statSync(join(dir, files[1]!)).mode & 0o777).toBe(0o600);
   rmSync(dir, { recursive: true });
 });
+
+test("a recording teaches the lexicon as it lands, and the next round is made of the words still to hear", async () => {
+  const corpus = mkdtempSync(join(tmpdir(), "ear-corpus-"));
+  const dir = mkdtempSync(join(tmpdir(), "ear-lexicon-"));
+  const entry = (term: string, aliases: string[], right = 0) => ({ term, aliases, sources: ["messages"], said: 3, lastSeen: "2026-12-01", heard: { right, of: 5 }, corrected: 0, pinned: false });
+  writeFileSync(lexiconFiles(dir).lexicon, JSON.stringify({ builtAt: "2026-12-08T00:00:00.000Z", entries: [entry("Tailscale", ["tail scale"]), entry("kubelet", ["cube lit"]), entry("Supabase", ["super base"])], fine: [entry("Redis", [], 5)] }));
+  const decoded: number[] = [];
+  const { url } = start(
+    { final: async (_, hints) => (decoded.push(hints.length), "Restart Tailscale, then check cube light and red is.") },
+    { corpusDir: corpus, lexicon: lexiconStore(dir, { english: parseEnglish("the\nand\nthen\nis\nred\n") }) },
+  );
+  const http = url.replace("ws:", "http:");
+  const form = new FormData();
+  form.append("id", "words-1");
+  form.append("round", "words");
+  form.append("text", "Restart Tailscale, then check kubelet and Redis.");
+  form.append("audio", new Blob([wavOf(16000)]), "a.wav");
+  const res = await fetch(`${http}/ear/corpus`, { method: "POST", headers: { authorization: `Bearer ${SECRET}` }, body: form });
+  expect(await res.json()).toMatchObject({ right: ["Tailscale"], wrong: ["kubelet", "Redis"], guessed: 1 });
+  expect(decoded).toEqual([0]);
+
+  const shown = (await (await fetch(`${http}/ear/lexicon`, { headers: { authorization: `Bearer ${SECRET}` } })).json()) as Shown;
+  expect(shown.entries.map((e) => [e.term, e.aliases, e.voice])).toEqual([
+    ["kubelet", ["cube light"], { right: 0, of: 1, heard: ["cube light"] }],
+    ["Redis", [], { right: 0, of: 1, heard: ["red is"] }],
+    ["Supabase", ["super base"], null],
+  ]);
+  expect(shown.confirmed.map((e) => [e.term, e.voice])).toEqual([["Tailscale", { right: 1, of: 1, heard: [] }]]);
+  expect(statSync(lexiconFiles(dir).voice).mode & 0o777).toBe(0o600);
+  const saved = readdirSync(corpus).find((f) => f.endsWith(".json"))!;
+  expect(JSON.parse(readFileSync(join(corpus, saved), "utf8"))).toMatchObject({ set: "words" });
+
+  expect((await fetch(`${http}/ear/round`)).status).toBe(401);
+  const round = (await (await fetch(`${http}/ear/round`, { headers: { authorization: `Bearer ${SECRET}` } })).json()) as { sentences: { text: string; terms: string[] }[]; guessed: number };
+  expect(round.guessed).toBe(1);
+  expect(round.sentences.map((s) => s.terms)).toEqual([["Supabase", "kubelet"], ["Redis"]]);
+  for (const s of round.sentences) for (const t of s.terms) expect(s.text).toContain(t);
+  rmSync(corpus, { recursive: true });
+  rmSync(dir, { recursive: true });
+});
+
+/** A 16 kHz mono WAV of silence. */
+function wavOf(samples: number) {
+  const pcm = new Uint8Array(samples * 2);
+  const head = new DataView(new ArrayBuffer(44));
+  [..."RIFF"].forEach((c, i) => head.setUint8(i, c.charCodeAt(0)));
+  head.setUint32(4, 36 + pcm.length, true);
+  [..."WAVEfmt "].forEach((c, i) => head.setUint8(8 + i, c.charCodeAt(0)));
+  head.setUint32(16, 16, true);
+  head.setUint16(20, 1, true);
+  head.setUint16(22, 1, true);
+  head.setUint32(24, 16000, true);
+  head.setUint32(28, 32000, true);
+  head.setUint16(32, 2, true);
+  head.setUint16(34, 16, true);
+  [..."data"].forEach((c, i) => head.setUint8(36 + i, c.charCodeAt(0)));
+  head.setUint32(40, pcm.length, true);
+  return new Uint8Array([...new Uint8Array(head.buffer), ...pcm]);
+}
 
 function lexiconDir() {
   const dir = mkdtempSync(join(tmpdir(), "ear-lexicon-"));

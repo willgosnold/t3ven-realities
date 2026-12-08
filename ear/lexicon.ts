@@ -1,17 +1,38 @@
-// The lexicon's files beside the ear's data, owner-only. Three writers, three files, so no two
-// ever write the same one: the miner writes lexicon.json, the Words page writes
-// lexicon-edits.json through the ear, and the ear appends what its corrections changed to
-// corrections.jsonl. The ear reads the first two again whenever they change on disk.
+// The lexicon's files beside the ear's data, owner-only. One writer each, so no two ever write
+// the same file: the miner writes lexicon.json, the Words page writes lexicon-edits.json through
+// the ear, the ear appends what its corrections changed to corrections.jsonl, and it keeps what
+// the recogniser wrote for each of the operator's recordings in voice.json (ear/learn.ts). The
+// ear reads them again whenever they change on disk.
 import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { applyEdit, decodeEdits, decodeLexicon, effective, EMPTY, NO_EDITS, type Edit, type Edits, type Lexicon, type Shown } from "../src/voice/lexicon.ts";
+import { applyEdit, decodeEdits, decodeLexicon, effective, EMPTY, guessed, NO_EDITS, type Edit, type Edits, type Learned, type Lexicon, type Shown } from "../src/voice/lexicon.ts";
+import type { English } from "./english.ts";
 import { squash } from "./hints.ts";
+import { learn, mentions, type Mention, type Recording } from "./learn.ts";
 
 export const lexiconFiles = (dir: string) => ({
   lexicon: join(dir, "lexicon.json"),
   edits: join(dir, "lexicon-edits.json"),
   corrections: join(dir, "corrections.jsonl"),
+  voice: join(dir, "voice.json"),
 });
+
+/** What the recogniser wrote, with no hints, for each of the operator's recordings, by name. */
+interface VoiceFile {
+  readonly recordings: Readonly<Record<string, Recording & { readonly engine: string }>>;
+}
+
+const NO_VOICE: VoiceFile = { recordings: {} };
+
+function decodeVoice(v: unknown): VoiceFile {
+  const all = ((v && typeof v === "object" ? (v as Record<string, unknown>).recordings : null) ?? {}) as Record<string, unknown>;
+  const recordings: Record<string, Recording & { engine: string }> = {};
+  for (const [name, r] of Object.entries(all)) {
+    const o = (r && typeof r === "object" ? r : {}) as Record<string, unknown>;
+    if (typeof o.text === "string" && typeof o.heard === "string" && typeof o.engine === "string") recordings[name] = { text: o.text, heard: o.heard, engine: o.engine };
+  }
+  return { recordings };
+}
 
 /** Writes a private file whole: a reader never sees half of it. */
 export function writePrivate(file: string, text: string) {
@@ -74,24 +95,65 @@ export function changedWords(before: string, after: string): Pair[] {
   return pairs;
 }
 
+/** What one recording taught: its mentions of the operator's words, and how many still hold a slot on a guess. */
+export interface Lesson {
+  readonly mentions: readonly Mention[];
+  readonly guessed: number;
+}
+
 export interface LexiconStore {
-  /** The lexicon as the operator left it. */
+  /** The lexicon as the operator left it and as their voice says. */
   shown(): Shown;
   /** Applies one change from the Words page and returns the result. */
   edit(edit: Edit): Shown;
   /** Notes the words a correction changed. */
   corrected(final: string, revised: string, now?: Date): void;
+  /** Whether a recording's transcript from the running engine is already kept. */
+  knows(name: string): boolean;
+  /** Keeps what the recogniser wrote for a recording, and says what it taught. */
+  heard(name: string, text: string, heard: string): Lesson;
 }
 
-export function lexiconStore(dir: string): LexiconStore {
+export interface LexiconStoreOptions {
+  /** The engine whose transcripts count: the one the ear runs. */
+  engine?: string;
+  /** Decides which of the voice's mishearings are safe to snap. Without it none is. */
+  english?: English | null;
+}
+
+export function lexiconStore(dir: string, { engine = "parakeet", english = null }: LexiconStoreOptions = {}): LexiconStore {
   const files = lexiconFiles(dir);
   const lexicon = cached<Lexicon>(files.lexicon, decodeLexicon, EMPTY);
   const edits = cached<Edits>(files.edits, decodeEdits, NO_EDITS);
+  const voice = cached<VoiceFile>(files.voice, decodeVoice, NO_VOICE);
+  const terms = (l: Lexicon, e: Edits) => [...l.entries, ...l.fine, ...e.added].map((w) => w.term);
+  // Worked out again only when one of the three files changed: every take reads it.
+  let memo: { l: Lexicon; e: Edits; v: VoiceFile; shown: Shown } | null = null;
+  const shown = (): Shown => {
+    const [l, e, v] = [lexicon(), edits(), voice()];
+    if (memo?.l !== l || memo.e !== e || memo.v !== v) {
+      const mine = Object.values(v.recordings).filter((r) => r.engine === engine);
+      const learned: Map<string, Learned> = learn(mine, terms(l, e), english);
+      memo = { l, e, v, shown: effective(l, e, learned) };
+    }
+    return memo.shown;
+  };
   return {
-    shown: () => effective(lexicon(), edits()),
+    shown,
     edit(change) {
       writePrivate(files.edits, JSON.stringify(applyEdit(edits(), change), null, 1) + "\n");
-      return effective(lexicon(), edits());
+      return shown();
+    },
+    knows: (name) => voice().recordings[name]?.engine === engine,
+    heard(name, text, heard) {
+      // Read whole from disk, not the cache: two recordings may land within one tick of the clock.
+      let kept: VoiceFile = NO_VOICE;
+      try {
+        kept = decodeVoice(JSON.parse(readFileSync(files.voice, "utf8")));
+      } catch {}
+      const recordings = { ...kept.recordings, [name]: { text, heard, engine } };
+      writePrivate(files.voice, JSON.stringify({ recordings }, null, 1) + "\n");
+      return { mentions: mentions({ text, heard }, terms(lexicon(), edits())), guessed: guessed(shown().entries) };
     },
     corrected(final, revised, now = new Date()) {
       const pairs = changedWords(final, revised);

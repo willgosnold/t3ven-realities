@@ -32,6 +32,11 @@ secret once (`~/.cache/t3ven-ear/secret` on bob). Read the 40 sentences in
 `bun scripts/ear-bench.ts` scores your voice instead of the public stand-in, with the session
 vocabulary as hints; add `--engine parakeet-unified` to compare the runner-up.
 
+Then tap **Your words**, or follow `Record your words` on the Words page: 30 sentences the ear
+makes from your own lexicon, the words still only guessed first. Each recording teaches the
+lexicon as it lands (Lexicon, Your own voice), and the round ends with what it bought: words
+confirmed fine, mishearings learned, words still guessed. Another round takes the next words.
+
 ![The recorder on a phone](shots/ear2/03-recorder.png)
 
 ## Real speech
@@ -320,6 +325,85 @@ corrections already rank first and count as two sightings of an alias; these num
 should, and that the operator's recordings are the better source of aliases. Forty sentences
 are small: the 8 misses are the whole sample.
 
+### Your own voice
+
+The day-one check above says the synthetic probe is a poor stand-in for the operator. So the
+operator's own recordings now teach the lexicon (`ear/learn.ts`), and outrank the probe.
+
+- **Each recording teaches as it lands.** The ear decodes it with its running engine and no
+  hints, and keeps the sentence and what the recogniser wrote in `voice.json` beside the lexicon
+  (mode 0600, the ear the only writer). The evidence is worked out from those whenever the
+  lexicon is read, against whatever words it holds then, so a word mined tomorrow learns from
+  today's recordings without a decode.
+- **A mention** is a lexicon word in the sentence whose neighbours came back right; the words
+  between them are what the recogniser wrote for it. Where the neighbours came back wrong the
+  recording says nothing about the word, unless the word itself came back whole.
+- **Real outranks synthetic, both ways.** A word the voice got right every time it was heard gives
+  up its slot, though every synthetic voice missed it, unless the operator pinned or added it or
+  a real correction holds it. A word the voice got wrong keeps or takes a slot, even one the probe
+  heard right (the miner now keeps those as `fine`), and what the voice wrote replaces the
+  synthetic aliases, through the same `goodAlias` rule. Such words rank above the guesses.
+- **The first recordings count.** On start the ear decodes every recording in its corpus it has
+  no transcript of from the running engine, one at a time, and logs how many: once for the 40,
+  then none.
+- **The "Your words" round.** `GET .../round` builds 30 sentences from templates (`ear/round.ts`),
+  two of the operator's words each, about 390 words in all like the starter round's 381. Words go
+  by rank, the ones no recording has heard first, each in a clause that suits its kind: a person,
+  a file, an identifier, a tool. No model writes them. The recorder holds them in memory only;
+  recordings land in the corpus as set `words`, and the round's end says what it bought.
+
+Rules, written before the runs (`bun scripts/ear-own-words.ts`, counts only):
+
+7. **Held out on the operator's voice.** The 40 starter recordings, in the order recorded,
+   recording i in fold i mod 4. Learn from three folds, score the fourth, rotate. Hints: the
+   session vocabulary; session and today's lexicon; session and the lexicon after it learned from
+   the three folds. Report names and terms right (a mention of a session name or a lexicon word in
+   the reference, spelled right in the final) and WER, pooled and per fold, with the spread across
+   folds. If the per-fold differences straddle zero, this cannot show a difference, and the
+   report says so.
+8. **What the 40 change.** Learning from all 40: how many entries of the deployed lexicon give up
+   their slot, how many entries' aliases the voice replaces (aliases dropped, aliases added), and
+   how many words have evidence, right and wrong. Counts only.
+9. **False snaps.** The 158 real-speech clips with today's lexicon and with the lexicon after the
+   40, no session. If false snaps rise, stop: it does not ship.
+
+Results, measured 2026-12-08 on a private copy of the 40 starter recordings and the deployed
+lexicon (201 entries), Parakeet, counts only:
+
+| Lexicon | Hints | Names and terms right | WER | False snaps |
+|---|---|---|---|---|
+| Deployed, 201 entries | Session vocabulary | 50 of 55 | 8.9% | 1 |
+| | Session and today's lexicon | 50 | 8.9% | 1 |
+| | Session and the lexicon after the voice | 50 | 8.9% | 1 |
+| Names corpus's, 74 entries | Session vocabulary | 31 of 34 | 8.9% | 1 |
+| | Session and today's lexicon | 31 | 8.9% | 1 |
+| | Session and the lexicon after the voice | 31 | 8.9% | 1 |
+
+- **Rule 7 cannot show a difference.** Every held-out final is the same in every fold under all
+  three hints: the learned-minus-today difference is 0 names and 0.0 WER points in each of the
+  four folds. What limits it: the lexicon changed no final on these sentences even before
+  learning, since the session vocabulary already snaps their names, and few words come up in
+  more than one of the 40, so an alias learned from three folds seldom meets its word in the
+  fourth. The names lexicon, the one these sentences are about, is run as well for that reason.
+- **Rule 8, what the 40 change.** In the deployed lexicon, 16 mentions of its words, 15 with both
+  neighbours right: 14 words have evidence, 8 heard right every time and 6 heard wrong. **8 of the
+  201 entries give up their slot** (193 keep one). **5 entries' aliases are replaced**: 11
+  synthetic aliases dropped, 2 real ones added; the other spellings the voice wrote are everyday
+  words, which `goodAlias` refuses. A private rebuild of the lexicon has 40 `fine` words; none
+  comes up in the 40, so none takes a slot. With the names lexicon: 21 mentions of 20 words, 7
+  right every time and 13 wrong; 7 of 74 give up their slot, 13 have their aliases replaced (26
+  dropped, 7 added).
+- **Rule 9 holds.** On the 158 real-speech clips the deployed lexicon makes 2 false snaps and 21.7%
+  WER before learning and the same after; the names lexicon 0 and 21.4% both ways. The 2 are not
+  from this change: the lexicon has grown from 196 entries, which made none, to 201.
+- **Day one's 14 of 22** counted a word right when its letters ran together, as the bench scores
+  names. The lexicon judges a word as the probe does, the same words whatever the case, so "T3
+  Ven realities" is not `t3ven-realities`: by that rule the voice got 8 of the names lexicon's
+  21 mentions right.
+- **Cost.** The ear learned from the 40 on start in 12.5 s at nice 15 (one decode each, 2
+  threads); a second start decoded none. Working out the evidence happens once per change to the
+  lexicon, its edits or `voice.json`, not per take.
+
 **The operator's history** (measured 2026-12-08, counts only). 114 threads (T3's 569 archived
 threads are all this project's demo threads), 151 typed messages, 10 repositories, 720 pull
 requests, 9,049 commit authorships, no T3 project words (personal ones are out of reach, above),
@@ -350,6 +434,7 @@ and the final.
     bun scripts/lexicon.ts --world names|heldout                  # a lexicon from a made-up world
     bun scripts/ear-bench.ts --corpus named --lexicon /tmp/t3ven-lexicon-names/lexicon.json
     bun scripts/lexicon.ts --rule; bun scripts/lexicon.ts --cost <lexicon.json>
+    nice bun scripts/ear-own-words.ts [--lexicon f] [--fine f]   # the voice teaching the lexicon, rules 7 to 9
 
 `scripts/ear-bench.ts` replays 100 ms frames on a virtual clock with the engine the service
 runs. Greedy decodes are deterministic, so accuracy comes from one run; latency from rounds with
