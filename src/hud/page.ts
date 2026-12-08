@@ -1,7 +1,7 @@
 // What a screen draws, and how it lands on the 576x288 glasses as containers. Pure: the
 // renderer in src/app turns containers into SDK calls.
 import type { Target } from "./state.ts";
-import { asciiLine, asciiOnly, fit, lineCount, spread, truncateBytes } from "./text.ts";
+import { asciiLine, asciiOnly, fit, lineCount, spread, textWidth, truncateBytes } from "./text.ts";
 
 /** One dim line on top: where the operator is. `aside` sits at the right edge. */
 export interface Strip {
@@ -61,11 +61,17 @@ export const BODY = {
 };
 
 /**
- * The look, in one place. Brightness is `textColor` 0..4 and border colour 0..15. Both are
- * unverified on the glasses (docs/ASSUMPTIONS.md): a page must read when every level looks the
- * same and no rule draws.
+ * The look, in one place. Brightness is `textColor` 0..4, unverified on the glasses
+ * (docs/ASSUMPTIONS.md): a page must read when every level looks the same.
  */
-const LOOK = { content: 4, meta: 2, rule: { borderWidth: 1, borderColor: 5, borderRadius: 0 } } as const;
+const LOOK = { content: 4, meta: 2 } as const;
+
+/**
+ * The rule under the strip: dim underscores whose baseline falls on the strip's lower edge. Text,
+ * not a border, so it goes dark with the body when the page empties, as rest needs.
+ */
+const RULE_Y = STRIP_H - 28;
+const RULE = "_".repeat(Math.floor((STRIP_W - 2 * PAD - STRIP_SLACK) / textWidth("_")));
 
 interface Box {
   id: number;
@@ -76,15 +82,14 @@ interface Box {
   h: number;
   capture: boolean;
 }
-type Border = { borderWidth: number; borderColor: number; borderRadius: number };
-export type TextBox = Box & { kind: "text"; pad: number; content: string; level: number; border?: Border };
+export type TextBox = Box & { kind: "text"; pad: number; content: string; level: number };
 export type ListBox = Box & { kind: "list"; items: string[] };
 export type Container = TextBox | ListBox;
 
-type TextOpts = { capture?: boolean; w?: number; level?: number; border?: Border };
+type TextOpts = { capture?: boolean; w?: number; level?: number };
 const text = (id: number, name: string, y: number, h: number, content: string, opts: TextOpts = {}): TextBox => ({
   kind: "text", id, name, x: INSET, y, w: opts.w ?? SCREEN_W - INSET, h, capture: opts.capture ?? false, pad: PAD,
-  content: fit(asciiOnly(content), MAX_TEXT_BYTES), level: opts.level ?? LOOK.content, ...(opts.border && { border: opts.border }),
+  content: fit(asciiOnly(content), MAX_TEXT_BYTES), level: opts.level ?? LOOK.content,
 });
 
 /** Firmware centres rows that do not fill a list, so the box is sized to its rows. */
@@ -118,8 +123,7 @@ export function layout(page: Page): Container[] {
   const out: Container[] = page.strip
     ? [
         text(1, "strip", 0, STRIP_H, stripLine(page.strip), { w: STRIP_W, level: LOOK.meta }),
-        // The rule spans the strip's text, not the container: from its left edge to its aside's right edge.
-        { ...text(5, "rule", STRIP_H, 1, "", { w: STRIP_W - 2 * PAD - STRIP_SLACK + 2, border: LOOK.rule }), x: INSET + PAD },
+        text(5, "rule", RULE_Y, STRIP_H, page.body.kind === "text" && !page.body.text ? "" : RULE, { w: STRIP_W, level: LOOK.meta }),
       ]
     : [];
   const b = page.body;
