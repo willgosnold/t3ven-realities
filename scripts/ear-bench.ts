@@ -1,63 +1,105 @@
 #!/usr/bin/env bun
-// The ear engine bakeoff behind docs/EAR.md. Replays each corpus clip as 100 ms frames on a
-// virtual clock: frame k arrives at (k+1)*100 ms, one worker decodes when the frame has arrived
-// and the worker is free, and each decode is timed for real. Release is the end of the file.
+// The ear bench behind docs/EAR.md. Replays each corpus clip as 100 ms frames on a virtual clock:
+// frame k arrives at (k+1)*100 ms, one worker decodes when the frame has arrived and the worker is
+// free, and each decode is timed for real. Release is the end of the file. Partials and the final
+// come from the same engine the service runs (ear/engine.ts), hint correction included.
 //
-//   bun scripts/ear-bench.ts <engine> [--corpus dir] [--rounds n] [--threads n] [--every ms] [--whisper-port p]
-//   bun scripts/ear-bench.ts ear --named [--hotword-score 2] [--no-correct]
+//   bun scripts/ear-bench.ts [--engine parakeet] [--corpus real] [--rounds n] [--threads n] [--hints mode] [--min-seconds 5]
+//   bun scripts/ear-bench.ts --whisper-port p     the final from a running whisper.cpp whisper-server
 //
-// Engines: ear (ear/engine.ts, exactly what the service runs, with hints when --named),
-// moonshine+parakeet, parakeet, moonshine, kroko, nemotron, parakeet-stream, and whisper (a
-// running whisper.cpp whisper-server, any model). --named reads the corpus from
-// `ear-corpus.ts --named`, sends its HINTS, and counts how many names come out spelled right.
-// Models come from the ear cache (EAR_CACHE) and download on first use. Make the corpus with
-// scripts/ear-corpus.ts. Prints one JSON line per round.
+// Corpora (index.json, or one <name>.json beside each <name>.wav):
+//   real       the operator's own recordings if there are any (labs/ear-record.html), else public
+//   operator   ~/.local/share/t3ven-ear/corpus, recorded with labs/ear-record.html
+//   public     ~/.local/share/t3ven-ear/public, real speech from VCTK and EdAcc (scripts/ear-public.py)
+//   synthetic  /tmp/t3ven-ear-corpus, Piper voices (scripts/ear-corpus.ts)
+//   named      /tmp/t3ven-ear-corpus-named, Piper voices full of names (scripts/ear-corpus.ts --named)
+//   any other value is a directory.
+// --hints says what the session sends with each clip: none, titles (projects and thread titles,
+// all the app sent before), or vocabulary (src/voice/vocabulary.ts over the session in
+// src/labs/ear/sentences.ts). The default is vocabulary for named and operator, none otherwise.
+// RUNS=file.json saves every clip's final and timing, SHOW=1 prints the clips with errors.
+// Prints one JSON line per round, with WER per set of clips (clean, noisy, operator, ...):
 //
-//   final_*      ms from release to final text, all clips and clips of 4.5 s or more
+//   final_*      ms from release to final text: all clips, and clips of 5 to 7.5 s (final_6s)
 //   partials_s   partial text changes per second of audio, median over clips
 //   rtf          compute seconds per audio second
-//   wer          word error rate in percent, case and punctuation ignored, and these compounds
-//                counted as one word whether split or joined: typescript worktree websocket backoff
-//   names        hint names in the references that the final spells right (squashed, as in ear/hints.ts)
+//   wer          word error rate in percent (scripts/ear-score.ts normalizes both sides)
+//   names        session vocabulary names in the references that the final spells right
 //   others_cpu   cores busy outside this process during the round: the noise from other work
-import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { sherpaEngine } from "../ear/engine.ts";
-import { squash } from "../ear/hints.ts";
-import { ensureModel, MODELS } from "../ear/models.ts";
-import { HINTS } from "./ear-corpus.ts";
+import { correctWithHints } from "../ear/hints.ts";
+import { dataDir } from "../ear/models.ts";
 import { wavPcm16 } from "../src/voice/wav.ts";
+import { SESSION } from "../src/labs/ear/sentences.ts";
+import { vocabulary } from "../src/voice/vocabulary.ts";
+import { namesRight, wordErrors, words } from "./ear-score.ts";
 
-const { values, positionals } = parseArgs({
-  allowPositionals: true,
+const { values } = parseArgs({
   options: {
-    corpus: { type: "string" },
+    engine: { type: "string", default: "parakeet" },
+    corpus: { type: "string", default: "real" },
     rounds: { type: "string", default: "1" },
-    threads: { type: "string", default: "4" },
+    threads: { type: "string", default: "2" },
     every: { type: "string", default: "300" },
     "whisper-port": { type: "string" },
-    named: { type: "boolean", default: false },
     "hotword-score": { type: "string", default: "0" },
+    hints: { type: "string" },
     "no-correct": { type: "boolean", default: false },
+    limit: { type: "string" },
+    "min-seconds": { type: "string", default: "0" },
   },
 });
-const hints = values.named ? HINTS : [];
 const threads = Number(values.threads);
 const every = Number(values.every);
-const FRAME = 1600;
-const TAIL_MS = 600; // streaming models need trailing silence to flush their last chunk
 
-const sherpa = createRequire(import.meta.url)("sherpa-onnx-node");
+interface Clip {
+  file: string;
+  text: string;
+  seconds: number;
+  set: string;
+  hints: readonly string[];
+  samples: Float32Array;
+}
 
-type Decode = (samples: Float32Array) => Promise<string>;
+function corpusDir(name: string): string {
+  const operator = join(dataDir(), "corpus");
+  const dirs: Record<string, string> = {
+    operator,
+    public: join(dataDir(), "public"),
+    synthetic: "/tmp/t3ven-ear-corpus",
+    named: "/tmp/t3ven-ear-corpus-named",
+  };
+  if (name === "real") return readdirSync(operator, { withFileTypes: true }).some((f) => f.name.endsWith(".json")) ? operator : dirs.public!;
+  return dirs[name] ?? name.replace(/^~/, homedir());
+}
+
+const NAMES = vocabulary(SESSION);
+const HINTS: Record<string, readonly string[]> = { none: [], titles: SESSION.names, vocabulary: NAMES };
+
+function loadCorpus(dir: string, hints: readonly string[]): Clip[] {
+  type Entry = { file: string; text: string; set?: string };
+  const entries: Entry[] = existsSync(join(dir, "index.json"))
+    ? JSON.parse(readFileSync(join(dir, "index.json"), "utf8"))
+    : readdirSync(dir)
+        .filter((f) => f.endsWith(".json"))
+        .sort()
+        .map((f) => ({ set: "operator", ...JSON.parse(readFileSync(join(dir, f), "utf8")), file: join(dir, f.replace(/\.json$/, ".wav")) }));
+  return entries.map((e) => {
+    const s16 = new Int16Array(wavPcm16(new Uint8Array(readFileSync(e.file))).slice().buffer);
+    return { file: e.file, text: e.text, set: e.set ?? "all", hints, seconds: s16.length / 16000, samples: Float32Array.from(s16, (v) => v / 32768) };
+  });
+}
+
 interface Run {
   partials: number[];
   final: string;
   finalAfterRelease: number;
   compute: number;
 }
-type Engine = (samples: Float32Array) => Promise<Run>;
 
 /** A single worker on a virtual clock: work starts when its input has arrived and the worker is free. */
 function worker() {
@@ -77,62 +119,27 @@ function worker() {
 }
 
 const ms = (samples: number) => (samples / 16000) * 1000;
+type Decode = (samples: Float32Array, hints: readonly string[]) => Promise<string>;
 
 /** Partials from re-decoding the growing buffer every `every` ms of audio (skipped while busy); the final from `final`. */
-function redecode(partial: Decode, final: Decode): Engine {
-  return async (samples) => {
-    const w = worker();
-    const partials: number[] = [];
-    let last = "";
-    for (let end = (every / 1000) * 16000; end <= samples.length; end += (every / 1000) * 16000) {
-      if (w.busyUntil > ms(end)) continue;
-      const [text, at] = await w.run(ms(end), () => partial(samples.subarray(0, end)));
-      if (text && text !== last) partials.push(at), (last = text);
-    }
-    const release = ms(samples.length);
-    const [text, at] = await w.run(release, () => final(samples));
-    return { partials, final: text, finalAfterRelease: at - release, compute: w.compute };
-  };
+async function replay(clip: Clip, partial: Decode, final: Decode): Promise<Run> {
+  const w = worker();
+  const partials: number[] = [];
+  let last = "";
+  const step = (every / 1000) * 16000;
+  for (let end = step; end <= clip.samples.length; end += step) {
+    if (w.busyUntil > ms(end)) continue;
+    const [text, at] = await w.run(ms(end), () => partial(clip.samples.subarray(0, end), clip.hints));
+    if (text && text !== last) partials.push(at), (last = text);
+  }
+  const release = ms(clip.samples.length);
+  const [text, at] = await w.run(release, () => final(clip.samples, clip.hints));
+  return { partials, final: text, finalAfterRelease: at - release, compute: w.compute };
 }
 
-function streaming(modelConfig: object): Engine {
-  const rec = new sherpa.OnlineRecognizer({ featConfig: { sampleRate: 16000, featureDim: 80 }, modelConfig });
-  return async (samples) => {
-    const w = worker();
-    const s = rec.createStream();
-    const partials: number[] = [];
-    let last = "";
-    const step = (fn: () => void) => async () => {
-      fn();
-      while (rec.isReady(s)) rec.decode(s);
-      return (rec.getResult(s).text as string).trim();
-    };
-    for (let at = 0; at < samples.length; at += FRAME) {
-      const chunk = samples.subarray(at, at + FRAME);
-      const [text, done] = await w.run(ms(at + chunk.length), step(() => s.acceptWaveform({ samples: chunk, sampleRate: 16000 })));
-      if (text && text !== last) partials.push(done), (last = text);
-    }
-    const release = ms(samples.length);
-    const [text, at] = await w.run(release, step(() => {
-      s.acceptWaveform({ samples: new Float32Array((TAIL_MS / 1000) * 16000), sampleRate: 16000 });
-      s.inputFinished();
-    }));
-    return { partials, final: text, finalAfterRelease: at - release, compute: w.compute };
-  };
-}
-
-async function offline(modelConfig: object): Promise<Decode> {
-  const rec = await sherpa.OfflineRecognizer.createAsync({ featConfig: { sampleRate: 16000, featureDim: 80 }, modelConfig });
-  return async (samples) => {
-    const s = rec.createStream();
-    s.acceptWaveform({ samples, sampleRate: 16000 });
-    await rec.decodeAsync(s);
-    return (rec.getResult(s).text as string).trim();
-  };
-}
-
-function whisper(port: number): Decode {
-  return async (samples) => {
+/** whisper.cpp's server, with the hints as the initial prompt. */
+function whisperServer(port: number): Decode {
+  return async (samples, hints) => {
     const pcm = new Int16Array(samples.length);
     for (let i = 0; i < samples.length; i++) pcm[i] = Math.max(-32768, Math.min(32767, Math.round(samples[i]! * 32767)));
     const header = new DataView(new ArrayBuffer(44));
@@ -150,66 +157,10 @@ function whisper(port: number): Decode {
     form.append("file", new Blob([header.buffer, pcm.buffer]), "a.wav");
     form.append("response_format", "json");
     form.append("temperature", "0");
+    if (hints.length) form.append("prompt", hints.join(", "));
     const res = await fetch(`http://127.0.0.1:${port}/inference`, { method: "POST", body: form });
-    return ((await res.json()) as { text: string }).text.trim();
+    return correctWithHints(((await res.json()) as { text: string }).text.trim(), hints);
   };
-}
-
-const transducer = (dir: string, suffix: string) => ({
-  transducer: { encoder: `${dir}/encoder${suffix}`, decoder: `${dir}/decoder${suffix}`, joiner: `${dir}/joiner${suffix}` },
-  tokens: `${dir}/tokens.txt`,
-  numThreads: threads,
-});
-const moonshine = async () => {
-  const d = await ensureModel(MODELS.moonshine);
-  return offline({ moonshine: { encoder: `${d}/encoder_model.ort`, mergedDecoder: `${d}/decoder_model_merged.ort` }, tokens: `${d}/tokens.txt`, numThreads: threads });
-};
-const parakeet = async () => offline({ ...transducer(await ensureModel(MODELS.parakeet), ".int8.onnx"), modelType: "nemo_transducer" });
-
-const ENGINES: Record<string, () => Promise<Engine>> = {
-  ear: async () => {
-    const e = await sherpaEngine({
-      threads,
-      silenceMs: 2000,
-      hotwordScore: Number(values["hotword-score"]),
-      correct: !values["no-correct"],
-    });
-    return redecode((s) => e.partial(s, hints), (s) => e.final(s, hints));
-  },
-  "moonshine+parakeet": async () => redecode(await moonshine(), await parakeet()),
-  parakeet: async () => {
-    const p = await parakeet();
-    return redecode(p, p);
-  },
-  moonshine: async () => {
-    const m = await moonshine();
-    return redecode(m, m);
-  },
-  kroko: async () => streaming(transducer(await ensureModel("sherpa-onnx-streaming-zipformer-en-kroko-2025-08-06"), ".onnx")),
-  nemotron: async () => streaming(transducer(await ensureModel("sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-160ms-int8-2026-06-11"), ".int8.onnx")),
-  "parakeet-stream": async () => streaming(transducer(await ensureModel("sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-streaming-560ms"), ".int8.onnx")),
-  whisper: async () => {
-    if (!values["whisper-port"]) throw new Error("whisper needs --whisper-port of a running whisper-server");
-    const w = whisper(Number(values["whisper-port"]));
-    return redecode(w, w);
-  },
-};
-
-const COMPOUNDS: [RegExp, string][] = [[/\btype script\b/g, "typescript"], [/\bwork tree\b/g, "worktree"], [/\bweb socket\b/g, "websocket"], [/\bback off\b/g, "backoff"]];
-function words(s: string): string[] {
-  let t = s.toLowerCase().replace(/[-_]/g, " ").replace(/[^a-z0-9' ]/g, "").replace(/\s+/g, " ");
-  for (const [re, w] of COMPOUNDS) t = t.replace(re, w);
-  return t.split(" ").filter(Boolean);
-}
-function wordErrors(ref: string, hyp: string): number {
-  const r = words(ref), h = words(hyp);
-  let prev = Array.from({ length: h.length + 1 }, (_, j) => j);
-  for (let i = 1; i <= r.length; i++) {
-    const row = [i];
-    for (let j = 1; j <= h.length; j++) row[j] = Math.min(prev[j]! + 1, row[j - 1]! + 1, prev[j - 1]! + (r[i - 1] === h[j - 1] ? 0 : 1));
-    prev = row;
-  }
-  return prev[h.length]!;
 }
 
 /** Busy CPU-ms of the whole machine, from /proc/stat. */
@@ -222,38 +173,39 @@ const ownBusyMs = () => {
   const u = process.cpuUsage();
   return (u.user + u.system) / 1000;
 };
+const quantile = (xs: number[], p: number) => (xs.length ? [...xs].sort((a, b) => a - b)[Math.min(xs.length - 1, Math.floor(p * xs.length))]! : NaN);
 
-const name = positionals[0] ?? "moonshine+parakeet";
-const make = ENGINES[name];
-if (!make) throw new Error(`unknown engine ${name}; one of ${Object.keys(ENGINES).join(", ")}`);
-const engine = await make();
-const corpus = values.corpus ?? (values.named ? "/tmp/t3ven-ear-corpus-named" : "/tmp/t3ven-ear-corpus");
-const clips = (JSON.parse(readFileSync(`${corpus}/index.json`, "utf8")) as { file: string; text: string; seconds: number }[]).map((c) => {
-  const pcm = wavPcm16(new Uint8Array(readFileSync(c.file)));
-  const s16 = new Int16Array(pcm.slice().buffer);
-  return { ...c, samples: Float32Array.from(s16, (v) => v / 32768) };
-});
-await engine(clips[0]!.samples); // warm up
-const quantile = (xs: number[], p: number) => [...xs].sort((a, b) => a - b)[Math.min(xs.length - 1, Math.floor(p * xs.length))]!;
+const dir = corpusDir(values.corpus!);
+const hintMode = values.hints ?? (values.corpus === "named" || dir === join(dataDir(), "corpus") ? "vocabulary" : "none");
+if (!HINTS[hintMode]) throw new Error(`--hints is one of ${Object.keys(HINTS).join(", ")}`);
+const clips = loadCorpus(dir, HINTS[hintMode]!)
+  .filter((c) => c.seconds >= Number(values["min-seconds"]))
+  .slice(0, values.limit ? Number(values.limit) : undefined);
+const engine = await sherpaEngine({ engine: values.engine, threads, silenceMs: 2000, hotwordScore: Number(values["hotword-score"]), correct: !values["no-correct"] });
+const final: Decode = values["whisper-port"] ? whisperServer(Number(values["whisper-port"])) : engine.final;
+const name = values["whisper-port"] ? `whisper:${values["whisper-port"]}` : values.engine!;
+await replay(clips[0]!, engine.partial, final); // warm up
 
 for (let round = 0; round < Number(values.rounds); round++) {
   const [m0, o0, t0] = [machineBusyMs(), ownBusyMs(), performance.now()];
-  const runs: (Run & { text: string; seconds: number })[] = [];
-  for (const c of clips) runs.push({ ...(await engine(c.samples)), text: c.text, seconds: c.seconds });
-  if (process.env.SHOW) for (const r of runs) if (wordErrors(r.text, r.final)) console.error(`  ${r.final}`);
+  const runs: (Run & Clip)[] = [];
+  for (const c of clips) runs.push({ ...c, ...(await replay(c, engine.partial, final)) });
+  if (process.env.RUNS) writeFileSync(process.env.RUNS, JSON.stringify(runs.map(({ samples, partials, ...r }) => r), null, 1));
+  if (process.env.SHOW) for (const r of runs) if (wordErrors(r.text, r.final)) console.error(`  [${r.set}] ${r.text}\n      ${r.final}`);
   const othersCpu = (machineBusyMs() - m0 - (ownBusyMs() - o0)) / (performance.now() - t0);
-  const long = runs.filter((r) => r.seconds >= 4.5).map((r) => r.finalAfterRelease);
-  const all = runs.map((r) => r.finalAfterRelease);
-  const errors = runs.reduce((a, r) => a + wordErrors(r.text, r.final), 0);
-  const refWords = runs.reduce((a, r) => a + words(r.text).length, 0);
-  const names = runs.flatMap((r) => HINTS.filter((h) => squash(r.text).includes(squash(h))).map((h) => squash(r.final).includes(squash(h))));
+  const wer = (rs: typeof runs) => +((100 * rs.reduce((a, r) => a + wordErrors(r.text, r.final), 0)) / rs.reduce((a, r) => a + words(r.text).length, 0)).toFixed(1);
+  const sets = [...new Set(runs.map((r) => r.set))].sort();
+  const six = runs.filter((r) => r.seconds >= 5 && r.seconds <= 7.5).map((r) => r.finalAfterRelease);
+  const names = runs.flatMap((r) => namesRight(r.text, r.final, NAMES));
   console.log(JSON.stringify({
-    engine: name, threads, every, round, clips: runs.length,
-    final_p50: Math.round(quantile(all, 0.5)), final_p90: Math.round(quantile(all, 0.9)),
-    final_long_p50: Math.round(quantile(long, 0.5)), final_long_max: Math.round(Math.max(...long)), long_clips: long.length,
+    engine: name, corpus: values.corpus, hints: hintMode, threads, round, clips: runs.length,
+    final_p50: Math.round(quantile(runs.map((r) => r.finalAfterRelease), 0.5)),
+    final_p90: Math.round(quantile(runs.map((r) => r.finalAfterRelease), 0.9)),
+    final_6s_p50: Math.round(quantile(six, 0.5)), final_6s_max: Math.round(Math.max(...six)), clips_6s: six.length,
     partials_s: +quantile(runs.map((r) => r.partials.length / r.seconds), 0.5).toFixed(2),
     rtf: +(runs.reduce((a, r) => a + r.compute, 0) / 1000 / runs.reduce((a, r) => a + r.seconds, 0)).toFixed(3),
-    wer: +((100 * errors) / refWords).toFixed(1), errors, words: refWords, empty_finals: runs.filter((r) => !r.final).length,
+    wer: wer(runs), ...Object.fromEntries(sets.map((s) => [`wer_${s}`, wer(runs.filter((r) => r.set === s))])),
+    empty_finals: runs.filter((r) => !r.final).length,
     names: `${names.filter(Boolean).length}/${names.length}`,
     others_cpu: +othersCpu.toFixed(2),
   }));

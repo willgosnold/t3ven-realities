@@ -2,6 +2,9 @@
 // text says how much audio it decoded. Its speech detector hears any non-zero frame as speech and
 // ends the utterance after three silent frames.
 import { afterEach, expect, test } from "bun:test";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { earTranscriber } from "../src/voice/earClient.ts";
 import { TranscriberError } from "../src/voice/transcriber.ts";
 import { serveEar, type EarOptions, type Engine, type SpeechState } from "./serve.ts";
@@ -186,4 +189,29 @@ test("the ear answers under a path prefix, as behind Tailscale Serve --set-path 
   const session = earTranscriber({ url: `${url}/ear`, secret: SECRET }).open();
   session.push(frame());
   expect(await session.end()).toEqual({ text: "final 1 frames" });
+});
+
+test("the recorder page uploads a recording with its text, and only with the secret", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "ear-corpus-"));
+  const { url } = start({}, { corpusDir: dir, recordPage: "<p>recorder</p>" });
+  const http = url.replace("ws:", "http:");
+  const pcm = new Uint8Array(32000); // one second of silence
+  const wav = new Uint8Array([...new TextEncoder().encode("RIFF"), 0, 0, 0, 0, ...new TextEncoder().encode("WAVEfmt "), 16, 0, 0, 0, 1, 0, 1, 0, 0x80, 0x3e, 0, 0, 0, 0x7d, 0, 0, 2, 0, 16, 0, ...new TextEncoder().encode("data"), 0, 0x7d, 0, 0, ...pcm]);
+  const post = (secret: string) => {
+    const form = new FormData();
+    form.append("id", "open-earclient");
+    form.append("text", "Open earClient.ts and check how it reconnects.");
+    form.append("audio", new Blob([wav]), "a.wav");
+    return fetch(`${http}/ear/corpus`, { method: "POST", headers: { authorization: `Bearer ${secret}` }, body: form });
+  };
+
+  expect((await fetch(`${http}/ear/record`)).headers.get("content-type")).toStartWith("text/html");
+  expect((await post("wrong")).status).toBe(401);
+  expect(readdirSync(dir)).toEqual([]);
+  expect((await post(SECRET)).status).toBe(200);
+  const files = readdirSync(dir).sort();
+  expect(files.map((f) => f.replace(/^\d+-/, ""))).toEqual(["open-earclient.json", "open-earclient.wav"]);
+  expect(JSON.parse(readFileSync(join(dir, files[0]!), "utf8"))).toMatchObject({ text: "Open earClient.ts and check how it reconnects.", set: "operator", seconds: 1 });
+  expect(statSync(join(dir, files[1]!)).mode & 0o777).toBe(0o600);
+  rmSync(dir, { recursive: true });
 });

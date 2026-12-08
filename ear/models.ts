@@ -19,6 +19,11 @@ export function cacheDir(): string {
   return process.env.EAR_CACHE ?? join(process.env.XDG_CACHE_HOME ?? join(homedir(), ".cache"), "t3ven-ear");
 }
 
+/** Data the ear keeps for good, such as the operator's recordings: outside the repo, never in a log. */
+export function dataDir(): string {
+  return process.env.EAR_DATA ?? join(process.env.XDG_DATA_HOME ?? join(homedir(), ".local", "share"), "t3ven-ear");
+}
+
 /** Returns the path of a single-file model, downloading it first if it is missing. */
 export async function ensureFile(name: string, cache = cacheDir()): Promise<string> {
   const file = join(cache, name);

@@ -1,9 +1,12 @@
 // The ear's WebSocket server. One socket per utterance, protocol in src/voice/protocol.ts.
 // It answers on any path, so it works behind a reverse proxy that mounts it under a prefix
-// (Tailscale Serve --set-path /ear) whether or not the proxy strips the prefix.
+// (Tailscale Serve --set-path /ear) whether or not the proxy strips the prefix. Two plain HTTP
+// routes sit beside it for the operator's recordings: GET .../record, the recorder page, and
+// POST .../corpus, one recording with its text, authorized by the same secret as a socket.
 import { timingSafeEqual } from "node:crypto";
 import type { Server, ServerWebSocket } from "bun";
 import { CLOSE_UNAUTHORIZED, SAMPLE_RATE, decodeClientMessage, type ServerMessage } from "../src/voice/protocol.ts";
+import { saveRecording } from "./corpus.ts";
 
 /** "waiting" before any speech, "speaking" during it and short pauses, "ended" after a long enough silence. */
 export type SpeechState = "waiting" | "speaking" | "ended";
@@ -29,6 +32,10 @@ export interface EarOptions {
   noSpeechMs?: number;
   /** End any utterance at this length. */
   maxUtteranceMs?: number;
+  /** Where POST .../corpus stores recordings. Without it the route is off. */
+  corpusDir?: string;
+  /** The page GET .../record serves. */
+  recordPage?: string;
 }
 
 type Phase = "awaiting-start" | "listening" | "finishing" | "closed";
@@ -53,7 +60,9 @@ const START_TIMEOUT_MS = 5_000;
 const SPEECH_LEAD_MS = 800;
 const samplesIn = (ms: number) => (ms * SAMPLE_RATE) / 1000;
 
-export function serveEar({ hostname, port, secret, engine, partialEveryMs = 300, noSpeechMs = 8_000, maxUtteranceMs = 60_000 }: EarOptions): Server<Utterance> {
+const CORS = { "access-control-allow-origin": "*", "access-control-allow-methods": "POST", "access-control-allow-headers": "authorization" };
+
+export function serveEar({ hostname, port, secret, engine, partialEveryMs = 300, noSpeechMs = 8_000, maxUtteranceMs = 60_000, corpusDir, recordPage }: EarOptions): Server<Utterance> {
   const expected = Buffer.from(secret);
   const authorized = (given: string) => {
     const g = Buffer.from(given);
@@ -142,6 +151,23 @@ export function serveEar({ hostname, port, secret, engine, partialEveryMs = 300,
     else maybePartial(ws);
   }
 
+  /** One recording from the recorder page: multipart `id`, `text` and `audio` (16 kHz mono WAV). */
+  async function record(req: Request): Promise<Response> {
+    const reply = (status: number, body: object) => Response.json(body, { status, headers: CORS });
+    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+    if (req.method !== "POST") return reply(405, { error: "POST a recording" });
+    if (!authorized(req.headers.get("authorization")?.replace(/^Bearer /, "") ?? "")) return reply(401, { error: "unauthorized" });
+    try {
+      const form = await req.formData();
+      const audio = form.get("audio");
+      if (!(audio instanceof Blob)) return reply(400, { error: "no audio" });
+      const name = saveRecording(corpusDir!, { id: String(form.get("id") ?? ""), text: String(form.get("text") ?? ""), wav: new Uint8Array(await audio.arrayBuffer()) });
+      return reply(200, { saved: name });
+    } catch (e) {
+      return reply(400, { error: e instanceof Error ? e.message : String(e) });
+    }
+  }
+
   return Bun.serve<Utterance>({
     hostname,
     port,
@@ -151,6 +177,9 @@ export function serveEar({ hostname, port, secret, engine, partialEveryMs = 300,
         partialFrom: 0, speechFrom: null, decodingPartial: false, lastPartial: "", startTimer: null,
       };
       if (server.upgrade(req, { data: fresh })) return undefined;
+      const path = new URL(req.url).pathname;
+      if (recordPage && req.method === "GET" && path.endsWith("/record")) return new Response(recordPage, { headers: { "content-type": "text/html; charset=utf-8" } });
+      if (corpusDir && path.endsWith("/corpus")) return record(req);
       return new Response("t3ven ear: connect with a WebSocket\n");
     },
     websocket: {
