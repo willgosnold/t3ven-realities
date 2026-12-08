@@ -93,3 +93,23 @@ test("a send that fails says so in the strip", async () => {
   const out = await say({ kind: "thread", threadId: "a" }, "Continue", { fail: true });
   expect(notices(out.msgs)).toEqual(["Send failed"]);
 });
+
+test("an approval goes out as T3 Code's respond command, and one T3 refuses says so in the strip", async () => {
+  const runs: T3Request[] = [];
+  const msgs: Msg[] = [];
+  const client = {
+    async run(request: T3Request) {
+      runs.push(request);
+      throw new Error("no such pending request");
+    },
+  } as unknown as T3Client;
+  const drivers = createDrivers({
+    autoSend: false, bridge: {} as EvenAppBridge, client, dispatch: (msg) => msgs.push(msg), ear: null, log: () => {},
+    mic: async () => true, streams: {} as Streams, threads: () => [], t3poName: "T-3PO",
+    transcriber: () => ({ open: () => { throw new Error("no ear in this test"); } }),
+  });
+  run(drivers, { type: "t3.respond", threadId: "a", requestId: "r", decision: "accept" });
+  await new Promise((r) => setTimeout(r, 10));
+  expect(runs.map((r) => r.payload)).toEqual([expect.objectContaining({ type: "runtime-request.respond", threadId: "a", requestId: "r", decision: "accept" })]);
+  expect(msgs).toEqual([{ type: "notice", text: "Answer failed" }]);
+});
