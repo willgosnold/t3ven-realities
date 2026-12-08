@@ -23,7 +23,11 @@ Drivers at the edge run the effects and report results back as more msgs.
 
 - `update` order: data msgs (`t3.*`) update their slices. Screens whose `alive` is false are
   popped. The top screen's `update` takes the msg, or returns nothing for the default: `double`
-  pops, and exits at the root. Then the top screen's new `wants` are issued.
+  pops, and exits at the root, and `hold.start` talks to the screen's `talksTo` (T-3PO when a
+  screen has none, nowhere when it returns null). Then the top screen's new `wants` are issued.
+- Voice: `talk(state, to)` starts a take in `State.voice` and pushes the voice screen. While it
+  records, the screen wants `voice.listen`, whose driver (`src/app/voice.ts`) holds the mic and
+  the ear's session, so every way off the screen closes both. Only transcripts enter `update`.
 - A list row carries a `Target`. A tap carries the target of the row on the page that was on
   the glasses, never a lookup in newer data. Put everything the action needs in the target.
 - `wants(state, screen)` lists the effects a screen needs while on top. Each one is issued once,

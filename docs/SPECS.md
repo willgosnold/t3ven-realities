@@ -91,8 +91,7 @@ a time. Working threads are not here.
     ->  web: refactor billing
     Also add a test for the zero tax case.
 
-    > Send
-      Cancel
+    Tap sends. Double tap cancels.
 
 - Hold starts it from any screen. The strip always shows where the words will go.
 - There is always a tap path too, because a plain hold may not reach apps on real glasses:
@@ -103,9 +102,15 @@ a time. Working threads are not here.
   on the release event alone, which can go missing.
 - The ear is given the operator's project names and thread titles as hints, so it spells them
   right.
-- Tap sends. Double tap cancels. Hold again records over it.
-- Destination: Thread sends to that thread, a question on Decision answers it, Now sends to
-  T-3PO.
+- Tap sends. Double tap cancels. Hold again records over it. The confirm is the same text page
+  as the listening one, not a list, so the final text lands as a text update in place.
+- Send without confirming, a phone setting that is off by default, shows the final text with
+  `Sends in 2` counting down, then sends it. A double tap cancels. Words to T-3PO always wait
+  for a tap.
+- Nothing heard, or only noise: it says so and sends nothing. A tap tries again.
+- Destination: Thread sends to that thread, a question on Decision answers it. On Now, a card
+  sends to its thread (answering its question when it asks one that takes words), and the base
+  card sends to T-3PO.
 - Steering: words sent to a working thread go into its running turn, the way a message typed
   into T3 Code mid-run does. An idle thread starts a new turn. Nothing is queued silently. The
   strip says which will happen before sending (`steer ->` or `->`), and the thread's ticker
