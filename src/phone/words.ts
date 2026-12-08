@@ -1,10 +1,12 @@
 // The Words page: what the ear knows the operator says. Each word, where it came from, how often
-// it is said and how the recogniser mishears it; pin one, remove one for good, or add one with the
-// spellings it comes out as. The words live with the ear on bob (ear/lexicon.ts), read and
+// it is said, and how the recogniser hears it: in the operator's own recorded voice, or guessed
+// from synthetic voices until a recording says. Words the voice gets right give up their slot and
+// wait below; a link takes the operator to the recorder to turn guesses into facts. Pin a word,
+// remove one for good, or add one with the spellings it comes out as. The words live with the ear on bob (ear/lexicon.ts), read and
 // changed through its /lexicon route with the ear's secret. One link on the phone page opens it.
 import "./words.css";
 import type { Ear } from "../config/ear.ts";
-import { decodeShown, type Edit, type Entry, type Shown, type Source } from "../voice/lexicon.ts";
+import { decodeShown, guessed, type Edit, type Entry, type Shown, type Source } from "../voice/lexicon.ts";
 
 export type WordsView = { kind: "loading" } | { kind: "error"; reason: string } | { kind: "ready"; shown: Shown };
 
@@ -13,29 +15,44 @@ const FROM: Record<Source, string> = { t3: "your T3 words", added: "you", correc
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const and = (xs: string[]) => (xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 
-/** Where a word came from and how it fares: "From people and your messages, said 4 times, misheard 5 of 5". */
+/** Where a word came from and how often: "From people and your messages, said 4 times, corrected 1 time". */
 export function entryLine(e: Entry): string {
   const parts = [`From ${and(e.sources.map((s) => FROM[s]))}`];
   if (e.said) parts.push(`said ${e.said} ${e.said === 1 ? "time" : "times"}`);
-  if (e.heard?.of) parts.push(e.heard.right ? `misheard ${e.heard.of - e.heard.right} of ${e.heard.of}` : `misheard every time`);
   if (e.corrected) parts.push(`corrected ${e.corrected} ${e.corrected === 1 ? "time" : "times"}`);
   return parts.join(", ");
 }
 
+const quoted = (xs: readonly string[]) => xs.map((a) => `\u201c${a}\u201d`).join(", ");
+
+/** Where the word's hearing comes from: the operator's own voice, or synthetic voices standing in for it. */
+export function evidenceLine(e: Entry): string {
+  const v = e.voice;
+  if (v && v.right === v.of) return `Heard right in your voice ${v.right} of ${v.of}`;
+  if (v) return `${v.heard.length ? `Heard as ${quoted(v.heard)}` : "Missed"} in your voice ${v.of - v.right} of ${v.of}`;
+  if (e.heard?.of) return `Guessed from synthetic voices: misheard ${e.heard.right ? `${e.heard.of - e.heard.right} of ${e.heard.of}` : "every time"}`;
+  return "";
+}
+
+const earHttp = (ear: Ear) => ear.url.replace(/^ws/, "http").replace(/\/+$/, "");
 /** The ear's /lexicon route, beside its socket: wss://host/ear becomes https://host/ear/lexicon. */
-export const lexiconUrl = (ear: Ear) => `${ear.url.replace(/^ws/, "http").replace(/\/+$/, "")}/lexicon`;
+export const lexiconUrl = (ear: Ear) => `${earHttp(ear)}/lexicon`;
+/** The ear's recorder, opened on the round made of the operator's own words. */
+export const recorderUrl = (ear: Ear) => `${earHttp(ear)}/record?round=words`;
 
 /** "graph ana, Graf Anna" as typed into Sounds like. */
 export const soundsLike = (typed: string) => [...new Set(typed.split(/[,;\n]/).map((s) => s.trim()).filter(Boolean))];
 
 function row(e: Entry): string {
-  const heard = e.aliases.length ? `<div class="row-sub heard">Heard as ${e.aliases.map((a) => `&ldquo;${esc(a)}&rdquo;`).join(", ")}</div>` : "";
+  const evidence = evidenceLine(e);
+  const listens = e.aliases.length ? `<div class="row-sub heard">Listens for ${esc(quoted(e.aliases))}</div>` : "";
   return `
     <div class="row word" data-slot="word">
       <div>
         <div class="row-title">${esc(e.term)}${e.pinned ? ` <span class="tag">Pinned</span>` : ""}</div>
         <div class="row-sub">${esc(entryLine(e))}</div>
-        ${heard}
+        ${evidence ? `<div class="row-sub evidence${e.voice ? " voice" : ""}">${esc(evidence)}</div>` : ""}
+        ${listens}
       </div>
       <div class="word-actions">
         <button class="chip" data-words="${e.pinned ? "unpin" : "pin"}" data-term="${esc(e.term)}">${e.pinned ? "Unpin" : "Pin"}</button>
@@ -44,7 +61,15 @@ function row(e: Entry): string {
     </div>`;
 }
 
-export function wordsHtml(view: WordsView): string {
+/** How many words are still guesses, and the way to turn them into facts. */
+function recordLink(shown: Shown, recorder: string | null): string {
+  const n = guessed(shown.entries);
+  if (!n) return "";
+  const count = `${n} ${n === 1 ? "word is" : "words are"} still only guessed from synthetic voices.`;
+  return `<p class="meta record-own">${count}${recorder ? ` <a href="${esc(recorder)}" target="_blank" rel="noopener">Record your words</a>` : ""}</p>`;
+}
+
+export function wordsHtml(view: WordsView, recorder: string | null = null): string {
   const head = `
     <header class="words-top">
       <button class="quiet back" data-words="close">Back</button>
@@ -54,7 +79,7 @@ export function wordsHtml(view: WordsView): string {
     const body = view.kind === "loading" ? `<p class="meta">Asking the ear...</p>` : `<p class="ear-line bad" role="status">${esc(view.reason)}</p><button class="quiet" data-words="retry">Try again</button>`;
     return `${head}<section class="card">${body}</section>`;
   }
-  const { entries, removed, builtAt } = view.shown;
+  const { entries, confirmed, removed, builtAt } = view.shown;
   const built = builtAt ? `Built ${new Date(builtAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}. ` : "";
   const add = `
     <section class="card" aria-label="Add a word"><form data-words-add novalidate>
@@ -65,6 +90,11 @@ export function wordsHtml(view: WordsView): string {
       <button class="primary" type="submit">Add</button>
     </form></section>`;
   const list = entries.length ? entries.map(row).join("") : `<p class="meta">None yet. The lexicon builds on bob each night from your messages, people and projects.</p>`;
+  const fine = confirmed.length
+    ? `<section class="card settings" aria-label="Heard right in your voice"><h2>Heard right in your voice</h2><p class="meta">These take no slot: the ear hears them right from you. Pin one to keep it anyway.</p>${confirmed
+        .map((e) => `<div class="row word"><div><div class="row-title">${esc(e.term)}</div><div class="row-sub evidence voice">${esc(evidenceLine(e))}</div></div><button class="chip" data-words="pin" data-term="${esc(e.term)}">Pin</button></div>`)
+        .join("")}</section>`
+    : "";
   const gone = removed.length
     ? `<section class="card settings" aria-label="Removed words"><h2>Removed</h2><p class="meta">These stay out when the lexicon is built again.</p>${removed
         .map((t) => `<div class="row"><div class="row-title">${esc(t)}</div><button class="chip" data-words="restore" data-term="${esc(t)}">Restore</button></div>`)
@@ -74,8 +104,10 @@ export function wordsHtml(view: WordsView): string {
     <section class="card settings" aria-label="Your words">
       <h2>Your words</h2>
       <p class="meta">${built}${entries.length} ${entries.length === 1 ? "word" : "words"} the ear listens for, best first. Words it hears right get no slot.</p>
+      ${recordLink(view.shown, recorder)}
       ${list}
     </section>
+    ${fine}
     ${add}
     ${gone}`;
 }
@@ -89,7 +121,10 @@ export function mountWords(root: HTMLElement, ear: () => Ear | null, fetchFn: Fe
   page.hidden = true;
   root.appendChild(page);
   let view: WordsView = { kind: "loading" };
-  const draw = () => (page.innerHTML = wordsHtml(view));
+  const draw = () => {
+    const target = ear();
+    page.innerHTML = wordsHtml(view, target ? recorderUrl(target) : null);
+  };
 
   async function call(edit?: Edit) {
     const target = ear();

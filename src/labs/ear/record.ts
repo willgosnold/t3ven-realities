@@ -1,6 +1,9 @@
-// The recorder: the operator reads the sentences in ./sentences.ts into the phone, one at a time,
-// and each goes to the ear as a 16 kHz mono WAV with its text (ear/corpus.ts). scripts/ear-bench.ts
-// then scores engines on the operator's own voice.
+// The recorder: the operator reads sentences into the phone, one at a time, and each goes to the
+// ear as a 16 kHz mono WAV with its text (ear/corpus.ts). Two rounds: the starter sentences in
+// ./sentences.ts, which scripts/ear-bench.ts scores engines on, and "Your words", sentences the ear
+// builds from the operator's own lexicon (ear/round.ts). Each recording teaches the lexicon as it
+// lands, and the end of a "Your words" round says what it bought. The round's sentences hold the
+// operator's real words, so the page keeps them in memory only, never in browser storage.
 //
 // The ear serves this page itself at https://<ear>/record, so the upload goes to ./corpus beside
 // it. Opened elsewhere (labs/ear-record.html under vite), it uploads to ?ear=<ear http url>, else
@@ -9,8 +12,20 @@
 import { SENTENCES } from "./sentences.ts";
 
 const RATE = 16000;
-/** Browser storage keys: what the operator pasted, and the next sentence to record. */
+/** Browser storage keys: what the operator pasted, and the next starter sentence to record. */
 const KEY = { pass: "t3ven-ear-recorder-pass", next: "t3ven-ear-recorder-next" };
+
+type RoundName = "operator" | "words";
+interface Line {
+  id: string;
+  text: string;
+}
+/** What the ear says one recording taught: the operator's words it heard right and wrong. */
+interface Lesson {
+  right?: string[];
+  wrong?: string[];
+  guessed?: number;
+}
 
 const store = {
   get: (k: string) => {
@@ -120,11 +135,15 @@ main { max-width: 640px; margin: 0 auto; padding: 16px; display: flex; flex-dire
 h1 { font-size: 18px; margin: 0; }
 .muted { color: var(--muted); font-size: 15px; }
 .sentence { font-size: 26px; line-height: 1.35; font-weight: 600; min-height: 5.5em; overflow-wrap: anywhere; }
+.summary { font-size: 20px; line-height: 1.45; min-height: 5.5em; }
+.summary p { margin: 0 0 8px; }
+.summary b { font-size: 28px; }
 button { font: inherit; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--fg); padding: 12px 16px; }
 .big { width: 100%; padding: 28px 16px; font-size: 22px; font-weight: 600; background: var(--accent); color: #fff; border: 0; }
 .big.recording { background: var(--rec); }
 .row { display: flex; gap: 8px; }
 .row button { flex: 1; }
+.rounds button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
 input { font: inherit; width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--fg); }
 `,
   });
@@ -136,7 +155,14 @@ input { font: inherit; width: 100%; padding: 12px; border-radius: 12px; border: 
   let secret = store.get(KEY.pass) ?? "";
   /** The operator's login when the ear vouched for them over the tailnet. */
   let login: string | null = null;
-  let index = Math.min(Number(store.get(KEY.next) ?? 0) || 0, SENTENCES.length);
+  let round: RoundName = new URLSearchParams(location.search).get("round") === "words" ? "words" : "operator";
+  /** The round's sentences: the starter set, or the operator's words once the ear sends them (null while it has not). */
+  let lines: readonly Line[] | null = SENTENCES;
+  let index = 0;
+  /** What this "Your words" round taught, by word: heard right, heard wrong. */
+  let taught = new Map<string, { right: boolean; wrong: boolean }>();
+  let guessed: number | null = null;
+  let note = "";
   let mic: Awaited<ReturnType<typeof openMic>> | null = null;
   let recording = false;
 
@@ -146,35 +172,95 @@ input { font: inherit; width: 100%; padding: 12px; border-radius: 12px; border: 
   const status = el("div", { className: "muted" });
   const back = el("button", { textContent: "Back" });
   const skip = el("button", { textContent: "Skip" });
+  const starterTab = el("button", { textContent: "Starter sentences" });
+  const wordsTab = el("button", { textContent: "Your words" });
   const secretInput = el("input", { type: "password", placeholder: "Ear secret", autocomplete: "off", value: secret });
   const secretRow = el("div", {}, secretInput);
+  const auth = (): Record<string, string> => (secret ? { authorization: `Bearer ${secret}` } : {});
+
+  /** What the round bought, in counts: words confirmed fine, mishearings learned, words still guessed. */
+  function summary(): HTMLElement {
+    const learned = [...taught.values()].filter((t) => t.wrong).length;
+    const fine = taught.size - learned;
+    const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+    return el(
+      "div",
+      { className: "summary" },
+      el("p", {}, el("b", { textContent: String(fine) }), ` ${fine === 1 ? "word" : "words"} confirmed fine in your voice.`),
+      el("p", {}, el("b", { textContent: String(learned) }), ` real ${learned === 1 ? "mishearing" : "mishearings"} learned.`),
+      el("p", { className: "muted" }, guessed === null ? "" : `${plural(guessed, "word is", "words are")} still only guessed from synthetic voices.`),
+    );
+  }
 
   function render() {
-    const done = index >= SENTENCES.length;
-    progress.textContent = done ? `All ${SENTENCES.length} recorded. Thank you.` : `Sentence ${index + 1} of ${SENTENCES.length}. Say it the way you would to T3.`;
-    sentence.textContent = done ? "" : SENTENCES[index]!.text;
-    big.textContent = done ? "Start over" : recording ? "Tap when done" : "Tap to record";
+    starterTab.setAttribute("aria-pressed", String(round === "operator"));
+    wordsTab.setAttribute("aria-pressed", String(round === "words"));
+    const total = lines?.length ?? 0;
+    const done = lines !== null && index >= total;
+    if (lines === null) progress.textContent = note || "Asking the ear for your words...";
+    else if (round === "words" && !total) progress.textContent = "No words to record yet. The lexicon builds on bob each night.";
+    else if (done) progress.textContent = round === "words" ? `Round done: ${total} sentences of your words.` : `All ${total} recorded. Thank you.`;
+    else progress.textContent = `Sentence ${index + 1} of ${total}. ${round === "words" ? "Your own words." : "Say it the way you would to T3."}`;
+    const showSummary = round === "words" && done && total > 0;
+    sentence.replaceChildren(showSummary ? summary() : (lines?.[index]?.text ?? ""));
+    big.hidden = lines === null || (round === "words" && !total);
+    big.textContent = done ? (round === "words" ? "Next round" : "Start over") : recording ? "Tap when done" : "Tap to record";
     big.classList.toggle("recording", recording);
     secretRow.hidden = (Boolean(secret) || login !== null) && !status.dataset.bad;
   }
 
-  async function upload(at: number, samples: Float32Array) {
-    const s = SENTENCES[at]!;
+  async function loadWords() {
+    secret = secretInput.value.trim() || secret;
+    lines = null;
+    note = "";
+    index = 0;
+    taught = new Map();
+    render();
+    try {
+      const res = await fetch(new URL("round", earBase()), { headers: auth() });
+      const body = (await res.json().catch(() => ({}))) as { sentences?: Line[]; guessed?: number; error?: string };
+      if (!res.ok) throw new Error(res.status === 401 ? "paste the ear secret first" : (body.error ?? `HTTP ${res.status}`));
+      lines = (body.sentences ?? []).filter((l) => typeof l?.id === "string" && typeof l?.text === "string");
+      guessed = typeof body.guessed === "number" ? body.guessed : null;
+    } catch (e) {
+      note = `Could not get your words: ${e instanceof Error ? e.message : String(e)}`;
+      status.dataset.bad = "1";
+    }
+    render();
+  }
+
+  function choose(r: RoundName) {
+    if (recording || (r === round && lines !== null)) return;
+    round = r;
+    status.textContent = "";
+    if (r === "operator") {
+      lines = SENTENCES;
+      index = Math.min(Number(store.get(KEY.next) ?? 0) || 0, SENTENCES.length);
+      render();
+    } else void loadWords();
+  }
+
+  function move(to: number) {
+    index = Math.max(0, Math.min(lines?.length ?? 0, to));
+    if (round === "operator") store.set(KEY.next, String(index));
+    render();
+  }
+
+  async function upload(line: Line, name: RoundName, samples: Float32Array): Promise<Lesson> {
     const form = new FormData();
-    form.append("id", s.id);
-    form.append("text", s.text);
-    form.append("audio", new Blob([wav(samples) as Uint8Array<ArrayBuffer>], { type: "audio/wav" }), `${s.id}.wav`);
-    const res = await fetch(new URL("corpus", earBase()), { method: "POST", headers: secret ? { authorization: `Bearer ${secret}` } : {}, body: form });
-    const body = (await res.json().catch(() => ({}))) as { error?: string };
+    form.append("id", line.id);
+    form.append("text", line.text);
+    form.append("round", name);
+    form.append("audio", new Blob([wav(samples) as Uint8Array<ArrayBuffer>], { type: "audio/wav" }), `${line.id}.wav`);
+    const res = await fetch(new URL("corpus", earBase()), { method: "POST", headers: auth(), body: form });
+    const body = (await res.json().catch(() => ({}))) as Lesson & { error?: string };
     if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`);
+    return body;
   }
 
   big.onclick = async () => {
-    if (index >= SENTENCES.length) {
-      index = 0;
-      store.set(KEY.next, "0");
-      return render();
-    }
+    if (!lines) return;
+    if (index >= lines.length) return round === "words" ? void loadWords() : move(0);
     secret = secretInput.value.trim();
     if (!secret && login === null) {
       status.textContent = "Paste the ear secret first.";
@@ -194,54 +280,54 @@ input { font: inherit; width: 100%; padding: 12px; border-radius: 12px; border: 
       return render();
     }
     recording = false;
-    const at = index;
+    const at = index, name = round, line = lines[at]!;
     const samples = mic.stop();
-    index += 1;
-    store.set(KEY.next, String(index));
     status.textContent = "Saving...";
-    render();
-    upload(at, samples).then(
-      () => {
+    move(at + 1);
+    upload(line, name, samples).then(
+      (lesson) => {
         delete status.dataset.bad;
+        if (name === "words" && round === "words") {
+          for (const t of lesson.right ?? []) taught.set(t, { right: true, wrong: taught.get(t)?.wrong ?? false });
+          for (const t of lesson.wrong ?? []) taught.set(t, { right: taught.get(t)?.right ?? false, wrong: true });
+          if (typeof lesson.guessed === "number") guessed = lesson.guessed;
+        }
         status.textContent = `Saved sentence ${at + 1} (${(samples.length / RATE).toFixed(1)} s).`;
         render();
       },
       (e: unknown) => {
-        index = at;
-        store.set(KEY.next, String(index));
+        if (round === name) move(at);
         status.dataset.bad = "1";
         status.textContent = `Not saved: ${e instanceof Error ? e.message : String(e)}. Tap to record it again.`;
         render();
       },
     );
   };
-  back.onclick = () => {
-    if (recording) return;
-    index = Math.max(0, index - 1);
-    store.set(KEY.next, String(index));
-    render();
-  };
-  skip.onclick = () => {
-    if (recording) return;
-    index = Math.min(SENTENCES.length, index + 1);
-    store.set(KEY.next, String(index));
-    render();
-  };
+  back.onclick = () => !recording && move(index - 1);
+  skip.onclick = () => !recording && move(index + 1);
+  starterTab.onclick = () => choose("operator");
+  wordsTab.onclick = () => choose("words");
 
   document.body.replaceChildren(
     style,
-    el("main", {}, el("h1", { textContent: "Ear recorder" }), progress, secretRow, sentence, big, el("div", { className: "row" }, back, skip), status),
+    el("main", {}, el("h1", { textContent: "Ear recorder" }), el("div", { className: "row rounds" }, starterTab, wordsTab), progress, secretRow, sentence, big, el("div", { className: "row" }, back, skip), status),
   );
-  render();
-  fetch(new URL("whoami", earBase()))
+  const ready = fetch(new URL("whoami", earBase()))
     .then((r) => (r.ok ? (r.json() as Promise<{ login?: unknown }>) : null))
     .then((v) => {
       if (typeof v?.login !== "string") return;
       login = v.login;
       if (!status.textContent) status.textContent = `Connected over your tailnet as ${login}`;
-      render();
     })
     .catch(() => {});
+  if (round === "words") {
+    lines = null;
+    render();
+    void ready.then(loadWords);
+  } else {
+    index = Math.min(Number(store.get(KEY.next) ?? 0) || 0, SENTENCES.length);
+    render();
+  }
 }
 
 main();
