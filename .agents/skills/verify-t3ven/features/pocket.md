@@ -11,6 +11,7 @@ deck, menus, the ticker, typed words and speech, with the HUD drawn at phone siz
 - `pocket-voice`: a hold records through the browser mic and the ear.
 - `pocket-settings`: the settings sheet.
 - `pocket-parity`: the same three screens on the simulator and in pocket.
+- `pocket-unpaired`: the unpaired screen points at pocket's own Settings.
 
 ## How to get to it (user POV)
 
@@ -18,8 +19,18 @@ deck, menus, the ticker, typed words and speech, with the HUD drawn at phone siz
 
 ## Driving it with verify.ts
 
-Pocket has its own harness, `scripts/pocket.ts`, on headless Chromium at 412x915, and its own
-journey script. `verify.ts` does not drive it yet. Run `scripts/pocket-proof.sh`. By hand:
+    bun scripts/verify.ts run pocket
+
+It runs pocket on `dev/pocket-journey.html`, which reports every page that lands on the canvas,
+so the journey asserts on the painted text as it does in the simulator.
+
+- **Now.** `1/1 asked` over `? web: which migration first`. Shot `now`.
+- **Menu.** `click`: `Answer`. Shot `card-menu`. Choose `Answer`: the question and `Keep separate`. Shot `question`.
+- **Settings.** Phone `Settings`: Hardware, `Run the check`, Simulate, `Drop releases`. Shots `settings-hardware`, `settings-simulate`.
+- **Unpaired.** `Forget`, `Back to the HUD`: `T3ven Pocket ... Tap Settings below`. Shot `unpaired-points-at-settings`.
+
+The older harness, `scripts/pocket.ts` on headless Chromium at 412x915, still drives the ear and
+the parity shots: run `scripts/pocket-proof.sh`. By hand:
 
     bun scripts/pocket.ts up --fake question [--ear --wav ear/fixtures/run-tests-commit.wav]
     bun scripts/pocket.ts input tap next double hold=1500 type="words" key=Enter
@@ -42,6 +53,9 @@ Preconditions:
 
 - `pocket-proof.sh` writes into `docs/shots/pocket/`, which is committed: check `git status`
   after a run and keep only what you meant to change.
-- It asserts nothing but its own exit: open the shots and read them.
+- `pocket-proof.sh` asserts nothing but its own exit: open the shots and read them. The
+  `pocket` journey asserts.
+- Every Hardware switch starts off in pocket too, so a held pad does nothing until `Hold
+  reaches the app` is on. The mic button talks either way.
 - Pocket state lives in `.pocket/`, apart from the simulator's `.sim/`; `pocket.ts down` stops it.
 - `--live` adds a demo question on the real server, fenced to the demo tag, and cleans it up.

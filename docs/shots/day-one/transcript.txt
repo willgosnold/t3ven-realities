@@ -1,0 +1,125 @@
+journey day-one: simulator, feature day-one, fake scenario finished, ready in 31 s
+= /^1\/2 +done/
+    1/2 done just now
+    + api: fix the oauth redirect loop in the callback handler and
+    add a regression test
+    
+    redirect loop fixed.
+    The callback kept the old state param.
+    12 auth tests pass.
+    Ready for review.
+    ____________________________________________________________
+= phone /Hardware[\s\S]*Hold reaches the app/i
+> phone: tap "Run the check"
+= /First-day check[\s\S]*Six steps, about a minute/
+    First-day check
+    Six steps, about a minute. Each asks you to do one thing.
+    At the end the phone sets its Hardware switches.
+    ____________________________________________________________
+    Tap to start. Double tap leaves.
+# shot docs/shots/day-one/01-check-intro.png
+    First-day check
+    Six steps, about a minute. Each asks you to do one thing.
+    At the end the phone sets its Hardware switches.
+    ____________________________________________________________
+    Tap to start. Double tap leaves.
+> click
+= /1\/6 Hold[\s\S]*Hold the ring for a second/
+    First-day check                                                                 1/6 Hold
+    Hold the ring for a second, then let go.
+    
+    If the system menu opens instead, close it, then tap.
+    ____________________________________________________________
+    Hold, or tap if a hold does nothing.
+# shot docs/shots/day-one/02-check-hold.png
+    First-day check                                                                 1/6 Hold
+    Hold the ring for a second, then let go.
+    
+    If the system menu opens instead, close it, then tap.
+    ____________________________________________________________
+    Hold, or tap if a hold does nothing.
+> long_press
+= since the last gesture: /2\/6 Release[\s\S]*Now let go/
+> long_press_release
+= /3\/6 Rebuild[\s\S]*Timing page rebuilds/
+    First-day check                                                           3/6 Rebuild
+    Timing page rebuilds, 1 of 6.
+    Watch for a flicker.
+    ____________________________________________________________
+# shot docs/shots/day-one/03-check-rebuild.png
+    First-day check                                                           3/6 Rebuild
+    Timing page rebuilds, 2 of 6.
+    Watch for a flicker.
+    ____________________________________________________________
+= /4\/6 Update[\s\S]*Timing text updates/
+    First-day check                                                           4/6 Update
+    Timing text updates, 0 of 8.
+    >
+    ____________________________________________________________
+= /5\/6 Glyphs[\s\S]*Is line 2 whole/
+    First-day check                                                            5/6 Glyphs
+    Yes, line 2 is whole
+    No, it has gaps or boxes
+    1  Resume, naive cafe - "ok" ...
+    2  Résumé, naïve café – “ok” …
+    Is line 2 whole, like line 1?
+    ____________________________________________________________
+# shot docs/shots/day-one/04-check-glyphs.png
+    First-day check                                                            5/6 Glyphs
+    Yes, line 2 is whole
+    No, it has gaps or boxes
+    1  Resume, naive cafe - "ok" ...
+    2  Résumé, naïve café – “ok” …
+    Is line 2 whole, like line 1?
+    ____________________________________________________________
+> choose /^Yes, line 2 is whole$/ (row 1 of 2)
+> click
+= /6\/6 Brightness[\s\S]*Yes, dimmer/
+    First-day check                                                     6/6 Brightness
+    Yes, dimmer
+    No, the same
+    The top and bottom lines are dim.
+    Do they look dimmer than this line?
+    ____________________________________________________________
+    This bottom line is dim.
+# shot docs/shots/day-one/05-check-levels.png
+    First-day check                                                     6/6 Brightness
+    Yes, dimmer
+    No, the same
+    The top and bottom lines are dim.
+    Do they look dimmer than this line?
+    ____________________________________________________________
+    This bottom line is dim.
+> choose /^Yes, dimmer$/ (row 1 of 2)
+> click
+= /Hold yes +Release yes +Rebuild quick yes[\s\S]*The switches are set/
+    First-day check                                                                       Done
+    Hold yes   Release yes   Rebuild quick yes
+    Update quick yes   Accents yes   Dim yes
+    
+    The switches are set. The phone shows the table to paste.
+    ____________________________________________________________
+    Tap or double tap to leave.
+# shot docs/shots/day-one/06-check-done.png
+    First-day check                                                                       Done
+    Hold yes   Release yes   Rebuild quick yes
+    Update quick yes   Accents yes   Dim yes
+    
+    The switches are set. The phone shows the table to paste.
+    ____________________________________________________________
+    Tap or double tap to leave.
+> click
+= /^1\/2 +done/
+    1/2 done just now
+    + api: fix the oauth redirect loop in the callback handler and
+    add a regression test
+    
+    redirect loop fixed.
+    The callback kept the old state param.
+    12 auth tests pass.
+    Ready for review.
+    ____________________________________________________________
+= phone /Last check(?=[\s\S]*Hold reaches the app: yes\.)(?=[\s\S]*Letting go arrives: yes\.)(?=[\s\S]*Page rebuilds are quick: yes\.)(?=[\s\S]*Text updates are quick: yes\.)/
+> phone: scroll to "Hardware"
+# shot docs/shots/day-one/07-phone-switches-set.png (phone)
+PASS

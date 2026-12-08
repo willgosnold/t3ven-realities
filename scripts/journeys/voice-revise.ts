@@ -6,6 +6,7 @@ export const voiceRevise: Journey = {
   feature: "voice",
   scenario: "working",
   ear: true,
+  query: "hw=hold,release",
   async run(j) {
     await j.see(/1 agent working/);
     await j.press("click");

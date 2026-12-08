@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
-// Feature journeys: each one starts this checkout's simulator against the fake T3 server, drives
-// one feature as a user would, and leaves screenshots and a transcript. The skill that explains
-// them is .agents/skills/verify-t3ven/SKILL.md.
+// Feature journeys: each one starts this checkout's simulator, or pocket in headless Chromium,
+// against the fake T3 server, drives one feature as a user would, and leaves screenshots and a
+// transcript. The skill that explains them is .agents/skills/verify-t3ven/SKILL.md.
 //
 //   bun scripts/verify.ts list
 //   bun scripts/verify.ts doctor
@@ -18,10 +18,11 @@ import { createServer } from "node:net";
 import { join, relative, resolve } from "node:path";
 import { earSecret } from "../ear/secret.ts";
 import { JOURNEYS } from "./journeys/index.ts";
-import { Driver, pageText, type Painted } from "./lib/journey.ts";
+import { Driver, pageText, type Input, type Journey, type Painted, type Rig } from "./lib/journey.ts";
 import { repoRoot } from "./lib/tag.ts";
 
 const SIM_DIR = join(repoRoot, ".sim");
+const POCKET_DIR = join(repoRoot, ".pocket");
 const OWN = join(SIM_DIR, "verify.json");
 const EVIDENCE = join(SIM_DIR, "evidence");
 /** After the first paint, the simulator ignores input until a container captures events. */
@@ -37,6 +38,11 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function sim(...args: string[]) {
   return simEnv(process.env, ...args);
+}
+function pocket(...args: string[]) {
+  const r = spawnSync("bun", [join(repoRoot, "scripts/pocket.ts"), ...args], { cwd: repoRoot, encoding: "utf8" });
+  if (r.status !== 0) throw new Error(`pocket.ts ${args[0]} failed: ${r.stderr.trim()}`);
+  return r.stdout.trim();
 }
 function simEnv(env: NodeJS.ProcessEnv, ...args: string[]) {
   const r = spawnSync("bun", [join(repoRoot, "scripts/sim.ts"), ...args], { cwd: repoRoot, encoding: "utf8", env });
@@ -112,6 +118,62 @@ function stopOwn() {
   rmSync(OWN, { force: true });
 }
 
+// ---------------------------------------------------------------- rigs
+
+/** The simulator, driven over its automation port. */
+function simRig(simPort: number, canHold: boolean): Rig {
+  return {
+    async input(action) {
+      const res = await fetch(`http://127.0.0.1:${simPort}/api/input`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action }) });
+      if (!res.ok) throw new Error(`input ${action} failed: ${res.status}`);
+    },
+    async screenshot(which) {
+      const res = await fetch(`http://127.0.0.1:${simPort}/api/screenshot/${which}`);
+      if (!res.ok) throw new Error(`screenshot failed: ${res.status}`);
+      return res.arrayBuffer();
+    },
+    fakeLog: join(SIM_DIR, "fake.log"),
+    canHold,
+  };
+}
+
+/**
+ * Pocket's touch pad, driven by scripts/pocket.ts. Its hold is a press and a release in one, so
+ * `long_press` holds 1.2 s and lets go, and `long_press_release` has nothing left to do.
+ */
+const POCKET_INPUT: Record<Input, string | null> = { click: "tap", double_click: "double", down: "next", up: "previous", long_press: "hold=1200", long_press_release: null };
+
+function pocketRig(): Rig {
+  return {
+    async input(action) {
+      const arg = POCKET_INPUT[action];
+      if (arg) pocket("input", arg);
+    },
+    async screenshot(which) {
+      const file = join(POCKET_DIR, "shot.png");
+      pocket("shot", file, ...(which === "glasses" ? ["--hud"] : []));
+      return readFileSync(file).buffer as ArrayBuffer;
+    },
+    fakeLog: join(POCKET_DIR, "fake.log"),
+    canHold: true,
+  };
+}
+
+/** Starts the journey's surface on the fake T3 and returns its rig. */
+async function launch(journey: Journey, query: string): Promise<Rig> {
+  if (journey.surface === "pocket") {
+    pocket("up", "--fake", journey.scenario, "--path", `/dev/pocket-journey.html?${query}`);
+    return pocketRig();
+  }
+  let env: NodeJS.ProcessEnv = { ...process.env };
+  if (journey.ear) {
+    const ear = await startEar();
+    env = { ...env, VITE_EAR_URL: ear.url, VITE_EAR_SECRET: ear.secret, ALSA_CONFIG_PATH: join(SIM_DIR, "asound.conf") };
+  }
+  const state = JSON.parse(simEnv(env, "up", "--fake", journey.scenario, "--speed", String(journey.speed ?? 1), "--path", `/dev/journey.html?${query}`)) as { simPort: number };
+  return simRig(state.simPort, journey.ear === true);
+}
+
 // ---------------------------------------------------------------- one journey
 
 async function runOne(name: string, out: string): Promise<{ ok: boolean; ms: number; error?: string }> {
@@ -163,23 +225,20 @@ async function runOne(name: string, out: string): Promise<{ ok: boolean; ms: num
 
   rmSync(out, { recursive: true, force: true });
   let driver: Driver | null = null;
+  const onPocket = journey.surface === "pocket";
   try {
     sim("down");
-    let env: NodeJS.ProcessEnv = { ...process.env };
-    if (journey.ear) {
-      const ear = await startEar();
-      env = { ...env, VITE_EAR_URL: ear.url, VITE_EAR_SECRET: ear.secret, ALSA_CONFIG_PATH: join(SIM_DIR, "asound.conf") };
-    }
+    pocket("down");
     const query = [`ctl=${server.port}`, journey.query].filter(Boolean).join("&");
-    const state = JSON.parse(simEnv(env, "up", "--fake", journey.scenario, "--speed", String(journey.speed ?? 1), "--path", `/dev/journey.html?${query}`)) as { simPort: number };
+    const rig = await launch(journey, query);
     const end = Date.now() + 30_000;
     while (!glasses.page?.containers.some((c) => c.capture)) {
-      if (Date.now() > end) throw new Error("the app never painted a page that takes input; run `bun scripts/sim.ts console`");
+      if (Date.now() > end) throw new Error(`the app never painted a page that takes input; run \`bun scripts/${onPocket ? "pocket" : "sim"}.ts console\``);
       await sleep(100);
     }
     await sleep(SETTLE_MS);
-    driver = new Driver(state, out, glasses, phoneOp, journey.ear === true);
-    driver.note(`journey ${name}: feature ${journey.feature}, fake scenario ${journey.scenario}${journey.speed ? ` at speed ${journey.speed}` : ""}${journey.query ? `, ?${journey.query}` : ""}, ready in ${((Date.now() - started) / 1000).toFixed(0)} s`);
+    driver = new Driver(rig, out, glasses, phoneOp);
+    driver.note(`journey ${name}: ${onPocket ? "pocket" : "simulator"}, feature ${journey.feature}, fake scenario ${journey.scenario}${journey.speed ? ` at speed ${journey.speed}` : ""}${journey.query ? `, ?${journey.query}` : ""}, ready in ${((Date.now() - started) / 1000).toFixed(0)} s`);
     await journey.run(driver);
     driver.note("PASS");
     return { ok: true, ms: Date.now() - started };
@@ -195,11 +254,14 @@ async function runOne(name: string, out: string): Promise<{ ok: boolean; ms: num
     }
     return { ok: false, ms: Date.now() - started, error };
   } finally {
-    const logs = spawnSync("bun", [join(repoRoot, "scripts/sim.ts"), "console", "--all"], { cwd: repoRoot, encoding: "utf8" }).stdout ?? "";
+    const consoleArgs = onPocket ? ["scripts/pocket.ts", "console"] : ["scripts/sim.ts", "console", "--all"];
+    const logs = spawnSync("bun", [join(repoRoot, consoleArgs[0]!), ...consoleArgs.slice(1)], { cwd: repoRoot, encoding: "utf8" }).stdout ?? "";
     if (existsSync(out)) writeFileSync(join(out, "console.txt"), logs);
-    if (existsSync(join(SIM_DIR, "fake.log")) && existsSync(out)) writeFileSync(join(out, "server.txt"), readFileSync(join(SIM_DIR, "fake.log")));
+    const fakeLog = join(onPocket ? POCKET_DIR : SIM_DIR, "fake.log");
+    if (existsSync(fakeLog) && existsSync(out)) writeFileSync(join(out, "server.txt"), readFileSync(fakeLog));
     driver?.stopHelpers();
-    sim("down");
+    if (onPocket) pocket("down");
+    else sim("down");
     void server.stop(true);
   }
 }
@@ -254,7 +316,7 @@ async function doctor() {
 
 function list() {
   for (const [name, j] of Object.entries(JOURNEYS)) {
-    console.log(`${name.padEnd(14)} feature ${j.feature}.md, fake ${j.scenario}${j.query ? `, ?${j.query}` : ""}${j.ear ? ", ear" : ""}`);
+    console.log(`${name.padEnd(14)} feature ${j.feature}.md, ${j.surface ?? "simulator"}, fake ${j.scenario}${j.query ? `, ?${j.query}` : ""}${j.ear ? ", ear" : ""}`);
   }
 }
 
@@ -287,7 +349,7 @@ function md() {
 
 const commands: Record<string, () => unknown> = {
   doctor,
-  down: () => (stopOwn(), sim("down")),
+  down: () => (stopOwn(), sim("down"), pocket("down")),
   list,
   md,
   run,
