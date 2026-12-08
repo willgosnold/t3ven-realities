@@ -48,7 +48,7 @@ write now; T3 Code suggests `commit this` for the finished one only.
 
 - **Failed.** Card `1/3  failed`, `x infra: bump node to 24 in ci`, `Install failed on node 24`. `click`: `Open`, `Talk`, `Snooze`, `Settle`. Shot `failed-menu`.
 - **Asks in prose.** `double_click`, `down`. Card `2/3  done`, `web: tidy the billing migrations`, `Squash them into one, or keep them separate?`. `click`: `Open`, `Talk`, ...
-- **Finished.** `double_click`, `down`, `click` on `api: add rate limit to the public api`: `Send "commit this"`, `Open`. Shot `done-menu`.
+- **Finished.** `double_click`, `down`, `click` on `api: add rate limit to the public api`: `Send "commit this"` and `Open` (the cursor on `Open`; as a list `Open` first). Shot `done-menu`.
 - **Quick reply.** Choose `Open`, `click`, `Quick reply`: `"commit this"`, `Continue`, `Run the tests`. Shot `done-quick-reply`.
 - **Sent as said.** Choose `"commit this"`. The server logs `message.dispatch on add rate limit to the public api: "commit this"` and nothing after the words.
 
