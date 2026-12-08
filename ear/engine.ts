@@ -38,21 +38,6 @@ export const FINALS: Record<string, { model: string; load(dir: string, o: FinalO
   parakeet: { model: MODELS.parakeet, load: parakeet },
   /** NVIDIA Parakeet unified 0.6B (April 2026), English, int8, offline mode. */
   "parakeet-unified": { model: "sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming", load: parakeet },
-  "parakeet-v3": { model: "sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8", load: parakeet },
-  /** Qwen3-ASR 0.6B, int8. Apache-2.0. Takes hints only when built, so it runs without them. */
-  qwen3: {
-    model: "sherpa-onnx-qwen3-asr-0.6B-int8-2026-03-25",
-    load: async (dir, { threads }) => {
-      const decode = await decoder({
-        featConfig: { sampleRate: 16000, featureDim: 128 },
-        modelConfig: {
-          qwen3Asr: { convFrontend: `${dir}/conv_frontend.onnx`, encoder: `${dir}/encoder.int8.onnx`, decoder: `${dir}/decoder.int8.onnx`, tokenizer: `${dir}/tokenizer`, maxNewTokens: 256 },
-          numThreads: threads,
-        },
-      });
-      return async (samples) => (await decode(samples)).text;
-    },
-  },
 };
 
 export interface EngineOptions extends Partial<FinalOptions> {

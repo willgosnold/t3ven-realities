@@ -7,6 +7,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { earTranscriber } from "../src/voice/earClient.ts";
 import { TranscriberError } from "../src/voice/transcriber.ts";
+import { REVISE_WITHIN_MS } from "../src/voice/protocol.ts";
+import type { Reviser } from "./revise.ts";
 import { serveEar, type EarOptions, type Engine, type SpeechState } from "./serve.ts";
 
 const SECRET = "test-secret";
@@ -215,3 +217,48 @@ test("the recorder page uploads a recording with its text, and only with the sec
   expect(statSync(join(dir, files[1]!)).mode & 0o777).toBe(0o600);
   rmSync(dir, { recursive: true });
 });
+
+const reviser = (ms: number, calls: { text: string; recent: readonly string[] }[] = []): Reviser => ({
+  revise: async (text, context) => {
+    calls.push({ text, recent: context.recent });
+    await new Promise((r) => setTimeout(r, ms));
+    return `${text}, corrected`;
+  },
+  close() {},
+});
+
+test("a session that asks for it gets the final at once, then its revision", async () => {
+  const calls: { text: string; recent: readonly string[] }[] = [];
+  const { url } = start({}, { reviser: reviser(50, calls) });
+  const heard: string[] = [];
+  const session = earTranscriber({ url, secret: SECRET }).open({
+    revise: true,
+    context: ["Edit earClient.ts"],
+    onFinal: (t) => heard.push(`final ${t}`),
+    onRevised: (t) => heard.push(`revised ${t}`),
+  });
+  session.push(frame());
+  expect(await session.end()).toEqual({ text: "final 1 frames" });
+  expect(heard).toEqual(["final final 1 frames"]);
+  await new Promise((r) => setTimeout(r, 150));
+  expect(heard).toEqual(["final final 1 frames", "revised final 1 frames, corrected"]);
+  expect(calls).toEqual([{ text: "final 1 frames", recent: ["Edit earClient.ts"] }]);
+});
+
+test("a revision later than the deadline is dropped, and none is made unasked", async () => {
+  const calls: { text: string; recent: readonly string[] }[] = [];
+  const { url } = start({}, { reviser: reviser(REVISE_WITHIN_MS + 300, calls) });
+  const revised: string[] = [];
+  const late = earTranscriber({ url, secret: SECRET }).open({ revise: true, onRevised: (t) => revised.push(t) });
+  late.push(frame());
+  await late.end();
+  await new Promise((r) => setTimeout(r, REVISE_WITHIN_MS + 500));
+  expect(revised).toEqual([]);
+
+  const unasked = earTranscriber({ url, secret: SECRET }).open({ onRevised: (t) => revised.push(t) });
+  unasked.push(frame());
+  await unasked.end();
+  await new Promise((r) => setTimeout(r, 100));
+  expect(revised).toEqual([]);
+  expect(calls.length).toBe(1);
+}, 10_000);

@@ -13,7 +13,7 @@ export function earTranscriber(config: EarConfig): Transcriber {
   return { open: (options = {}) => openSession(config, options) };
 }
 
-function openSession({ url, secret }: EarConfig, { hints = [], onPartial, onFinal, onError }: OpenOptions): TranscriptionSession {
+function openSession({ url, secret }: EarConfig, { hints = [], context = [], revise = false, onPartial, onFinal, onRevised, onError }: OpenOptions): TranscriptionSession {
   let resolve!: (r: { text: string }) => void;
   let reject!: (e: TranscriberError) => void;
   const result = new Promise<{ text: string }>((res, rej) => ((resolve = res), (reject = rej)));
@@ -25,6 +25,8 @@ function openSession({ url, secret }: EarConfig, { hints = [], onPartial, onFina
   let opened = false;
   let ended = false;
   let settled = false;
+  /** The final arrived; the socket stays open only for a revision. */
+  let finalSeen = false;
   let serverError: string | null = null;
 
   const ws = new WebSocket(url);
@@ -43,24 +45,35 @@ function openSession({ url, secret }: EarConfig, { hints = [], onPartial, onFina
 
   ws.onopen = () => {
     opened = true;
-    send({ type: "start", secret, hints: [...hints] });
+    send({ type: "start", secret, hints: [...hints], context: [...context], revise });
     for (const pcm of pending.splice(0)) sendPcm(pcm);
     if (ended) send({ type: "end" });
   };
   ws.onmessage = (event) => {
-    if (settled || typeof event.data !== "string") return;
+    if (typeof event.data !== "string") return;
     const m = decodeServerMessage(event.data);
     if (!m) return;
+    if (finalSeen) {
+      if (m.type === "revised" && !settled) onRevised?.(m.text);
+      if (!settled) ws.close(1000);
+      settled = true;
+      return;
+    }
+    if (settled) return;
     if (m.type === "partial") onPartial?.(m.text);
     else if (m.type === "error") serverError = m.text;
-    else {
-      settled = true;
+    else if (m.type === "final") {
+      finalSeen = true;
       onFinal?.(m.text);
       resolve({ text: m.text });
-      ws.close(1000);
+      if (!revise) {
+        settled = true;
+        ws.close(1000);
+      }
     }
   };
   ws.onclose = (event) => {
+    if (finalSeen) return void (settled = true);
     if (event.code === CLOSE_UNAUTHORIZED) return fail(new TranscriberError("unauthorized", serverError ?? "the ear rejected the secret"));
     if (!opened) return fail(new TranscriberError("unreachable", `cannot reach the ear at ${url}`));
     fail(new TranscriberError("failed", serverError ?? `the ear closed the connection (${event.code})`));
@@ -68,19 +81,21 @@ function openSession({ url, secret }: EarConfig, { hints = [], onPartial, onFina
 
   return {
     push(pcm) {
-      if (settled || ended) return;
+      if (settled || ended || finalSeen) return;
       if (opened) sendPcm(pcm);
       else pending.push(pcm);
     },
     end() {
-      if (!ended && !settled) {
+      if (!ended && !settled && !finalSeen) {
         ended = true;
         if (opened) send({ type: "end" });
       }
       return result;
     },
     cancel() {
-      fail(new TranscriberError("cancelled", "cancelled"));
+      if (!finalSeen) return fail(new TranscriberError("cancelled", "cancelled"));
+      settled = true;
+      if (ws.readyState <= WebSocket.OPEN) ws.close(1000);
     },
   };
 }
