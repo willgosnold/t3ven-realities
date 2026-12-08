@@ -8,7 +8,8 @@ import { screens } from "./screens/index.ts";
 import { trackRunStarts } from "./screens/thread.ts";
 import { menusOf, PROBE_HARDWARE, withHardware, type Profile } from "../surface/profile.ts";
 import { startCheck } from "./screens/check.ts";
-import { applyShellItems, stoppedAt, waits } from "./shell.ts";
+import { applyShellItems, emptyShell, mergeMachines, stoppedAt, waits, type Machines } from "./shell.ts";
+import { HOME_MACHINE } from "../t3/types.ts";
 import { effectKey, INPUT_MSGS, pop, push, top, type Destination, type Effect, type Msg, type Screen, type ScreenModule, type State, type Step } from "./state.ts";
 
 const moduleOf = <S extends Screen>(s: S) => screens[s.kind] as unknown as ScreenModule<S>;
@@ -156,11 +157,16 @@ function slices(state: State, msg: Msg): State {
         questions: pending?.kind === "question" ? new Map(state.questions).set(pending.id, pending.questions) : state.questions,
       };
     }
+    case "machine.gone": {
+      if (!state.machines.has(msg.id)) return state;
+      const machines = new Map(state.machines);
+      machines.delete(msg.id);
+      return withMachines(state, machines);
+    }
     case "t3.shell": {
-      const shell = applyShellItems(state.shell, msg.items);
-      // A card put away here stays away until T3 agrees it no longer waits.
-      const away = new Set([...state.away].filter((id) => { const t = shell.threads.get(id); return t && waits(t, state.now); }));
-      return { ...state, away, shell, runStarts: trackRunStarts(state.shell, shell, state.runStarts) };
+      const machine = msg.machine ?? state.machines.get(HOME_MACHINE)?.machine ?? { id: HOME_MACHINE, label: "" };
+      const own = applyShellItems(state.machines.get(machine.id)?.shell ?? emptyShell(), msg.items);
+      return withMachines(state, new Map(state.machines).set(machine.id, { machine, shell: own }));
     }
     case "t3.suggestion":
       return { ...state, suggestions: new Map(state.suggestions).set(msg.threadId, msg.suggestion) };
@@ -173,6 +179,14 @@ function slices(state: State, msg: Msg): State {
     default:
       return state;
   }
+}
+
+/** The machines' shells, and the merged shell the screens read. */
+function withMachines(state: State, machines: Machines): State {
+  const shell = mergeMachines(machines);
+  // A card put away here stays away until T3 agrees it no longer waits.
+  const away = new Set([...state.away].filter((id) => { const t = shell.threads.get(id); return t && waits(t, state.now); }));
+  return { ...state, machines, away, shell, runStarts: trackRunStarts(state.shell, shell, state.runStarts) };
 }
 
 /** Pushes saved screens back over the root, up to the first one whose data is gone. */

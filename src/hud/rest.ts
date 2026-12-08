@@ -2,7 +2,7 @@
 // thread stops, and wake the moment they are touched. Rest is not a screen. The stack under it
 // stays as it was, so the operator wakes to exactly where they were. The rest page has the same
 // containers as a text screen with a strip, so resting and waking there are text updates in place.
-import type { ThreadId, ThreadShell } from "../t3/types.ts";
+import { HOME_MACHINE, type ThreadId, type ThreadShell } from "../t3/types.ts";
 import { talk, talkTo } from "./open.ts";
 import type { Page } from "./page.ts";
 import { attention, deck, isWorking, stoppedAt, threadName } from "./shell.ts";
@@ -71,7 +71,9 @@ export function rest(prev: State, state: State, msg: Msg): Step & { done: boolea
   if (msg.type === "rest.due") return done(msg.id === r.id && r.kind !== "resting" ? to(state, "resting") : state);
   if (msg.type === "rest.settings") return done(to({ ...state, restSettings: msg.settings }, "awake"));
   if (msg.type === "t3.shell") {
-    const fresh = r.kind === "awake" || prev.shell.sequence < 0 ? [] : stops(prev, state);
+    // A machine's first shell, at start or back from sleep, brings cards that stopped while away from here: no peek.
+    const first = !prev.machines.has(msg.machine?.id ?? HOME_MACHINE);
+    const fresh = r.kind === "awake" || prev.shell.sequence < 0 || first ? [] : stops(prev, state);
     if (!fresh.length) return pass(state);
     const threadIds = [...(r.kind === "peek" ? r.threadIds.filter((id) => !fresh.includes(id)) : []), ...fresh];
     return pass({ ...state, rest: { kind: "peek", id: r.id + 1, threadIds } });
