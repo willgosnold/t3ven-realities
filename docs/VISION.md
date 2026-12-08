@@ -73,8 +73,10 @@ has not seen, `x` failed, `>` working, `!` waiting for an approval (rare), two s
    a stack. Effects run in drivers at the edge. See `docs/ARCHITECTURE.md` once the kernel lands.
 2. **T3 is the backend.** The app speaks T3's own client protocol. No relay server for core
    features.
-3. **Voice needs an ear.** T3 has no speech-to-text. The ear is a pluggable transcriber. The
-   first one is a small local service next to the T3 server, private and free to run.
+3. **Voice needs an ear.** The ear is a pluggable transcriber. The first one is a small local
+   service next to the T3 server, private and free to run. It was built when the T3 Code source
+   we read had no speech-to-text. T3 Code now has its own (`/ws/voice`, seen in
+   v0.1.15-nightly.20261206), not yet measured against ours. It belongs behind the same port.
 4. **Pairing at runtime.** No token baked into builds. The phone page pairs with a T3 server and
    stores the session.
 5. **Agents write for the HUD.** Messages sent from the glasses ask for a short `HUD:` summary,
