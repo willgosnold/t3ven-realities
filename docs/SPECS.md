@@ -5,26 +5,35 @@ What each screen shows and does. `docs/VISION.md` holds the grammar these follow
 
 ## Now (home)
 
-    ?1 +2 >1                              live
-    * T-3PO
-    ? web: which migration first
-    + api: fix oauth redirect
-    + docs: update readme
-    > web: refactor billing  15m
-      infra: bump node
+One thread at a time: the ones waiting for the operator, like T3 Code's sidebar shown a card at
+a time. Working threads are not here.
 
-- Strip: counts by glyph, then connection state. `All clear` replaces the counts when nothing
-  is asking, failed or finished unseen.
-- Row: glyph, short project name, title, and elapsed time for a working thread. A long project
-  name shows its first word. The title gives way first, so the time always shows.
-- Elapsed time moves in steps (5m, 10m, 15m, 30m, 45m, then hours) and only on the five-minute
-  marks of the clock, because every change to a list is a rebuild that flickers.
-- `+` means finished with a result the operator has not opened, and `x` a failure they have not
-  opened. Opening the thread clears either, here and in T3 Code itself, so the two stay in step.
-- Order: T-3PO pinned first, then questions, approvals, failed, finished unseen, working, the
-  rest by recency.
-- Past 20 threads, the 19 most urgent show and the last row says `... more`.
-- Tap a `?` row: straight to its question. Tap any other row: Thread.
+    1/4 waiting                              live
+    + api: fix oauth redirect                 12m
+
+    Redirect loop fixed.
+    The callback kept the old state param.
+    12 auth tests pass.
+    Ready for review.
+
+- A card is one thread that has stopped and is not settled or snoozed: asking, waiting on an
+  approval, failed, or finished. It shows the glyph, the project and title, how long ago it
+  stopped, and the outcome: the `HUD:` block, else the first lines of the reply. A question
+  card shows the question. A failure shows the error. So most cards never need opening.
+- Order: questions, approvals, failed, finished unseen (`+`), then finished and already opened,
+  each newest first. A card stays until the operator settles or snoozes it, or the thread
+  starts working again.
+- Strip: the position and the count (`1/4 waiting`), then the connection state.
+- Swipe: the next or previous card. The body is one text container, so moving between cards is
+  a text update, never a page rebuild.
+- The card under the operator's eyes does not move when another thread stops. The count
+  changes, and the new card is where the order puts it.
+- Tap: the card's menu. The first row is `Answer` for a question and `Open` otherwise, then
+  `Talk`, `Snooze` and `Settle`. Snooze offers `1 hour`, `3 hours` and `Tomorrow`. Settle and
+  Snooze take the card away and show the next one.
+- After the last card is the base card. It says `All clear` when nothing waits, and how many
+  agents are working. Its menu is `Talk to T-3PO` and `Working`, a plain list of the working
+  threads for when the operator wants to watch one or steer it.
 - Hold: talk to T-3PO. Double tap: exit.
 
 ## Thread
