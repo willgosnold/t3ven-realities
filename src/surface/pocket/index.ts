@@ -4,6 +4,7 @@
 import { browserStore } from "../../config/session.ts";
 import { patch, type Container, type Page } from "../../hud/page.ts";
 import type { Msg } from "../../hud/state.ts";
+import { devProfile } from "../dev.ts";
 import { POCKET, type Profile } from "../profile.ts";
 import { createStreams, type Painted, type Surface } from "../surface.ts";
 import { browserMic } from "./mic.ts";
@@ -34,7 +35,7 @@ export interface Pocket extends Surface {
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** `landed` hears each page as it lands on the canvas, for the journey page. */
-export function pocketSurface(dom: PocketDom, log: (msg: string) => void, device: Profile = POCKET, landed?: (boxes: Container[], call: Painted["call"]) => void): Pocket {
+export function pocketSurface(dom: PocketDom, log: (msg: string) => void, device: Profile = devProfile(POCKET), landed?: (boxes: Container[], call: Painted["call"]) => void): Pocket {
   const streams = createStreams();
   const painter = createPainter(dom.screen, device);
   const mic = browserMic((frame) => streams.audio.emit(frame), log);

@@ -19,7 +19,8 @@ how to prove it does.
 
 - Gestures are the simulator's: `click` is a tap, `double_click` a double tap, `up`/`down` a
   swipe, `long_press`/`long_press_release` a hold. By hand: `bun scripts/sim.ts input <gesture>`.
-- Screens are quoted as the page text the journey matches. A list shows one row per line.
+- Screens are quoted as the page text the journey matches. A menu shows one row per line, as a
+  list or as text, without the cursor's `> `.
 - Each journey's evidence lands in `.sim/evidence/<journey>/`; see the skill's Evidence section.
 - A feature with no passing journey says why under Gotchas. A path a journey skips is not proven
   by another path.
@@ -35,6 +36,7 @@ server show), and `Gotchas`.
 
 - [Now deck](now.md): the cards that wait, in order, swiping, the base card and Working.
 - [A card and its menu](card.md): the PR facts line, the agent's NEXT replies, Merge it, Fix the checks, Snooze, Settle.
+- [Menus as text](menus.md): the cursor, rest over a menu, no rebuilds, and both paint paths.
 - [Thread](thread.md): the live ticker, Interrupt, the reply outcome first and paged.
 - [Questions and approvals](decide.md): answer a question from its choices; allow a command.
 - [Actions and Quick reply](actions.md): the Actions list, Quick reply, learned phrases.

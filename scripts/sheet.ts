@@ -6,6 +6,7 @@
 //   bun scripts/sheet.ts                                  # docs/shots/sheet/sheet.png
 //   bun scripts/sheet.ts --only '^now-' --out /tmp/now.png --cols 3
 //   bun scripts/sheet.ts --shots /tmp/sheet               # also keep each shot
+//   bun scripts/sheet.ts --menus list --out /tmp/lists.png  # menus as lists, not as the profile says
 //
 // It takes the checkout's simulator (`sim.ts`) for itself and brings it down when done.
 import { spawnSync } from "node:child_process";
@@ -166,7 +167,8 @@ const started = Date.now();
 if (JSON.parse(sim("status")) !== null) console.error("note: taking over this checkout's simulator");
 sim("down");
 try {
-  sim("up", "--fake", "all", "--path", `/dev/sheet.html?ctl=${server.port}`);
+  const menus = option("menus");
+  sim("up", "--fake", "all", "--path", `/dev/sheet.html?ctl=${server.port}${menus ? `&menus=${menus}` : ""}`);
   const { simPort } = JSON.parse(readFileSync(join(repoRoot, ".sim/state.json"), "utf8")) as { simPort: number };
   const shots: { label: string; img: Image }[] = [];
   for (const row of rows) {

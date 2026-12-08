@@ -130,7 +130,8 @@ From `docs/research/g2-gotchas.md`. Each says how far it is verified.
 - Bridge calls (Even plugin, not verified by us): one flaky BLE hop can hang a call for about 30 s. Serialize every call, storage included, and time each one out after a few seconds.
 - Text brightness: `textColor` 0..4 on text containers (verified in typings). Adjacent levels barely differ on glasses (Even docs). Omitting it on upgrade keeps the current level.
 - Contextual menu (verified in typings): `menuObject` takes up to 10 items with labels of 32 bytes or less. A rebuild without it clears the menu. Menu clicks bypass `isEventCapture`.
-- Text page swipes (verified in simulator 0.9.5): `textEvent` 1 and 2 arrive even when the text fits, so the app can page its own text without overflowing the container.
+- Text page swipes (verified in simulator 0.9.5, `labs/menus.html`): on a capturing text container whose text fits, every swipe sends one `textEvent`, 2 for down and 1 for up, at either end and every time. When the text overflows, the firmware scrolls it a line per swipe, draws a scrollbar and tells the app nothing until the last line shows; then each further swipe down sends 2, and swiping back up scrolls silently again. So a page the app pages itself, and a text menu, must never overflow. Whether one long swipe on the ring sends one event or several is unverified on hardware.
+- Text upgrades (verified in simulator 0.9.5): `textContainerUpgrade` takes `textColor` and re-levels a container in place, and text containers may overlap. The app uses neither while brightness steps are unverified on glasses.
 - Audio (verified in typings): `audioEvent.speakerRole` is `self`, `other` or `unknown`. It is an app-side guess and reads `unknown` on the phone mic.
 - The firmware font silently skips glyphs it lacks (author's hardware experience, not verified by us). Measuring with `@evenrealities/pretext` shows missing glyphs at about 4 px against 20 for real ones.
 

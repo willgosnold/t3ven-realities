@@ -1,10 +1,10 @@
-import { G2 } from "../surface/profile.ts";
 import { describe, expect, test } from "bun:test";
 import type { ThreadShell } from "../t3/types.ts";
 import { update, view } from "./loop.ts";
 import { layout, patch, type Page } from "./page.ts";
 import { asking, changed, clock, failed, finished, iso, labels, openFromNow, snapshot, T0, textOf, working } from "./screens/fixtures.ts";
 import { effectKey, initialState, top, type Effect, type Msg, type RestSettings, type State } from "./state.ts";
+import { G2, withMenus, type Menus } from "../surface/profile.ts";
 
 const SEC = 1000;
 const ON: RestSettings = { afterMs: 30 * SEC, count: true };
@@ -247,7 +247,7 @@ describe("peek", () => {
 });
 
 describe("on the glasses", () => {
-  const swap = (a: Page, b: Page) => patch(layout(a, G2), layout(b, G2)).kind;
+  const swap = (a: Page, b: Page, menus: Menus = "text") => patch(layout(a, withMenus(G2, menus)), layout(b, withMenus(G2, menus))).kind;
 
   test("resting, peeking and waking on Now are text updates in place", () => {
     const g = glasses([finished("a"), working("w", 5)]);
@@ -265,6 +265,18 @@ describe("on the glasses", () => {
     const awake = g.page();
     g.advance(30 * SEC);
     expect(swap(awake, g.page())).toBe("upgrade");
+  });
+
+  test("a menu painted as text rests and wakes as a text update, its cursor where it was; as a list it rebuilds", () => {
+    const g = glasses([finished("a")]);
+    g.send(tap, down, down);
+    const awake = g.page();
+    g.advance(30 * SEC);
+    const dark = g.page();
+    g.send(tap);
+    expect([swap(awake, dark), swap(dark, g.page())]).toEqual(["upgrade", "upgrade"]);
+    expect(g.page()).toEqual(awake);
+    expect([swap(awake, dark, "list"), swap(dark, awake, "list")]).toEqual(["rebuild", "rebuild"]);
   });
 
   test("a screen at rest wants nothing, so a thread that finishes in the dark is not marked seen until it is on screen", () => {

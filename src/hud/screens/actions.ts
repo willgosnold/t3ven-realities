@@ -41,7 +41,7 @@ export const actions: ScreenModule<Actions> = {
     const talkRow: Item = { label: "Talk", target: { kind: "talk", to: { kind: "thread", threadId: s.threadId } } };
     return {
       strip: { text: threadName(state.shell, t), aside: attention(t).glyph.trim() },
-      body: { kind: "list", items: [talkRow, ...rows] },
+      body: { kind: "menu", items: [talkRow, ...rows] },
     };
   },
 

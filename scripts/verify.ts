@@ -5,10 +5,11 @@
 //
 //   bun scripts/verify.ts list
 //   bun scripts/verify.ts doctor
-//   bun scripts/verify.ts run <journey>... | all  [--out <dir>]
+//   bun scripts/verify.ts run <journey>... | all  [--out <dir>] [--menus list|text]
 //   bun scripts/verify.ts md <dir or png>...
 //   bun scripts/verify.ts down
 //
+// --menus paints menus that way instead of as the G2 profile says, so a journey proves either path.
 // Evidence goes to .sim/evidence/<journey>/ unless --out names a folder (one journey only); a run
 // and `down` leave it in place. `md` prints the Markdown that embeds committed, pushed shots in a
 // PR body, pinned to the commit.
@@ -33,7 +34,9 @@ const option = (name: string) => {
   const i = rest.indexOf(`--${name}`);
   return i >= 0 ? rest[i + 1] : undefined;
 };
-const positional = rest.filter((a, i) => !a.startsWith("--") && rest[i - 1] !== "--out");
+const positional = rest.filter((a, i) => !a.startsWith("--") && !["--out", "--menus"].includes(rest[i - 1] ?? ""));
+const menus = option("menus");
+if (menus !== undefined && menus !== "list" && menus !== "text") throw new Error("--menus is list or text");
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function sim(...args: string[]) {
@@ -229,7 +232,7 @@ async function runOne(name: string, out: string): Promise<{ ok: boolean; ms: num
   try {
     sim("down");
     pocket("down");
-    const query = [`ctl=${server.port}`, journey.query].filter(Boolean).join("&");
+    const query = [`ctl=${server.port}`, journey.query, menus && `menus=${menus}`].filter(Boolean).join("&");
     const rig = await launch(journey, query);
     const end = Date.now() + 30_000;
     while (!glasses.page?.containers.some((c) => c.capture)) {
@@ -238,7 +241,7 @@ async function runOne(name: string, out: string): Promise<{ ok: boolean; ms: num
     }
     await sleep(SETTLE_MS);
     driver = new Driver(rig, out, glasses, phoneOp);
-    driver.note(`journey ${name}: ${onPocket ? "pocket" : "simulator"}, feature ${journey.feature}, fake scenario ${journey.scenario}${journey.speed ? ` at speed ${journey.speed}` : ""}${journey.query ? `, ?${journey.query}` : ""}, ready in ${((Date.now() - started) / 1000).toFixed(0)} s`);
+    driver.note(`journey ${name}: ${onPocket ? "pocket" : "simulator"}, feature ${journey.feature}, fake scenario ${journey.scenario}${journey.speed ? ` at speed ${journey.speed}` : ""}${journey.query ? `, ?${journey.query}` : ""}${menus ? `, menus as ${menus}` : ""}, ready in ${((Date.now() - started) / 1000).toFixed(0)} s`);
     await journey.run(driver);
     driver.note("PASS");
     return { ok: true, ms: Date.now() - started };

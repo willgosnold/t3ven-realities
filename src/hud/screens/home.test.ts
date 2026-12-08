@@ -1,4 +1,3 @@
-import { G2 } from "../../surface/profile.ts";
 import { describe, expect, test } from "bun:test";
 import { view } from "../loop.ts";
 import { grid, layout, patch } from "../page.ts";
@@ -7,6 +6,7 @@ const BODY = grid(G2).body;
 import { wrap } from "../text.ts";
 import { initialState, top, type Msg, type State } from "../state.ts";
 import type { Question, ThreadShell } from "../../t3/types.ts";
+import { G2 } from "../../surface/profile.ts";
 import {
   MIN, T0, approving, asking, changed, clock, failed, finished, iso, labels, live, readOf, run, tapLabel, textOf, thread, working,
 } from "./fixtures.ts";

@@ -31,7 +31,8 @@ Rules for a row:
 | Page survives a phone lock | It does not. Every wake is a cold start | Nothing breaks. We restore more often than needed | Cold-start restore | Open a busy thread, lock 5 min, unlock |
 | Plain hold reaches the app | Yes: a hold talks, and every talk also has a tap row | Hold opens the system menu and nothing reaches the app | `Talk` rows on every screen | The first-day check asks for a hold |
 | Pocket text is as wide as on the glasses | Pocket and layout wrap with the pretext advance table, an upper bound. Simulator 0.9.5 draws lines 4 to 12% narrower (measured on screenshots) | Pocket breaks a line a word earlier than the glasses | Nothing to fix: layout never overflows either way | Put pocket and the glasses on the same card, compare line ends |
-| Rebuild is slow and flickers | Yes: a rebuild that only data asked for waits 2 s after the last paint. Menus are rebuilds; card moves are text updates | Menus redraw late when data moves | Text-page menus (branch `feat/text-menus`) read the same switch | The first-day check times six rebuilds |
+| Rebuild is slow and flickers | On the G2, `rebuild` off: menus paint as text, so opening, moving and closing one is a text update, and a rebuild that only data asked for waits 2 s (a tap never waits). A scripted ten minutes rebuilds once, not 61 times. Pocket starts on: lists | A cursor move costs a text update (about 59 ms) where a list's highlight moves in the firmware for free | `rebuild` on paints firmware lists, which work today (`--menus list` in dev) | The first-day check times six rebuilds; then open a card menu and swipe through it fast |
+| One swipe sends one scroll event | A text menu moves its cursor one row per `textEvent` | The cursor skips rows on a long swipe, or lags | `rebuild` on: firmware lists move their own highlight | On a card menu, swipe once slowly and once long; count the rows the cursor moves |
 | Release event can go missing | No: letting go ends a held take; a tap or 2 s of silence also do | The hint says `Let go` and the take ends on silence instead | Silence and tap end it | The first-day check waits 3 s for the release after the hold |
 | Ring and temples send the same gestures | One grammar for both | Ring-only or temple-only gestures | Each `Msg` carries its source | Repeat tap, double, hold, scroll on each |
 | Tailnet HTTPS origin is allowed in a packaged build | `https://bob.tail3b824a.ts.net` is whitelisted | The app cannot reach T3 from the Even app | Pocket surface in the phone browser | Pair on the phone page |
@@ -57,7 +58,7 @@ check (`src/hud/screens/check.ts`), started from that card, finds each answer an
 |---|---|---|---|---|
 | Font has only ASCII | `glyphs` | off | Text folds to ASCII | Accents and curly quotes kept; byte caps count UTF-8 |
 | Plain hold reaches the app | `hold` | on | The check found holds do not arrive; talk by rows | A hold talks |
-| Rebuild is slow and flickers | `rebuild` | off | A data-driven rebuild waits 2 s and coalesces; a tap never waits | Every data paint at 0.3 s |
+| Rebuild is slow and flickers | `rebuild` | off | Menus paint as text; a data-driven rebuild waits 2 s and coalesces; a tap never waits | Menus are firmware lists; every data paint at 0.3 s |
 | Release event can go missing | `release` | on | The hint says `Tap when done` | The hint says `Let go when done` |
 | Text brightness steps show | `levels` | off | One level everywhere | Strip and hint at 2, body at 4 |
 | Text update takes about 59 ms | `update` | off | Data paints once a second | Every 0.3 s |

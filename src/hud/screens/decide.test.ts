@@ -1,10 +1,10 @@
-import { G2 } from "../../surface/profile.ts";
 import { describe, expect, test } from "bun:test";
 import { layout, type Item, type Page } from "../page.ts";
 import { update, view } from "../loop.ts";
 import { initialState, type Effect, type Msg, type State } from "../state.ts";
 import type { Question, ShellItem, ThreadShell } from "../../t3/types.ts";
 import { openFromNow } from "./fixtures.ts";
+import { G2 } from "../../surface/profile.ts";
 
 /** Now, whichever card it holds. */
 const HOME = expect.objectContaining({ kind: "home" });
@@ -88,14 +88,14 @@ describe("question card", () => {
   test("reads the question once when it opens, and shows it loading until then", () => {
     const opened = run(live(asking("a")), open("a"));
     expect(of(opened.effects, "t3.fetchQuestion")).toEqual([{ type: "t3.fetchQuestion", threadId: "a", requestId: "req-a" }]);
-    expect(view(opened.state).body).toMatchObject({ kind: "choice", detail: "Loading..." });
+    expect(view(opened.state).body).toMatchObject({ kind: "menu", detail: "Loading..." });
     expect(run(opened.state, { type: "scroll", edge: "bottom" }).effects).toEqual([]);
   });
 
   test("shows the question on top and its options below, then Say it", () => {
     const page = view(onCard());
     expect(page.strip).toEqual({ text: "web: a", aside: "?" });
-    expect(page.body).toMatchObject({ kind: "choice", detail: SQUASH.question });
+    expect(page.body).toMatchObject({ kind: "menu", detail: SQUASH.question });
     expect(items(page).map((i) => i.label)).toEqual(["Squash", "Keep separate", "Say it"]);
   });
 

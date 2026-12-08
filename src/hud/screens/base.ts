@@ -8,7 +8,7 @@ export const base: ScreenModule<Base> = {
   view: () => ({
     strip: { text: "Now" },
     body: {
-      kind: "list",
+      kind: "menu",
       items: [
         { label: "Talk to T-3PO", target: { kind: "talk", to: { kind: "t3po" } } },
         { label: "Working", target: { kind: "working" } },

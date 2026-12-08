@@ -9,7 +9,7 @@ import {
   type EvenAppBridge,
 } from "@evenrealities/even_hub_sdk";
 import { layout, patch, type Container, type Page } from "../../hud/page.ts";
-import type { Profile } from "../profile.ts";
+import { menusOf, type Menus, type Profile } from "../profile.ts";
 import type { Painted } from "../surface.ts";
 import { createBridgeQueue, deadline, type Serial } from "./bridge.ts";
 
@@ -39,11 +39,15 @@ async function confirm(call: Promise<boolean>, what: string): Promise<void> {
 export interface Renderer {
   /** The page last sent to the glasses. Taps resolve against it. */
   readonly shown: Page | null;
+  /** How the shown page's menus were painted, so a tap finds its row the same way. */
+  readonly menus: Menus;
   paint(page: Page, profile: Profile): void;
 }
 
-/** `serial` is the bridge queue. Pass the app's own so storage calls wait behind paints. */
-/** `painted` hears how long each rebuild or text update took on the bridge, queue wait excluded. */
+/**
+ * `serial` is the bridge queue: pass the app's own so storage calls wait behind paints. `painted`
+ * hears how long each rebuild or text update took on the bridge, queue wait excluded.
+ */
 export function createRenderer(
   bridge: EvenAppBridge,
   log: (msg: string) => void,
@@ -51,6 +55,7 @@ export function createRenderer(
   painted: (p: Painted) => void = () => {},
 ): Renderer {
   let shown: Page | null = null;
+  let menus: Menus = "text";
   /** The last layout the bridge confirmed. Null after a failure, so the next paint rebuilds. */
   let onGlasses: Container[] | null = null;
   let started = false;
@@ -83,9 +88,13 @@ export function createRenderer(
     get shown() {
       return shown;
     },
+    get menus() {
+      return menus;
+    },
     paint(page, profile) {
       const next = layout(page, profile);
       shown = page;
+      menus = menusOf(profile);
       void serial(async () => {
         try {
           await send(next);

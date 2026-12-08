@@ -2,10 +2,10 @@
 // one. A tap opens its live Thread screen.
 import type { ThreadShell } from "../../t3/types.ts";
 import { openThread } from "../open.ts";
-import type { Item } from "../page.ts";
+import { fitRow, type Item } from "../page.ts";
 import { runStart, shortProject, workingThreads } from "../shell.ts";
 import type { Screen, ScreenModule, State } from "../state.ts";
-import { asciiLine, textWidth } from "../text.ts";
+import { asciiLine } from "../text.ts";
 
 type Working = Extract<Screen, { kind: "working" }>;
 
@@ -27,18 +27,7 @@ function elapsed(start: string | null, now: number): string {
   return `${Math.floor(m / (24 * 60))}d`;
 }
 
-/** What the firmware draws of a row before it clips, measured in the simulator, less some slack. */
-const ROW_PX = 545;
-const ROW_BYTES = 63;
 const MAX_ROWS = 20;
-
-/** The longest prefix within both budgets, ending in "..." when cut. */
-function cut(s: string, px: number, bytes: number): string {
-  if (textWidth(s) <= px && s.length <= bytes) return s;
-  let out = s;
-  while (out && (textWidth(out + "...") > px || out.length + 3 > bytes)) out = out.slice(0, -1);
-  return out.trimEnd() + "...";
-}
 
 /** `web: refactor billing  15m`. The title gives way first, so the project and time always show. */
 function rowLabel(state: State, t: ThreadShell): string {
@@ -46,7 +35,7 @@ function rowLabel(state: State, t: ThreadShell): string {
   const head = project ? `${project}: ` : "";
   const time = elapsed(runStart(t, state.runStarts), state.now);
   const tail = time ? `  ${time}` : "";
-  return head + cut(asciiLine(t.title), ROW_PX - textWidth(head + tail), ROW_BYTES - head.length - tail.length) + tail;
+  return head + fitRow(asciiLine(t.title), head + tail) + tail;
 }
 
 function rows(state: State): Item[] {
@@ -60,7 +49,7 @@ function rows(state: State): Item[] {
 }
 
 export const working: ScreenModule<Working> = {
-  view: (state) => ({ strip: { text: "Working", aside: `> ${workingThreads(state.shell).length}` }, body: { kind: "list", items: rows(state) } }),
+  view: (state) => ({ strip: { text: "Working", aside: `> ${workingThreads(state.shell).length}` }, body: { kind: "menu", items: rows(state) } }),
 
   update(state, _s, msg) {
     if (msg.type !== "tap" || msg.target?.kind !== "thread") return;

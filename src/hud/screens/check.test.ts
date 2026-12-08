@@ -61,7 +61,7 @@ describe("the first-day check", () => {
       last = state;
       state = run(state, painted("upgrade", 5), painted("rebuild", 40 + i)).state;
     }
-    expect(kinds).toEqual(["list", "text", "list", "text", "list", "text"]);
+    expect(kinds).toEqual(["menu", "text", "menu", "text", "menu", "text"]);
     expect(step(state)).toBe("update");
     // The update step starts from the rebuild step's last page in place, so its first paint is already a sample.
     expect(patch(layoutOf(last), layoutOf(state)).kind).toBe("upgrade");
@@ -85,7 +85,7 @@ describe("the first-day check", () => {
   test("it asks what the operator reads, then saves every switch and leaves on a tap", () => {
     let { state } = toRebuild();
     state = run(state, due("rebuild"), due("update")).state;
-    expect(view(state).body.kind === "choice" && view(state).body).toMatchObject({ detail: expect.stringContaining("Résumé") });
+    expect(view(state).body.kind === "menu" && view(state).body).toMatchObject({ detail: expect.stringContaining("Résumé") });
     state = run(state, pick(state, /^Yes/)).state;
     expect(step(state)).toBe("levels");
     expect(view(state).hint).toBe("This bottom line is dim.");

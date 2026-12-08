@@ -110,7 +110,7 @@ describe("approve", () => {
   test("is a plain list of Allow, Allow for session and Deny under the thread's name", () => {
     const page = view(onApprove());
     expect(page.strip).toEqual({ text: "proj: a", aside: "! command" });
-    expect(page.body.kind).toBe("list");
+    expect(page.body.kind).toBe("menu");
     expect(items(page).map((i) => i.label)).toEqual(["Allow", "Allow for session", "Deny"]);
   });
 

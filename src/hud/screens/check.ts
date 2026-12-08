@@ -37,19 +37,20 @@ function face(state: State, s: Check): Page {
       return text(s, "Release", "Got the hold. Now let go.", "Waiting for the release...");
     case "rebuild": {
       const where = `Timing page rebuilds, ${s.samples.length} of ${CHECK.rebuildSamples}`;
-      // Every sample swaps the page between a list and a text page, which only a rebuild can do.
+      // Every sample swaps the page between a list and a text page, which only a rebuild can do. The
+      // check paints with every answer on, so a menu here is a firmware list.
       return s.samples.length % 2
         ? text(s, "Rebuild", `${where}.\nWatch for a flicker.`)
-        : { strip: strip(s, "Rebuild"), body: { kind: "list", items: [{ label: `${where}.` }, { label: "Watch for a flicker." }] } };
+        : { strip: strip(s, "Rebuild"), body: { kind: "menu", items: [{ label: `${where}.` }, { label: "Watch for a flicker." }] } };
     }
     case "update":
       return text(s, "Update", `Timing text updates, ${s.samples.length} of ${CHECK.updateSamples}.\n${"=".repeat(s.samples.length * 4)}>`);
     case "glyphs":
-      return { strip: strip(s, "Glyphs"), body: { kind: "choice", detail: GLYPHS, items: answers(s, "Yes, line 2 is whole", "No, it has gaps or boxes") } };
+      return { strip: strip(s, "Glyphs"), body: { kind: "menu", detail: GLYPHS, items: answers(s, "Yes, line 2 is whole", "No, it has gaps or boxes") } };
     case "levels":
       return {
         strip: strip(s, "Brightness"),
-        body: { kind: "choice", detail: "The top and bottom lines are dim.\nDo they look dimmer than this line?", items: answers(s, "Yes, dimmer", "No, the same") },
+        body: { kind: "menu", detail: "The top and bottom lines are dim.\nDo they look dimmer than this line?", items: answers(s, "Yes, dimmer", "No, the same") },
         hint: "This bottom line is dim.",
       };
     case "done": {

@@ -1,4 +1,3 @@
-import { G2 } from "../../surface/profile.ts";
 import { describe, expect, test } from "bun:test";
 import type { Question } from "../../t3/types.ts";
 import { PROBLEM_TEXT, type VoiceProblem } from "../../voice/problems.ts";
@@ -6,6 +5,7 @@ import { view } from "../loop.ts";
 import { layout, patch } from "../page.ts";
 import { top, type Destination, type Effect, type Msg, type State } from "../state.ts";
 import { asking, finished, items, live, openFromNow, run, textOf, thread, working } from "./fixtures.ts";
+import { G2 } from "../../surface/profile.ts";
 
 const tap: Msg = { type: "tap", target: null };
 const double: Msg = { type: "double" };

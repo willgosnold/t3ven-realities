@@ -34,6 +34,19 @@ export const HARDWARE_KEYS: readonly HardwareKey[] = ["glyphs", "hold", "levels"
 /** Everything optimistic: the first-day check paints with it, so it can see what really arrives. */
 export const PROBE_HARDWARE: Hardware = { glyphs: true, hold: true, levels: true, rebuild: true, release: true, update: true };
 
+/**
+ * How a menu's rows paint. `list`: a firmware list, which moves its own highlight but costs a
+ * page rebuild to open, close or change. `text`: lines in the page's text body with a cursor the
+ * app moves, so opening, closing and moving are text updates in place.
+ */
+export type Menus = "list" | "text";
+
+/** Lists when rebuilds are quick, text otherwise. */
+export const menusOf = (profile: Profile): Menus => (profile.hardware.rebuild ? "list" : "text");
+
+/** The profile with menus painted as `menus`, by the rebuild answer that chooses them. */
+export const withMenus = (profile: Profile, menus: Menus): Profile => ({ ...profile, hardware: { ...profile.hardware, rebuild: menus === "list" } });
+
 export interface Profile {
   readonly name: string;
   /** The drawing area in px. */
@@ -75,8 +88,9 @@ export function decodeHardware(raw: unknown, fallback: Hardware): Hardware {
  * simulator rejects the page and the bridge call never settles. Advances are from
  * @evenrealities/pretext 0.1.4 (getAdvW / 16); kerning only narrows text, so sums are an upper
  * bound. The answers start pessimistic only where a wrong optimistic guess costs something: slow
- * rebuilds and text updates would stutter at full pace, dim text may wash out, and a missing glyph
- * leaves a gap. A hold or a release that never comes costs nothing, so those start true.
+ * rebuilds and text updates would stutter at full pace (so menus paint as text, `menusOf`), dim
+ * text may wash out, and a missing glyph leaves a gap. A hold or a release that never comes costs
+ * nothing, so those start true.
  */
 export const G2: Profile = {
   name: "g2",
@@ -96,7 +110,8 @@ export const G2: Profile = {
 /**
  * Pocket: the G2's screen and font in a browser we control, so its answers are facts. Holds and
  * releases arrive, the painter draws every brightness level and every glyph the system font has,
- * and a canvas paint is quick. Its Simulate group makes it worse on purpose.
+ * and a canvas paint is quick, so menus are lists: a boxed highlight is the clearer pointer on a
+ * phone, and a rebuild costs nothing there. Its Simulate group makes it worse on purpose.
  */
 export const POCKET: Profile = {
   ...G2,

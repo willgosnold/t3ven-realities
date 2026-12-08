@@ -62,6 +62,7 @@ on older code: rerun the journey rather than cite it.
     bun scripts/verify.ts list                    # every journey, its feature and scenario
     bun scripts/verify.ts run <journey>...        # one or more; `all` runs every journey
     bun scripts/verify.ts run card --out docs/shots/card    # evidence where the PR wants it
+    bun scripts/verify.ts run all --menus list    # menus as firmware lists instead of text
 
 It prints a Markdown table, one row per journey: `| name | pass or FAIL | time | evidence |
 failure |`. A journey is ready about 30 s after it starts and takes 20 to 110 s in all; `run all`
@@ -77,7 +78,8 @@ uses the `Driver` in `scripts/lib/journey.ts`:
 | `j.saw(/re/)` | any page painted since the last gesture matched: a 3 s notice such as `Sent` |
 | `j.changes()` | waits for the glasses to change with no input: a ticker |
 | `j.press("click", "down")` | gestures: `up down click double_click long_press long_press_release` |
-| `j.choose(/^Row$/)` | scrolls the list on the glasses to that row and taps it |
+| `j.choose(/^Row$/)` | scrolls the menu on the glasses to that row and taps it, as a list or as text |
+| `j.cursorRow()`, `j.rebuilds()` | the row under a text menu's cursor; page rebuilds so far |
 | `j.shot("name")`, `j.phoneShot("name")` | `NN-name.png` of the glasses, or of the phone page |
 | `j.tapPhone("Pair")`, `j.fillPhone("Pairing code", v)`, `j.togglePhone(label)`, `j.seePhone(/re/)` | the phone page, by visible label |
 | `j.server(/re/)` | waits for the fake's `[fake-t3] command ...` line: the side effect |
