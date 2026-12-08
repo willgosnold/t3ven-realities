@@ -76,6 +76,13 @@ describe("Now: a card", () => {
     expect(body).toEqual(["Redirect loop fixed", "12 auth tests pass", "a", "b"]);
   });
 
+  test("T-3PO reads as T-3PO, without the No project it lives in", () => {
+    const t3po = finished("t", { projectId: "scratch", title: "T-3PO", tags: ["T-3PO"] });
+    const state = run(live([t3po]), { type: "t3.shell", items: [{ kind: "project.updated", sequence: 999, project: { id: "scratch", title: "No project" } }] }).state;
+    expect(firstLine(state)).toMatch(/^\+ T-3PO\s/);
+    expect(strip(run(state, tap).state)).toBe("T-3PO");
+  });
+
   test("a reply with no HUD block shows from its top, as before", () => {
     const t = finished("a");
     const state = run(live([t]), read(t, "## Done\nAll **green**.")).state;

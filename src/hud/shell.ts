@@ -1,5 +1,6 @@
 // The T3 shell as the HUD sees it: merge stream items, classify threads by what they need.
 import type { ProjectId, ProjectShell, RuntimeRequestId, ShellItem, ThreadId, ThreadShell } from "../t3/types.ts";
+import { T3PO_NAME } from "../t3po/t3po.ts";
 import type { State } from "./state.ts";
 import { asciiLine, textWidth } from "./text.ts";
 
@@ -139,9 +140,15 @@ export function deck(state: Pick<State, "away" | "now" | "shell">): ThreadShell[
     .sort((a, b) => rank(a) - rank(b) || stoppedAt(b).localeCompare(stoppedAt(a)));
 }
 
-/** `project: title`, or the title alone when the project is unknown. */
+/** T-3PO's tag, or a dev checkout's `<demo tag>: T-3PO`. */
+const isT3po = (t: ThreadShell): boolean => t.tags?.some((tag) => tag === T3PO_NAME || tag.endsWith(`: ${T3PO_NAME}`)) ?? false;
+
+/** The project a thread shows under. None for T-3PO, which lives in T3's "No project". */
+const projectTitle = (shell: Shell, t: ThreadShell): string | undefined => (isT3po(t) ? undefined : shell.projects.get(t.projectId)?.title);
+
+/** `project: title`, or the title alone when the project is unknown, and for T-3PO. */
 export function threadName(shell: Shell, t: ThreadShell): string {
-  const project = shell.projects.get(t.projectId)?.title;
+  const project = projectTitle(shell, t);
   return project ? `${project}: ${t.title}` : t.title;
 }
 
@@ -153,10 +160,10 @@ const PROJECT_PX = 110;
 
 /**
  * The project's name as a row shows it: whole when it fits in about ten letters, otherwise its
- * first word (`remnant-decomposition` reads `remnant`), otherwise cut. Null when unknown.
+ * first word (`remnant-decomposition` reads `remnant`), otherwise cut. Null when unknown, and for T-3PO.
  */
 export function shortProject(shell: Shell, t: ThreadShell): string | null {
-  const title = shell.projects.get(t.projectId)?.title;
+  const title = projectTitle(shell, t);
   if (!title) return null;
   let name = asciiLine(title);
   if (textWidth(name) <= PROJECT_PX) return name;
