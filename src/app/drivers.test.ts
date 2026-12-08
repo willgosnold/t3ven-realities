@@ -45,7 +45,6 @@ async function say(to: Destination, text: string, opts: { threads?: ThreadShell[
     exit: () => {},
     client,
     dispatch: (msg) => msgs.push(msg),
-    ear: null,
     learn: (s) => learned.push(s),
     log: () => {},
     mic: async () => true,
@@ -113,7 +112,7 @@ test("an approval goes out as T3 Code's respond command, and one T3 refuses says
     },
   } as unknown as T3Client;
   const drivers = createDrivers({
-    autoSend: false, exit: () => {}, client, dispatch: (msg) => msgs.push(msg), ear: null, log: () => {},
+    autoSend: false, exit: () => {}, client, dispatch: (msg) => msgs.push(msg), log: () => {},
     mic: async () => true, streams: {} as Streams, threads: () => [], t3poName: "T-3PO",
     transcriber: () => ({ open: () => { throw new Error("no ear in this test"); } }),
   });

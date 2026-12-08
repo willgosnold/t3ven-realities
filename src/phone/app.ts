@@ -70,6 +70,8 @@ export interface PhoneApp {
   readonly ear: () => Ear | null;
   /** Whether the final text sends itself after a countdown. Off unless the operator turned it on. */
   readonly autoSend: () => boolean;
+  /** The voice settings, the speech engine and its correction among them. */
+  readonly voice: () => VoiceSettings;
   /** Why the last try to talk failed, shown by the ear setting, or null once talking works. */
   earProblem(problem: VoiceProblem | null): void;
   /** Quick reply's phrases, which the page shows and lets the operator prune. */
@@ -267,6 +269,7 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
     state: () => state,
     ear: currentEar,
     autoSend: () => voice.autoSend,
+    voice: () => voice,
     earProblem(problem) {
       if (problem === null && note?.kind !== "problem") return;
       setNote(problem && { kind: "problem", problem });

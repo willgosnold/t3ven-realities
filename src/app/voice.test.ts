@@ -12,7 +12,6 @@ import { createDrivers, run } from "./drivers.ts";
 import { createStreams } from "../surface/surface.ts";
 import { VOICE_LIMITS } from "./voice.ts";
 
-const EAR: Ear = { url: "ws://ear.test", secret: "s" };
 const FRAME = new Uint8Array(3200);
 
 interface FakeSession {
@@ -79,7 +78,6 @@ function app(opts: { ear?: Ear | null; micOk?: boolean; autoSend?: boolean } = {
     exit: () => {},
     client,
     dispatch,
-    ear: opts.ear === undefined ? EAR : opts.ear,
     log: () => {},
     mic: async (on) => {
       mic.push(on);
@@ -88,7 +86,7 @@ function app(opts: { ear?: Ear | null; micOk?: boolean; autoSend?: boolean } = {
     streams,
     threads: () => [],
     t3poName: "T-3PO",
-    transcriber: () => transcriber,
+    transcriber: () => (opts.ear === null ? null : transcriber),
   });
   function dispatch(msg: Msg) {
     const step = update(state, msg);

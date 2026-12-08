@@ -8,12 +8,15 @@ import type { Profile } from "../surface/profile.ts";
 import { INPUT_MSGS, initialState, top, type Msg, type Screen, type State } from "../hud/state.ts";
 import { startPhone, type PhoneApp } from "../phone/app.ts";
 import { saveRest } from "../phone/rest.ts";
-import { saveVoice } from "../phone/voice.ts";
+import { activeSession } from "../phone/state.ts";
+import { loadVoice, saveVoice, VOICE_DEFAULTS, type VoiceSettings } from "../phone/voice.ts";
 import { connectT3, type T3Client } from "../t3/client.ts";
 import { onlyTitled } from "../t3/filter.ts";
 import type { ShellItem } from "../t3/types.ts";
 import { findT3po, resetT3po, setT3poModel, T3PO_DEFAULT_MODEL, T3PO_NAME } from "../t3po/t3po.ts";
-import { earTranscriber } from "../voice/earClient.ts";
+import { t3Cleanup, t3Transcriber } from "../t3/speech.ts";
+import { earCorrector, earTranscriber } from "../voice/earClient.ts";
+import type { Transcriber } from "../voice/transcriber.ts";
 import { createLink, liveStatus, NAV_KEY, readNav, saveNav } from "./boot.ts";
 import type { Streams, Surface } from "../surface/surface.ts";
 import { createDrivers, run } from "./drivers.ts";
@@ -165,16 +168,28 @@ export async function startApp(surface: Surface): Promise<App> {
     exit: () => surface.exit(),
     learn: (sent) => phone?.phrases.learn(sent),
     checkDone: (found) => phone?.checkDone(found),
-    get ear() {
-      return phone?.ear() ?? null;
-    },
     log,
     mic: (on) => surface.mic(on),
     streams,
     threads: () => state.shell.threads.values(),
     t3poName,
-    transcriber: earTranscriber,
+    transcriber,
   });
+
+  /**
+   * The engine the phone chose, read at every take so a change applies to the next one. T3's
+   * speech needs the paired session, and the ear's correction needs the ear.
+   */
+  function transcriber(): Transcriber | null {
+    const settings = phone?.voice() ?? VOICE_DEFAULTS;
+    const ear = phone?.ear() ?? null;
+    const t3 = phone ? activeSession(phone.state()) : null;
+    if (settings.engine === "t3" && t3) {
+      const correct = settings.correction === "t3" ? t3Cleanup(t3) : ear ? earCorrector(ear) : null;
+      return t3Transcriber({ origin: t3.origin, token: t3.token, correct });
+    }
+    return ear ? earTranscriber(ear) : null;
+  }
 
   /** The page or the glasses app came back. Check the socket and the session now, not on the next retry. */
   const wake = (why: string) => {
@@ -198,8 +213,17 @@ export async function startApp(surface: Surface): Promise<App> {
   });
   window.addEventListener("online", () => wake("online"));
 
-  // Development only: the simulator cannot tap the phone page, so `?autosend=1` turns the setting on.
-  if (import.meta.env.DEV && new URLSearchParams(location.search).get("autosend") === "1") await saveVoice(store, { autoSend: true });
+  // Development only: the simulator cannot tap the phone page, so `?autosend=1`, `?speech=t3` and
+  // `?correction=t3` set the voice settings.
+  if (import.meta.env.DEV) {
+    const q = new URLSearchParams(location.search);
+    const asked: Partial<VoiceSettings> = {
+      ...(q.get("autosend") === "1" ? { autoSend: true } : {}),
+      ...(q.has("speech") ? { engine: q.get("speech") === "t3" ? "t3" : "ear" } : {}),
+      ...(q.has("correction") ? { correction: q.get("correction") === "t3" ? "t3" : "ear" } : {}),
+    };
+    if (Object.keys(asked).length) await saveVoice(store, { ...(await loadVoice(store)), ...asked });
+  }
   const restS = import.meta.env.DEV ? new URLSearchParams(location.search).get("rest") : null;
   if (restS) await saveRest(store, { afterMs: restS === "never" ? null : Number(restS) * 1000, count: true });
   phone = await startPhone({
