@@ -1,9 +1,9 @@
 // The ear's WebSocket server. One socket per utterance, protocol in src/voice/protocol.ts.
 // It answers on any path, so it works behind a reverse proxy that mounts it under a prefix
-// (Tailscale Serve --set-path /ear) whether or not the proxy strips the prefix. Plain HTTP
-// routes sit beside it, authorized by the same secret as a socket: GET .../record, the recorder
-// page, and POST .../corpus, one recording with its text; GET .../lexicon, the operator's words,
-// and POST .../lexicon, one change to them from the Words page.
+// (Tailscale Serve --set-path /ear) whether or not the proxy strips the prefix. Plain HTTP routes
+// sit beside it: GET .../record, the recorder page; POST .../corpus, one recording with its text;
+// GET and PUT .../settings, the ear's models; and GET and POST .../lexicon, the operator's words
+// and one change to them from the Words page. All but the page take the same secret as a socket.
 import { timingSafeEqual } from "node:crypto";
 import type { Server, ServerWebSocket } from "bun";
 import { CLOSE_UNAUTHORIZED, REVISE_WITHIN_MS, SAMPLE_RATE, decodeClientMessage, type ServerMessage } from "../src/voice/protocol.ts";
@@ -12,6 +12,7 @@ import { saveRecording } from "./corpus.ts";
 import { asWords, near } from "./hints.ts";
 import type { LexiconStore } from "./lexicon.ts";
 import type { Reviser } from "./revise.ts";
+import type { EarSettingsControl } from "./settings.ts";
 
 /** "waiting" before any speech, "speaking" during it and short pauses, "ended" after a long enough silence. */
 export type SpeechState = "waiting" | "speaking" | "ended";
@@ -45,6 +46,8 @@ export interface EarOptions {
   recordPage?: string;
   /** The operator's words, merged into every take's hints. Without it .../lexicon is off. */
   lexicon?: LexiconStore;
+  /** The models the phone page reads and changes at .../settings. Without it the route is off. */
+  settings?: EarSettingsControl;
 }
 
 type Phase = "awaiting-start" | "listening" | "finishing" | "closed";
@@ -74,9 +77,9 @@ const START_TIMEOUT_MS = 5_000;
 const SPEECH_LEAD_MS = 800;
 const samplesIn = (ms: number) => (ms * SAMPLE_RATE) / 1000;
 
-const CORS = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST", "access-control-allow-headers": "authorization, content-type" };
+const CORS = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST, PUT", "access-control-allow-headers": "authorization, content-type" };
 
-export function serveEar({ hostname, port, secret, engine, reviser, partialEveryMs = 300, noSpeechMs = 8_000, maxUtteranceMs = 60_000, corpusDir, recordPage, lexicon }: EarOptions): Server<Utterance> {
+export function serveEar({ hostname, port, secret, engine, reviser, partialEveryMs = 300, noSpeechMs = 8_000, maxUtteranceMs = 60_000, corpusDir, recordPage, settings, lexicon }: EarOptions): Server<Utterance> {
   const expected = Buffer.from(secret);
   const authorized = (given: string) => {
     const g = Buffer.from(given);
@@ -211,6 +214,20 @@ export function serveEar({ hostname, port, secret, engine, reviser, partialEvery
     return reply(200, lexicon!.edit(change));
   }
 
+  /** The ear's models: read with GET, changed with PUT, both with the secret. */
+  async function settingsRoute(req: Request, control: EarSettingsControl): Promise<Response> {
+    const reply = (status: number, body: object) => Response.json(body, { status, headers: { ...CORS, "cache-control": "no-store" } });
+    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+    if (!authorized(req.headers.get("authorization")?.replace(/^Bearer /, "") ?? "")) return reply(401, { error: "unauthorized" });
+    if (req.method === "GET") return reply(200, control.get());
+    if (req.method !== "PUT") return reply(405, { error: "GET or PUT" });
+    try {
+      return reply(200, control.put(await req.json()));
+    } catch (e) {
+      return reply(400, { error: e instanceof Error ? e.message : String(e) });
+    }
+  }
+
   return Bun.serve<Utterance>({
     hostname,
     port,
@@ -224,6 +241,7 @@ export function serveEar({ hostname, port, secret, engine, reviser, partialEvery
       if (recordPage && req.method === "GET" && path.endsWith("/record")) return new Response(recordPage, { headers: { "content-type": "text/html; charset=utf-8" } });
       if (corpusDir && path.endsWith("/corpus")) return record(req);
       if (lexicon && path.endsWith("/lexicon")) return words(req);
+      if (settings && path.endsWith("/settings")) return settingsRoute(req, settings);
       return new Response("t3ven ear: connect with a WebSocket\n");
     },
     websocket: {

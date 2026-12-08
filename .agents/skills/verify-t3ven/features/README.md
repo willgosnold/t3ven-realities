@@ -37,7 +37,9 @@ server show), and `Gotchas`.
 ## Features
 
 - [Now deck](now.md): the cards that wait, in order, swiping, the base card and Working.
-- [A card and its menu](card.md): the PR facts line, the agent's NEXT replies, Merge it, Fix the checks, Snooze, Settle.
+- [A card and its menu](card.md): the PR facts line, T3 Code's suggestion, Merge it, Fix the checks, Snooze, Settle.
+- [The digest](digest.md): a card's first lines, then the digest service's four lines; and the card with the service down.
+- [Models](models.md): the phone page's Models section changes the ear's correction and the digest's model.
 - [Menus as text](menus.md): the cursor, rest over a menu, no rebuilds, and both paint paths.
 - [Thread](thread.md): the live ticker, Interrupt, the reply outcome first and paged.
 - [Questions and approvals](decide.md): answer a question from its choices; allow a command.

@@ -3,8 +3,9 @@
 import type { ConnectionStatus, ThreadShell } from "../../t3/types.ts";
 import { grid, type Grid, type Page } from "../page.ts";
 import { attention, deck, stoppedAt, threadName, workingThreads } from "../shell.ts";
-import { push, replace, type Effect, type Screen, type ScreenModule, type State, type Step } from "../state.ts";
+import { push, replace, wantDigest, type Effect, type Screen, type ScreenModule, type State, type Step } from "../state.ts";
 import { foldLine, byteLength, fitWidth, paginate, SPACE_WIDTH, textWidth, wrap } from "../text.ts";
+import { digestLines } from "../../digest/digest.ts";
 import { factsLine } from "../facts.ts";
 import { talkTo } from "../open.ts";
 import { wantSuggestion } from "./quick.ts";
@@ -40,7 +41,7 @@ function outcome(state: State, t: ThreadShell, glyphs: boolean): string {
   const questions = r?.kind === "user_input" ? state.questions.get(r.id) : null;
   const q = questions?.[0];
   if (q) return foldLine(q.question, glyphs) + "\n" + q.options.map((o) => `- ${foldLine(o.label, glyphs)}`).join("\n");
-  return replyText(t, state.reads.get(t.id) === stoppedAt(t) ? state.feeds.get(t.id) : undefined, true, glyphs);
+  return replyText(t, state.reads.get(t.id) === stoppedAt(t) ? state.feeds.get(t.id) : undefined, true, glyphs, digestLines(t, state.digests.get(t.id)));
 }
 
 const SLACK = 6;
@@ -144,6 +145,7 @@ export const home: ScreenModule<Home> = {
     const read: Effect[] =
       t && state.connection === "live" && state.reads.get(t.id) !== stoppedAt(t) ? [{ type: "t3.read", threadId: t.id, stop: stoppedAt(t) }] : [];
     // The card's suggestion is in hand before its menu opens, so the menu never grows a row late.
-    return [{ type: "clock" }, ...read, ...(t ? [wantSuggestion(t.id)] : [])];
+    // Its digest replaces the reply's first lines when it comes; nothing waits for it.
+    return [{ type: "clock" }, ...read, ...(t ? [wantSuggestion(t.id), wantDigest(t.id)] : [])];
   },
 };

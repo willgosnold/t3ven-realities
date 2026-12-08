@@ -4,7 +4,9 @@ import { actions } from "./actions.ts";
 import { card } from "./card.ts";
 import { dayOne, dayOnePocket } from "./day-one.ts";
 import { decide } from "./decide.ts";
+import { digest, digestDown } from "./digest.ts";
 import { menus } from "./menus.ts";
+import { models } from "./models.ts";
 import { notify } from "./notify.ts";
 import { next } from "./next.ts";
 import { now } from "./now.ts";
@@ -26,7 +28,10 @@ export const JOURNEYS: Record<string, Journey> = {
   "day-one": dayOne,
   "day-one-pocket": dayOnePocket,
   decide,
+  digest,
+  "digest-down": digestDown,
   menus,
+  models,
   notify,
   next,
   now,

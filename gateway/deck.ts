@@ -1,5 +1,6 @@
 // The phone's view of T3: the deck the glasses show on Now, as plain JSON. Pure, no network.
-import { agentOptions, attention, deck, shortProject, stoppedAt, workingThreads, type Shell } from "../src/hud/shell.ts";
+import { digestLines, type Digest } from "../src/digest/digest.ts";
+import { attention, deck, shortProject, stoppedAt, workingThreads, type Shell } from "../src/hud/shell.ts";
 import { asciiLine, stripMarkdown } from "../src/hud/text.ts";
 import { suggestionFor } from "../src/t3/suggestion.ts";
 import type { ConnectionStatus, Question, Suggestion, ThreadFeed, ThreadId, ThreadShell } from "../src/t3/types.ts";
@@ -18,12 +19,10 @@ export interface Card {
   kind: CardKind;
   /** The HUD glyph: `?`, `!`, `x`, `+`, or empty for a seen finish. */
   glyph: string;
-  /** What happened, at most four ASCII lines: the question, the error, or the reply's `HUD:` block. */
+  /** What happened, at most four ASCII lines: the question, the error, the turn's digest, else the reply's first lines. */
   lines: string[];
   /** T3 Code's suggested next message, while it still applies. */
   suggestion: string | null;
-  /** Up to three replies the agent offered under its HUD block, which the glasses' menu leads with. */
-  options: string[];
   /** When the thread stopped to wait for the operator. */
   stoppedAt: string;
 }
@@ -47,13 +46,15 @@ export interface View {
   shell: Shell;
   reads: ReadonlyMap<ThreadId, Read>;
   suggestions: ReadonlyMap<ThreadId, Suggestion | null>;
+  /** The digest service's latest digest of each card, where it sent one. */
+  digests: ReadonlyMap<ThreadId, Digest>;
   status: ConnectionStatus;
 }
 
 const LINE_MAX = 120;
 const clip = (s: string) => (s.length <= LINE_MAX ? s : s.slice(0, LINE_MAX - 3).trimEnd() + "...");
 
-/** The reply's `HUD:` lines, else its first lines of prose. */
+/** An old reply's `HUD:` lines, else its first lines of prose. */
 export function replyLines(reply: string): string[] {
   const { hud, body } = extractHud(reply);
   const lines = hud ?? stripMarkdown(body).split("\n");
@@ -66,7 +67,7 @@ function questionLines(questions: readonly Question[]): string[] {
   return [asciiLine(q.question), ...q.options.map((o) => `- ${asciiLine(o.label)}`)];
 }
 
-function outcome(t: ThreadShell, kind: CardKind, feed: ThreadFeed | null): string[] {
+function outcome(t: ThreadShell, kind: CardKind, feed: ThreadFeed | null, digest: readonly string[] | null): string[] {
   const pending = feed?.pending;
   if (kind === "asking" && pending?.kind === "question") return questionLines(pending.questions).slice(0, HUD_MAX_LINES).map(clip);
   if (kind === "approval") {
@@ -74,7 +75,7 @@ function outcome(t: ThreadShell, kind: CardKind, feed: ThreadFeed | null): strin
     return [`Waiting for an approval${what ? `: ${asciiLine(what)}` : "."}`].map(clip);
   }
   const failed = kind === "failed" ? [t.lastError ? `Failed: ${asciiLine(t.lastError)}` : "Failed."] : [];
-  const reply = feed?.reply ? replyLines(feed.reply.text) : [];
+  const reply = digest ?? (feed?.reply ? replyLines(feed.reply.text) : []);
   return [...failed, ...reply].slice(0, HUD_MAX_LINES).map(clip);
 }
 
@@ -97,9 +98,8 @@ export function deckOf(view: View, now: number): Deck {
         title: asciiLine(t.title),
         kind,
         glyph: attention(t).glyph.trim(),
-        lines: outcome(t, kind, read.feed),
+        lines: outcome(t, kind, read.feed, digestLines(t, view.digests.get(t.id))),
         suggestion: suggestionFor(t, view.suggestions.get(t.id)),
-        options: agentOptions(t, read.feed?.reply),
         stoppedAt: stoppedAt(t),
       },
     ];

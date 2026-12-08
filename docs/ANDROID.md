@@ -84,9 +84,9 @@ Every request carries `Authorization: Bearer <secret>`. Thread actions take `{"t
 
 | Call | Does |
 |---|---|
-| `GET /v1/deck` | `{version: 1, cards, working, t3}`. Cards in the glasses' deck order. Each has `id, project, title, kind, glyph, lines, suggestion, options, stoppedAt`. `options` are up to three replies the agent offered under `NEXT:`, which the glasses' menu leads with; the app does not show them yet. `kind` is `asking`, `approval`, `failed`, `finished` or `seen`. |
+| `GET /v1/deck` | `{version: 1, cards, working, t3}`. Cards in the glasses' deck order. Each has `id, project, title, kind, glyph, lines, suggestion, stoppedAt`. `lines` are the question, the error, or the digest service's lines for the turn (`docs/DIGEST.md`), else the reply's first lines until the digest comes or when the service is down; a change sends a new `deck` event. `suggestion` is T3 Code's suggested reply, the only suggested reply there is. `kind` is `asking`, `approval`, `failed`, `finished` or `seen`. |
 | `GET /v1/events` | Server-sent events: a `deck` event at once and on every change, and a keep-alive comment every 15 s |
-| `POST /v1/threads/:id/say` | Sends words, with the HUD suffix. `result`: `steered`, `started`, `queued`, or `sent` when T3 did not say in time |
+| `POST /v1/threads/:id/say` | Sends the words as said, with nothing added. `result`: `steered`, `started`, `queued`, or `sent` when T3 did not say in time |
 | `POST /v1/threads/:id/answer` | Answers the thread's question. `409` when none waits or the words fit no option |
 | `POST /v1/threads/:id/snooze`, `/settle` | `result`: `snoozed` (with `until`) or `settled` |
 | `POST /v1/t3po/say` | Finds or makes T-3PO, then sends. Adds `created` |

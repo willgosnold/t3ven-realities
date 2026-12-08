@@ -1,0 +1,17 @@
+[Unit]
+Description=t3ven digest: four-line digests of finished cards, from a read-only T3 session (docs/DIGEST.md)
+After=network-online.target
+
+[Service]
+WorkingDirectory=@REPO@
+EnvironmentFile=%h/.config/t3ven/digest.env
+Environment=T3VEN_DIGEST_ALL=1 DIGEST_PORT=8794
+# Through a login shell: each digest runs the Claude Code CLI, and on this machine its login lives
+# in the login shell's environment. Without it, replies that fit still get digests and the rest
+# keep their first lines; the log says so once.
+ExecStart=/bin/bash -lc 'exec "@BUN@" digest/main.ts'
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

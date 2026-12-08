@@ -1,0 +1,86 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { mkdtempSync, readFileSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { startFakeT3, type FakeT3 } from "../scripts/fake-t3.ts";
+import type { Digest } from "../src/digest/digest.ts";
+import { stubSummarize, type Summarize } from "./model.ts";
+import { startDigest, type DigestService } from "./service.ts";
+
+let fake: FakeT3;
+let svc: DigestService;
+const settingsFile = join(mkdtempSync(join(tmpdir(), "digest-")), "digest.json");
+const asked: string[] = [];
+const summarize: Summarize = async (turn, model) => {
+  asked.push(`${model}: ${turn.request}`);
+  if (turn.request?.startsWith("Bump node")) return "- Install failed\n- node 24"; // breaks the contract
+  return stubSummarize(turn, model);
+};
+
+const get = (path: string, token = "fake", init: RequestInit = {}) =>
+  fetch(svc.url + path, { ...init, headers: { authorization: `Bearer ${token}`, "content-type": "application/json" } });
+const digests = async (ids: string) => ((await (await get(`/v1/digest?threads=${ids}`)).json()) as { digests: Digest[] }).digests;
+
+async function until<T>(check: () => Promise<T | null | undefined | false>, ms = 5000): Promise<T> {
+  for (const end = Date.now() + ms; ; await Bun.sleep(25)) {
+    const v = await check();
+    if (v) return v;
+    if (Date.now() > end) throw new Error("never happened");
+  }
+}
+
+beforeAll(async () => {
+  // Turns that ended over a day ago get no call, so the fake's clock starts now.
+  fake = startFakeT3("all", { speed: 0.02, epoch: Date.now() - 60_000 });
+  await fake.ready;
+  svc = startDigest({ t3: { origin: fake.origin, token: "fake" }, only: "", summarize, settingsFile, defaultModel: "haiku", log: () => {} });
+  await until(async () => svc.status().t3 === "live" && svc.status().digests >= 3);
+});
+afterAll(() => {
+  svc?.stop();
+  fake?.stop();
+});
+
+test("serves digests only to a token T3 says can read threads", async () => {
+  expect((await fetch(svc.url + "/v1/digest?threads=fake-next-done")).status).toBe(401);
+  expect((await get("/v1/digest?threads=fake-next-done", "refused")).status).toBe(401);
+  expect((await get("/v1/digest?threads=fake-next-done")).status).toBe(200);
+  expect((await fetch(svc.url + "/v1/status")).status).toBe(200);
+});
+
+test("a long finished reply gets one model call; an old block and a reply that fits need none", async () => {
+  const [done] = await until(() => digests("fake-next-done").then((d) => d.length && d));
+  expect(done).toMatchObject({ threadId: "fake-next-done", source: "model", lines: ["Rate limit added to the public API", "Each token gets 100 requests a minute", "Four new tests pass"] });
+  const [old] = await until(() => digests("fake-finished").then((d) => d.length && d));
+  expect(old).toMatchObject({ source: "block", lines: ["redirect loop fixed.", "The callback kept the old state param.", "12 auth tests pass.", "Ready for review."] });
+  expect(asked.some((a) => a.includes("oauth"))).toBe(false);
+});
+
+test("a model reply that breaks the contract is no digest, and is counted", async () => {
+  await until(async () => svc.status().rejected >= 1);
+  expect(await digests("fake-next-failed")).toEqual([]);
+});
+
+test("asking and approval cards, and working threads, get no digest and no call", async () => {
+  expect(await digests("fake-question,fake-approval,fake-streaming,fake-working")).toEqual([]);
+  expect(asked.filter((a) => /: (Plan the billing|Run the staging|Refactor|Rotate)/.test(a))).toEqual([]);
+  expect(asked).toContain("haiku: Tidy the billing migrations.");
+});
+
+test("the stream sends what it has, then each new digest", async () => {
+  const res = await get("/v1/events");
+  const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader();
+  let text = "";
+  while (!text.includes("fake-next-done")) text += (await reader.read()).value;
+  await reader.cancel();
+  expect(text).toContain("event: digest");
+});
+
+test("Off stops the calls and keeps the free digests; the choice is kept in a private file", async () => {
+  const res = await get("/v1/settings", "fake", { method: "PUT", body: JSON.stringify({ model: "off" }) });
+  expect(await res.json()).toMatchObject({ model: "off" });
+  expect(JSON.parse(readFileSync(settingsFile, "utf8"))).toEqual({ model: "off" });
+  expect(statSync(settingsFile).mode & 0o777).toBe(0o600);
+  expect((await get("/v1/settings", "fake", { method: "PUT", body: JSON.stringify({ model: "gpt" }) })).status).toBe(400);
+  expect(svc.status().model).toBe("off");
+});

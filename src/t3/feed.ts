@@ -2,6 +2,7 @@
 import type {
   Delivery,
   FeedReply,
+  LastTurn,
   MessageRecord,
   PendingRequest,
   PromptRecord,
@@ -182,6 +183,17 @@ export function applyThreadItems(feed: ThreadFeed, items: ThreadItem[]): ThreadF
     activity: next.records.tools.map((t) => t.activity),
     pending: pendingRequest(next.records),
   };
+}
+
+/** The latest run that left the queue in a snapshot, with its request and the reply after it. */
+export function lastTurn(snapshot: ThreadItem | null): LastTurn | null {
+  if (snapshot?.kind !== "snapshot") return null;
+  const run = snapshot.runs.filter((r) => r.status !== "queued").sort((a, b) => b.ordinal - a.ordinal)[0];
+  if (!run) return null;
+  const asked = snapshot.messages.find((m) => m.id === run.userMessageId);
+  const replies = snapshot.messages.filter((m) => m.role === "assistant" && !m.streaming && (!asked || m.createdAt >= asked.createdAt));
+  const reply = replies.sort((a, b) => a.createdAt.localeCompare(b.createdAt)).at(-1);
+  return { runId: run.id, status: run.status, request: asked?.text ?? null, reply: reply?.text ?? null };
 }
 
 /** How the server took a message this client sent, once the feed has seen it. */

@@ -17,6 +17,7 @@ Rules for a row:
 | Assumption | Default we build on | If wrong | Fallback that already works | Day one check |
 |---|---|---|---|---|
 | Bridge storage keeps 20 KB under one key | Quick reply's phrases, at most 100 sends and 20 KB, live under `t3ven.phrases.v1` | Phrases are lost at every cold start | Quick reply's default rows; phrases learned since the last start stay in memory | Send one Quick reply row to two threads, force-quit the Even app, reopen, read the phone page's Quick reply card |
+| Digest service is reachable from the app | The app streams digests from `<T3 origin>/digest` with a fetch body stream, and the gateway from loopback | No card ever shows a digest on the glasses | Every card keeps its reply's first lines, as journey `digest-down` shows; the digest address is a phone setting | Finish a demo thread and watch its card on Now for 10 s |
 | Empty page is dark | Rest empties the strip and body, so nothing is lit | The glasses glow at rest | `Rest after: never`, and the operator takes them off or uses Even's own sleep | Let Now rest in a dim room and look |
 | Even app mirrors phone notifications to the glasses | T-3PO for Android posts one notification per waiting card, outcome lines included, so the Even app can mirror it as a second alert route | The glasses get no alert from the phone app | Even Hub Notifications from the notifier; the phone still rings | Turn on T-3PO under Sources > Mobile apps in the Even app, finish a demo thread |
 | Even app restart keeps the session | Session and screen live in the bridge's storage and are restored | The operator pairs again after every restart | Pairing takes one code on the phone page | Force-quit the Even app, reopen, open T3ven |
@@ -70,8 +71,8 @@ The other rows need no switch:
   (cold-start restore, phrases in memory), so an answer changes nothing in code.
 - **Empty page is dark, Lit count at rest, Even's system dims**: already phone settings
   (`Rest after`, `Count while resting`).
-- **Even app mirrors notifications, Notifications while locked, Tailnet HTTPS origin**: outside
-  the app; the fallbacks are other services.
+- **Even app mirrors notifications, Notifications while locked, Tailnet HTTPS origin, Digest
+  service is reachable**: outside the app; the fallbacks are other services, or first lines.
 - **Font widths, Pocket width, List highlight, Long lists scroll, Ring and temples**: they decide
   where pocket and the glasses differ by a few pixels or a row, and nothing in the app branches on them.
 - **Image tiles are slow**: the canvas lab measures it; the app uses no images.

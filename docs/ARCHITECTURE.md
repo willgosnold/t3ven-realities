@@ -34,9 +34,12 @@ Drivers at the edge run the effects and report results back as more msgs.
   `start.ts` wires them to a surface. `src/main.ts` starts it on the Even surface, and
   `src/pocket.ts` (`pocket.html`) on pocket.
 - Beside the HUD, each its own program on bob: `ear/` (speech to text, and the correction pass),
-  `notify/` with `scripts/notify-watch.ts` (Even Hub notifications), and `gateway/`, which holds
-  the T3 protocol for `android/`, T-3PO for Android. The notifier and the gateway reuse
-  `src/hud/shell.ts`'s `deck` and `waits`, so all three count the same cards.
+  `notify/` with `scripts/notify-watch.ts` (Even Hub notifications), `gateway/`, which holds
+  the T3 protocol for `android/`, T-3PO for Android, and `digest/`, which writes each finished
+  card's four lines from a read-only session (`docs/DIGEST.md`). The notifier, the gateway and the
+  digest reuse `src/hud/shell.ts`'s `deck` and `waits`, so all of them count the same cards. A
+  digest reaches the loop as a `digest` msg from the `digest.watch` driver
+  (`src/digest/client.ts`); nothing waits on one.
 
 ## Rules the loop keeps
 
@@ -72,7 +75,7 @@ Drivers at the edge run the effects and report results back as more msgs.
   on the thread itself). Screens call it and never route by hand. A screen that shows a thread
   wants `seeing(t)`, the visit that keeps T3 Code's unseen mark in step with what is on screen.
 - Words from the glasses, to a thread, T-3PO or a question, go out as one `say` effect with a
-  `Destination`. Its driver adds the HUD suffix to messages and reports `Steered`, `Started` or
+  `Destination`. Its driver sends the words as said and reports `Steered`, `Started` or
   `Queued`. `talk(state, to)` in `src/hud/open.ts` starts voice for a destination,
   `confirm(state, to, text)` puts words the operator did not say on the same confirm page, and
   `destinationLabel(state, to)` names the destination. A `typed` msg, words from pocket's

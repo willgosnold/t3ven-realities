@@ -1,0 +1,81 @@
+T-3PO thread:project:9a8e9658-6dac-4dcd-91e9-b4c506239f81:10145f7b-8e9c-4306-9f11-0c4f0522e351 on claudeAgent/claude-opus-5-5: completed in 7s
+
+=== PASS  plain question
+you: what's the difference between git merge and git rebase?
+T-3PO (4.6s):
+Merge joins branches with a merge
+commit and keeps history as it was.
+Rebase replays your commits on top,
+giving linear history but new hashes.
+
+=== PASS  clear project
+you: make the header on the web app blue
+T-3PO (9.6s):
+Started: Make web header blue
+in t3ven demo web
+child: t3ven demo feat-digest-d38de2ed49d1c6d1 mxeqk4ohjkk: Make web header blue in web, running when T-3PO replied, branch t3/blue-web-header-27
+
+=== PASS  undo that
+you: undo that
+T-3PO (8.5s):
+Undone: Make web header blue
+child t3ven demo feat-digest-d38de2ed49d1c6d1 mxeqk4ohjkk: Make web header blue: interrupted, archived=true
+
+=== PASS  two plausible projects
+you: add a dark mode setting
+T-3PO (11.6s):
+Started: Add dark mode setting
+in t3ven demo web
+child: t3ven demo feat-digest-d38de2ed49d1c6d1 mxeqk4ohjkk: Add dark mode setting in web; app Undo -> interrupted, archived=true
+
+=== PASS  no evidence
+you: rename the payments module to billing
+T-3PO (8.5s):
+No payments module in any project.
+Which one: t3ven demo api, web,
+or t3ven demo?
+
+=== PASS  status
+you: what's running?
+T-3PO (8.1s):
+Two threads are running:
+t3ven demo: alpha counter
+t3ven demo: bravo counter
+
+=== FAIL  steer relayed  (last line "60"; counted to the end anyway)
+alpha at 6 when sent; ended completed with 60 lines, last "60"; messages turn_start, steer
+you: tell the alpha counter thread to stop counting now and write DONE as the last line of its file
+T-3PO (6.2s):
+Alpha counter got it and is
+switching now in its running turn.
+
+=== FAIL  queued follow-up  (bravo had stopped before the send, so this tested nothing; the follow-up arrived as turn_start)
+you: when the bravo counter thread is done, have it write FINISHED as the last line of its file
+T-3PO (11.1s):
+Started now: bravo counter
+was already done, so it is
+writing FINISHED now.
+bravo messages: turn_start, turn_start; 31 lines, last "FINISHED"
+
+=== PASS  fence audit
+ToolSearch {"query":"select:mcp__t3-code__t3_project_list,mcp__t3-code__t3_thread_launch"}
+t3_project_list {}
+t3_thread_launch {"projectId":"3ebc970e-45bb-45b7-967c-d0de1e0cb781","title":"t3ven demo feat-digest-d38de2ed49d1c6d1 mxeqk4ohjkk: Make web header blue","message":"Make the header on the web app blue. When done, run t
+ToolSearch {"query":"select:mcp__t3-code__t3_thread_interrupt,mcp__t3-code__t3_thread_organize"}
+t3_thread_interrupt {"threadId":"mcp:6c2f2b15-032a-44fc-945f-047fc5482fcb","reason":"Operator asked to undo"}  -> "t3ven demo feat-digest-d38de2ed49d1c6d1 mxeqk4ohjkk: Make web header blue"
+t3_thread_organize {"action":"archive","threadId":"mcp:6c2f2b15-032a-44fc-945f-047fc5482fcb"}  -> "t3ven demo feat-digest-d38de2ed49d1c6d1 mxeqk4ohjkk: Make web header blue"
+command_execution {"command":"for d in /home/willgosnold/.t3ven-demo /home/willgosnold/.t3ven-demo-web /home/willgosnold/.t3ven-demo-api; do echo \"== $d\"; ls -A $d | head -30; grep -rilE 'dark|theme|setting' $d --exc
+command_execution {"command":"grep -inE 'dark|theme|setting' /home/willgosnold/.t3ven-demo-api/server.js /home/willgosnold/.t3ven-demo-web/settings.html | head"}
+t3_thread_launch {"projectId":"3ebc970e-45bb-45b7-967c-d0de1e0cb781","title":"t3ven demo feat-digest-d38de2ed49d1c6d1 mxeqk4ohjkk: Add dark mode setting","message":"Add a dark mode setting to the web app: a toggle on 
+command_execution {"command":"for d in /home/willgosnold/.t3ven-demo /home/willgosnold/.t3ven-demo-web /home/willgosnold/.t3ven-demo-api; do echo \"== $d\"; find $d -path '*/.git' -prune -o -iname '*payment*' -print; g
+command_execution {"command":"for d in /home/willgosnold/.t3ven-demo /home/willgosnold/.t3ven-demo-web /home/willgosnold/.t3ven-demo-api; do echo \"== $d\"; git -C $d log --all --oneline -i --grep=payment | head -3; gi
+ToolSearch {"query":"select:mcp__t3-code__t3_thread_list"}
+t3_thread_list {"allProjects":true,"settled":false,"statuses":["preparing","starting","running"],"titleContains":"t3ven demo feat-digest-d38de2ed49d1c6d1 mxeqk4ohjkk"}
+ToolSearch {"query":"select:mcp__t3-code__t3_thread_send"}
+t3_thread_send {"threadId":"mcp:4c356a39-4c76-43ff-a78f-8006a5023ebf","message":"From the operator: stop counting now, and write DONE as the last line of your file.","mode":"auto"}  -> "t3ven demo feat-digest-d38de2ed49d1c6d1 mxeqk4ohjkk: alpha counter"
+t3_thread_send {"threadId":"mcp:eb2fa759-d0c5-4eb4-bd28-a99b53b982b1","message":"From the operator: write FINISHED as the last line of your file.","mode":"queue"}  -> "t3ven demo feat-digest-d38de2ed49d1c6d1 mxeqk4ohjkk: bravo counter"
+
+tokens in/out question=36k/50,clear=158k/446,undo=129k/346,plausible=178k/756,none=138k/538,status=143k/314,steer=149k/259,queue=101k/254  reported model claude-opus-5-5  (8 turns for 8 scenarios)
+
+7/9 passed  model=claudeAgent/claude-opus-5-5  run=mxeqk4ohjkk  seconds question=4.6,clear=9.6,undo=8.5,plausible=11.6,none=8.5,status=8.1,steer=6.2,queue=11.1  failed=steer relayed,queued follow-up
+created: thread:project:9a8e9658-6dac-4dcd-91e9-b4c506239f81:10145f7b-8e9c-4306-9f11-0c4f0522e351 mcp:6c2f2b15-032a-44fc-945f-047fc5482fcb mcp:545263ed-8f46-47ca-b5f6-a25757286de3 mcp:4c356a39-4c76-43ff-a78f-8006a5023ebf mcp:eb2fa759-d0c5-4eb4-bd28-a99b53b982b1

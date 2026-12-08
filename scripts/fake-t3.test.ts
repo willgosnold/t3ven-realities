@@ -3,7 +3,6 @@ import { connectT3, type T3Client } from "../src/t3/client.ts";
 import { answerQuestion, interrupt, launchThread, markUnread, markVisited, respondToApproval, settleThread, snoozeThread } from "../src/t3/commands.ts";
 import { suggestionFor } from "../src/t3/suggestion.ts";
 import type { Suggestion, ThreadFeed, ThreadShell } from "../src/t3/types.ts";
-import { extractHud, withHudSuffix } from "../src/t3po/hud.ts";
 import { ensureT3po } from "../src/t3po/t3po.ts";
 import { startFakeT3, type FakeT3 } from "./fake-t3.ts";
 
@@ -92,15 +91,6 @@ test("streaming: the ticker moves, and a message steers the running turn", async
   expect(done.reply?.text).toContain("Doing this instead: skip the refund module");
 });
 
-test("streaming: a steer from the glasses is echoed without its HUD suffix, so the reply's HUD block is the real one", async () => {
-  await boot("streaming");
-  const feed = feedOf("fake-streaming");
-  await feed((f) => f.activity.some((a) => a.label === "Edit billing/invoice.ts"));
-  await client.sendMessage({ threadId: "fake-streaming", text: withHudSuffix("skip the refund module") });
-  const done = await feed((f) => f.status === "completed" && f.reply?.streaming === false);
-  expect(extractHud(done.reply!.text).hud?.[0]).toBe("changed course.");
-});
-
 test("streaming: a queued message waits, and a stop holds it", async () => {
   await boot("streaming");
   const feed = feedOf("fake-streaming");
@@ -150,7 +140,7 @@ test("facts: a thread carries its PR, and Merge it from the glasses merges it", 
   await until(() => shell.get("fake-red"));
   expect(shell.get("fake-green")!.pullRequest).toEqual({ number: 12, state: "open", checks: "passing", diff: { additions: 120, deletions: 30, files: 4 } });
   expect(shell.get("fake-red")!.pullRequest).toMatchObject({ number: 31, checks: "failing" });
-  await client.sendMessage({ threadId: "fake-green", text: withHudSuffix("Merge it") });
+  await client.sendMessage({ threadId: "fake-green", text: "Merge it" });
   await until(() => shell.get("fake-green")!.pullRequest?.state === "merged" && shell.get("fake-green")!.status === "completed");
 });
 

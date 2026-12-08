@@ -1,6 +1,7 @@
 // The correction pass: a fast language model rewrites a final with the session's vocabulary and
 // the thread's last lines, fixing misheard names and jargon, punctuation and fillers. The model is
-// Claude Haiku 5.5 through the Claude Code CLI on this machine, which needs no API key. Starting
+// the operator's pick (Claude Haiku 5.5 at low effort unless they change it on the phone page)
+// through the Claude Code CLI on this machine, which needs no API key. Starting
 // the CLI takes seconds, so one process waits, started and primed with a throwaway turn, for each
 // next utterance, and is replaced after it, so no correction sees another's text. Measured in
 // docs/EAR.md: names right 140 to 161 of 170, about 1 s a correction.
@@ -8,6 +9,7 @@ import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import type { Word } from "../src/voice/lexicon.ts";
+import type { Correction } from "../src/voice/earSettings.ts";
 import { correctWithHints } from "./hints.ts";
 
 export interface RevisionContext {
@@ -23,7 +25,10 @@ export interface Reviser {
   close(): void;
 }
 
-export const REVISER_MODEL = "claude-haiku-5-5";
+/** The CLI's name for each Claude model the operator can pick, here and in the digest service. */
+export const CLAUDE_MODEL_IDS = { haiku: "claude-haiku-5-5", sonnet: "claude-sonnet-5-5", opus: "claude-opus-5-5" } as const;
+
+type On = Correction & { model: keyof typeof CLAUDE_MODEL_IDS };
 
 const SYSTEM = [
   "You clean up speech-to-text transcripts of a software developer talking to their coding agents.",
@@ -65,9 +70,9 @@ interface Warm {
   kill(): void;
 }
 
-function startClaude(bin: string): Promise<Warm> {
+function startClaude(bin: string, { model, effort }: On): Promise<Warm> {
   const p = Bun.spawn(
-    [bin, "-p", "--model", REVISER_MODEL, "--effort", "low", "--tools", "", "--strict-mcp-config", "--no-session-persistence", "--disable-slash-commands", "--setting-sources", "", "--system-prompt", SYSTEM, "--input-format", "stream-json", "--output-format", "stream-json", "--verbose"],
+    [bin, "-p", "--model", CLAUDE_MODEL_IDS[model], "--effort", effort, "--tools", "", "--strict-mcp-config", "--no-session-persistence", "--disable-slash-commands", "--setting-sources", "", "--system-prompt", SYSTEM, "--input-format", "stream-json", "--output-format", "stream-json", "--verbose"],
     { stdin: "pipe", stdout: "pipe", stderr: "ignore", cwd: "/tmp" },
   );
   const reader = p.stdout.getReader();
@@ -113,13 +118,13 @@ function startClaude(bin: string): Promise<Warm> {
  * A reviser on the Claude Code CLI. A correction asked for while the next process still starts
  * (two utterances within a few seconds) waits for it, inside the caller's time limit.
  */
-export function claudeReviser(bin: string): Reviser {
+export function claudeReviser(bin: string, correction: On = { model: "haiku", effort: "low" }): Reviser {
   let closed = false;
   let warned = false;
   let next: Promise<Warm> | null = null;
   const spawnNext = () => {
     if (closed) return null;
-    const p = startClaude(bin);
+    const p = startClaude(bin, correction);
     // A failed start is retried at the next revise. Say why once, so a missing login is not silent.
     p.catch((e: unknown) => {
       if (!warned) console.error(`ear: no corrections: ${e instanceof Error ? e.message : String(e)}. Is the Claude Code CLI logged in for this process?`);
@@ -146,5 +151,38 @@ export function claudeReviser(bin: string): Reviser {
       closed = true;
       void next?.then((w) => w.kill(), () => {});
     },
+  };
+}
+
+/**
+ * The reviser the ear holds: the operator's pick, changed while the ear runs. A change replaces
+ * the waiting process, so it applies from the next utterance; one already correcting finishes on
+ * the old model. Off holds none, and the ear sends finals as they are.
+ */
+export interface SwitchableReviser extends Reviser {
+  current(): Correction;
+  set(correction: Correction): void;
+  /** Whether a model is on: false when Off or there is no CLI. */
+  on(): boolean;
+}
+
+export function switchableReviser(bin: string | null, initial: Correction, make: (bin: string, c: On) => Reviser = claudeReviser): SwitchableReviser {
+  let correction = initial;
+  let inner: Reviser | null = null;
+  const start = () => {
+    inner?.close();
+    inner = bin && correction.model !== "off" ? make(bin, correction as On) : null;
+  };
+  start();
+  return {
+    current: () => correction,
+    on: () => inner !== null,
+    set(next) {
+      if (next.model === correction.model && next.effort === correction.effort) return;
+      correction = next;
+      start();
+    },
+    revise: (text, context) => (inner ? inner.revise(text, context) : Promise.resolve(null)),
+    close: () => inner?.close(),
   };
 }

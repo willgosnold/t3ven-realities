@@ -14,6 +14,9 @@ import { restLabel } from "./rest.ts";
 import type { VoiceSettings } from "./voice.ts";
 import { reportOf, unchecked, summaryOf, SWITCH_ORDER, SWITCHES, type HardwareSettings } from "./hardware.ts";
 import { G2, type HardwareKey } from "../surface/profile.ts";
+import type { DigestModel } from "../digest/client.ts";
+import type { Correction } from "../voice/earSettings.ts";
+import { digestRow, earRows, NO_MODELS, suggestionsLine, type ModelsView } from "./models.ts";
 
 /** The line under the ear setting: a test running or its answer, or why talking last failed. */
 export type EarNote = { kind: "testing" } | { kind: "ok"; ms: number } | { kind: "problem"; problem: VoiceProblem };
@@ -73,12 +76,19 @@ export interface PageHandlers {
   removePhrase(key: string): void;
   /** Off forgets every learned phrase and learns no more. */
   setLearning(on: boolean): void;
+  /** Asks the digest service and the ear for their models again. */
+  refreshModels(): void;
+  setDigestModel(model: DigestModel): void;
+  /** True when the address was good and is saved. */
+  saveDigestAddress(address: string): boolean;
+  setCorrection(correction: Correction): void;
+  setEngine(engine: string): void;
 }
 
-export type Field = "address" | "code" | "ear-address" | "ear-secret";
+export type Field = "address" | "code" | "ear-address" | "ear-secret" | "digest-address";
 
 export interface PhonePage {
-  render(state: PhoneState, now: number, ear?: EarSetting | null, voice?: VoiceView, rest?: RestSettings, phrases?: Phrases, t3po?: T3poView, hardware?: HardwareSettings): void;
+  render(state: PhoneState, now: number, ear?: EarSetting | null, voice?: VoiceView, rest?: RestSettings, phrases?: Phrases, t3po?: T3poView, hardware?: HardwareSettings, models?: ModelsView): void;
   /** Marks a form field with a plain reason, without leaving the form. */
   fieldError(field: Field, reason: string): void;
 }
@@ -301,7 +311,7 @@ function hardwareCard(h: HardwareSettings): string {
 }
 
 /** Quick reply's learned phrases: the switch, and each phrase with a way to remove it. */
-function phrasesCard(phrases: Phrases): string {
+function phrasesCard(phrases: Phrases, suggestions: boolean | null): string {
   const list = learned(phrases);
   const rows = list.map(
     (x) => `
@@ -314,6 +324,7 @@ function phrasesCard(phrases: Phrases): string {
   return `
     <section class="card settings" aria-label="Quick reply phrases">
       <h2>Quick reply</h2>
+      ${suggestionsLine(suggestions)}
       <label class="row toggle" data-slot="learn">
         <div><div class="row-title">Learn my phrases</div><div class="row-sub">Quick reply leads with the short messages you send most from the glasses, after a failure, a finished run, or into work. They stay on this phone. Turning this off forgets them.</div></div>
         <input type="checkbox" data-action="learn"${phrases.learning ? " checked" : ""} />
@@ -322,7 +333,23 @@ function phrasesCard(phrases: Phrases): string {
     </section>`;
 }
 
-function paired(state: Extract<PhoneState, { kind: "paired" }>, now: number, ear: EarSetting | null, earOpen: boolean, voice: VoiceView, rest: RestSettings, phrases: Phrases, t3po: string, hardware: HardwareSettings): Part[] {
+/** Every model the app calls, one row each, with what the choice costs. */
+function modelsCard(t3po: string, models: ModelsView, digestEditing: boolean): string {
+  return `
+    <section class="card settings" aria-label="Models">
+      <h2>Models</h2>
+      <p class="meta">Each choice lives on the service that makes the call, so the glasses, pocket and Android get the same.</p>
+      ${t3po}
+      <div class="row" data-slot="reset-t3po">
+        <div><div class="row-title">Reset T-3PO</div><div class="row-sub">Start the concierge thread fresh and archive the old one</div></div>
+        <button class="chip" data-action="reset-t3po">Reset</button>
+      </div>
+      ${digestRow(models.digest, digestEditing)}
+      ${earRows(models.ear)}
+    </section>`;
+}
+
+function paired(state: Extract<PhoneState, { kind: "paired" }>, now: number, ear: EarSetting | null, earOpen: boolean, voice: VoiceView, rest: RestSettings, phrases: Phrases, t3po: string, hardware: HardwareSettings, models: ModelsView, digestEditing: boolean): Part[] {
   const { session, live } = state;
   const clock = sessionClock(session, now);
   const needs =
@@ -357,24 +384,20 @@ function paired(state: Extract<PhoneState, { kind: "paired" }>, now: number, ear
       <div class="row" data-slot="words"><div><div class="row-title">Words</div><div class="row-sub">What the ear knows you say, and how it mishears it</div></div><button class="chip" data-action="words-open">See words</button></div>
       ${autoSendRow(voice.autoSend)}
       ${restRows(rest)}
-      ${t3po}
-      <div class="row" data-slot="reset-t3po">
-        <div><div class="row-title">Reset T-3PO</div><div class="row-sub">Start the concierge thread fresh and archive the old one</div></div>
-        <button class="chip" data-action="reset-t3po">Reset</button>
-      </div>
     </section>`;
   const forget = `<button class="danger" data-action="forget">Forget ${esc(session.serverName)}</button>`;
   return [
     ["server", server],
     ["settings", settings],
+    ["models", modelsCard(t3po, models, digestEditing)],
     ["hardware", hardwareCard(hardware)],
-    ["phrases", phrasesCard(phrases)],
+    ["phrases", phrasesCard(phrases, models.suggestions)],
     ["forget", forget],
   ];
 }
 
-function body(state: PhoneState, now: number, ear: EarSetting | null, earOpen: boolean, voice: VoiceView, rest: RestSettings, phrases: Phrases, t3po: string, hardware: HardwareSettings): Part[] {
-  if (state.kind === "paired") return paired(state, now, ear, earOpen, voice, rest, phrases, t3po, hardware);
+function body(state: PhoneState, now: number, ear: EarSetting | null, earOpen: boolean, voice: VoiceView, rest: RestSettings, phrases: Phrases, t3po: string, hardware: HardwareSettings, models: ModelsView, digestEditing: boolean): Part[] {
+  if (state.kind === "paired") return paired(state, now, ear, earOpen, voice, rest, phrases, t3po, hardware, models, digestEditing);
   return [[state.kind, single(state)]];
 }
 
@@ -422,13 +445,14 @@ const CONFIRM: Record<string, string> = { forget: "Tap again to forget", "reset-
 export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): PhonePage {
   let armed: { button: HTMLElement; label: string; timer: ReturnType<typeof setTimeout> } | null = null;
   let earOpen = false;
+  let digestEditing = false;
   let t3poOpen = false;
   let t3poDraft: T3poDraft | null = null;
   let t3poSaving = false;
   let t3poFailed = false;
   /** The picker just opened: bring it into view once its fields are drawn. */
   let t3poReveal = false;
-  let last: { state: PhoneState; now: number; ear: EarSetting | null; voice: VoiceView; rest: RestSettings; phrases: Phrases; t3po: T3poView; hardware: HardwareSettings } | null = null;
+  let last: { state: PhoneState; now: number; ear: EarSetting | null; voice: VoiceView; rest: RestSettings; phrases: Phrases; t3po: T3poView; hardware: HardwareSettings; models: ModelsView } | null = null;
   const shown = new Map<string, string>();
 
   root.classList.add("phone");
@@ -439,7 +463,7 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
   function draw() {
     if (!last) return;
     const { state } = last;
-    if (state.kind !== "paired") earOpen = t3poOpen = false;
+    if (state.kind !== "paired") earOpen = t3poOpen = digestEditing = false;
     const { t3po } = last;
     // The picker starts on what T-3PO has, once the models are in.
     if (t3poOpen && !t3poDraft && t3po.catalog?.length) {
@@ -452,7 +476,7 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
     top.innerHTML = `
       <div class="brand">T3ven <span>Realities</span></div>
       <div class="pill ${tone}"><i></i>${text}</div>`;
-    const parts = body(state, last.now, last.ear, earOpen, last.voice, last.rest, last.phrases, t3poModelRow(t3po, t3poDraft, t3poOpen, t3poSaving, t3poFailed), last.hardware);
+    const parts = body(state, last.now, last.ear, earOpen, last.voice, last.rest, last.phrases, t3poModelRow(t3po, t3poDraft, t3poOpen, t3poSaving, t3poFailed), last.hardware, last.models, digestEditing);
     const sections = [...main.children] as HTMLElement[];
     if (sections.length !== parts.length || parts.some(([key], i) => sections[i]!.dataset.part !== key)) {
       shown.clear();
@@ -488,6 +512,11 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
     } else if (formEl.matches("form[data-t3po-model]")) {
       e.preventDefault();
       void saveT3poModel();
+    } else if (formEl.matches("form[data-digest-address]")) {
+      e.preventDefault();
+      if (!handlers.saveDigestAddress(field("digest-address"))) return;
+      digestEditing = false;
+      draw();
     } else if (formEl.matches("form[data-ear]")) {
       e.preventDefault();
       if (!handlers.saveEar(field("ear-address"), field("ear-secret"))) return;
@@ -502,6 +531,11 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
     if (input.dataset.action === "rest-count") handlers.setRest({ count: input.checked });
     if (input.dataset.action === "learn") handlers.setLearning(input.checked);
     if (input.dataset.action === "hw") handlers.setSwitch(input.dataset.key as HardwareKey, input.checked);
+    if (input.dataset.action === "digest-model") handlers.setDigestModel(input.value as DigestModel);
+    const ear = last?.models.ear;
+    if (ear?.kind === "ok" && input.dataset.action === "correction-model") handlers.setCorrection({ ...ear.value.correction, model: input.value as Correction["model"] });
+    if (ear?.kind === "ok" && input.dataset.action === "correction-effort") handlers.setCorrection({ ...ear.value.correction, effort: input.value as Correction["effort"] });
+    if (input.dataset.action === "engine") handlers.setEngine(input.value);
     if (input.dataset.action === "t3po-model" && t3poDraft) {
       const choice = last?.t3po.catalog?.find((c) => keyOf(c) === input.value);
       if (choice) t3poDraft = { key: input.value, level: levelFor(choice, t3poDraft.level) };
@@ -525,6 +559,11 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
       return;
     }
     if (action === "ear-test") return handlers.testEar();
+    if (action === "models-retry") return handlers.refreshModels();
+    if (action === "digest-address" || action === "digest-address-cancel") {
+      digestEditing = action === "digest-address";
+      return draw();
+    }
     if (action === "check-run") return handlers.runCheck();
     if (action === "check-copy") return void copyReport(button);
     if (action === "t3po-model-edit" || action === "t3po-model-retry") {
@@ -595,8 +634,8 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
   }
 
   return {
-    render(state, now, ear = null, voice = NO_VOICE, rest = REST.defaults, phrases = NO_PHRASES, t3po = NO_T3PO, hardware = unchecked(G2.hardware)) {
-      last = { state, now, ear, voice, rest, phrases, t3po, hardware };
+    render(state, now, ear = null, voice = NO_VOICE, rest = REST.defaults, phrases = NO_PHRASES, t3po = NO_T3PO, hardware = unchecked(G2.hardware), models = NO_MODELS) {
+      last = { state, now, ear, voice, rest, phrases, t3po, hardware, models };
       draw();
     },
     fieldError(field, reason) {
