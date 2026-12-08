@@ -15,7 +15,8 @@ function lateSuggestion(menus: "text" | "list"): Journey {
     feature: "menus",
     // The fake offers this card's suggestion 45 s after its run ends, some 15 s after the simulator is up: time to open the menu first.
     scenario: "late",
-    query: `menus=${menus}`,
+    // Never rest: the wait for the suggestion can outlast the 30 s default.
+    query: `menus=${menus}&rest=never`,
     async run(j) {
       await j.see(/^1\/1 +done/, 60_000);
       await j.press("click");

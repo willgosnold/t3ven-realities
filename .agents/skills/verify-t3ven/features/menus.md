@@ -40,8 +40,8 @@ Preconditions:
 - **Cold start.** `up` to the question card, `click`, then `j.reload()`: `Answer`, `Talk`, `Snooze`, `Settle` come back with the cursor on `Answer`. Shot `07-menu-after-cold-start`; the reload is the one rebuild after the first paint.
 - **Both paths.** `bun scripts/verify.ts run all --menus list` and `run all` without it.
 
-Journeys `menus-sends` (`?menus=text`) and `menus-sends-list` (`?menus=list`), fake scenario
-`late`: one finished card whose suggestion `commit this` comes 45 s after its run, some 15 s
+Journeys `menus-sends` (`?menus=text&rest=never`) and `menus-sends-list` (`?menus=list&rest=never`),
+fake scenario `late`: one finished card whose suggestion `commit this` comes 45 s after its run, some 15 s
 after the simulator is up.
 
 - **Opens on Open.** `1/1  done`, `click`. The rows are `Open`, `Talk`, `Snooze`, `Settle` right under the strip, the cursor on `Open` (shot `01-menu-before-suggestion`).
