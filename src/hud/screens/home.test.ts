@@ -227,6 +227,17 @@ describe("Now: a card's menu", () => {
   test("Talk hands the thread to voice", () => {
     expect(tapRow(run(live([finished("a")]), tap).state, "Talk").state.voice?.to).toEqual({ kind: "thread", threadId: "a" });
   });
+
+  test("closes once its card leaves the deck, so words sent from it land on the next card", () => {
+    const other = finished("b");
+    const t = finished("a");
+    const menu = run(live([other, t]), tap).state;
+    const sent = run(tapRow(menu, "Talk").state, { type: "voice.final", take: 1, text: "commit it", autoSend: false }, tap).state;
+    expect(top(sent).kind).toBe("card");
+    const working = run(sent, changed({ ...t, status: "running", unseen: null })).state;
+    expect(top(working).kind).toBe("home");
+    expect(firstLine(working)).toMatch(/^\+ web: b/);
+  });
 });
 
 describe("Now: settle and snooze", () => {
