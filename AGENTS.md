@@ -68,6 +68,8 @@ for good.
 - Decode external data at the boundary into hand-written types. Trust the types inside.
 - Test behaviour through public functions with `bun test`. No tests of private helpers.
 - HUD text is ASCII. The hardware font is unverified for anything else.
+- A model the shipped app calls is a row in the phone page's Models section with a default,
+  never a constant alone. The choice lives on the service that makes the call.
 - Experiments go in `src/labs/<name>/` with a `labs/<name>.html` page, off by default. Every
   html page under `labs/` and `dev/` is built automatically; do not edit `vite.config.ts`.
 
