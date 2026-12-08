@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { startFakeT3, type FakeT3 } from "../scripts/fake-t3.ts";
-import type { Deck } from "./deck.ts";
+import type { CardKind, Deck } from "./deck.ts";
 import { startGateway, type Gateway } from "./gateway.ts";
 
 const SECRET = "test-secret";
@@ -52,7 +52,7 @@ describe("gateway", () => {
     expect(deck.version).toBe(1);
     expect(deck.t3).toBe("live");
     expect(deck.working).toBeGreaterThanOrEqual(1);
-    const order = ["asking", "approval", "failed", "finished", "seen"];
+    const order: CardKind[] = ["asking", "approval", "failed", "finished", "seen"];
     const ranks = deck.cards.map((c) => order.indexOf(c.kind));
     expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
     expect(new Set(deck.cards.map((c) => c.kind))).toEqual(new Set(order));
