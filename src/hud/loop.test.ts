@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { update, view } from "./loop.ts";
-import { initialState, pop, push, replace, top, type Effect, type Msg, type State } from "./state.ts";
+import { INPUT_MSGS, initialState, pop, push, replace, top, type Effect, type Msg, type State } from "./state.ts";
 import type { Item, Page } from "./page.ts";
 import type { ShellItem, ThreadShell } from "../t3/types.ts";
 import { openFromNow } from "./screens/fixtures.ts";
@@ -58,6 +58,13 @@ const tapRow = (page: Page, label: string): Msg => ({ type: "tap", target: items
 const textOf = (page: Page) => (page.body.kind === "text" ? page.body.text : "");
 const tap: Msg = { type: "tap", target: null };
 const double: Msg = { type: "double" };
+
+describe("painting", () => {
+  test("gestures and the word that says how a send landed paint at once; data waits for the paint window", () => {
+    for (const type of ["tap", "double", "scroll", "hold.start", "hold.end", "voice.final", "notice"] as const) expect(INPUT_MSGS.has(type)).toBe(true);
+    for (const type of ["t3.shell", "t3.thread", "voice.partial", "clock"] as const) expect(INPUT_MSGS.has(type)).toBe(false);
+  });
+});
 
 describe("navigation", () => {
   test("push, pop and replace work on the top of the stack, and the root stays", () => {

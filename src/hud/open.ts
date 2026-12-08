@@ -3,7 +3,7 @@
 import { MAX_HINT_LENGTH, MAX_HINTS } from "../voice/protocol.ts";
 import type { RuntimeRequestId, ThreadId, ThreadShell } from "../t3/types.ts";
 import { notify } from "./notice.ts";
-import { activeThreads, pendingApproval, threadName } from "./shell.ts";
+import { activeThreads, attention, pendingApproval, threadName } from "./shell.ts";
 import { pop, push, replace, top, type Destination, type Effect, type Screen, type State, type Step, type Take } from "./state.ts";
 
 /** The question the thread is asking, unless it was answered here or found gone. */
@@ -15,15 +15,21 @@ function asking(state: State, t: ThreadShell): RuntimeRequestId | null {
 const card = (threadId: ThreadId, requestId: RuntimeRequestId): Screen =>
   ({ kind: "question", threadId, requestId, picked: [], full: false });
 
-/** Opening a thread clears its unseen mark in T3 Code too. */
-const visit = (t: ThreadShell): Effect => ({ type: "t3.visit", threadId: t.id, at: t.updatedAt });
+/**
+ * What a screen showing the thread wants so T3 Code counts it as seen, as T3 Code's own client
+ * does for the thread on screen: a visit while it is unseen or was never visited. Opening it
+ * clears its mark, and so does a run that ends while it is on screen. Never mid-run, when its
+ * `updatedAt` moves every second.
+ */
+export const seeing = (t: ThreadShell): Effect[] =>
+  attention(t).glyph !== ">" && (t.unseen || !t.lastVisitedAt) ? [{ type: "t3.visit", threadId: t.id, at: t.updatedAt }] : [];
 
 /** The operator opens a thread from a list: its question if it is asking, else the Thread. */
 export function openThread(state: State, threadId: ThreadId): Step | void {
   const t = state.shell.threads.get(threadId);
   if (!t) return;
   const requestId = asking(state, t);
-  return { state: push(state, requestId ? card(threadId, requestId) : { kind: "thread", threadId }), effects: [visit(t)] };
+  return { state: push(state, requestId ? card(threadId, requestId) : { kind: "thread", threadId }), effects: [] };
 }
 
 /** The operator taps while a thread is on screen: what is pending, or else Actions. */
@@ -44,7 +50,7 @@ export function tapThread(state: State, threadId: ThreadId): Step | void {
 export function nextQuestion(state: State, answered: ThreadId): Step {
   const next = activeThreads(state.shell).find((t) => t.id !== answered && asking(state, t));
   return next
-    ? { state: replace(state, card(next.id, asking(state, next)!)), effects: [visit(next)] }
+    ? { state: replace(state, card(next.id, asking(state, next)!)), effects: [] }
     : { state: pop(state), effects: [] };
 }
 
@@ -85,6 +91,15 @@ export function talk(state: State, to: Destination): Step {
   const next: State = { ...state, takes: take.id, voice: take };
   const screen: Screen = { kind: "voice", take: take.id };
   return { state: top(state).kind === "voice" ? replace(next, screen) : push(next, screen), effects: [] };
+}
+
+/**
+ * Shows words the operator did not say, such as a suggestion too long for its row, on the voice
+ * screen's confirm page before they go: a tap sends them, a double tap cancels, a hold records over them.
+ */
+export function confirm(state: State, to: Destination, text: string): Step {
+  const take: Take = { id: state.takes + 1, to, hints: [], phase: { kind: "heard", text, sendsIn: null } };
+  return { state: push({ ...state, takes: take.id, voice: take }, { kind: "voice", take: take.id }), effects: [] };
 }
 
 /** Where the words will go, as a screen names it: `web: refactor billing`, or `T-3PO`. */

@@ -56,7 +56,8 @@ The HUD never calls `sendMessage` from a screen. It returns a `say` effect, whos
 HUD suffix and shows the delivery in the strip (see `docs/T3PO.md`).
 
 `client.listProjects()` lists projects. `client.ensureScratch()` returns T3's "No project" scratch
-project, made if missing. Opening a thread should call `markVisited`.
+project, made if missing. A screen showing a thread calls `markVisited` through `seeing` in
+`src/hud/open.ts`, while the thread is unseen or was never visited.
 
 ## Fake server
 

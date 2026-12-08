@@ -3,9 +3,9 @@
 import type { ThreadId } from "../../t3/types.ts";
 import { suggestionFor } from "../../t3/suggestion.ts";
 import { notify } from "../notice.ts";
-import { backToThread } from "../open.ts";
+import { backToThread, confirm } from "../open.ts";
 import { attention, threadName } from "../shell.ts";
-import type { Effect, Screen, ScreenModule, State } from "../state.ts";
+import type { Effect, Screen, ScreenModule, State, Step } from "../state.ts";
 import { asciiLine, fit } from "../text.ts";
 
 type Quick = Extract<Screen, { kind: "quick" }>;
@@ -25,6 +25,18 @@ export const wantSuggestion = (threadId: ThreadId): Effect => ({ type: "t3.subsc
 /** The suggestion as one list row: quoted, and cut to fit with `...` after `prefix`. */
 export const suggestionLabel = (text: string, prefix = ""): string => `${prefix}"${fit(asciiLine(text), ROW_BYTES - prefix.length - 2)}"`;
 
+/** Whether `suggestionLabel` had to cut the text, so the row does not show all that a tap would send. */
+const cut = (text: string, prefix = ""): boolean => asciiLine(text).length > ROW_BYTES - prefix.length - 2;
+
+/**
+ * A tap on a row that sends `text` to the thread: at once, landing on `back(state)`, or, when the
+ * row could not show all of it, on the confirm page first, so nothing goes out unread.
+ */
+export function sendRow(state: State, threadId: ThreadId, text: string, prefix: string, back: (state: State) => State): Step {
+  const to = { kind: "thread" as const, threadId };
+  return cut(text, prefix) ? confirm(state, to, text) : notify({ state: back(state), effects: [{ type: "say", to, text }] }, "Sent");
+}
+
 export const quick: ScreenModule<Quick> = {
   view(state, s) {
     const t = state.shell.threads.get(s.threadId)!;
@@ -39,8 +51,7 @@ export const quick: ScreenModule<Quick> = {
 
   update(state, s, msg) {
     if (msg.type !== "tap" || msg.target?.kind !== "quick" || msg.target.threadId !== s.threadId) return;
-    const effect = { type: "say" as const, to: { kind: "thread" as const, threadId: s.threadId }, text: msg.target.text };
-    return notify({ state: backToThread(state, s.threadId), effects: [effect] }, "Sent");
+    return sendRow(state, s.threadId, msg.target.text, "", (state) => backToThread(state, s.threadId));
   },
 
   alive: (state, s) => state.shell.threads.has(s.threadId),

@@ -3,7 +3,7 @@ import type { EvenAppBridge } from "@evenrealities/even_hub_sdk";
 import type { Ear } from "../config/ear.ts";
 import { effectKey, type Effect, type Msg } from "../hud/state.ts";
 import type { T3Client } from "../t3/client.ts";
-import { answerQuestion, interrupt, markVisited, settleThread, snoozeThread, type SendMode } from "../t3/commands.ts";
+import { answerQuestion, interrupt, markVisited, respondToApproval, settleThread, snoozeThread, type SendMode } from "../t3/commands.ts";
 import type { Delivery, Question, RuntimeRequestId, ThreadFeed, ThreadId, ThreadShell } from "../t3/types.ts";
 import { withHudSuffix } from "../t3po/hud.ts";
 import { ensureT3po } from "../t3po/t3po.ts";
@@ -109,11 +109,7 @@ export function createDrivers(ctx: DriverContext): Drivers {
         .readThread(e.threadId)
         .then((feed) => ctx.dispatch({ type: "t3.read", threadId: e.threadId, stop: e.stop, feed }))
         .catch(failed("Load failed")),
-    "t3.respond": (e) => {
-      ctx.client
-        .dispatch({ type: "runtime-request.respond", commandId: crypto.randomUUID(), threadId: e.threadId, requestId: e.requestId, decision: e.decision })
-        .catch((err) => ctx.log(`approval failed: ${String(err)}`));
-    },
+    "t3.respond": (e) => void ctx.client.run(respondToApproval(e.threadId, e.requestId, e.decision)).catch(failed("Answer failed")),
     "t3.settle": (e) => void ctx.client.run(settleThread(e.threadId)).catch(putBack(e.threadId, "Settle failed")),
     "t3.snooze": (e) => void ctx.client.run(snoozeThread(e.threadId, e.until)).catch(putBack(e.threadId, "Snooze failed")),
     "t3.subscribeSuggestion": (e) =>

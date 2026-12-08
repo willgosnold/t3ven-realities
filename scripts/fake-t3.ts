@@ -8,6 +8,7 @@
 // Scenarios: question, finished, failure, streaming, approval, working, suggestion, all (default).
 // The token is not checked. Commands from the client drive the threads: answer the question,
 // steer or queue a message, stop, approve, settle, snooze, archive, visit, mark unread, launch.
+import { withoutHudSuffix } from "../src/t3po/hud.ts";
 
 type Json = Record<string, unknown>;
 type Ws = import("bun").ServerWebSocket<unknown>;
@@ -436,7 +437,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
           putRun(t, queued);
         } else if (active) {
           userMessage(t, active.id as string, messageId, text, "steer");
-          t.steer = text;
+          t.steer = withoutHudSuffix(text);
         } else void startRun(t, text, reply, messageId);
         break;
       }

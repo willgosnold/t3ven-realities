@@ -1,0 +1,36 @@
+S	1	idle-home	-	rebuild=0	upgrade=0	
+S	2	swipe-all	down down down down down down down down	rebuild=0	upgrade=23	
+S	3	swipe-back	up up up up up up up up	rebuild=0	upgrade=16	
+S	4	q-menu	click	rebuild=1	upgrade=0	
+S	5	q-answer	click	rebuild=1	upgrade=0	
+S	6	q-pick	click	rebuild=1	upgrade=4	
+S	7	ap-menu	click	rebuild=1	upgrade=0	
+S	8	ap-open	click	rebuild=1	upgrade=0	
+S	9	ap-approve	click	rebuild=1	upgrade=0	
+S	10	ap-allow	click	rebuild=1	upgrade=5	
+S	11	ap-back	double_click	rebuild=0	upgrade=3	
+S	12	f-menu	click	rebuild=1	upgrade=0	
+S	13	f-open	click	rebuild=1	upgrade=0	
+S	14	f-actions	click	rebuild=1	upgrade=0	
+S	15	f-settle	down down down click	rebuild=1	upgrade=1	
+S	16	sg-menu	click	rebuild=1	upgrade=0	
+S	17	sg-send	click	rebuild=1	upgrade=0	
+S	18	sg-confirm	click	rebuild=1	upgrade=0	
+S	19	sn-last	down down down down down down down down up	rebuild=0	upgrade=0	
+S	20	sn-menu	click	rebuild=1	upgrade=0	
+S	21	sn-row	down down	rebuild=0	upgrade=0	
+S	22	sn-choose	click	rebuild=1	upgrade=4	
+S	23	sn-1h	click	rebuild=1	upgrade=1	
+S	24	w-base	down down down down down down down down	rebuild=0	upgrade=0	
+S	25	w-menu	click	rebuild=1	upgrade=0	
+S	26	w-list	down click	rebuild=1	upgrade=3	
+S	27	w-open	click	rebuild=1	upgrade=4	
+S	28	w-hold	long_press	rebuild=0	upgrade=1	
+S	29	w-speak	-	rebuild=0	upgrade=6	
+S	30	w-release	long_press_release	rebuild=0	upgrade=6	
+S	31	w-send	click	rebuild=1	upgrade=1	
+S	32	w-watch	-	rebuild=0	upgrade=1	
+S	33	w-back	double_click	rebuild=1	upgrade=0	
+S	34	w-idle	-	rebuild=0	upgrade=0	
+S	35	home	double_click double_click	rebuild=0	upgrade=0	
+S	36	idle-home	-	rebuild=0	upgrade=0	

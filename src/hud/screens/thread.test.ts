@@ -68,7 +68,14 @@ describe("thread: subscription", () => {
     const open = opened(thread({ status: "running" }));
     expect(open.effects).toContainEqual(watch);
     expect(open.effects).toContainEqual({ type: "clock" });
-    expect(run(open.state, updated(11, thread({ status: "completed" }))).effects).toEqual([{ type: "cancel", effect: { type: "clock" } }]);
+    expect(run(open.state, updated(11, thread({ status: "completed" }))).effects).toContainEqual({ type: "cancel", effect: { type: "clock" } });
+  });
+
+  test("a run that ends while the thread is on screen counts as seen, as in T3 Code", () => {
+    const done = thread({ status: "completed", unseen: "finished", updatedAt: "2026-01-01T00:05:00.000Z" });
+    const ended = run(opened(thread({ status: "running" })).state, updated(11, done));
+    expect(ended.effects).toContainEqual({ type: "t3.visit", threadId: "a", at: done.updatedAt });
+    expect(run(ended.state, updated(12, { ...done, unseen: null, lastVisitedAt: done.updatedAt })).effects).toEqual([{ type: "cancel", effect: { type: "t3.visit", threadId: "a", at: done.updatedAt } }]);
   });
 
   test("a screen pushed on top cancels the watch, and coming back watches again", () => {

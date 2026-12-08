@@ -2,10 +2,10 @@
 // one request go one at a time and are sent together after the last.
 import type { Question as Asked } from "../../t3/types.ts";
 import { notify } from "../notice.ts";
-import { nextQuestion, talk } from "../open.ts";
+import { nextQuestion, seeing, talk } from "../open.ts";
 import { detailFits, type Item } from "../page.ts";
 import { threadName } from "../shell.ts";
-import { pop, replace, type Screen, type ScreenModule, type State, type Step } from "../state.ts";
+import { pop, replace, type Effect, type Screen, type ScreenModule, type State, type Step } from "../state.ts";
 
 type Question = Extract<Screen, { kind: "question" }>;
 
@@ -78,8 +78,8 @@ export const question: ScreenModule<Question> = {
     return q?.allowCustomAnswer ? { kind: "answer", threadId, requestId, questionId: q.id } : { kind: "thread", threadId };
   },
 
-  wants: (state, s) =>
-    state.questions.has(s.requestId) || state.connection !== "live"
-      ? []
-      : [{ type: "t3.fetchQuestion", threadId: s.threadId, requestId: s.requestId }],
+  wants(state, s) {
+    const fetch: Effect[] = state.questions.has(s.requestId) || state.connection !== "live" ? [] : [{ type: "t3.fetchQuestion", threadId: s.threadId, requestId: s.requestId }];
+    return [...fetch, ...seeing(state.shell.threads.get(s.threadId)!)];
+  },
 };

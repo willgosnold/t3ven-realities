@@ -134,6 +134,11 @@ describe("the saved screen stack", () => {
     expect(readNav(saveNav(state))).toEqual(state.nav.slice(1));
   });
 
+  test("a reply read past its first page comes back on that page", () => {
+    const state: State = { ...initialState(), nav: [{ kind: "home" }, { kind: "thread", threadId: "a", page: { replyId: "m", index: 2 } }] };
+    expect(readNav(saveNav(state))).toEqual(state.nav.slice(1));
+  });
+
   test("is not kept while the pairing prompt is up", () => {
     expect(saveNav({ ...initialState(), nav: [{ kind: "pair", text: "Not paired" }] })).toBeNull();
   });
@@ -143,7 +148,7 @@ describe("the saved screen stack", () => {
     expect(readNav("not json")).toEqual([]);
     expect(readNav('{"kind":"thread"}')).toEqual([]);
     expect(readNav('[{"kind":"thread","threadId":"a"},{"kind":"gone"},{"kind":"thread","threadId":"b"}]')).toEqual([{ kind: "thread", threadId: "a" }]);
-    expect(readNav('[{"kind":"thread","threadId":{"x":1}}]')).toEqual([]);
+    expect(readNav('[{"kind":"thread","threadId":{"x":{"y":1}}}]')).toEqual([]);
     expect(readNav('[{"kind":"pair","text":"x"}]')).toEqual([]);
   });
 

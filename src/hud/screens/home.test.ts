@@ -76,6 +76,19 @@ describe("Now: a card", () => {
     expect(body).toEqual(["Redirect loop fixed", "12 auth tests pass", "a", "b"]);
   });
 
+  test("T-3PO reads as T-3PO, without the No project it lives in", () => {
+    const t3po = finished("t", { projectId: "scratch", title: "T-3PO", tags: ["T-3PO"] });
+    const state = run(live([t3po]), { type: "t3.shell", items: [{ kind: "project.updated", sequence: 999, project: { id: "scratch", title: "No project" } }] }).state;
+    expect(firstLine(state)).toMatch(/^\+ T-3PO\s/);
+    expect(strip(run(state, tap).state)).toBe("T-3PO");
+  });
+
+  test("its menu names the thread as the card does, with the project cut short", () => {
+    const state = live([finished("a", { projectId: "remnant", title: "fix the oauth redirect loop in the callback" })]);
+    expect(firstLine(state)).toMatch(/^\+ remnant: fix the oauth/);
+    expect(strip(run(state, tap).state)).toBe("remnant: fix the oauth redirect loop in the callback");
+  });
+
   test("a reply with no HUD block shows from its top, as before", () => {
     const t = finished("a");
     const state = run(live([t]), read(t, "## Done\nAll **green**.")).state;
@@ -226,6 +239,26 @@ describe("Now: a card's menu", () => {
 
   test("Talk hands the thread to voice", () => {
     expect(tapRow(run(live([finished("a")]), tap).state, "Talk").state.voice?.to).toEqual({ kind: "thread", threadId: "a" });
+  });
+
+  test("Talk and hold on a question card's menu answer the question, as a hold on the card does", () => {
+    const questions: Question[] = [{ id: "color", header: "", question: "Which color?", options: [], multiSelect: false, allowCustomAnswer: true }];
+    const menu = run(live([asking("a")]), { type: "t3.question", requestId: "q-a", questions }, tap).state;
+    const answer = { kind: "answer" as const, threadId: "a", requestId: "q-a", questionId: "color" };
+    expect(tapRow(menu, "Talk").state.voice?.to).toEqual(answer);
+    expect(run(menu, { type: "hold.start" }).state.voice?.to).toEqual(answer);
+    expect(run(run(menu, { type: "tap", target: { kind: "card", threadId: "a", action: "snooze" } }).state, { type: "hold.start" }).state.voice?.to).toEqual(answer);
+  });
+
+  test("closes once its card leaves the deck, so words sent from it land on the next card", () => {
+    const other = finished("b");
+    const t = finished("a");
+    const menu = run(live([other, t]), tap).state;
+    const sent = run(tapRow(menu, "Talk").state, { type: "voice.final", take: 1, text: "commit it", autoSend: false }, tap).state;
+    expect(top(sent).kind).toBe("card");
+    const working = run(sent, changed({ ...t, status: "running", unseen: null })).state;
+    expect(top(working).kind).toBe("home");
+    expect(firstLine(working)).toMatch(/^\+ web: b/);
   });
 });
 

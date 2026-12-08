@@ -1,5 +1,6 @@
 // Snooze: how long a card stays out of the deck. T3 Code's own snooze, so its sidebar agrees.
-import { putAway } from "../open.ts";
+import { putAway, talkTo } from "../open.ts";
+import { onDeck } from "./card.ts";
 import { threadName } from "../shell.ts";
 import type { Screen, ScreenModule, SnoozeFor } from "../state.ts";
 
@@ -39,7 +40,7 @@ export const snooze: ScreenModule<Snooze> = {
     return putAway(state, s.threadId, { type: "t3.snooze", threadId: s.threadId, until }, "Snoozed");
   },
 
-  alive: (state, s) => state.shell.threads.has(s.threadId),
+  alive: (state, s) => onDeck(state, s.threadId),
 
-  talksTo: (_state, s) => ({ kind: "thread", threadId: s.threadId }),
+  talksTo: (state, s) => talkTo(state, s.threadId),
 };
