@@ -35,8 +35,13 @@ Drivers at the edge run the effects and report results back as more msgs.
 - Voice: `talk(state, to)` starts a take in `State.voice` and pushes the voice screen. While it
   records, the screen wants `voice.listen`, whose driver (`src/app/voice.ts`) holds the mic and
   the ear's session, so every way off the screen closes both. Only transcripts enter `update`.
-- A list row carries a `Target`. A tap carries the target of the row on the page that was on
+- A menu row carries a `Target`. A tap carries the target of the row on the page that was on
   the glasses, never a lookup in newer data. Put everything the action needs in the target.
+- A screen with rows returns `{ kind: "menu", items, detail? }`, and `layout(page, profile)`
+  paints it as a firmware list or as text (`menusOf` in `src/surface/profile.ts`). The kernel owns
+  a text menu's cursor in `State.cursor`: a scroll on a menu moves it before the screen hears of
+  it, `view` puts it on the page, and it follows its row when rows change. The surface resolves a
+  tap with `targetAt`: the list's highlighted row, or the row under the cursor.
 - `wants(state, screen)` lists the effects a screen needs while on top. Each one is issued once,
   when it first appears, and cancelled with `{ type: "cancel", effect }` when it stops appearing,
   because the screen left the top or its data changed. While the glasses rest, the top screen

@@ -24,7 +24,14 @@ The rules every screen follows. The numbers live in `LOOK` and the layout consta
   notice (`Sent`), which takes the aside's place for three seconds. A long strip cuts the title,
   never the aside.
 - **Fixed shapes.** Containers never move or change style as their text changes, so every change
-  within a screen is a text update in place. A page rebuild only comes with a new kind of screen.
+  within a screen is a text update in place. A page rebuild only comes with a new kind of screen,
+  and with menus painted as text not even then.
+- **Menus.** A screen describes its rows once. While rebuilds count as slow (`hardware.rebuild` in
+  the profile), the rows are lines of the body: `> ` marks the cursor's row and the rest are
+  indented to line up. A swipe moves the cursor a row, a tap does its row, and the menu never
+  outgrows the body, since the firmware would scroll an overflow itself. Rows past the room scroll
+  to keep the cursor in view. A new menu starts on its first row; the cursor stays on its row when
+  rows come and go. With quick rebuilds the rows are a firmware list, as below.
 - **Centred** text is for a state, not content: the base card alone.
 - **No images.** A kind mark as an image tile was considered. It would redraw on every swipe, and
   an image tile costs 150 ms at best on glasses, so text stays.
@@ -199,8 +206,9 @@ a time. Working threads are not here.
   thread's ticker the operator opened rests 4 times later than other screens.
 - `Rest after` on the phone: 10 s, 30 s (the default), 1 min, 5 min, or never. Every timing lives
   in `REST` in `src/hud/rest.ts`.
-- On a text screen, resting, peeking and waking are text updates in place. A menu rests and wakes
-  with a rebuild, and the firmware puts its selection back on the first row.
+- On a text screen, resting, peeking and waking are text updates in place, a menu painted as text
+  included, its cursor where it was. A list menu rests and wakes with a rebuild, and the firmware
+  puts its selection back on the first row.
 
 ## T-3PO
 
