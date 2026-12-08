@@ -61,7 +61,8 @@ console.log(`ear: listening on ws://${server.hostname}:${server.port} with ${run
 const c = reviser.current();
 console.log(`ear: corrections ${!bin ? (values["no-revise"] ? "off (--no-revise)" : "off, no claude CLI (set CLAUDE_BIN)") : c.model === "off" ? "off (settings)" : `by ${CLAUDE_MODEL_IDS[c.model]} at ${c.effort} effort through ${bin}`}; settings in ${settingsFile}`);
 console.log(`ear: secret ${process.env.EAR_SECRET ? "from EAR_SECRET" : `in ${secretFile()}`}`);
+const learning = performance.now();
 learnCorpus(corpusDir, lexicon, (samples) => engine.final(samples, [])).then(
-  (n) => console.log(`ear: learned from ${n} recordings of your voice`),
+  (n) => console.log(`ear: learned from ${n} new recordings of your voice in ${((performance.now() - learning) / 1000).toFixed(1)} s`),
   (e: unknown) => console.error(`ear: could not learn from the recordings: ${e instanceof Error ? e.message : String(e)}`),
 );

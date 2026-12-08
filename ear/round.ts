@@ -7,8 +7,8 @@
 import { type Entry, type Shown } from "../src/voice/lexicon.ts";
 import { FILE, isCode } from "../src/voice/vocabulary.ts";
 
-/** About three minutes of reading, as the first round's 40 sentences take. */
-export const ROUND_SENTENCES = 40;
+/** About three minutes of reading: 30 sentences of about 13 words, as long as the starter round's 40 of 9.5. */
+export const ROUND_SENTENCES = 30;
 
 export type Kind = "person" | "file" | "identifier" | "tool";
 
