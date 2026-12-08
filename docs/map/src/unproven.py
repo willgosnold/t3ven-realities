@@ -56,6 +56,11 @@ ROWS = {
         ("T3 Code's speech interface stays as read", "The ear, the default speech"),
         ("Synthetic voices mishear a word as the operator's voice does", "Correction pass; real corrections outrank; Words page. Measured 2026-12-08: mostly wrong"),
     ],
+    "mic": [
+        ("The mic can stay open while the display is awake", "Hold or tap Talk (switch openMic)"),
+        ("Audio keeps coming while the display is awake", "Hold or tap Talk (switch openMic)"),
+        ("Listening while awake costs little battery", "Listen for T-3PO off on the phone page"),
+    ],
 }
 
 ANDROID = [
@@ -68,6 +73,7 @@ ANDROID = [
 PARTS = {
     # id: (label, sublabel, grid row, grid col)
     "gestures": ("Gestures", "ring and temples", 0, 0),
+    "mic": ("Glasses mic", "open while awake?", 0, 1),
     "display": ("G2 display", "font, light, sleep", 0, 2),
     "evenapp": ("Even app + phone", "storage, restarts, lock", 1, 0),
     "hud": ("HUD kernel", "pure; no guess inside", 1, 1),
@@ -82,6 +88,7 @@ PARTS = {
 
 EDGES = [
     ("gestures", "evenapp", "events"),
+    ("mic", "evenapp", "audio frames"),
     ("evenapp", "hud", "bridge"),
     ("hud", "paint", "pages"),
     ("paint", "display", "containers"),

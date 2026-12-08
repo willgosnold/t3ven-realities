@@ -4,9 +4,9 @@
 import type { Hardware, HardwareKey } from "../surface/profile.ts";
 
 /** A step of the check. `intro` and `done` frame the six that each answer one guess. */
-export type CheckStep = "intro" | "hold" | "release" | "rebuild" | "update" | "glyphs" | "levels" | "done";
+export type CheckStep = "intro" | "hold" | "release" | "rebuild" | "update" | "glyphs" | "levels" | "mic" | "done";
 
-export const CHECK_STEPS: readonly CheckStep[] = ["intro", "hold", "release", "rebuild", "update", "glyphs", "levels", "done"];
+export const CHECK_STEPS: readonly CheckStep[] = ["intro", "hold", "release", "rebuild", "update", "glyphs", "levels", "mic", "done"];
 
 /** What a step found, and how, in words for the table. */
 export interface Finding {
@@ -31,6 +31,9 @@ export const CHECK = {
   updateFastMs: 150,
   /** A timing step that saw no paint land in this long gives up, and the answer is no. */
   timingWaitMs: 10_000,
+  /** How long the mic step holds the mic open, and the share of the expected 100 ms frames that is yes. */
+  micMs: 60_000,
+  micShare: 0.9,
 };
 
 /**
@@ -44,7 +47,15 @@ export const CHECKED: readonly { key: HardwareKey; assumption: string; yes: stri
   { key: "update", assumption: "Text update takes about 59 ms", yes: "Quick", no: "Slow" },
   { key: "glyphs", assumption: "Font has only ASCII", yes: "Draws accents and curly quotes", no: "ASCII only" },
   { key: "levels", assumption: "Text brightness steps show", yes: "Dim lines look dimmer", no: "All lines look the same" },
+  { key: "openMic", assumption: "The mic can stay open while the display is awake", yes: "Audio kept coming", no: "Audio stopped or thinned" },
 ];
+
+/** The mic step's finding: the 100 ms frames that arrived in its minute against those expected. */
+export function heard(frames: number): Finding {
+  const expected = CHECK.micMs / 100;
+  const enough = Math.ceil(expected * CHECK.micShare);
+  return { value: frames >= enough, how: `${frames} of ${expected} frames in ${CHECK.micMs / 1000} s; ${enough} or more is yes` };
+}
 
 /** The middle sample, the lower of the two middles for an even count. */
 export function median(samples: readonly number[]): number | null {
@@ -63,7 +74,7 @@ export function timed(samples: readonly number[], fastMs: number, what: string):
 /** The switches a finished check sets. A guess it could not test keeps the answer it had. */
 export function verdict(found: Findings, fallback: Hardware): Hardware {
   const pick = (k: HardwareKey) => found[k]?.value ?? fallback[k];
-  return { glyphs: pick("glyphs"), hold: pick("hold"), levels: pick("levels"), rebuild: pick("rebuild"), release: pick("release"), update: pick("update") };
+  return { glyphs: pick("glyphs"), hold: pick("hold"), levels: pick("levels"), openMic: pick("openMic"), rebuild: pick("rebuild"), release: pick("release"), update: pick("update") };
 }
 
 const cell = (s: string) => s.replace(/\|/g, "/").replace(/\s+/g, " ").trim();

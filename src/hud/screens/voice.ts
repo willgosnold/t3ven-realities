@@ -182,7 +182,7 @@ export const voice: ScreenModule<Voice> = {
   wants(state) {
     const take = state.voice!;
     const phase = take.phase;
-    if (phase.kind === "listening" || phase.kind === "ending") return [{ type: "voice.listen", take: take.id, hints: take.hints, context: take.context ?? [], revise: take.to.kind !== "t3po" }];
+    if (phase.kind === "listening" || phase.kind === "ending") return [{ type: "voice.listen", take: take.id, hints: take.hints, context: take.context ?? [], revise: take.to.kind !== "t3po", ...(take.woke && { woke: true as const }) }];
     if (phase.kind === "heard" && phase.sendsIn !== null) return [{ type: "voice.countdown", take: take.id, text: phase.text }];
     return [];
   },

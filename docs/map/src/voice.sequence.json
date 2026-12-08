@@ -357,6 +357,15 @@
         "The strip turns to -> T-3PO with the first partial or final that carries the name, before a tap can send",
         "The phrases live with the gateway; the phone page edits them"
       ]
+    },
+    {
+      "dot": "amber",
+      "title": "The open ear",
+      "items": [
+        "Where the mic can stay open, the awake display streams to the ear in wake mode, no hold; the strip ends with ear",
+        "A stretch that starts with the name becomes a take for T-3PO, its audio from before the first word; any other is dropped in the ear",
+        "Rest closes the mic. Other people's speech near the operator reaches bob and is discarded there"
+      ]
     }
   ]
 }

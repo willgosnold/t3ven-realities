@@ -1,7 +1,7 @@
 // The ear service and the app's client, end to end over a real socket, with a fake engine whose
 // text says how much audio it decoded. Its speech detector hears any non-zero frame as speech and
 // ends the utterance after three silent frames.
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -455,4 +455,68 @@ test("over the tailnet the ear's routes need no secret, whoami names the operato
   expect((await fetch(`${http}/ear/whoami`)).status).toBe(401);
   expect((await fetch(`${http}/ear/settings`, { headers: { ...SERVE, "tailscale-funnel-request": "?1", authorization: `Bearer ${SECRET}` } })).status).toBe(403);
   rmSync(dir, { recursive: true });
+});
+
+describe("wake mode", () => {
+  /** The fake's words follow the loudness: 1000 is ordinary talk, 2000 says the name. */
+  const said = (s: Float32Array) => (s.some((v) => Math.abs(v - 2000 / 32768) < 1e-6) ? "Hey T-3PO, start a thread" : "so the build is green again");
+  const PHRASES = ["Hey T-3PO", "T-3PO"];
+
+  test("talk without the name reaches no client, no log, no correction and no disk; a stretch with it becomes a take", async () => {
+    const corpusDir = mkdtempSync(join(tmpdir(), "ear-wake-"));
+    const logged: string[] = [];
+    const spies = (["log", "error", "warn", "info", "debug"] as const).map((k) => spyOn(console, k).mockImplementation((...a: unknown[]) => void logged.push(a.map(String).join(" "))));
+    let revisions = 0;
+    const reviser: Reviser = { revise: async () => (revisions++, "revised"), close() {} };
+    try {
+      const { url } = start({ partial: async (s) => said(s), final: async (s) => `final ${s.length / 1600} frames: ${said(s)}` }, { reviser, corpusDir });
+      const got: string[] = [];
+      const ws = new WebSocket(url);
+      ws.binaryType = "arraybuffer";
+      ws.onmessage = (e) => got.push(String(e.data));
+      await new Promise((r) => (ws.onopen = r));
+      ws.send(JSON.stringify({ type: "start", secret: SECRET, hints: [], context: [], revise: true, wake: { phrases: PHRASES } }));
+      for (let i = 0; i < 40; i++) ws.send(frame(1000));
+      for (let i = 0; i < 4; i++) ws.send(silence());
+      await Bun.sleep(300);
+      expect(got).toEqual([]);
+      for (let i = 0; i < 10; i++) ws.send(frame(2000));
+      for (let end = Date.now() + 2000; !got.some((m) => m.includes('"woke"')) && Date.now() < end; ) await Bun.sleep(10);
+      for (let i = 0; i < 4; i++) ws.send(silence());
+      for (let end = Date.now() + 2000; !got.some((m) => m.includes('"final"')) && Date.now() < end; ) await Bun.sleep(10);
+      await Bun.sleep(100);
+      const types = got.map((m) => (JSON.parse(m) as { type: string }).type);
+      expect(types[0]).toBe("woke");
+      expect(types.at(-1)).toBe("final");
+      expect(types).not.toContain("revised");
+      // The take holds only the named stretch: its lead and its ten frames, then the silence that ended it.
+      const final = JSON.parse(got.at(-1)!) as { text: string };
+      expect(final.text).toMatch(/^final (\d+) frames: Hey T-3PO/);
+      expect(Number(/final (\d+)/.exec(final.text)![1])).toBeLessThan(25);
+      for (const m of [...got, ...logged]) expect(m).not.toContain("build is green");
+      expect(revisions).toBe(0);
+      expect(readdirSync(corpusDir)).toEqual([]);
+      ws.close();
+    } finally {
+      for (const s of spies) s.mockRestore();
+      rmSync(corpusDir, { recursive: true, force: true });
+    }
+  });
+
+  test("the client says when the ear woke, then the take runs as any other", async () => {
+    const { url } = start({ partial: async (s) => said(s), final: async (s) => said(s) });
+    let woke = 0;
+    const partials: string[] = [];
+    const session = earTranscriber({ url, secret: SECRET }).open({ wake: { phrases: PHRASES, onWoke: () => woke++ }, onPartial: (t) => partials.push(t) });
+    for (let i = 0; i < 30; i++) session.push(frame(1000));
+    for (let i = 0; i < 4; i++) session.push(silence());
+    await Bun.sleep(200);
+    expect(woke).toBe(0);
+    expect(partials).toEqual([]);
+    for (let i = 0; i < 8; i++) session.push(frame(2000));
+    for (let i = 0; i < 4; i++) session.push(silence());
+    expect(await session.end()).toEqual({ text: "Hey T-3PO, start a thread" });
+    expect(woke).toBe(1);
+    expect(partials[0]).toBe("Hey T-3PO, start a thread");
+  });
 });

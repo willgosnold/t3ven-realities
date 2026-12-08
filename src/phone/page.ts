@@ -77,6 +77,8 @@ export interface PageHandlers {
   setT3poModel(model: ModelSelection): Promise<void>;
   testEar(): void;
   setAutoSend(on: boolean): void;
+  /** Listen for T-3PO's name while the display is awake. */
+  setListen(on: boolean): void;
   /** Picks who writes down what the operator says, or who corrects T3's speech. Applies from the next take. */
   setSpeech(change: Partial<Pick<VoiceSettings, "speech" | "correctedBy">>): void;
   setRest(change: Partial<RestSettings>): void;
@@ -234,6 +236,16 @@ function autoSendRow(on: boolean): string {
       <label class="row toggle" data-slot="auto-send">
         <div><div class="row-title">Send without confirming</div><div class="row-sub">What you say sends itself after a 2 second countdown. A double tap cancels. Words to T-3PO always wait for a tap.</div></div>
         <input type="checkbox" data-action="auto-send"${on ? " checked" : ""} />
+      </label>`;
+}
+
+/** Listening for T-3PO's name: on by default, and only where the mic can stay open. */
+export function listenRow(on: boolean, openMic: boolean): string {
+  const gate = openMic ? "" : " Off on this surface until the first-day check finds the mic can stay open (Hardware).";
+  return `
+      <label class="row toggle" data-slot="listen">
+        <div><div class="row-title">Listen for T-3PO while the display is awake</div><div class="row-sub">Say &quot;Hey T-3PO, ...&quot; with no hold, and a take for T-3PO opens; anything else is thrown away. The strip shows <b>ear</b> while the mic is open, and resting closes it. With this on, other people&#39;s speech near you streams to bob and is discarded there. It always uses the ear, even when T3 Code&#39;s speech writes your words: T3&#39;s serves one take at a time and shows first words in about 2 s.${gate}</div></div>
+        <input type="checkbox" data-action="listen"${on ? " checked" : ""} />
       </label>`;
 }
 
@@ -436,6 +448,7 @@ function paired(state: Extract<PhoneState, { kind: "paired" }>, now: number, ear
       ${earRow(state, ear, earOpen, voice.note)}
       <div class="row" data-slot="words"><div><div class="row-title">Words</div><div class="row-sub">What the ear knows you say, and how it mishears it</div></div><button class="chip" data-action="words-open">See words</button></div>
       ${autoSendRow(voice.autoSend)}
+      ${listenRow(voice.listen, hardware.hardware.openMic)}
       ${restRows(rest, hardware.hardware.hold)}
     </section>`;
   const forget = `<button class="danger" data-action="forget">Forget ${esc(session.serverName)}</button>`;
@@ -588,6 +601,7 @@ export function mountPhonePage(root: HTMLElement, handlers: PageHandlers): Phone
   root.addEventListener("change", (e) => {
     const input = e.target as HTMLInputElement;
     if (input.dataset.action === "auto-send") handlers.setAutoSend(input.checked);
+    if (input.dataset.action === "listen") handlers.setListen(input.checked);
     if (input.dataset.action === "speech") handlers.setSpeech({ speech: input.value as SpeechBy });
     if (input.dataset.action === "corrected-by") handlers.setSpeech({ correctedBy: input.value as SpeechBy });
     if (input.dataset.action === "rest-after") handlers.setRest({ afterMs: input.value === "never" ? null : Number(input.value) });

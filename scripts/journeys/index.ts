@@ -12,6 +12,8 @@ import { models } from "./models.ts";
 import { notify } from "./notify.ts";
 import { next } from "./next.ts";
 import { now } from "./now.ts";
+import { openEar } from "./open-ear.ts";
+import { openEarPocket } from "./open-ear-pocket.ts";
 import { pairing } from "./pairing.ts";
 import { pairingTailnet, pairingTailnetGlasses } from "./pairing-tailnet.ts";
 import { pocket } from "./pocket.ts";
@@ -50,6 +52,8 @@ export const JOURNEYS: Record<string, Journey> = {
   notify,
   next,
   now,
+  "open-ear": openEar,
+  "open-ear-pocket": openEarPocket,
   pairing,
   "pairing-tailnet": pairingTailnet,
   "pairing-tailnet-glasses": pairingTailnetGlasses,

@@ -1,0 +1,5 @@
+[vite] connecting...
+[vite] connected.
+[t3ven-realities] live
+The ScriptProcessorNode is deprecated. Use AudioWorkletNode instead. (https://bit.ly/audio-worklet)
+The ScriptProcessorNode is deprecated. Use AudioWorkletNode instead. (https://bit.ly/audio-worklet)

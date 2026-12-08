@@ -1,0 +1,131 @@
+journey open-ear: simulator, feature open-ear, fake scenario working, ?rest=25, ready in 31 s
+= /1 agent working/
+    Now
+    
+    
+    
+                                                    All clear
+    
+                                             1 agent working
+    ____________________________________________________________
+> phone: scroll to "Hardware"
+> phone: toggle "Mic can stay open"
+= /^.*\bear\n/
+    Now                                                                                               ear
+    
+    
+    
+                                                    All clear
+    
+                                             1 agent working
+    ____________________________________________________________
+# shot docs/shots/open-ear/01-deck-listening.png
+    Now                                                                                               ear
+    
+    
+    
+                                                    All clear
+    
+                                             1 agent working
+    ____________________________________________________________
+> phone: scroll to "Listen for T-3PO"
+= phone /Listen for T-3PO while the display is awake[\s\S]*other people's speech near you streams to bob and is discarded there/i
+# shot docs/shots/open-ear/02-listen-setting.png (phone)
+> mic: ear/fixtures/hey-t3po-new-thread.wav
+= /^-> T-3PO/
+    -> T-3PO                                                                                     REC
+    Listening...
+    ____________________________________________________________
+    Tap when done. Double tap cancels.
+# shot docs/shots/open-ear/03-deck-woke.png
+    -> T-3PO                                                                                     REC
+    Listening...
+    ____________________________________________________________
+    Tap when done. Double tap cancels.
+= /^-> T-3PO\n[\s\S]*start a new thread[\s\S]*Tap sends\. Double tap cancels\./
+    -> T-3PO
+    start a new thread to fix the LOR3 direct.
+    ____________________________________________________________
+    Tap sends. Double tap cancels.
+# shot docs/shots/open-ear/04-deck-confirm.png
+    -> T-3PO
+    start a new thread to fix the LOR3 direct.
+    ____________________________________________________________
+    Tap sends. Double tap cancels.
+> click
+= server: [fake-t3] command message.dispatch on T-3PO: "start a new thread to fix the LOR3 direct."
+= /^.*\bear\n/
+    Now                                                                                Queued ear
+    
+    
+    
+                                                    All clear
+    
+                                            2 agents working
+    ____________________________________________________________
+> click
+> down
+> choose /^Working$/ (row 2 of the 2 shown, as text)
+> click
+> down
+> choose /rotate staging certs/ (row 2 of the 2 shown, as text)
+> click
+= /^infra: rotate staging certs.*\bear\n/
+    infra: rotate staging certs                                        Queued ear
+    Starting...
+    ____________________________________________________________
+> mic: ear/fixtures/run-tests-commit.wav
+> wait 9000 ms
+= /^infra: rotate staging certs.*\bear\n/
+    infra: rotate staging certs                                           > 20m ear
+    You: Rotate the staging TLS certificates.
+    Run: kubectl rollout status deploy/edge-0
+    Run: kubectl rollout status deploy/edge-1
+    Run: kubectl rollout status deploy/edge-2
+    > Run: kubectl rollout status deploy/edge-3
+    ____________________________________________________________
+= server never logged /message\.dispatch on rotate staging certs/
+# shot docs/shots/open-ear/05-thread-no-name-nothing.png
+    infra: rotate staging certs                                           > 20m ear
+    You: Rotate the staging TLS certificates.
+    Run: kubectl rollout status deploy/edge-0
+    Run: kubectl rollout status deploy/edge-1
+    Run: kubectl rollout status deploy/edge-2
+    > Run: kubectl rollout status deploy/edge-3
+    ____________________________________________________________
+> mic: ear/fixtures/hey-t3po-new-thread.wav
+= /^-> T-3PO/
+    -> T-3PO                                                                                     REC
+    Listening...
+    ____________________________________________________________
+    Tap when done. Double tap cancels.
+# shot docs/shots/open-ear/06-thread-woke.png
+    -> T-3PO                                                                                     REC
+    Listening...
+    ____________________________________________________________
+    Tap when done. Double tap cancels.
+> double_click
+= /^infra: rotate staging certs.*\bear\n/
+    infra: rotate staging certs                                    Cancelled ear
+    You: Rotate the staging TLS certificates.
+    Run: kubectl rollout status deploy/edge-0
+    Run: kubectl rollout status deploy/edge-1
+    Run: kubectl rollout status deploy/edge-2
+    > Run: kubectl rollout status deploy/edge-3
+    ____________________________________________________________
+> double_click
+> double_click
+= /^Now\b/
+    Now                                                                            Cancelled ear
+    Talk to T-3PO
+    Working
+    ____________________________________________________________
+= not /\bear\n/
+    1 waiting
+    
+    
+# shot docs/shots/open-ear/07-resting-no-mark.png
+    1 waiting
+    
+    
+PASS

@@ -179,3 +179,78 @@ bar. It still does not ship:
   costs one T-3PO turn, and the operator gets the relay without a new way to misroute.
 
 Measuring it against the real titles (counts only) is the next step, if it is wanted.
+
+## The open ear: no hold
+
+Where the mic can stay open, the awake display listens with no hold. Say "Hey T-3PO, what's
+running?" from any screen and a take for T-3PO opens. Anything that does not start with the name
+is thrown away in the ear.
+
+- **It follows the display.** While the HUD is awake, a peek included, no take runs, and the
+  screen is not the pair screen or the first-day check, the mic streams to the ear in wake mode.
+  Rest closes it. A hold works as before, and takes the mic over while it runs.
+- **It says so.** The strip ends with `ear` while the mic is open for the name.
+- **The ear spots, with what it already has** (`ear/wake.ts`). Silero splits the audio into
+  stretches of speech. Moonshine reads each stretch's first words every 300 ms. If they never
+  name T-3PO, Parakeet reads the stretch's first 3 s once, since Moonshine writes "Hey T-3PO" as
+  `83 p.o.` in some voices and Parakeet writes it right. Then the router decides. No new model.
+- **A stretch that starts with the name becomes the take.** The ear sends `woke` and goes on with
+  the same socket, holding the audio from 800 ms before the first word. The driver hands that
+  socket and the open mic to the take the HUD opens. Nothing said after the name is lost to a
+  reconnect. The voice page shows `-> T-3PO` with the phrase taken off. The take ends on a tap or
+  on silence and waits for a tap to send, as words to T-3PO always do. There is no hands-free send.
+- **Where it works is a hardware answer and a setting.** `openMic`, the seventh answer in
+  `Profile.hardware`, is false on the G2 and true in pocket. The first-day check's Mic step holds
+  the mic open for a minute while the operator talks and counts the audio that arrives: 540 of 600
+  frames or more is yes. Beside it, the phone setting `Listen for T-3PO while the display is
+  awake` is on by default, and takes effect only where the answer is yes and an ear is set up. In
+  pocket that means on today, with the phone's own mic. `docs/ASSUMPTIONS.md` has rows for the
+  open mic, for audio continuing while the display is awake, and for the battery.
+- **It always uses the ear, whatever engine writes finals.** T3 Code's speech serves one take at
+  a time and shows first words in about 2 s, so it cannot spot. With T3's speech chosen, a woken
+  take still runs on the ear.
+
+### Privacy, as hard lines
+
+With this on, other people's speech near the operator streams to bob and is discarded there. Audio
+and words from a stretch that does not start with a phrase are never written to disk, never
+logged, never sent to the correction model and never leave the ear: the ear sends nothing at all
+until it wakes. `ear/ear.test.ts` fails if a discarded stretch reaches the client, a log line, the
+reviser or the corpus folder. The recorder's corpus never gains a clip from wake mode. A woken
+take skips the correction pass, as every take for T-3PO does.
+
+### Measured
+
+`scripts/open-ear-measure.ts`, 2026-12-08. The output is in
+[`shots/open-ear-measure/measure.md`](shots/open-ear-measure/measure.md). The spotter ran as the ear runs it,
+with the ear's own engine, on a virtual clock: 100 ms frames, each decode timed for real. Each
+clip was played as it is, then with a wake phrase in front, said by a Piper voice. Counts only
+for the operator.
+
+| Set | False wakes, played as is | Caught, a phrase in front | Take cut words after the name | First word after the name heard differently | Delay from the end of the name to the take: median, p90 |
+|---|---|---|---|---|---|
+| Public real speech, 158 clips | **0 of 158** | 114 of 158 | 0 of 114 | 27 of 114 | 0.06 s, 0.36 s |
+| Operator's 40 recordings | **0 of 40** | 29 of 40 | 0 of 29 | 0 of 29 | 0.05 s, 0.37 s |
+
+- **False wakes are zero on both sets.** Speech that did not start with the name never opened a take.
+- **No take cut a word.** Every woken take held all of the speech after the name, since it keeps
+  the stretch's audio from before its first word. The 27 public clips whose first word came back
+  differently are the recogniser hearing a spliced, often noisy clip differently, not lost audio.
+- **About 7 in 10 phrases woke** on these runs: 114 of 158 and 29 of 40 here, 127 and 32 in a
+  first run. Piper says the phrase differently each run. A miss is a phrase that neither
+  Moonshine's quick words nor Parakeet's one careful read wrote in a form the router knows. It
+  sends nothing, and the operator can hold to talk.
+- **Delay** is measured from where the name's speech ends in its clip, by loudness, to the
+  decision. It is mostly one quick decode. The careful read, about 3 s into the stretch, is the
+  tail.
+- **Cost on bob**, one process at 2 threads: 16 CPU seconds per hour of silence (0.4% of one
+  core), and 1,458 CPU seconds per hour of ordinary talk with no name in it (40.5% of one core,
+  while the talk lasts). Talk costs Moonshine reads every 300 ms over each stretch's first 3 s,
+  plus one Parakeet read of those 3 s. Silence costs only Silero.
+
+### Limits
+
+- The name must start a stretch: after about 2 s of quiet, as the ear's detector splits speech.
+  Said mid-conversation after a short pause, it is inside a stretch already dropped.
+- The simulator passes on about 70% of real-time audio while the mic is open (414 of 600 frames
+  in a minute of speech), so its first-day check answers no. Real glasses are unmeasured.

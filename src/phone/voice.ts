@@ -11,10 +11,12 @@ export interface VoiceSettings {
   readonly speech: SpeechBy;
   /** With T3's speech, which correction rewrites the final: the ear's or T3's cleanup. */
   readonly correctedBy: SpeechBy;
+  /** Listen for T-3PO's name while the display is awake. Only where the mic can stay open (`openMic`). */
+  readonly listen: boolean;
 }
 
 const KEY = "t3ven.voice.v1";
-export const VOICE_DEFAULTS: VoiceSettings = { autoSend: false, speech: "ear", correctedBy: "ear" };
+export const VOICE_DEFAULTS: VoiceSettings = { autoSend: false, speech: "ear", correctedBy: "ear", listen: true };
 
 const by = (v: unknown): SpeechBy => (v === "t3" ? "t3" : "ear");
 
@@ -22,7 +24,7 @@ export async function loadVoice(store: Store): Promise<VoiceSettings> {
   const raw = await store.get(KEY).catch(() => null);
   try {
     const v = (raw ? JSON.parse(raw) : {}) as Record<string, unknown>;
-    return { autoSend: v.autoSend === true, speech: by(v.speech), correctedBy: by(v.correctedBy) };
+    return { autoSend: v.autoSend === true, speech: by(v.speech), correctedBy: by(v.correctedBy), listen: v.listen !== false };
   } catch {
     return VOICE_DEFAULTS;
   }

@@ -3,7 +3,7 @@
 // rebuilds and text updates as they land, and asks by tap what the operator reads in the glyph
 // and brightness samples. At the end the phone sets the switches. While it is on top the app
 // paints with every answer optimistic (`activeProfile`), so nothing it probes is filtered out.
-import { CHECK, CHECK_STEPS, timed, verdict, type CheckStep, type Findings } from "../check.ts";
+import { CHECK, CHECK_STEPS, heard, timed, verdict, type CheckStep, type Findings } from "../check.ts";
 import type { Item, Page } from "../page.ts";
 import { pop, replace, type Effect, type Msg, type Screen, type ScreenModule, type State, type Step } from "../state.ts";
 
@@ -30,7 +30,7 @@ function face(state: State, s: Check): Page {
   const f = verdict(s.found, state.profile.hardware);
   switch (s.step) {
     case "intro":
-      return text(s, "", "Six steps, about a minute. Each asks you to do one thing.\nAt the end the phone sets its Hardware switches.", "Tap to start. Double tap leaves.");
+      return text(s, "", "Seven steps, about two minutes. Each asks you to do one thing.\nAt the end the phone sets its Hardware switches.", "Tap to start. Double tap leaves.");
     case "hold":
       return text(s, "Hold", "Hold the ring for a second, then let go.\n\nIf the system menu opens instead, close it, then tap.", "Hold, or tap if a hold does nothing.");
     case "release":
@@ -53,12 +53,15 @@ function face(state: State, s: Check): Page {
         body: { kind: "menu", detail: "The top and bottom lines are dim.\nDo they look dimmer than this line?", items: answers(s, "Yes, dimmer", "No, the same") },
         hint: "This bottom line is dim.",
       };
+    case "mic":
+      // Talk, so a device that sends nothing for silence still shows whether audio keeps coming.
+      return text(s, "Mic", `The mic stays open for a minute. Keep talking, or read anything aloud.\n\n${s.samples[0] ?? 0} of ${CHECK.micMs / 100} frames so far.`, "Double tap leaves.");
     case "done": {
       const yes = (b: boolean) => (b ? "yes" : "no");
       return text(
         s,
         "Done",
-        `Hold ${yes(f.hold)}   Release ${yes(f.release)}   Rebuild quick ${yes(f.rebuild)}\nUpdate quick ${yes(f.update)}   Accents ${yes(f.glyphs)}   Dim ${yes(f.levels)}\n\nThe switches are set. The phone shows the table to paste.`,
+        `Hold ${yes(f.hold)}   Release ${yes(f.release)}   Rebuild quick ${yes(f.rebuild)}\nUpdate quick ${yes(f.update)}   Accents ${yes(f.glyphs)}   Dim ${yes(f.levels)}\nOpen mic ${yes(f.openMic)}\n\nThe switches are set. The phone shows the table to paste.`,
         "Tap or double tap to leave.",
       );
     }
@@ -116,6 +119,10 @@ export const check: ScreenModule<Check> = {
         const how = s.step === "glyphs" ? (t.answer ? "you read line 2 whole" : "you saw gaps in line 2") : t.answer ? "you saw the dim lines dimmer" : "you saw every line alike";
         return advance(state, s, { ...found, [s.step]: { value: t.answer, how } });
       }
+      case "mic":
+        if (msg.type === "check.heard") return { state: replace(state, { ...s, samples: [msg.frames] }), effects: [] };
+        if (msg.type === "check.due" && msg.step === "mic") return advance(state, s, { ...found, openMic: heard(s.samples[0] ?? 0) });
+        return nothing(state);
       case "done":
         return msg.type === "tap" ? { state: pop(state), effects: [] } : nothing(state);
     }
@@ -124,6 +131,7 @@ export const check: ScreenModule<Check> = {
   wants(_state, s) {
     if (s.step === "release") return [{ type: "check.timer", step: "release", ms: CHECK.releaseWaitMs }];
     if (s.step === "rebuild" || s.step === "update") return [{ type: "check.timer", step: s.step, ms: CHECK.timingWaitMs }];
+    if (s.step === "mic") return [{ type: "check.mic", ms: CHECK.micMs }];
     return [];
   },
 

@@ -9,7 +9,7 @@ pocket behave like the bad case of a guess.
 
 ## Sub-features
 
-- `switches`: the six Hardware switches on the phone page, each with one sentence.
+- `switches`: the seven Hardware switches on the phone page, each with one sentence.
 - `check-sim`: the check in the simulator, where holds and releases arrive and paints are quick.
 - `check-pocket`: the check in pocket with two bad cases simulated, which it finds.
 - `report`: the phone's Last check summary and the table to copy.
@@ -32,10 +32,11 @@ Preconditions:
 - The ear's models: `day-one` is an ear journey so the simulator's mic feeder runs during the hold.
 - Chromium's headless shell, for `day-one-pocket` (see `pocket.md`).
 
-- **Start.** Phone `Run the check`: the glasses show `First-day check` and `Six steps, about a minute`. Shot `check-intro`.
-- **Hold.** `click`: `1/6 Hold`. `long_press`: `2/6 Release`, `long_press_release`: `3/6 Rebuild`. Shots `check-hold`, `check-rebuild`.
-- **Timings.** No input: `4/6 Update`, then `5/6 Glyphs` within 15 s.
+- **Start.** Phone `Run the check`: the glasses show `First-day check` and `Seven steps, about two minutes`. Shot `check-intro`.
+- **Hold.** `click`: `1/7 Hold`. `long_press`: `2/7 Release`, `long_press_release`: `3/7 Rebuild`. Shots `check-hold`, `check-rebuild`.
+- **Timings.** No input: `4/7 Update`, then `5/7 Glyphs` within 15 s.
 - **Answers.** Choose `Yes, line 2 is whole`, then `Yes, dimmer`. Shots `check-glyphs`, `check-levels`.
+- **Mic.** `7/7 Mic`: the mic held open a minute while the operator talks, `N of 600 frames so far`. Shot `check-mic`. In the simulator the journey plays `run-tests-commit.wav` every 4.5 s, since the simulator sends no frames for silence (a minute of quiet counted 0). Even with speech it passed on 414 of 600 frames, about 70% of real time, so in the simulator Done says `Open mic no`. Pocket's fake mic sends a tone all along: `Open mic yes`.
 - **Done.** `Hold yes   Release yes   Rebuild quick yes` in the simulator; `Release no ... Rebuild quick no` in pocket. Shot `check-done`.
 - **Phone.** `Last check` names each answer (`Letting go arrives: no.`). Shot `phone-switches-set`.
 

@@ -70,6 +70,8 @@ export interface PhoneOptions {
   runCheck?(): void;
   /** The digest service's address changed, so the app connects again. */
   onDigest?(): void;
+  /** Whether to listen for T-3PO's name while the display is awake: the setting, and an ear to listen with. At launch and on every change. */
+  onListen?(on: boolean): void;
   /** The operator's wake phrases, as the gateway keeps them: once read and on every change. */
   onWake?(phrases: readonly string[]): void;
   /** T-3PO's own Undo, from the Wake phrases section. */
@@ -144,6 +146,12 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
     const session = activeSession(state);
     return earFor(ear, session?.origin ?? null, session?.source === "tailnet") ?? opts.dev?.ear ?? null;
   };
+  /** Only the ear listens for the name, so with none set up nothing listens and the strip shows no mark. */
+  let listened: boolean | null = null;
+  const listening = () => {
+    const on = voice.listen && currentEar() !== null;
+    if (on !== listened) opts.onListen?.((listened = on));
+  };
 
   const page = mountPhonePage(opts.root, {
     pair: (address, code) => void submit(address, code),
@@ -173,6 +181,10 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
     testEar: () => void testEar(),
     setAutoSend: (on) => setVoice({ autoSend: on }),
     setSpeech: (change) => setVoice(change),
+    setListen(on) {
+      setVoice({ listen: on });
+      listening();
+    },
     setRest(change) {
       rest = { ...rest, ...change };
       saveRest(opts.store, rest).catch((e) => console.warn(`[t3ven] could not store the rest setting: ${e}`));
@@ -363,6 +375,7 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
     ear = next;
     note = null;
     saveEar(opts.store, next).catch((e) => console.warn(`[t3ven] could not store the ear: ${e}`));
+    listening();
     draw();
     void readModels();
   }
@@ -373,6 +386,7 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
     draw();
     opts.onState?.(state);
     const session = activeSession(state);
+    listening();
     if (activeSession(before) !== session) {
       opts.onSession?.(session);
       watchExpiry(session);

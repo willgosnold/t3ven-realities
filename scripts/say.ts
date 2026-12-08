@@ -44,6 +44,7 @@ const notice = new Promise<string>((resolve) => {
     streams: {} as Streams,
     threads: tagged,
     t3poName,
+    ear: () => null,
     transcriber: () => null,
   });
   run(drivers, { type: "say", to, text });

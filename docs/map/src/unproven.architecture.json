@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "What is unproven: 30 guesses, 4 more for Android",
+    "title": "What is unproven: 33 guesses, 4 more for Android",
     "output": "docs/map/unproven.html",
     "quality_profile": "showcase",
     "locale": "en",
@@ -49,13 +49,48 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 36,
-          "end_line": 36
+          "line": 37,
+          "end_line": 37
         },
         {
           "path": "docs/ASSUMPTIONS.md",
           "line": 39,
-          "end_line": 41
+          "end_line": 39
+        },
+        {
+          "path": "docs/ASSUMPTIONS.md",
+          "line": 42,
+          "end_line": 43
+        }
+      ]
+    },
+    {
+      "id": "mic",
+      "type": "security",
+      "label": "Glasses mic (3)",
+      "sublabel": "open while awake?",
+      "row": 0,
+      "col": 1,
+      "size": [
+        210,
+        62
+      ],
+      "explanation": "The mic can stay open while the display is awake: else Hold or tap Talk (switch openMic). Audio keeps coming while the display is awake: else Hold or tap Talk (switch openMic). Listening while awake costs little battery: else Listen for T-3PO off on the phone page.",
+      "sources": [
+        {
+          "path": "docs/ASSUMPTIONS.md",
+          "line": 19,
+          "end_line": 19
+        },
+        {
+          "path": "docs/ASSUMPTIONS.md",
+          "line": 33,
+          "end_line": 33
+        },
+        {
+          "path": "docs/ASSUMPTIONS.md",
+          "line": 50,
+          "end_line": 50
         }
       ]
     },
@@ -74,8 +109,8 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 22,
-          "end_line": 46
+          "line": 23,
+          "end_line": 48
         }
       ]
     },
@@ -94,8 +129,8 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 19,
-          "end_line": 35
+          "line": 20,
+          "end_line": 38
         }
       ]
     },
@@ -134,18 +169,8 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 20,
-          "end_line": 20
-        },
-        {
-          "path": "docs/ASSUMPTIONS.md",
-          "line": 38,
-          "end_line": 38
-        },
-        {
-          "path": "docs/ASSUMPTIONS.md",
-          "line": 47,
-          "end_line": 48
+          "line": 21,
+          "end_line": 51
         }
       ]
     },
@@ -164,13 +189,13 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 21,
-          "end_line": 21
+          "line": 22,
+          "end_line": 22
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 44,
-          "end_line": 45
+          "line": 46,
+          "end_line": 47
         }
       ]
     },
@@ -189,18 +214,18 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 31,
-          "end_line": 31
+          "line": 32,
+          "end_line": 32
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 33,
-          "end_line": 33
+          "line": 35,
+          "end_line": 35
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 37,
-          "end_line": 37
+          "line": 40,
+          "end_line": 40
         }
       ]
     },
@@ -219,18 +244,18 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 23,
-          "end_line": 23
+          "line": 24,
+          "end_line": 24
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 25,
-          "end_line": 25
+          "line": 26,
+          "end_line": 26
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 34,
-          "end_line": 34
+          "line": 36,
+          "end_line": 36
         }
       ]
     },
@@ -250,8 +275,8 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 42,
-          "end_line": 43
+          "line": 44,
+          "end_line": 45
         }
       ]
     },
@@ -295,6 +320,12 @@
       "from": "gestures",
       "to": "evenapp",
       "label": "events"
+    },
+    {
+      "id": "mic-evenapp",
+      "from": "mic",
+      "to": "evenapp",
+      "label": "audio frames"
     },
     {
       "id": "evenapp-hud",
@@ -432,6 +463,15 @@
     },
     {
       "dot": "orange",
+      "title": "Glasses mic: 3",
+      "items": [
+        "The mic can stay open while the display is awake. Else: Hold or tap Talk (switch openMic)",
+        "Audio keeps coming while the display is awake. Else: Hold or tap Talk (switch openMic)",
+        "Listening while awake costs little battery. Else: Listen for T-3PO off on the phone page"
+      ]
+    },
+    {
+      "dot": "rose",
       "title": "T-3PO for Android: 4",
       "items": [
         "The Pixel's recogniser hears the operator in the sheet. Else: Type on the sheet",

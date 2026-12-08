@@ -52,6 +52,7 @@ async function say(to: Destination, text: string, opts: { threads?: ThreadShell[
     streams: {} as Streams,
     threads: () => opts.threads ?? [],
     t3poName: "T-3PO",
+    ear: () => null,
     transcriber: () => ({ open: () => { throw new Error("no ear in this test"); } }),
   });
   run(drivers, { type: "say", to, text, ...(opts.offered && { offered: true as const }) });
@@ -122,6 +123,7 @@ test("an approval goes out as T3 Code's respond command, and one T3 refuses says
     digests: { watch: () => () => {}, reset() {} },
     autoSend: false, exit: () => {}, client, dispatch: (msg) => msgs.push(msg), log: () => {},
     mic: async () => true, streams: {} as Streams, threads: () => [], t3poName: "T-3PO",
+    ear: () => null,
     transcriber: () => ({ open: () => { throw new Error("no ear in this test"); } }),
   });
   run(drivers, { type: "t3.respond", threadId: "a", requestId: "r", decision: "accept" });
@@ -141,6 +143,7 @@ test("undo tells the loop the titles it undid, so T-3PO's card can say so", asyn
   const drivers = createDrivers({
     digests: { watch: () => () => {}, reset() {} }, autoSend: false, exit: () => {}, client, dispatch: (msg) => msgs.push(msg), log: () => {}, mic: async () => true,
     streams: {} as Streams, threads: () => [t3, child], t3poName: "T-3PO",
+    ear: () => null,
     transcriber: () => ({ open: () => { throw new Error("no ear in this test"); } }),
   });
   run(drivers, { type: "t3po.undo", threadId: "t3po" });
@@ -156,6 +159,7 @@ test("a watched digest comes back as a msg, and the watch stops when the kernel 
     digests: { watch: (_id, fn) => (fn(digest), () => void stopped++), reset() {} },
     autoSend: false, exit: () => {}, client: {} as T3Client, dispatch: (msg) => msgs.push(msg), log: () => {},
     mic: async () => true, streams: {} as Streams, threads: () => [], t3poName: "T-3PO",
+    ear: () => null,
     transcriber: () => ({ open: () => { throw new Error("no ear in this test"); } }),
   });
   run(drivers, { type: "digest.watch", threadId: "a" });
