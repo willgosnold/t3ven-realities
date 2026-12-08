@@ -69,6 +69,12 @@ describe("opening a thread", () => {
     expect(of(run(live(b), open("b")).effects, "t3.visit")).toEqual([{ type: "t3.visit", threadId: "b", at: b.updatedAt }]);
   });
 
+  test("Actions' strip shows the thread's glyph, as every other strip does", () => {
+    const actions = (t: ThreadShell) => view(run(live(t), open(t.id), tap).state).strip;
+    expect(actions(thread("a", { status: "running" }))).toEqual({ text: "web: a", aside: ">" });
+    expect(actions(thread("a", { status: "completed" }))?.aside).toBe("");
+  });
+
   test("a tap on the Thread opens what is pending, or else Actions", () => {
     const tapOnThread = (t: ThreadShell, ...first: Msg[]) => run(live(t), open(t.id), ...first, tap).state.nav.at(-1);
     expect(tapOnThread(thread("a"))).toEqual({ kind: "actions", threadId: "a" });
