@@ -68,3 +68,29 @@ and costs no bridge call, as on the glasses. Rest after 30 s.
 - Where text menus lose: the cursor waits on a round trip to the phone, about 59 ms plus the
   event's way in, where a list's highlight moves in the firmware at once. The day-one check in
   `docs/ASSUMPTIONS.md` judges it by feel.
+
+## Journeys
+
+Every journey on the fake T3, once per path, all passing at this branch's head. Page rebuilds
+counted in each run's `paints.txt`, the first paint included. `menus` forces text on both runs.
+
+| Journey | Lists | Text menus |
+|---|---|---|
+| actions | 15 | 1 |
+| card | 8 | 1 |
+| decide | 8 | 1 |
+| notify | 5 | 1 |
+| now | 5 | 1 |
+| pairing | 3 | 3 |
+| reply | 3 | 1 |
+| rest | 1 | 1 |
+| t3po | 5 | 3 |
+| t3po-model | 1 | 1 |
+| t3po-undo | 7 | 3 |
+| thread | 6 | 1 |
+| voice | 6 | 3 |
+| voice-revise | 6 | 3 |
+| menus | 1 | 1 |
+
+The rebuilds left with text menus enter and leave the voice and pairing pages, whose hint band
+changes the containers.

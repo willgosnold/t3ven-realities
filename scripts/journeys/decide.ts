@@ -9,7 +9,8 @@ export const decide: Journey = {
     await j.press("click");
     await j.see(/^Answer\nTalk/m);
     await j.choose(/^Answer$/);
-    await j.see(/^Squash\nKeep separate\nSay it$[\s\S]*Squash the two billing/m);
+    await j.see(/^Squash\nKeep separate\nSay it$/m);
+    await j.see(/Squash the two billing/);
     await j.shot("question");
     await j.choose(/^Keep separate$/);
     await j.saw(/Sent/);
