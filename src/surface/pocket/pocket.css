@@ -155,7 +155,7 @@ body.sheet-open .pocket {
   background: #000;
   color: #8d978f;
   border: 1px solid #232a26;
-  box-shadow: 0 -12px 0 12px #000;
+  box-shadow: 0 -12px 0 12px var(--bg, #0a0c0b);
 }
 
 /* The Simulate group sits under the phone page in the sheet, with its look. */

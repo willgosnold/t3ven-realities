@@ -44,6 +44,8 @@ export interface Rig {
   canHold: boolean;
   /** Pocket only: runs `js` in the page and returns its value as JSON. */
   evaluate?(js: string): Promise<string>;
+  /** Pocket only: types `text` into the words field and taps Send, as the operator types. */
+  type?(text: string): Promise<void>;
 }
 
 type Shown = { id: number; name: string; capture: boolean } & ({ kind: "text"; text: string } | { kind: "list"; items: string[] });
@@ -230,6 +232,14 @@ export class Driver {
     if (!this.rig.evaluate) throw new Error("evaluate needs a pocket journey");
     this.note(`> page: ${what}`);
     return this.rig.evaluate(js);
+  }
+
+  /** Types words into pocket's field and taps Send: the operator's own words, on the confirm page. */
+  async type(text: string): Promise<void> {
+    if (!this.rig.type) throw new Error("typing needs a pocket journey");
+    this.note(`> type "${text}", Send`);
+    this.pressedAt = this.glasses.history.length;
+    await this.rig.type(text);
   }
 
   /** Loads the app's page again, as a wake after the phone killed it does: a cold start. */

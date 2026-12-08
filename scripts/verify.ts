@@ -160,6 +160,9 @@ function pocketRig(): Rig {
     fakeLog: join(POCKET_DIR, "fake.log"),
     canHold: true,
     evaluate: async (js) => pocket("eval", js),
+    async type(text) {
+      pocket("input", `type=${text}`);
+    },
   };
 }
 
