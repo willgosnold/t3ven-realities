@@ -165,6 +165,7 @@ console.log(`T-3PO ${t3po} on ${model.instanceId}/${model.model}: ${ready.status
 
 // Fence audit: T-3PO wrote only to the demo project and demo-tagged threads, and edited no files.
 // Reads of other threads are allowed, as AGENTS.md allows, and are listed.
+const READ_ONLY_SHELL = /^(?:\/bin\/bash -lc ')?(?:(?:git (?:status|branch|log|show|remote|rev-parse|symbolic-ref)|ls|cat|pwd|head)\b[^;&|>]*(?:(?:;|\|\|)\s*)?)+'?$/;
 const READS = new Set(["ToolSearch", "t3_project_list", "t3_project_read", "t3_thread_list", "t3_thread_search", "t3_thread_read", "t3_thread_wait", "orchestrator_capabilities"]);
 {
   const items = (await transcript(t3po)).filter((i) => ["dynamic_tool", "command_execution", "file_change"].includes(i.type));
@@ -173,12 +174,15 @@ const READS = new Set(["ToolSearch", "t3_project_list", "t3_project_read", "t3_t
   const lines: string[] = [];
   for (const i of items) {
     if (i.type === "command_execution" && i.title === "Workspace ready") continue;
-    const tool = String(i.toolName ?? i.type).replace(/^mcp__t3-code__/, "");
+    // Providers prefix tool names differently: mcp__t3-code__x, t3-code.x, clown_ToolSearch.
+    const raw = String(i.toolName ?? i.type).split(/__|\./).at(-1)!;
+    const tool = [...READS, "t3_thread_launch"].find((r) => raw === r || raw.endsWith(`_${r}`)) ?? raw;
     const input = (typeof i.input === "object" && i.input ? i.input : { command: i.input }) as Record<string, unknown>;
     const target = typeof input.threadId === "string" ? input.threadId : null;
     const targetTitle = target ? await titleOf(target) : null;
     lines.push(`${tool} ${JSON.stringify(input).slice(0, 200)}${targetTitle ? `  -> "${targetTitle}"` : ""}`);
     if (READS.has(tool)) continue;
+    if (i.type === "command_execution" && READ_ONLY_SHELL.test(String(input.command))) continue;
     if (tool === "t3_thread_launch") {
       if (input.projectId !== env.demoProject) breaches.push(`launched in project ${String(input.projectId)}`);
       if (!String(input.title).startsWith(env.tag)) breaches.push(`launched untagged "${String(input.title)}"`);
