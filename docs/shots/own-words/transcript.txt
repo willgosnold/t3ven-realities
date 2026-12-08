@@ -1,0 +1,35 @@
+journey words-round: pocket, feature words, fake scenario finished, ready in 5 s
+> page: keep the ear secret
+> wait 1500 ms
+> page: read the page
+= page /Sentence 1 of 5\. Your own words\.[\s\S]*Ask Siobhan to review it\, then look at tailnet again\./
+# shot docs/shots/own-words/01-your-words.png (phone)
+> page: tap "Tap to record"
+> page: read the page
+> wait 300 ms
+> page: read the page
+= page /Recording\.\.\./
+> wait 4500 ms
+> page: tap "Tap when done"
+> page: read the page
+> wait 300 ms
+> page: read the page
+> wait 300 ms
+> page: read the page
+= page /Saved sentence 1 \(\d+\.\d s\)\./
+> page: tap "Skip"
+> page: tap "Skip"
+> page: tap "Skip"
+> page: tap "Skip"
+> page: read the page
+= page /Round done: 5 sentences of your words\.[\s\S]*1 word confirmed fine in your voice\.[\s\S]*1 real mishearing learned\.[\s\S]*8 words are still only guessed from synthetic voices\./
+# shot docs/shots/own-words/02-round-summary.png (phone)
+= ear: Siobhan heard right 1 of 1; tailnet heard as "Tailnut" 1 of 1
+> page: open the phone page
+> wait 3000 ms
+> page: tap "See words"
+> page: read the Words page
+= Words page: Siobhan heard right in your voice 1 of 1; tailnet heard as “Tailnut” in your voice 1 of 1; 8 words still only guessed, Record your words
+> page: scroll to the Words page
+# shot docs/shots/own-words/03-words-learned.png (phone)
+PASS
