@@ -45,3 +45,14 @@ test("blank typed text does nothing", () => {
   const now = live([finished("a")]);
   expect(run(now, typed("   ")).state.nav).toEqual(now.nav);
 });
+
+test("typed words wake resting glasses and wait on the confirm page", () => {
+  const awake = run(live([finished("a")]), { type: "rest.settings", settings: { afterMs: 30_000, count: true } });
+  const timer = awake.effects.find((e) => e.type === "rest.timer");
+  if (timer?.type !== "rest.timer") throw new Error("no rest timer");
+  const resting = run(awake.state, { type: "rest.due", id: timer.id }).state;
+  expect(resting.rest.kind).toBe("resting");
+  const woken = run(resting, typed("also add a test")).state;
+  expect(woken.rest.kind).toBe("awake");
+  expect(strip(woken)).toBe("-> web: a");
+});

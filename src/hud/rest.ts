@@ -76,8 +76,10 @@ export function rest(prev: State, state: State, msg: Msg): Step & { done: boolea
     const threadIds = [...(r.kind === "peek" ? r.threadIds.filter((id) => !fresh.includes(id)) : []), ...fresh];
     return pass({ ...state, rest: { kind: "peek", id: r.id + 1, threadIds } });
   }
-  if (!INPUT.has(msg.type)) return pass(state);
+  if (msg.type !== "typed" && !INPUT.has(msg.type)) return pass(state);
   const awake = to(state, "awake");
+  // Typed words wake the glasses and go where they would have gone awake.
+  if (msg.type === "typed") return pass(r.kind === "awake" && restAfter(state) === null ? state : awake);
   // Input restarts the wait, when there is one.
   if (r.kind === "awake") return pass(restAfter(state) === null ? state : awake);
   if (r.kind === "resting") return msg.type === "hold.start" ? pass(awake) : done(awake);
