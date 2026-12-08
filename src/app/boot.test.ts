@@ -142,4 +142,12 @@ describe("the saved screen stack", () => {
     expect(readNav('[{"kind":"thread","threadId":{"x":1}}]')).toEqual([]);
     expect(readNav('[{"kind":"pair","text":"x"}]')).toEqual([]);
   });
+
+  test("a half-answered question card comes back at its first question", () => {
+    const card = { kind: "question", threadId: "a", requestId: "r", picked: ["Red"], full: true };
+    expect(readNav(JSON.stringify([{ kind: "thread", threadId: "a" }, card]))).toEqual([
+      { kind: "thread", threadId: "a" },
+      { kind: "question", threadId: "a", requestId: "r", picked: [], full: false },
+    ]);
+  });
 });

@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import type { ThreadShell } from "../t3/types.ts";
 import { update } from "./loop.ts";
-import { initialState, type Screen, type State } from "./state.ts";
+import { initialState, top, type Screen, type State } from "./state.ts";
 
 const thread = (id: string, over: Partial<ThreadShell> = {}): ThreadShell => ({
   id,
@@ -51,4 +51,11 @@ test("drops an approval that was answered while the app was away", () => {
   ];
   expect(restore(live(thread("a", { pendingRuntimeRequest: pending })), screens).state.nav).toHaveLength(3);
   expect(restore(live(thread("a")), screens).state.nav).toEqual([{ kind: "home" }, { kind: "thread", threadId: "a" }]);
+});
+
+test("drops a question card whose question was answered or withdrawn while the app was away", () => {
+  const asking = { id: "q1", kind: "user_input", blocking: true } as const;
+  const card: Screen = { kind: "question", threadId: "a", requestId: "q1", picked: [], full: false };
+  expect(top(restore(live(thread("a", { pendingRuntimeRequest: asking })), [card]).state)).toEqual(card);
+  expect(restore(live(thread("a")), [card]).state.nav).toEqual([{ kind: "home" }]);
 });

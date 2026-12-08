@@ -63,7 +63,18 @@ export function saveNav(state: State): string | null {
   return state.nav[0].kind === "home" ? JSON.stringify(state.nav.slice(1)) : null;
 }
 
-const plain = (v: unknown) => typeof v === "string" || typeof v === "number" || typeof v === "boolean";
+const scalar = (v: unknown) => typeof v === "string" || typeof v === "number" || typeof v === "boolean";
+const plain = (v: unknown) => scalar(v) || (Array.isArray(v) && v.every(scalar));
+
+/**
+ * How a screen comes back after a cold start, where it must not come back as it was. A question
+ * card starts over at its first question: picks the operator made before are not on screen to see.
+ */
+const AFTER_COLD_START: { [K in Screen["kind"]]?: (s: Extract<Screen, { kind: K }>) => Screen } = {
+  question: (s) => ({ ...s, picked: [], full: false }),
+};
+
+const restart = <S extends Screen>(s: S): Screen => (AFTER_COLD_START[s.kind] as ((s: S) => Screen) | undefined)?.(s) ?? s;
 
 /** The stored screens, without any that do not decode as a known screen above the root. */
 export function readNav(raw: string | null): Screen[] {
@@ -80,7 +91,7 @@ export function readNav(raw: string | null): Screen[] {
   const decoded: Screen[] = [];
   for (const v of value) {
     if (!screen(v)) break;
-    decoded.push(v);
+    decoded.push(restart(v));
   }
   return decoded;
 }
