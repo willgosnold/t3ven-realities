@@ -1,7 +1,7 @@
 // A Transcriber backed by the ear service (ear/). Uses the global WebSocket, so it runs in the
 // browser, in the Even app's webview and under bun.
-import { CLOSE_UNAUTHORIZED, decodeServerMessage, type ClientMessage } from "./protocol.ts";
-import { TranscriberError, type OpenOptions, type Pcm16, type Transcriber, type TranscriptionSession } from "./transcriber.ts";
+import { CLOSE_UNAUTHORIZED, decodeServerMessage, REVISE_WITHIN_MS, type ClientMessage } from "./protocol.ts";
+import { termOf, TranscriberError, type Corrector, type OpenOptions, type Pcm16, type Transcriber, type TranscriptionSession } from "./transcriber.ts";
 
 export interface EarConfig {
   /** For example ws://127.0.0.1:8765 */
@@ -45,7 +45,7 @@ function openSession({ url, secret }: EarConfig, { hints = [], context = [], rev
 
   ws.onopen = () => {
     opened = true;
-    send({ type: "start", secret, hints: [...hints], context: [...context], revise });
+    send({ type: "start", secret, hints: hints.map(termOf), context: [...context], revise });
     for (const pcm of pending.splice(0)) sendPcm(pcm);
     if (ended) send({ type: "end" });
   };
@@ -98,4 +98,27 @@ function openSession({ url, secret }: EarConfig, { hints = [], context = [], rev
       if (ws.readyState <= WebSocket.OPEN) ws.close(1000);
     },
   };
+}
+
+/**
+ * The ear's correction for a final another engine wrote: the same pass, with the thread's last
+ * lines, that the ear runs on its own finals. Null when the ear has no better text or fails.
+ */
+export function earCorrector({ url, secret }: EarConfig): Corrector {
+  return (text, { words, context }) =>
+    new Promise((resolve) => {
+      const ws = new WebSocket(url);
+      let revised: string | null = null;
+      // An ear older than text-only starts waits for audio that never comes.
+      const late = setTimeout(() => ws.close(1000), REVISE_WITHIN_MS + 500);
+      ws.onopen = () => ws.send(JSON.stringify({ type: "start", secret, hints: words.map(termOf), context: [...context], revise: true, text } satisfies ClientMessage));
+      ws.onmessage = (event) => {
+        const m = typeof event.data === "string" ? decodeServerMessage(event.data) : null;
+        if (m?.type === "revised") revised = m.text;
+      };
+      ws.onclose = () => {
+        clearTimeout(late);
+        resolve(revised);
+      };
+    });
 }

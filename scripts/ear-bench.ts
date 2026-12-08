@@ -6,6 +6,14 @@
 //
 //   bun scripts/ear-bench.ts [--engine parakeet] [--corpus real] [--rounds n] [--threads n] [--hints mode] [--min-seconds 5]
 //   bun scripts/ear-bench.ts --whisper-port p     the final from a running whisper.cpp whisper-server
+//   bun scripts/ear-bench.ts --engine t3|ear|t3,ear [--revise t3|ear] [--aliases file.json] [--voices a,b]
+//
+// --engine t3 and --engine ear run live, one clip at a time at real-time speed, through T3 Code's
+// own speech (/ws/voice, src/t3/speech.ts) or the running ear (--ear-url), timed on the wall clock
+// (scripts/ear-live.ts). --revise asks for the correction: the ear's own, or for t3 either T3's
+// cleanup or the ear's. --aliases gives terms the spellings the recognizer writes for them, as
+// {"term": ["alias", ...]}. --voices keeps the named corpus's clips in those voices. With
+// --engine t3,ear each clip goes to both in turn, for latency on a busy machine.
 //
 // Corpora (index.json, or one <name>.json beside each <name>.wav):
 //   real       the operator's own recordings if there are any (labs/ear-record.html), else public
@@ -17,7 +25,7 @@
 //   any other value is a directory.
 // --hints says what the session sends with each clip: none, titles (projects and thread titles,
 // all the app sent before), or vocabulary (src/voice/vocabulary.ts over the session in
-// src/labs/ear/sentences.ts). The default is vocabulary for named, heldout and operator, none
+// src/labs/ear/sentences.ts), or no-files (the vocabulary without file names). The default is vocabulary for named, heldout and operator, none
 // otherwise. --lexicon file adds a lexicon (scripts/lexicon.ts) to those hints, as the ear does.
 // Names are scored against the session's vocabulary, or the held-out words on heldout.
 // RUNS=file.json saves every clip's final and timing, SHOW=1 prints the clips with errors.
@@ -30,6 +38,10 @@
 //   names        session vocabulary names in the references that the final spells right
 //   false_snaps  hint words in a final that its reference does not have: a plain word turned into a term
 //   others_cpu   cores busy outside this process during the round: the noise from other work
+// A live run also prints first_text (ms from the start of speech to the first words on screen),
+// after_speech (ms from the end of speech to the final), changes (times the words on screen
+// changed per take), revised and revise_ms (corrections that landed, and when after the final),
+// errors, and the cores and memory of the service's speech process while the round ran.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -43,6 +55,10 @@ import { SESSION } from "../src/labs/ear/sentences.ts";
 import { decodeLexicon, EAR_LIMITS, forTake, type Word } from "../src/voice/lexicon.ts";
 import { vocabulary } from "../src/voice/vocabulary.ts";
 import { falseSnaps, namesRight, wordErrors, words } from "./ear-score.ts";
+import { liveRun, waitForT3, watchProcesses, type LiveRun } from "./ear-live.ts";
+import { t3Cleanup, t3Transcriber } from "../src/t3/speech.ts";
+import { earCorrector, earTranscriber } from "../src/voice/earClient.ts";
+import type { Transcriber } from "../src/voice/transcriber.ts";
 
 const { values } = parseArgs({
   options: {
@@ -58,6 +74,11 @@ const { values } = parseArgs({
     "no-correct": { type: "boolean", default: false },
     limit: { type: "string" },
     "min-seconds": { type: "string", default: "0" },
+    "max-seconds": { type: "string", default: "1000" },
+    "ear-url": { type: "string", default: "ws://127.0.0.1:8765" },
+    revise: { type: "string" },
+    aliases: { type: "string" },
+    voices: { type: "string" },
   },
 });
 const threads = Number(values.threads);
@@ -86,18 +107,21 @@ function corpusDir(name: string): string {
 }
 
 const SESSION_WORDS = vocabulary(SESSION);
-const HINTS: Record<string, readonly string[]> = { none: [], titles: SESSION.names, vocabulary: SESSION_WORDS };
+/** The vocabulary without file names, which T3's custom words snap plain words onto ("start" to "start.ts"). */
+const NO_FILES = SESSION_WORDS.filter((n) => !/\.[A-Za-z0-9]{1,5}$/.test(n));
+const HINTS: Record<string, readonly string[]> = { none: [], titles: SESSION.names, vocabulary: SESSION_WORDS, "no-files": NO_FILES };
 const LEXICON = values.lexicon ? decodeLexicon(JSON.parse(readFileSync(values.lexicon, "utf8"))).entries : null;
 
 function loadCorpus(dir: string, hints: readonly Word[]): Clip[] {
-  type Entry = { file: string; text: string; set?: string };
+  type Entry = { file: string; text: string; set?: string; voice?: string };
+  const voices = values.voices?.split(",");
   const entries: Entry[] = existsSync(join(dir, "index.json"))
     ? JSON.parse(readFileSync(join(dir, "index.json"), "utf8"))
     : readdirSync(dir)
         .filter((f) => f.endsWith(".json"))
         .sort()
         .map((f) => ({ set: "operator", ...JSON.parse(readFileSync(join(dir, f), "utf8")), file: join(dir, f.replace(/\.json$/, ".wav")) }));
-  return entries.map((e) => {
+  return entries.filter((e) => !voices || voices.includes(e.voice ?? "")).map((e) => {
     const s16 = new Int16Array(wavPcm16(new Uint8Array(readFileSync(e.file))).slice().buffer);
     return { file: e.file, text: e.text, set: e.set ?? "all", hints, seconds: s16.length / 16000, samples: Float32Array.from(s16, (v) => v / 32768) };
   });
@@ -189,9 +213,14 @@ const hintMode = values.hints ?? (values.corpus === "named" || values.corpus ===
 if (!HINTS[hintMode]) throw new Error(`--hints is one of ${Object.keys(HINTS).join(", ")}`);
 const hints = LEXICON ? forTake(HINTS[hintMode]!, LEXICON, EAR_LIMITS) : asWords(HINTS[hintMode]!);
 const clips = loadCorpus(dir, hints)
-  .filter((c) => c.seconds >= Number(values["min-seconds"]))
+  .filter((c) => c.seconds >= Number(values["min-seconds"]) && c.seconds <= Number(values["max-seconds"]))
   .slice(0, values.limit ? Number(values.limit) : undefined);
 const NAMES = clips.some((c) => c.set === "heldout") ? HELD_OUT.map((h) => h.term) : SESSION_WORDS;
+const live = values.engine!.split(",");
+if (live.every((k) => k === "t3" || k === "ear")) {
+  await liveBench(live as ("t3" | "ear")[]);
+  process.exit(0);
+}
 const engine = await sherpaEngine({ engine: values.engine, threads, silenceMs: 2000, hotwordScore: Number(values["hotword-score"]), correct: !values["no-correct"] });
 const final: Decode = values["whisper-port"] ? whisperServer(Number(values["whisper-port"])) : engine.final;
 const name = values["whisper-port"] ? `whisper:${values["whisper-port"]}` : values.engine!;
@@ -222,4 +251,75 @@ for (let round = 0; round < Number(values.rounds); round++) {
     false_snaps: snaps.length,
     others_cpu: +othersCpu.toFixed(2),
   }));
+}
+
+async function liveBench(kinds: ("t3" | "ear")[]) {
+  const origin = process.env.VITE_T3_ORIGIN ?? "";
+  const token = process.env.VITE_T3_TOKEN ?? "";
+  const ear = { url: values["ear-url"]!, secret: readFileSync(join(homedir(), ".cache", "t3ven-ear", "secret"), "utf8").trim() };
+  const correct = values.revise === "t3" ? t3Cleanup({ origin, token }) : values.revise === "ear" ? earCorrector(ear) : null;
+  const transcribers: Record<"t3" | "ear", Transcriber> = { t3: t3Transcriber({ origin, token, correct }), ear: earTranscriber(ear) };
+  const aliases: Record<string, string[]> = values.aliases ? JSON.parse(readFileSync(values.aliases, "utf8")) : {};
+  const wordsOf = (hints: readonly Word[]): Word[] => hints.map((w) => (aliases[w.term] ? { term: w.term, aliases: [...w.aliases, ...aliases[w.term]!] } : w));
+  const context = hintMode === "none" ? [] : SESSION.activity.slice(0, 18);
+  // Other checkouts run ears of their own on bob, so the ear is the one on --ear-url's port.
+  const watches = Object.fromEntries(kinds.map((k) => [k, k === "t3" ? watchProcesses("__speech-worker") : watchProcesses("ear/main.ts", `--port ${new URL(ear.url).port}`)]));
+  type Rec = LiveRun & Omit<Clip, "samples"> & { engine: string; round: number };
+  const runs: Rec[] = [];
+  let failedInARow = 0;
+  let waited = 0;
+  bench: for (let round = 0; round < Number(values.rounds); round++) {
+    for (const [i, c] of clips.entries()) {
+      // With two engines, each clip goes to both, first one and then the other in turn, so load
+      // from other work on the machine falls on both alike.
+      for (const kind of (i + round) % 2 ? [...kinds].reverse() : kinds) {
+        let run: LiveRun;
+        // A failed take is tried twice more, ten seconds apart: T3 refuses a take while another runs.
+        for (let attempt = 1; ; attempt++) {
+          if (kind === "t3") waited += await waitForT3(origin, token);
+          run = await liveRun(transcribers[kind], { ...c, hints: wordsOf(c.hints) }, { revise: !!values.revise, context });
+          if (!run.error || attempt === 3) break;
+          await Bun.sleep(10_000);
+        }
+        const { samples, ...clip } = c;
+        runs.push({ ...clip, ...run, engine: kind, round });
+        failedInARow = run.error ? failedInARow + 1 : 0;
+        if (process.env.SHOW && wordErrors(c.text, run.final)) console.error(`  ${i} ${kind} [${c.set}] ${c.text}\n      ${run.final}${run.error ? `  (${run.error})` : ""}`);
+        if (failedInARow === 3) {
+          console.error(`three clips in a row failed (${run.error}): stopping`);
+          break bench;
+        }
+        await Bun.sleep(300); // the service settles between takes
+      }
+    }
+  }
+  if (process.env.RUNS) writeFileSync(process.env.RUNS, JSON.stringify(runs, null, 1));
+  for (const kind of kinds) summarize(kind, runs.filter((r) => r.engine === kind), watches[kind]!.stop());
+
+  function summarize(kind: string, runs: Rec[], used: { cores: number; rssMb: number }[]) {
+    const ok = runs.filter((r) => !r.error);
+    const wer = (rs: Rec[], text = (r: Rec) => r.final) => +((100 * rs.reduce((a, r) => a + wordErrors(r.text, text(r)), 0)) / rs.reduce((a, r) => a + words(r.text).length, 0)).toFixed(1);
+    const sets = [...new Set(ok.map((r) => r.set))].sort();
+    const p = (xs: number[], q: number) => Math.round(quantile(xs.filter(Number.isFinite), q));
+    const shown = (r: Rec) => r.revised ?? r.final;
+    const named = (text: (r: Rec) => string) => {
+      const n = ok.flatMap((r) => namesRight(r.text, text(r), NAMES));
+      return `${n.filter(Boolean).length}/${n.length}`;
+    };
+    const firstText = ok.filter((r) => r.partials.length).map((r) => r.partials[0]!.at - r.speechFrom);
+    const reviseMs = ok.filter((r) => r.revisedAt !== null).map((r) => r.revisedAt! - r.finalAt);
+    const changes = ok.map((r) => r.partials.length + 1 + (r.revised ? 1 : 0));
+    console.log(JSON.stringify({
+      engine: kind, revise: values.revise ?? null, corpus: values.corpus, hints: hintMode, aliases: Object.keys(aliases).length, rounds: Number(values.rounds), clips: runs.length, errors: runs.length - ok.length,
+      wer: wer(ok), ...Object.fromEntries(sets.map((s) => [`wer_${s}`, wer(ok.filter((r) => r.set === s))])), wer_shown: wer(ok, shown),
+      names: named((r) => r.final), names_shown: named(shown), empty_finals: ok.filter((r) => !r.final).length,
+      first_text_p50: p(firstText, 0.5), first_text_p90: p(firstText, 0.9), no_partials: ok.length - firstText.length,
+      after_speech_p50: p(ok.map((r) => r.finalAt - r.speechTo), 0.5), after_speech_p90: p(ok.map((r) => r.finalAt - r.speechTo), 0.9),
+      after_release_p50: p(ok.map((r) => r.finalAt - r.release), 0.5), after_release_p90: p(ok.map((r) => r.finalAt - r.release), 0.9),
+      changes_p50: p(changes, 0.5), changes_p90: p(changes, 0.9),
+      revised: reviseMs.length, revise_p50: p(reviseMs, 0.5), revise_p90: p(reviseMs, 0.9),
+      cores_p50: +quantile(used.map((u) => u.cores), 0.5).toFixed(2), cores_max: +Math.max(...used.map((u) => u.cores)).toFixed(2),
+      rss_mb_max: Math.round(Math.max(...used.map((u) => u.rssMb))), waited_busy_s: waited / 1000,
+    }));
+  }
 }

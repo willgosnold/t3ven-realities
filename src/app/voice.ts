@@ -1,7 +1,6 @@
 // The mic and the ear. While the voice screen wants a take, the mic is open and its frames go to
 // the ear; when the want goes, however it goes, the mic closes and the ear's session ends.
 // Only transcripts enter the loop.
-import type { Ear } from "../config/ear.ts";
 import type { Effect, Msg } from "../hud/state.ts";
 import { problemOf, type VoiceProblem } from "../voice/problems.ts";
 import type { Transcriber } from "../voice/transcriber.ts";
@@ -9,14 +8,14 @@ import type { Port } from "../surface/surface.ts";
 
 export interface VoiceContext {
   dispatch(msg: Msg): void;
-  readonly ear: Ear | null;
   /** The phone's setting: show the final text with a countdown and send it unasked. */
   readonly autoSend: boolean;
   /** Mic frames arrive on `streams.audio`, 16 kHz s16le mono. */
   streams: { audio: Port<Uint8Array> };
   /** Turns the glasses mic on or off. Resolves false when the glasses refuse. */
   mic(on: boolean): Promise<boolean>;
-  transcriber(ear: Ear): Transcriber;
+  /** The engine the phone chose, or null until the operator sets one up. */
+  transcriber(): Transcriber | null;
   log(msg: string): void;
 }
 
@@ -55,14 +54,14 @@ export function voiceDrivers(ctx: VoiceContext, keep: (e: Effect, stop: () => vo
       const { take } = e;
       let live = true;
       const fail = (problem: VoiceProblem) => live && ctx.dispatch({ type: "voice.failed", take, problem });
-      const ear = ctx.ear;
-      if (!ear) {
+      const transcriber = ctx.transcriber();
+      if (!transcriber) {
         queueMicrotask(() => fail("no-ear"));
         return keep(e, () => void (live = false));
       }
 
       let finalSeen = false;
-      const session = ctx.transcriber(ear).open({
+      const session = transcriber.open({
         hints: e.hints,
         context: e.context,
         revise: e.revise,

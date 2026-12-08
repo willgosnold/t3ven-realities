@@ -4,7 +4,8 @@ import { answerQuestion, interrupt, launchThread, markUnread, markVisited, respo
 import { suggestionFor } from "../src/t3/suggestion.ts";
 import type { Suggestion, ThreadFeed, ThreadShell } from "../src/t3/types.ts";
 import { ensureT3po } from "../src/t3po/t3po.ts";
-import { startFakeT3, type FakeT3 } from "./fake-t3.ts";
+import { t3Cleanup, t3Transcriber } from "../src/t3/speech.ts";
+import { startFakeT3, VOICE_CLEANED, VOICE_SAID, type FakeT3 } from "./fake-t3.ts";
 
 let fake: FakeT3;
 let client: T3Client;
@@ -202,4 +203,26 @@ test("T-3PO's first words, queued behind its instructions turn, start the work t
   await client.sendMessage({ threadId, text: "Start a new thread in web and fix the oauth redirect.", mode: "queue" });
   await until(() => shell.size === before + 1, 5000);
   expect([...shell.values()].some((t) => t.title === "fix the oauth redirect")).toBe(true);
+});
+
+test("speech: loud audio writes the scripted words, finish sends them, and the cleanup tidies them", async () => {
+  fake = startFakeT3("working", { speed: 0.02 });
+  await fake.ready;
+  const loud = new Uint8Array(3200);
+  const v = new DataView(loud.buffer);
+  for (let i = 0; i < 1600; i++) v.setInt16(i * 2, i % 2 ? 8000 : -8000, true);
+  const partials: string[] = [];
+  const heard: string[] = [];
+  const session = t3Transcriber({ origin: fake.origin, token: "fake", correct: t3Cleanup({ origin: fake.origin, token: "fake" }) }).open({
+    revise: true,
+    onPartial: (t) => partials.push(t),
+    onFinal: (t) => heard.push(`final ${t}`),
+    onRevised: (t) => heard.push(`revised ${t}`),
+  });
+  for (let i = 0; i < 10; i++) session.push(loud);
+  await new Promise((r) => setTimeout(r, 100));
+  expect(await session.end()).toEqual({ text: VOICE_SAID });
+  await new Promise((r) => setTimeout(r, 100));
+  expect(partials.at(-1)).toBe("run the tests again"); // a word per 250 ms of a loud second
+  expect(heard).toEqual([`final ${VOICE_SAID}`, `revised ${VOICE_CLEANED}`]);
 });

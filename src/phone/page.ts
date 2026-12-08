@@ -11,7 +11,7 @@ import { choiceOf, describeModel, effortOf, levelFor, sameSelection, selectionFo
 import type { ModelSelection } from "../t3/types.ts";
 import type { RestSettings } from "../hud/state.ts";
 import { restLabel } from "./rest.ts";
-import type { VoiceSettings } from "./voice.ts";
+import { VOICE_DEFAULTS, type VoiceSettings } from "./voice.ts";
 import { reportOf, unchecked, summaryOf, SWITCH_ORDER, SWITCHES, type HardwareSettings } from "./hardware.ts";
 import { G2, type HardwareKey } from "../surface/profile.ts";
 import type { DigestModel } from "../digest/client.ts";
@@ -25,7 +25,7 @@ export interface VoiceView extends VoiceSettings {
   note: EarNote | null;
 }
 
-const NO_VOICE: VoiceView = { autoSend: false, note: null };
+const NO_VOICE: VoiceView = { ...VOICE_DEFAULTS, note: null };
 
 /** What the T-3PO model row shows. The thread is the source of truth; this phone keeps no copy. */
 export interface T3poView {
