@@ -9,7 +9,8 @@
 import { SENTENCES } from "./sentences.ts";
 
 const RATE = 16000;
-const KEY = { secret: "t3ven-ear-secret", next: "t3ven-ear-record-next" };
+/** Browser storage keys: what the operator pasted, and the next sentence to record. */
+const KEY = { pass: "t3ven-ear-recorder-pass", next: "t3ven-ear-recorder-next" };
 
 const store = {
   get: (k: string) => {
@@ -129,10 +130,10 @@ input { font: inherit; width: 100%; padding: 12px; border-radius: 12px; border: 
   });
   const secretFromHash = new URLSearchParams(location.hash.slice(1)).get("secret");
   if (secretFromHash) {
-    store.set(KEY.secret, secretFromHash);
+    store.set(KEY.pass, secretFromHash);
     history.replaceState(null, "", location.pathname + location.search);
   }
-  let secret = store.get(KEY.secret) ?? "";
+  let secret = store.get(KEY.pass) ?? "";
   let index = Math.min(Number(store.get(KEY.next) ?? 0) || 0, SENTENCES.length);
   let mic: Awaited<ReturnType<typeof openMic>> | null = null;
   let recording = false;
@@ -177,7 +178,7 @@ input { font: inherit; width: 100%; padding: 12px; border-radius: 12px; border: 
       status.textContent = "Paste the ear secret first.";
       return render();
     }
-    store.set(KEY.secret, secret);
+    store.set(KEY.pass, secret);
     try {
       mic ??= await openMic();
     } catch (e) {
