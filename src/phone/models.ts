@@ -4,7 +4,8 @@
 // the rows show what the service says, and a service that is down or older shows as unavailable,
 // never as a control that does nothing. Pure HTML; page.ts mounts it.
 import { DIGEST_EFFORTS, type DigestModel, type DigestSettings } from "../digest/client.ts";
-import { CORRECTION_EFFORTS, type CorrectionModel, type EarSettings } from "../voice/earSettings.ts";
+import type { CorrectionStats } from "../voice/corrections.ts";
+import { CORRECTION_EFFORTS, type Correction, type CorrectionModel, type EarSettings } from "../voice/earSettings.ts";
 import { REVISE_WITHIN_MS } from "../voice/protocol.ts";
 import type { SpeechBy, VoiceSettings } from "./voice.ts";
 
@@ -18,11 +19,13 @@ export interface ModelsView {
   digest: { url: string; custom: boolean; state: Remote<DigestSettings> };
   /** Null until the operator sets up the ear. */
   ear: Remote<EarSettings> | null;
+  /** How often the ear's correction arrived in time. Null: not known, or an ear older than its counts. */
+  corrections: CorrectionStats | null;
   /** T3 Code's Suggest next prompt, from the server's settings. Null: not known. */
   suggestions: boolean | null;
 }
 
-export const NO_MODELS: ModelsView = { digest: { url: "", custom: false, state: { kind: "loading" } }, ear: null, suggestions: null };
+export const NO_MODELS: ModelsView = { digest: { url: "", custom: false, state: { kind: "loading" } }, ear: null, corrections: null, suggestions: null };
 
 /** Measured in docs/DIGEST.md: a digest's delay after its turn ends. */
 export const DIGEST_COST: Record<Exclude<DigestModel, "off">, string> = { haiku: "about 3 s", sonnet: "about 4 s", opus: "about 2 s" };
@@ -113,8 +116,37 @@ export function fixedRow(ear: ModelsView["ear"]): string {
       </div>`;
 }
 
+/** Below this share in time over the last day, the row says what the operator can change. */
+export const IN_TIME_GOOD = 0.8;
+
+const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
+
+/**
+ * One line on how often the correction arrived in time over the last day, every source together,
+ * and a second only when fewer than 8 in 10 did, saying what the operator can change. Nothing
+ * before the ear has counted anything.
+ */
+export function correctionTiming(stats: CorrectionStats | null, correction: Correction): string {
+  const day = stats?.windows.day;
+  if (!day?.all.asked) return "";
+  const { asked, inTime, p50Ms, p90Ms } = day.all;
+  const yours = asked - day.probe.asked;
+  const who = yours === 0 ? ", all hourly checks" : yours < asked ? `, ${yours} of them yours` : "";
+  const times = p50Ms !== null && p90Ms !== null ? ` Typical ${seconds(p50Ms)}, slow ones ${seconds(p90Ms)}.` : "";
+  const line = `<p class="row-sub" data-slot="correction-timing">In time ${inTime} of ${asked} in the last day${who}.${times}</p>`;
+  if (asked < 5 || inTime / asked >= IN_TIME_GOOD) return line;
+  const cutoff = seconds(stats!.limitMs);
+  const advice =
+    correction.effort !== "low"
+      ? "Low effort answers fastest: set Correction effort to Low."
+      : correction.model !== "haiku"
+        ? "Haiku 5.5 answers fastest: pick it as the Correction model."
+        : "Haiku 5.5 at low effort is already the fastest pick, so the delay is not a setting here. Off stops asking.";
+  return `${line}<p class="row-sub ear-line bad" data-slot="correction-late">Too many come later than ${cutoff}, and a late one leaves your words as heard. ${advice}</p>`;
+}
+
 /** The correction row and the engine row, both read from the ear. */
-export function earRows(ear: ModelsView["ear"]): string {
+export function earRows(ear: ModelsView["ear"], corrections: CorrectionStats | null = null): string {
   if (!ear) {
     return `
       <div class="row" data-slot="correction-model"><div><div class="row-title">Voice correction</div><div class="row-sub">Set up the ear first, under Settings.</div></div></div>
@@ -138,6 +170,7 @@ export function earRows(ear: ModelsView["ear"]): string {
       <div class="row ear" data-slot="correction-model">
         <div class="row-title">Voice correction</div>
         <p class="row-sub">${esc(sub)} Applies from your next words.</p>
+        ${off ? "" : correctionTiming(corrections, correction)}
         <label class="field"><span>Correction model</span><select data-action="correction-model"${disabled}>${models.join("")}</select></label>
         ${off ? "" : `<label class="field"><span>Correction effort</span><select data-action="correction-effort"${disabled}>${efforts.join("")}</select></label>`}
       </div>${failedLine(ear.failed, "The ear")}

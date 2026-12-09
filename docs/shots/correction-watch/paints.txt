@@ -1,0 +1,5 @@
+28.7s createStartUpPageContainer: Now                                                                                 connecting /                                         Connecting to T3 / ____________________________________________________________
+29.8s textContainerUpgrade: 1/1 done just now /                                         Connecting to T3 / ____________________________________________________________
+29.8s textContainerUpgrade: 1/1 done just now / api: add rate limit to the public api / Rate limit added to the public API / Each token gets 100 requests a minute / Four new tests pass / ____________________________________________________________
+32.1s rebuildPageContainer: Now                                                                                 connecting /                                         Connecting to T3 / ____________________________________________________________
+32.6s rebuildPageContainer: Now                                                                                 connecting /                                         Connecting to T3 / ____________________________________________________________
