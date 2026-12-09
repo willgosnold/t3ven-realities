@@ -64,7 +64,7 @@
       "type": "frontend",
       "label": "Surface",
       "sublabel": "Even or pocket",
-      "explanation": "Turns glasses events, or pocket's pad and keys, into msgs. Mic frames go to Streams, never through update. Paints a page with the active profile.",
+      "explanation": "Turns glasses events, or pocket's pad and keys, into msgs, which settle in startApp (src/surface/settle.ts: repeats, phantom scrolls and a release's click dropped, swipes turned round by swipeNext) unless the first-day check is on top. Mic frames go to Streams, never through update. Paints a page with the active profile.",
       "sources": [
         {
           "path": "src/surface/surface.ts",

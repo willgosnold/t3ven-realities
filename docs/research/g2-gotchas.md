@@ -2,7 +2,7 @@
 
 Source: Tommaso Nervegna, [Sorted Pixels](https://nervegna.substack.com/p/living-with-and-building-for-the), 2026-10-02, SDK 0.0.16 and CLI 0.1.14. Read in full on 2026-12-08. `curl` with a browser user agent returned the page. Its HTML body stops after about 700 words, and the full 5,834-word post sits in the page's `preloads-json`. We also read Even's [everything-evenhub](https://github.com/even-realities/everything-evenhub) plugin at `ff9d3b9`, which the article recommends, and the official docs at hub.evenrealities.com (networking, background lifecycle, contextual menu, page lifecycle, app submission, changelog).
 
-Labels: **(A)** the author's claim, **(E)** Even's docs or plugin, **(V)** verified by us (with how), **(I)** our inference.
+Labels: **(A)** the author's claim, **(E)** Even's docs or plugin, **(V)** verified by us (with how), **(I)** our inference, **(O)** another app's code or notes, read by us, not seen on glasses by us.
 
 ## 1. The ones that change our plans
 
@@ -82,3 +82,48 @@ Labels: **(A)** the author's claim, **(E)** Even's docs or plugin, **(V)** verif
 4. A packaged build against `https://<host>.ts.net` and against `http://100.x.y.z:3773`: which origins load, and how must `wss://` be written in the whitelist?
 5. How visible is the rebuild flicker on the Now list, and does `textContainerUpgrade` keep the firmware's scroll position on a long page?
 6. Is `textColor` 2 against 4 legible outdoors?
+
+## 6. What other apps guard against
+
+Read on 2026-12-09 with `gh api repos/<repo>/contents/<path>`. Each is another app's code or
+notes **(O)**: they had glasses and we do not, but none of them measured more than it needed.
+We wrote our own guard (`src/surface/settle.ts`, windows in `SETTLE` in `src/surface/profile.ts`)
+and copied no code; Pane and GlanceCode are MIT.
+
+1. **One long swipe can send several scroll events.** `greenfield-inc/Pane` `glasses/src/input.ts`:
+   "A long swipe can arrive as several scroll events; they count as one until the ring is quiet
+   this long", 300 ms. `steventsvik/Tellurion` `macos/PhoneWeb/glasses/input.js`: "one swipe can
+   be reported more than once", 300 ms. `sousyllc/glancecode` `app/src/input.ts`: "the debouncing
+   real hardware needs (duplicate events, phantom scrolls after text updates)", 220 ms per
+   direction. `nickustinov/even-g2-notes` `docs/input-events.md`: "Scroll events can fire
+   rapidly. Use a cooldown (e.g. 300ms)"; `nickustinov/snake-even-g2` `g2/events.ts` uses 200 ms.
+   Every one treats the extras as noise. None says whether a longer swipe sends more, which is
+   what a long swipe moving further needs. The first-day check's swipe step measures it.
+2. **A page write can make the firmware send a scroll.** Pane and GlanceCode drop a scroll within
+   120 ms of their own last display write. Our text menus write on every cursor move, so such a
+   scroll would move the cursor again.
+3. **The release of a hold can also arrive as a click.** Pane drops a click within 500 ms of a
+   release.
+4. **A tap that lingers can arrive as a click and a hold.** `voglster/lumbergh` `glasses/lens.js`
+   gives a gesture 400 ms to itself: "Without it, tapping to send also opened the microphone."
+   Not guarded here (docs/ASSUMPTIONS.md).
+5. **A swipe in a run of them can arrive as a tap.** `jarekbird/g2-tap-guard` `README.md`: steady
+   scrolling sends events about 0.7 to 0.9 s apart, stray taps land on that rhythm, and a 1.5 s
+   window caught them. Not guarded here: it would delay every swipe-then-tap. The swipe step
+   counts such taps.
+6. **Which way is down is disputed.** Even's `even-realities/everything-evenhub`
+   `plugins/everything-evenhub/skills/handle-input/SKILL.md`: swipe up is `SCROLL_TOP_EVENT` (1),
+   swipe down `SCROLL_BOTTOM_EVENT` (2) **(E)**. `wmoto-ai/cc-g2` `docs/known-limitations.md`: on
+   glasses event 1 fires on a physical down swipe, and firmware lists move their highlight the
+   other way from the simulator. `nickustinov/pong-even-g2` `README.md`: "Swipe directions are
+   inverted". The `swipeNext` switch turns the app's own swipes round; a firmware list moves its
+   own highlight and nothing turns it.
+7. **A capture text container that overflows eats swipes.** cc-g2 tried a text menu with a cursor
+   on glasses in February 2026 and rolled it back: the firmware scrolls an overflowing text
+   container and reports only its boundaries. `hashgraph-online/awesome-codex-plugins`
+   `plugins/hinty-eu/smart-glasses-skills/skills/smart-glasses/references/input.md`: "keep the
+   capture container from overflowing so swipes arrive". pong keeps a hidden one-space text
+   container with `isEventCapture: 1` on every page. Ours: the body or the list captures, every
+   body is cut to its lines, and `src/hud/fits.test.ts` checks every screen in the sheet **(V,
+   by layout, not on glasses)**. Simulator 0.9.5 scrolls the same way (AGENTS.md, From the field,
+   Text page swipes).
