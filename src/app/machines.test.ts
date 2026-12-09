@@ -71,6 +71,14 @@ describe("machines: connecting", () => {
     expect(r.msgs).toEqual([{ type: "t3.shell", machine: { id: "env-laptop", label: "elitebook" }, items: [SNAPSHOT] }]);
   });
 
+  test("a kept session at an address the link no longer lists pairs again", async () => {
+    const kept = { source: "paired", origin: "https://old.example.ts.net", token: "kept", serverName: "elitebook", sessionId: null, expiresAt: null, pairedAt: 1 };
+    const r = rig({ stored: { "env-laptop": kept } });
+    await r.machines.refresh();
+    expect(r.asked).toContain("bob/t3ven/v1/machines/pair");
+    expect(r.sockets[0]!.session.origin).toBe(LAPTOP);
+  });
+
   test("a kept session connects with no pairing", async () => {
     const kept = { source: "paired", origin: LAPTOP, token: "kept", serverName: "elitebook", sessionId: null, expiresAt: null, pairedAt: 1 };
     const r = rig({ stored: { "env-laptop": kept } });

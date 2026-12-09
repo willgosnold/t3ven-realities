@@ -4,6 +4,7 @@
 // until it answers again. The app runs one of these, and so does each service on the home machine
 // that watches threads (tailnet/fleet.ts); each says where its links and credentials come from.
 import type { LinkedMachine, MachinePairing, MachineState, MachineView } from "../config/machines.ts";
+import { parseOrigin } from "../config/pairing.ts";
 import type { Session, Store } from "../config/session.ts";
 import type { Msg } from "../hud/state.ts";
 import type { T3Client } from "../t3/client.ts";
@@ -130,12 +131,16 @@ export function createMachines(deps: MachinesDeps): Machines {
     watch(e);
   }
 
-  /** Connects on the stored session, or on a new one from the home server's credential. */
+  /**
+   * Connects on the stored session, or on a new one from the home server's credential. A session at
+   * an address the link no longer lists is stale: the machine moved, so it pairs again.
+   */
   async function attach(e: Entry) {
     if (e.busy || e.client || closed) return;
     e.busy = true;
     try {
-      const session = (await stored())[e.link.id] ?? (await pairOne(e));
+      const kept = (await stored())[e.link.id];
+      const session = kept && e.link.urls.some((u) => parseOrigin(u) === kept.origin) ? kept : await pairOne(e);
       if (session && !closed && entries.get(e.link.id) === e) connect(e, session);
     } finally {
       e.busy = false;
