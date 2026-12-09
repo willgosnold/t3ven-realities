@@ -9,7 +9,7 @@ import { dirname } from "node:path";
 import { createMachines, type Machines, type MachinesDeps } from "../src/app/machines.ts";
 import { redeemCredential, type Credential } from "../src/config/machines.ts";
 import type { Store } from "../src/config/session.ts";
-import { connectT3 } from "../src/t3/client.ts";
+import { connectT3, type OriginSource } from "../src/t3/client.ts";
 import type { Machine, MachineId, ShellItem } from "../src/t3/types.ts";
 import { t3Hub, type Hub } from "./machines.ts";
 
@@ -83,7 +83,7 @@ export function fileStore(file: string): Store {
 }
 
 /** The home T3 asked with a token the service already holds: `scripts/services.sh` issues it once. */
-export function tokenHub(origin: string, token: string, log: (line: string) => void): Hub {
+export function tokenHub(origin: OriginSource, token: string, log: (line: string) => void): Hub {
   return t3Hub({ origin, issue: async () => ({ token, sessionId: "", expiresAt: "" }), log });
 }
 

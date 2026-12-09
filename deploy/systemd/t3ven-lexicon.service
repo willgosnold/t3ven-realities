@@ -6,6 +6,8 @@ Type=oneshot
 WorkingDirectory=@REPO@
 # The notifier's read-only T3 session: the miner reads, never acts.
 EnvironmentFile=%h/.config/t3ven/notify.env
+# T3 writes where it listens to this file; the service reads it again before every connect (tailnet/origin.ts).
+Environment=T3_RUNTIME_FILE=@RUNTIME@
 # bob is shared: synthesis and decoding yield to the operator's own work.
 Nice=15
 CPUWeight=20

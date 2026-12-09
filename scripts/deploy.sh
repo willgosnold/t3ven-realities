@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # After a merge, on bob in the main checkout: pull, install, restart only the services whose code or
-# unit changed and wait until each is active and answers, then rebuild and publish the APK when
+# unit changed and wait until each is active, answers and holds T3, then rebuild and publish the APK when
 # android/ changed and the maps when docs/map/src did. One line per step, saying what it did or why
-# it skipped. Exits non-zero when a unit is not active at the end or a step failed.
+# it skipped. Exits non-zero when a unit is not active at the end, a service that talks to T3 has
+# no T3, or a step failed.
 #
 #   scripts/deploy.sh             # do it
 #   scripts/deploy.sh --dry-run   # fetch, then print the plan for the upstream branch; change nothing
@@ -20,6 +21,7 @@ esac
 state="${T3VEN_DEPLOY_STATE:-${XDG_STATE_HOME:-$HOME/.local/state}/t3ven/deploy}"
 served="${T3VEN_SERVED:-${XDG_DATA_HOME:-$HOME/.local/share}/t3ven/apk}"
 wait_s="${T3VEN_DEPLOY_WAIT:-180}"
+t3_wait_s="${T3VEN_DEPLOY_T3_WAIT:-30}"
 [ $dry = 1 ] || mkdir -p "$state/logs"
 rc=0
 say() { printf '%-14s %s\n' "$1" "$2"; }
@@ -43,6 +45,17 @@ answers() {
   esac
 }
 live() { systemctl --user is-active --quiet "$1.service" && answers "$1" 2>/dev/null; }
+
+# Where a service that talks to T3 says whether it holds it, as `scripts/services.sh status` asks.
+status_url() {
+  case $1 in
+    t3ven-notify) echo "http://127.0.0.1:${NOTIFY_PORT:-8791}/v1/status" ;;
+    t3ven-gateway) echo "http://127.0.0.1:8793/v1/status" ;;
+    t3ven-digest) echo "http://127.0.0.1:8794/v1/status" ;;
+  esac
+}
+# One line on the unit's hold on T3 (scripts/lib/health.ts), and success only when it holds it.
+holds_t3() { curl -fsS -m 3 "$(status_url "$1")" 2>/dev/null | bun scripts/lib/health.ts; }
 
 # 1. Pull.
 before=$(git rev-parse HEAD)
@@ -93,6 +106,7 @@ if [ $dry = 0 ]; then
     installed=0
     rc=1
   fi
+  no_t3=()
   for u in "${units[@]}"; do
     # Unrecorded, so the next run restarts it again.
     if [ $installed = 0 ] && [ -n "${reason[$u]:-}" ]; then say "$u" "not restarted: services.sh failed; ${reason[$u]}"; continue; fi
@@ -100,7 +114,18 @@ if [ $dry = 0 ]; then
     until live "$u" || [ $SECONDS -ge $end ]; do sleep 1; done
     if live "$u"; then
       stamp "$u" >"$state/$u"
-      if [ -n "${reason[$u]:-}" ]; then say "$u" "restarted, ${reason[$u]}; active and answers"; else say "$u" "left running: unchanged; active and answers"; fi
+      if [ -n "${reason[$u]:-}" ]; then did="restarted, ${reason[$u]}"; else did="left running: unchanged"; fi
+      if [ -z "$(status_url "$u")" ]; then say "$u" "$did; active and answers"; continue; fi
+      # Up is not enough: a service that cannot reach T3 answers and does nothing.
+      end=$((SECONDS + t3_wait_s))
+      until held=$(holds_t3 "$u") || [ $SECONDS -ge $end ]; do sleep 1; done
+      if held=$(holds_t3 "$u"); then
+        say "$u" "$did; active, answers and holds T3"
+      else
+        say "$u" "$did; active and answers, but HAS NO T3 after ${t3_wait_s} s: $held"
+        no_t3+=("$u")
+        rc=1
+      fi
     else
       say "$u" "NOT active and answering after ${wait_s} s: journalctl --user -u $u"
       rc=1
@@ -149,5 +174,6 @@ if [ $dry = 0 ]; then
   down=()
   for u in "${units[@]}"; do systemctl --user is-active --quiet "$u.service" || down+=("$u"); done
   if [ ${#down[@]} -eq 0 ]; then say done "all ${#units[@]} units active"; else say done "not active: ${down[*]}"; rc=1; fi
+  [ ${#no_t3[@]} -eq 0 ] || say done "UP WITH NO T3: ${no_t3[*]}. scripts/services.sh status says why"
 fi
 exit $rc

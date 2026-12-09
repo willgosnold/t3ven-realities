@@ -3,7 +3,7 @@
 # machine, the lexicon's nightly rebuild and the hourly correction probe as timers. See docs/GO-LIVE.md.
 #
 #   scripts/services.sh install   # write the units, give the notifier and the digest their T3 tokens once, start them all
-#   scripts/services.sh status    # each unit's state, and whether each answers
+#   scripts/services.sh status    # each unit's state, whether each answers, and whether each holds T3
 #   scripts/services.sh logs      # follow the logs (journalctl)
 #   scripts/services.sh remove    # stop and delete the units, then print each session, token file and secret left, with the command that ends it
 #
@@ -16,16 +16,29 @@ names=(t3ven-ear t3ven-notify t3ven-pocket t3ven-gateway t3ven-digest)
 timers=(t3ven-lexicon t3ven-correction-probe)
 gateway_env="${XDG_CONFIG_HOME:-$HOME/.config}/t3ven/gateway.env"
 digest_env="${XDG_CONFIG_HOME:-$HOME/.config}/t3ven/digest.env"
+# Where T3 says it listens. The units name it, and each service reads it before every connect
+# (tailnet/origin.ts), so no env file holds T3's address.
+runtime="${T3_RUNTIME_FILE:-$HOME/.t3/userdata/server-runtime.json}"
+
+# Whether a service answers at its status route, and whether it holds T3 (scripts/lib/health.ts).
+held() {
+  local out code
+  out=$(curl -sS -m 3 -w '\n%{http_code}' "$1" 2>&1) || { echo "does not answer: ${out%%$'\n'*}"; return; }
+  code=${out##*$'\n'}
+  [ "$code" = 200 ] || { echo "answers $code at /v1/status, so it has no status: is it an older build?"; return; }
+  printf '%s' "${out%$'\n'*}" | bun scripts/lib/health.ts || true
+}
 
 probe() {
   local secret
   secret=$(cat "${EAR_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/t3ven-ear}/secret" 2>/dev/null || true)
   printf 'ear       %s\n' "$(curl -fsS -m 3 http://127.0.0.1:${EAR_PORT:-8765}/ 2>&1 | head -1)"
   [ -n "$secret" ] && printf 'ear secret in %s\n' "${EAR_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/t3ven-ear}/secret"
-  printf 'notifier  %s\n' "$(curl -fsS -m 3 http://127.0.0.1:${NOTIFY_PORT:-8791}/even/widget 2>&1)"
+  printf 'notifier  %s\n' "$(held http://127.0.0.1:${NOTIFY_PORT:-8791}/v1/status)"
   printf 'pocket    %s\n' "$(curl -fsS -m 3 -o /dev/null -w 'HTTP %{http_code}' http://127.0.0.1:${POCKET_PORT:-8792}/t3ven/pocket.html 2>&1)"
-  printf 'gateway   %s\n' "$(curl -sS -m 3 -o /dev/null -w '%{http_code} (401 without the secret is up)' http://127.0.0.1:8793/v1/deck 2>&1)"
-  printf 'digest    %s\n' "$(curl -fsS -m 3 http://127.0.0.1:8794/v1/status 2>&1)"
+  printf 'gateway   %s\n' "$(held http://127.0.0.1:8793/v1/status)"
+  printf 'digest    %s\n' "$(held http://127.0.0.1:8794/v1/status)"
+  printf 'digest    counts %s\n' "$(curl -fsS -m 3 http://127.0.0.1:8794/v1/status 2>&1)"
 }
 
 case "${1:-}" in
@@ -33,22 +46,20 @@ case "${1:-}" in
     bun=$(command -v bun)
     t3=$(command -v t3)
     if [ ! -s "$env_file" ]; then
-      rt="${T3_RUNTIME_FILE:-$HOME/.t3/userdata/server-runtime.json}"
-      origin=$(bun -e 'console.log(JSON.parse(await Bun.file(process.argv[1]).text()).origin)' "$rt")
       token=$(t3 auth session issue --scope orchestration:read --ttl "${T3VEN_NOTIFY_TTL:-365d}" --label t3ven-notify --token-only)
       mkdir -p "$(dirname "$env_file")"
-      (umask 077 && printf 'VITE_T3_ORIGIN=%s\nVITE_T3_TOKEN=%s\n' "$origin" "$token" > "$env_file")
+      (umask 077 && printf 'VITE_T3_TOKEN=%s\n' "$token" > "$env_file")
       echo "wrote $env_file: a read-only T3 session for the notifier (t3 auth session list shows t3ven-notify)"
     fi
     if [ ! -s "$gateway_env" ]; then
       token=$(t3 auth session issue --scope orchestration:read --scope orchestration:operate --ttl "${T3VEN_GATEWAY_TTL:-365d}" --label t3ven-gateway --token-only)
-      (umask 077 && printf 'VITE_T3_ORIGIN=%s\nVITE_T3_TOKEN=%s\n' "$(sed -n 's/^VITE_T3_ORIGIN=//p' "$env_file")" "$token" > "$gateway_env")
+      (umask 077 && printf 'VITE_T3_TOKEN=%s\n' "$token" > "$gateway_env")
       echo "wrote $gateway_env: the gateway's T3 session (t3ven-gateway); pair the phone with: bun gateway/pair.ts <public url>"
     fi
     if [ ! -s "$digest_env" ]; then
       # Read only: a process that pipes thread text into a model must not be able to act on a thread.
       token=$(t3 auth session issue --scope orchestration:read --ttl "${T3VEN_DIGEST_TTL:-365d}" --label t3ven-digest --token-only)
-      (umask 077 && printf 'VITE_T3_ORIGIN=%s\nVITE_T3_TOKEN=%s\n' "$(sed -n 's/^VITE_T3_ORIGIN=//p' "$env_file")" "$token" > "$digest_env")
+      (umask 077 && printf 'VITE_T3_TOKEN=%s\n' "$token" > "$digest_env")
       echo "wrote $digest_env: a read-only T3 session for the digest service (t3ven-digest)"
     fi
     # The notifier and the digest watch every machine this T3 links to: each gets a second session
@@ -65,12 +76,25 @@ case "${1:-}" in
         echo "added to $f: a session that lists this T3's links and asks them for sessions there ($label)"
       fi
     done
+    # An env file written before the services followed T3 holds a copy of its address, which goes
+    # stale when T3 moves. The units name T3's runtime file instead, so the copy goes.
+    for f in "$env_file" "$digest_env" "$gateway_env"; do
+      if grep -q '^VITE_T3_ORIGIN=' "$f"; then
+        sed -i '/^VITE_T3_ORIGIN=/d' "$f"
+        echo "removed T3's address from $f: the service reads it from $runtime before every connect"
+      fi
+    done
+    if origin=$(bun -e 'console.log(JSON.parse(await Bun.file(process.argv[1]).text()).origin)' "$runtime" 2>/dev/null); then
+      echo "T3 listens on $origin now, says $runtime"
+    else
+      echo "warning: $runtime names no T3 address yet; the services wait for it and say so in scripts/services.sh status"
+    fi
     mkdir -p "$units"
     for n in "${names[@]}"; do
-      sed -e "s|@REPO@|$PWD|g" -e "s|@BUN@|$bun|g" -e "s|@T3@|$t3|g" "deploy/systemd/$n.service" > "$units/$n.service"
+      sed -e "s|@REPO@|$PWD|g" -e "s|@BUN@|$bun|g" -e "s|@T3@|$t3|g" -e "s|@RUNTIME@|$runtime|g" "deploy/systemd/$n.service" > "$units/$n.service"
     done
     for n in "${timers[@]}"; do
-      sed -e "s|@REPO@|$PWD|g" -e "s|@BUN@|$bun|g" "deploy/systemd/$n.service" > "$units/$n.service"
+      sed -e "s|@REPO@|$PWD|g" -e "s|@BUN@|$bun|g" -e "s|@RUNTIME@|$runtime|g" "deploy/systemd/$n.service" > "$units/$n.service"
       cp "deploy/systemd/$n.timer" "$units/$n.timer"
     done
     systemctl --user daemon-reload

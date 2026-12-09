@@ -1,5 +1,5 @@
 import { afterAll, expect, test } from "bun:test";
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { stamps } from "./lib/deploy.ts";
@@ -101,7 +101,8 @@ function bob() {
   };
   const real = join(import.meta.dir, "..");
   mkdirSync(join(work, "scripts", "lib"), { recursive: true });
-  sh(home, `cp -r ${real}/deploy ${work}/ && cp ${real}/scripts/deploy.sh ${real}/scripts/services.sh ${work}/scripts/ && cp ${real}/scripts/lib/deploy.ts ${work}/scripts/lib/`);
+  mkdirSync(join(work, "src", "config"), { recursive: true });
+  sh(home, `cp -r ${real}/deploy ${work}/ && cp ${real}/scripts/deploy.sh ${real}/scripts/services.sh ${work}/scripts/ && cp ${real}/scripts/lib/deploy.ts ${real}/scripts/lib/health.ts ${work}/scripts/lib/ && cp ${real}/src/config/services.ts ${work}/src/config/`);
   put("ear/main.ts", "export {};\n");
   put("gateway/main.ts", `import "../tailnet/trust.ts";\n`);
   put("digest/main.ts", `import "../tailnet/trust.ts";\n`);
@@ -125,11 +126,14 @@ function bob() {
   stub("systemctl", `echo "$*" >> "${home}/systemctl.log"; [ "$2" = is-active ] && [ -e "${home}/down-$4" ] && exit 3; exit 0`);
   stub("loginctl", "echo yes");
   stub("t3", "echo tok");
-  stub("curl", `[[ "$*" == *%{http_code}* ]] && echo 401; exit 0`);
+  // A service's status holds T3, unless a no-t3-<port> file says it lost it.
+  stub("curl", `[[ "$*" == *%{http_code}* ]] && echo 401
+[[ "$*" =~ :([0-9]+)/v1/status ]] || exit 0
+if [ -e "${home}/no-t3-\${BASH_REMATCH[1]}" ]; then echo '{"t3":"offline","t3ForMs":40000,"t3Problem":{"kind":"unreachable","detail":"http://127.0.0.1:3773: ECONNREFUSED"}}'; else echo '{"t3":"live","t3ForMs":1000,"t3Problem":null}'; fi`);
   stub("bun", `[ "$1" = install ] && { echo "Checked 0 installs"; exit 0; }; exec ${process.execPath} "$@"`);
   const served = join(home, "served");
   const state = join(home, "state");
-  const env = { PATH: `${bin}:${process.env.PATH}`, HOME: home, USER: "op", XDG_CONFIG_HOME: join(home, ".config"), XDG_STATE_HOME: join(home, ".state"), T3VEN_DEPLOY_STATE: state, T3VEN_SERVED: served, T3VEN_DEPLOY_WAIT: "2", T3_RUNTIME_FILE: join(home, "runtime.json") };
+  const env = { PATH: `${bin}:${process.env.PATH}`, HOME: home, USER: "op", XDG_CONFIG_HOME: join(home, ".config"), XDG_STATE_HOME: join(home, ".state"), T3VEN_DEPLOY_STATE: state, T3VEN_SERVED: served, T3VEN_DEPLOY_WAIT: "2", T3VEN_DEPLOY_T3_WAIT: "2", T3_RUNTIME_FILE: join(home, "runtime.json") };
   writeFileSync(env.T3_RUNTIME_FILE, JSON.stringify({ origin: "http://127.0.0.1:3773" }));
   // The APK and the maps being served are the ones this commit builds.
   mkdirSync(join(served, "map"), { recursive: true });
@@ -152,6 +156,8 @@ function bob() {
       return { code: r.exitCode, out: r.stdout.toString() + r.stderr.toString(), restarted };
     },
     down: (unit: string) => writeFileSync(join(home, `down-${unit}.service`), ""),
+    /** The service on this port answers, but has lost T3. */
+    noT3: (port: number) => writeFileSync(join(home, `no-t3-${port}`), ""),
     home,
   };
 }
@@ -172,7 +178,7 @@ test("deploy restarts a unit only when what it runs changed, and says why for ea
   expect(second.out).toMatch(/pull +\w+ to \w+, 1 commits/);
   expect(await second.restarted).toEqual(["t3ven-digest", "t3ven-gateway", "t3ven-notify", "t3ven-pocket"]);
   expect(second.out).toMatch(/t3ven-ear +left running: unchanged; active and answers/);
-  expect(second.out).toMatch(/t3ven-notify +restarted, its code or unit changed; active and answers/);
+  expect(second.out).toMatch(/t3ven-notify +restarted, its code or unit changed; active, answers and holds T3/);
 
   const third = b.deploy();
   expect(third.out).toMatch(/pull +already at/);
@@ -216,5 +222,29 @@ test("a unit that is not active at the end fails the deploy and names it", async
   expect(run.code).not.toBe(0);
   expect(run.out).toMatch(/t3ven-digest +NOT active and answering after 2 s: journalctl --user -u t3ven-digest/);
   expect(run.out).toMatch(/done +not active: t3ven-digest/);
+  rmSync(b.home, { recursive: true, force: true });
+}, 60_000);
+
+test("a service that answers but has no T3 fails the deploy, loudly, with why", async () => {
+  const b = bob();
+  b.noT3(8794);
+  const run = b.deploy();
+  expect(run.code).not.toBe(0);
+  expect(run.out).toMatch(/t3ven-digest +restarted, no record of what it runs; active and answers, but HAS NO T3 after 2 s: answers; has NO T3 for 40 s: unreachable: http:\/\/127\.0\.0\.1:3773: ECONNREFUSED/);
+  expect(run.out).toMatch(/t3ven-notify +restarted, no record of what it runs; active, answers and holds T3/);
+  expect(run.out).toMatch(/done +UP WITH NO T3: t3ven-digest\. scripts\/services\.sh status says why/);
+  rmSync(b.home, { recursive: true, force: true });
+}, 60_000);
+
+test("install takes T3's address out of an env file, and points every unit that talks to T3 at its runtime file", async () => {
+  const b = bob();
+  const config = join(b.home, ".config", "t3ven");
+  mkdirSync(config, { recursive: true });
+  for (const f of ["notify.env", "digest.env", "gateway.env"]) writeFileSync(join(config, f), "VITE_T3_ORIGIN=http://100.81.1.81:3773\nVITE_T3_TOKEN=tok\nT3VEN_HUB_TOKEN=hub\n");
+  const run = b.deploy();
+  expect(run.code).toBe(0);
+  for (const f of ["notify.env", "digest.env", "gateway.env"]) expect(readFileSync(join(config, f), "utf8")).toBe("VITE_T3_TOKEN=tok\nT3VEN_HUB_TOKEN=hub\n");
+  const units = join(b.home, ".config", "systemd", "user");
+  for (const u of ["t3ven-notify", "t3ven-digest", "t3ven-gateway", "t3ven-pocket", "t3ven-lexicon"]) expect(readFileSync(join(units, `${u}.service`), "utf8")).toContain(`Environment=T3_RUNTIME_FILE=${join(b.home, "runtime.json")}`);
   rmSync(b.home, { recursive: true, force: true });
 }, 60_000);

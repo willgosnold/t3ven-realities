@@ -6,6 +6,8 @@ After=network-online.target
 WorkingDirectory=@REPO@
 EnvironmentFile=%h/.config/t3ven/digest.env
 Environment=T3VEN_DIGEST_ALL=1 DIGEST_PORT=8794
+# T3 writes where it listens to this file; the service reads it again before every connect (tailnet/origin.ts).
+Environment=T3_RUNTIME_FILE=@RUNTIME@
 # Through a login shell: each digest runs the Claude Code CLI, and on this machine its login lives
 # in the login shell's environment. Without it, replies that fit still get digests and the rest
 # keep their first lines; the log says so once.

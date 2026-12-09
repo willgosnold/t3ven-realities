@@ -15,8 +15,8 @@ import { repoRoot } from "./lib/tag.ts";
 import { refusalLog } from "../tailnet/refused.ts";
 import { sessionRoute, t3Issue } from "../tailnet/session.ts";
 import { HUB_SCOPES, machinesRoute, t3Hub } from "../tailnet/machines.ts";
-import { homedir } from "node:os";
 import { caller, funnelRefused, loadTrust } from "../tailnet/trust.ts";
+import { t3Origin } from "../tailnet/origin.ts";
 
 const { values } = parseArgs({
   options: {
@@ -41,28 +41,9 @@ const trust = loadTrust();
 const refused = refusalLog({ trust, log: console.log });
 const session = sessionRoute({ trust, issue: t3Issue(), labelPrefix: values.label, log: console.log, refused });
 
-/** The home T3 as T3 itself records where it runs, unless T3VEN_T3_ORIGIN says otherwise. */
-async function t3Origin(): Promise<string> {
-  if (process.env.T3VEN_T3_ORIGIN) return process.env.T3VEN_T3_ORIGIN;
-  const runtime = (await Bun.file(join(homedir(), ".t3/userdata/server-runtime.json")).json()) as { origin?: string };
-  if (!runtime.origin) throw new Error("server-runtime.json names no origin");
-  return runtime.origin;
-}
-const machines = machinesRoute({
-  trust,
-  log: console.log,
-  // Read when asked, so the service follows T3 to a new port after a restart.
-  hub: {
-    list: async () => (await hub()).list(),
-    pair: async (id) => (await hub()).pair(id),
-  },
-});
-let hubFor: { origin: string; hub: ReturnType<typeof t3Hub> } | null = null;
-async function hub() {
-  const origin = await t3Origin();
-  if (hubFor?.origin !== origin) hubFor = { origin, hub: t3Hub({ origin, issue: t3Issue("30d", undefined, HUB_SCOPES), log: console.log }) };
-  return hubFor.hub;
-}
+// The home T3 as tailnet/origin.ts finds it, asked again before every connect, so the route follows T3 to a new port.
+const t3 = t3Origin();
+const machines = machinesRoute({ trust, log: console.log, hub: t3Hub({ origin: t3.origin, issue: t3Issue("30d", undefined, HUB_SCOPES), log: console.log }) });
 
 const server = Bun.serve({
   hostname: values.host,
@@ -82,4 +63,4 @@ const server = Bun.serve({
     return new Response(Bun.file(file), { headers: { "cache-control": cache } });
   },
 });
-console.log(`pocket: serving ${root} on http://${server.hostname}:${server.port}${mount}/pocket.html`);
+console.log(`pocket: serving ${root} on http://${server.hostname}:${server.port}${mount}/pocket.html; T3 from ${t3.from}`);

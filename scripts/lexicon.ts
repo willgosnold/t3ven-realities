@@ -14,7 +14,8 @@
 //
 // <data> is EAR_DATA or ~/.local/share/t3ven-ear, beside the ear's other data; a made-up world
 // defaults to /tmp/t3ven-lexicon-<world>. T3 is T3VEN_LEXICON_ORIGIN and T3VEN_LEXICON_TOKEN
-// (a session paired with the orchestration:read scope), else the VITE_T3_* of .env.local.
+// (a session paired with the orchestration:read scope), else VITE_T3_TOKEN with T3 found as
+// tailnet/origin.ts says: the runtime file the timer names, or .env.local's VITE_T3_ORIGIN.
 // --budget caps how many new words one build probes; answers are cached in
 // <data>/lexicon-probes.json, so the next build goes on where this one stopped.
 import { spawnSync } from "node:child_process";
@@ -32,6 +33,7 @@ import { SESSION } from "../src/labs/ear/sentences.ts";
 import { evidenceOf, keyOf, SOURCES, type Word } from "../src/voice/lexicon.ts";
 import { vocabulary } from "../src/voice/vocabulary.ts";
 import { withoutHudSuffix } from "../src/t3/old-hud.ts";
+import { t3Origin } from "../tailnet/origin.ts";
 
 const { values } = parseArgs({
   options: {
@@ -121,7 +123,7 @@ function manifestDependencies(root: string): string[] {
 /** The operator's world on this machine, read-only. */
 async function liveWorld(dir: string): Promise<World> {
   const { connectLive } = await import("./lib/live.ts");
-  const live = await connectLive(process.env.T3VEN_LEXICON_ORIGIN ?? process.env.VITE_T3_ORIGIN, process.env.T3VEN_LEXICON_TOKEN ?? process.env.VITE_T3_TOKEN);
+  const live = await connectLive(process.env.T3VEN_LEXICON_ORIGIN ?? t3Origin().origin(), process.env.T3VEN_LEXICON_TOKEN ?? process.env.VITE_T3_TOKEN);
   const headers = { "x-t3-orchestration-protocol": "2" };
   type Row = { id: string; title: string; updatedAt?: string; settledAt?: string };
   type Project = { id: string; title: string; workspaceRoot?: string; updatedAt?: string };

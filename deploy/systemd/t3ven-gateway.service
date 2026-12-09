@@ -6,6 +6,8 @@ After=network-online.target
 WorkingDirectory=@REPO@
 EnvironmentFile=%h/.config/t3ven/gateway.env
 Environment=T3VEN_GATEWAY_ALL=1 GATEWAY_PORT=8793
+# T3 writes where it listens to this file; the service reads it again before every connect (tailnet/origin.ts).
+Environment=T3_RUNTIME_FILE=@RUNTIME@
 ExecStart=@BUN@ gateway/main.ts
 Restart=on-failure
 RestartSec=5

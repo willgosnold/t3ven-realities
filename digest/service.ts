@@ -9,17 +9,19 @@ import { dirname } from "node:path";
 import { DIGEST_DEFAULT_EFFORT, DIGEST_EFFORTS, DIGEST_MODELS, type DigestEffort, type DigestModel, type DigestSettings } from "../src/digest/client.ts";
 import { decodeDigest, digestMachine, freeDigest, type Digest } from "../src/digest/digest.ts";
 import { applyShellItems, attention, deck, emptyShell, type Shell } from "../src/hud/shell.ts";
-import { connectT3, type T3Client } from "../src/t3/client.ts";
+import { connectT3, originOf, type OriginSource, type T3Client } from "../src/t3/client.ts";
 import { onlyTitled } from "../src/t3/filter.ts";
-import { HOME_MACHINE, type ConnectionStatus, type Machine, type MachineId, type ShellItem, type ThreadId } from "../src/t3/types.ts";
+import { HOME_MACHINE, type Machine, type MachineId, type ShellItem, type ThreadId } from "../src/t3/types.ts";
 import { writeDigest, type Summarize } from "./model.ts";
 import { caller, funnelRefused, type Trust } from "../tailnet/trust.ts";
 import { startFleet, type Fleet } from "../tailnet/fleet.ts";
+import { t3Log } from "../tailnet/origin.ts";
+import { t3Status, type T3Status } from "../src/config/services.ts";
 import type { Hub } from "../tailnet/machines.ts";
 
 export interface DigestOptions {
-  /** A read-only T3 session: the service never acts on a thread. */
-  t3: { origin: string; token: string };
+  /** A read-only T3 session: the service never acts on a thread. A function origin is asked again before every connect. */
+  t3: { origin: OriginSource; token: string };
   /**
    * The other machines: the home T3 asked with the service's own session (`FLEET_HUB_SCOPES`), and
    * the private file their read-only sessions live in. Absent: the home T3 only.
@@ -44,9 +46,8 @@ export interface DigestOptions {
   now?(): number;
 }
 
-export interface DigestStatus {
+export interface DigestStatus extends T3Status {
   version: 1;
-  t3: ConnectionStatus;
   model: DigestModel;
   effort: DigestEffort;
   /** Model calls made, and how many failed to run or broke the contract. */
@@ -144,9 +145,9 @@ function changed(now: Required<DigestSettings>, raw: unknown): Required<DigestSe
 }
 
 /** T3's own answer to "may this token read threads?": a live session with the read scope. */
-export function t3TokenCheck(origin: string): (token: string) => Promise<boolean> {
+export function t3TokenCheck(origin: OriginSource): (token: string) => Promise<boolean> {
   return async (token) => {
-    const res = await fetch(`${origin.replace(/\/+$/, "")}/api/auth/session`, { headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(5000) });
+    const res = await fetch(`${originOf(origin)}/api/auth/session`, { headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(5000) });
     if (res.status === 401 || res.status === 403) return false;
     if (!res.ok) throw new Error(`T3 answered ${res.status}`);
     const body = (await res.json()) as { authenticated?: unknown; scopes?: unknown };
@@ -174,7 +175,6 @@ export function startDigest(opts: DigestOptions): DigestService {
    * gone; until then none of the machine's kept digests may be dropped. An asleep machine has none.
    */
   const shells = new Map<MachineId, { shell: Shell; synced: boolean }>();
-  let t3: ConnectionStatus = "connecting";
   const kept = loadKept(opts.digestsFile, now());
   const digests = new Map<ThreadKey, Digest>([...kept].map(([key, k]) => [key, k.digest]));
   const writtenAt = new Map<ThreadKey, number>([...kept].map(([key, k]) => [key, k.at]));
@@ -300,11 +300,7 @@ export function startDigest(opts: DigestOptions): DigestService {
   const client: T3Client = connectT3({
     origin: opts.t3.origin,
     token: opts.t3.token,
-    onStatus(s) {
-      t3 = s;
-      log({ event: "t3", status: s });
-    },
-    onRefused: () => log({ event: "t3-refused", hint: "the digest service's T3 token was turned away" }),
+    ...t3Log((line) => log({ event: "t3", line })),
     onShellItems: (items) => shellItems({ id: HOME_MACHINE, label: "" }, items),
   });
   const fleet: Fleet | null = opts.machines
@@ -376,7 +372,7 @@ export function startDigest(opts: DigestOptions): DigestService {
   const status = (): DigestStatus => {
     const all = [...jobs.values()];
     return {
-      version: 1, t3, model, effort, ...counts, digests: digests.size,
+      version: 1, ...t3Status(client.health()), model, effort, ...counts, digests: digests.size,
       queued: all.filter((j) => j.phase === "waiting").length,
       running: all.filter((j) => j.phase === "calling").length,
       machines: fleet?.views().filter((v) => v.state.kind === "connected").length ?? 0,

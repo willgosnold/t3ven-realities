@@ -7,7 +7,7 @@ import { digestWatcher } from "../src/digest/client.ts";
 import type { Digest } from "../src/digest/digest.ts";
 import { SESSION_SCOPES } from "../src/config/pairing.ts";
 import { applyShellItems, emptyShell, mergeMachines, stoppedAt, type Shell } from "../src/hud/shell.ts";
-import { connectT3, type T3Client } from "../src/t3/client.ts";
+import { connectT3, originOf, type OriginSource, type T3Client } from "../src/t3/client.ts";
 import { answerQuestion, settleThread, snoozeThread } from "../src/t3/commands.ts";
 import { onlyTitled } from "../src/t3/filter.ts";
 import { moveThread } from "../src/t3/move.ts";
@@ -19,10 +19,12 @@ import { wakeStore } from "./wake.ts";
 import { deckOf, resolveAnswer, waiting, type Deck, type Read } from "./deck.ts";
 import { startFleet, type Fleet } from "../tailnet/fleet.ts";
 import type { Hub } from "../tailnet/machines.ts";
-import { admit, type Trust } from "../tailnet/trust.ts";
+import { admit, caller, funnelRefused, type Trust } from "../tailnet/trust.ts";
+import { t3Log } from "../tailnet/origin.ts";
+import { t3Status } from "../src/config/services.ts";
 
 export interface GatewayOptions {
-  t3: { origin: string; token: string };
+  t3: { origin: OriginSource; token: string };
   /** The bearer secret the phone sends, unless it is the operator over the tailnet. */
   secret: string;
   /** The operator, who needs no secret through Tailscale Serve. Null or absent: the secret only. */
@@ -209,20 +211,22 @@ export function startGateway(opts: GatewayOptions): Gateway {
     for (const id of reads.keys()) if (!shell.threads.has(id)) reads.delete(id);
   }
 
+  const t3log = t3Log((line) => log({ event: "t3", line }));
   const client: T3Client = connectT3({
     origin: opts.t3.origin,
     token: opts.t3.token,
     onStatus(s) {
       status = s;
-      log({ event: "t3", status: s });
+      t3log.onStatus(s);
       changed();
       if (s === "live") void links?.refresh();
     },
-    onRefused: () => log({ event: "t3-refused", hint: "the gateway's T3 token was turned away" }),
+    onProblem: t3log.onProblem,
     onShellItems: (items) => shellItems(home, items),
   });
   // The home machine's name, as T3 calls it, for its cards while the deck mixes machines.
-  void fetch(`${opts.t3.origin}/.well-known/t3/environment`)
+  void Promise.resolve()
+    .then(() => fetch(`${originOf(opts.t3.origin)}/.well-known/t3/environment`))
     .then((res) => res.json() as Promise<{ label?: unknown }>)
     .then((d) => {
       if (typeof d.label !== "string" || !d.label) return;
@@ -387,6 +391,11 @@ export function startGateway(opts: GatewayOptions): Gateway {
       const url = new URL(req.url);
       // Tailscale Serve mounts the gateway on a path and may or may not strip it, so route on what follows /v1.
       const path = url.pathname.slice(Math.max(0, url.pathname.indexOf("/v1/")));
+      // Its hold on T3 and nothing else, open to the tailnet, so the phone page and scripts/services.sh can say when it lost T3.
+      if (req.method === "GET" && path === "/v1/status") {
+        if (caller(req.headers, opts.trust ?? null).kind === "funnel") return funnelRefused();
+        return Response.json({ version: 1, ...t3Status(client.health()) }, { headers: { "cache-control": "no-store" } });
+      }
       const auth = req.headers.get("authorization") ?? "";
       if (!(await admit(req, opts.trust ?? null, () => sameSecret(auth.replace(/^Bearer\s+/i, ""), opts.secret)))) return Response.json({ error: "unauthorized" }, { status: 401 });
       try {
