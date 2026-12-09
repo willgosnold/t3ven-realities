@@ -1,14 +1,14 @@
 machines-real: T3 binary /home/willgosnold/.t3/runtime/versions/0.1.15-nightly.20261206.5825/t3
-machines-real: home at http://127.0.0.1:42749, laptop at http://127.0.0.1:38139
-machines-real: home linked to laptop (5883f30a-58c4-42fb-ae7b-a1baf4bbd763) at full access
-machines-real: hub lists [{"id":"5883f30a-58c4-42fb-ae7b-a1baf4bbd763","label":"laptop","urls":["http://127.0.0.1:38139"],"lastReachedAt":"2026-12-09T09:10:29.723Z"}]
-machines-real: machines: a credential for 5883f30a-58c4-42fb-ae7b-a1baf4bbd763
-machines-real: a session on the laptop at http://127.0.0.1:38139, named laptop
+machines-real: home at http://127.0.0.1:37623, laptop at http://127.0.0.1:43605
+machines-real: home linked to laptop (1a8fba4d-97bd-4937-9886-a3c7ce6b04a3) at full access
+machines-real: hub lists [{"id":"1a8fba4d-97bd-4937-9886-a3c7ce6b04a3","label":"laptop","urls":["http://127.0.0.1:43605"],"lastReachedAt":"2026-12-09T09:47:47.484Z"}]
+machines-real: machines: a credential for 1a8fba4d-97bd-4937-9886-a3c7ce6b04a3
+machines-real: a session on the laptop at http://127.0.0.1:43605, named laptop
 machines-real: the laptop's shell streams live on that session: 0 threads
 machines-real: digest {"event":"machines","line":"machines: paired with laptop"}
 machines-real: the services' sessions on the laptop: ["t3ven-notify-machines · via home: orchestration:read","t3ven-digest-machines · via home: orchestration:read"]
-machines-real: a turn on the laptop: thread thread:project:31f11149-c006-4cb0-af64-c9e776327829:e196700b-f143-4720-9239-dffde4333bae
-machines-real: digest {"event":"digest","machine":"5883f30a-58c4-42fb-ae7b-a1baf4bbd763","threadId":"thread:project:31f11149-c006-4cb0-af64-c9e776327829:e196700b-f143-4720-9239-dffde4333bae","runId":"run:thread:thread%3Aproject%3A31f11149-c006-4cb0-af64-c9e776327829%3Ae196700b-f143-4720-9239-dffde4333bae:ordinal:1","source":"fits","ms":29}
-machines-real: its digest, keyed by the laptop: {"threadId":"thread:project:31f11149-c006-4cb0-af64-c9e776327829:e196700b-f143-4720-9239-dffde4333bae","machine":"5883f30a-58c4-42fb-ae7b-a1baf4bbd763","runId":"run:thread:thread%3Aproject%3A31f11149-c006-4cb0-af64-c9e776327829%3Ae196700b-f143-4720-9239-dffde4333bae:ordinal:1","lines":["Bench done, the new kernel is 4% faster."],"source":"fits"}
+machines-real: a turn on the laptop: thread thread:project:a8112661-90db-4dea-8e7d-170debe7d4e6:53a47370-df8c-438b-a179-a11a4f868710
+machines-real: digest {"event":"digest","machine":"1a8fba4d-97bd-4937-9886-a3c7ce6b04a3","threadId":"thread:project:a8112661-90db-4dea-8e7d-170debe7d4e6:53a47370-df8c-438b-a179-a11a4f868710","runId":"run:thread:thread%3Aproject%3Aa8112661-90db-4dea-8e7d-170debe7d4e6%3A53a47370-df8c-438b-a179-a11a4f868710:ordinal:1","source":"fits","ms":30}
+machines-real: its digest, keyed by the laptop: {"threadId":"thread:project:a8112661-90db-4dea-8e7d-170debe7d4e6:53a47370-df8c-438b-a179-a11a4f868710","machine":"1a8fba4d-97bd-4937-9886-a3c7ce6b04a3","runId":"run:thread:thread%3Aproject%3Aa8112661-90db-4dea-8e7d-170debe7d4e6%3A53a47370-df8c-438b-a179-a11a4f868710:ordinal:1","lines":["Bench done, the new kernel is 4% faster."],"source":"fits"}
 machines-real: its notification: "+ rig: bench the new kernel  laptop"
 machines-real: PASS
