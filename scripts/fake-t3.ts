@@ -476,7 +476,8 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
     void startRun(child, "Fix the OAuth redirect.", async (work) => {
       for (let i = 0; i < 240; i++) await work.tool(...read(`/fake/web/src/auth/${i % 6}.ts`), 15_000);
     });
-    await turn.say("Started: fix the oauth redirect\nin web");
+    // With other machines linked, every thread T-3PO names says its machine (v7); with none, none does.
+    await turn.say(`Started: fix the oauth redirect\nin web${linked().length ? ` on ${label}` : ""}`);
   };
   /** What a thread does with the operator's next message, when its scenario says more than `reply`. */
   const followUps = new Map<string, Script>();
