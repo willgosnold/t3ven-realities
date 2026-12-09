@@ -183,7 +183,7 @@ function pocketRig(): Rig {
 /** Starts the journey's surface on the fake T3 and returns its rig. */
 async function launch(journey: Journey, query: string): Promise<Rig> {
   if (journey.surface === "pocket") {
-    pocket("up", "--fake", journey.scenario, "--path", journey.path ?? `/dev/pocket-journey.html?${query}`, ...(journey.ear ? ["--ear"] : []), ...(journey.ear && journey.lexicon ? ["--lexicon", journey.lexicon] : []), ...(journey.wav ? ["--wav", journey.wav] : []), ...(journey.tailnet ? ["--tailnet", journey.tailnet] : []));
+    pocket("up", "--fake", journey.scenario, "--path", journey.path ?? `/dev/pocket-journey.html?${query}`, ...(journey.ear ? ["--ear"] : []), ...(journey.ear && journey.lexicon ? ["--lexicon", journey.lexicon] : []), ...(journey.wav ? ["--wav", journey.wav] : []), ...(journey.tailnet ? ["--tailnet", journey.tailnet] : []), ...(journey.digest === "stub" ? ["--digest", "stub"] : []));
     return pocketRig();
   }
   let env: NodeJS.ProcessEnv = { ...process.env };

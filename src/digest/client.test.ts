@@ -66,3 +66,27 @@ test("the digest's settings carry its effort beside its model; a service older t
   expect(await readDigestSettings(endpoint, answer({ model: "sonnet" }))).toEqual({ model: "sonnet" });
   expect(await readDigestSettings(endpoint, answer({ model: "sonnet", effort: "max" }))).toEqual({ model: "sonnet" });
 });
+
+test("machines: a thread's digest is read and streamed for its own machine, never another's with the same id", async () => {
+  const known: Digest[] = [d("a", "On bob"), { ...d("a", "On the laptop"), machine: "env-laptop" }];
+  const svc = fakeService([]);
+  const fetch = async (url: string, init?: RequestInit) => {
+    if (!url.includes("/v1/digest?")) return svc.fetch(url, init);
+    svc.seen.push({ url, auth: null });
+    const q = new URL(url).searchParams;
+    const machine = q.get("machine") ?? "home";
+    return Response.json({ digests: known.filter((k) => (k.machine ?? "home") === machine && q.get("threads")!.split(",").includes(k.threadId)) });
+  };
+  const watcher = digestWatcher(() => ({ url: "https://bob/digest", token: "tok" }), { fetch });
+  const laptop: string[] = [];
+  const home: string[] = [];
+  const stops = [watcher.watch("a", (x) => laptop.push(x.lines[0]!), "env-laptop"), watcher.watch("a", (x) => home.push(x.lines[0]!))];
+  await tick();
+  svc.push({ ...d("a", "Laptop again"), machine: "env-laptop" });
+  svc.push(d("a", "Bob again"));
+  await tick();
+  for (const stop of stops) stop();
+  expect(laptop).toEqual(["On the laptop", "Laptop again"]);
+  expect(home).toEqual(["On bob", "Bob again"]);
+  expect([...new Set(svc.seen.map((s) => s.url).filter((u) => u.includes("/v1/digest?")))].sort()).toEqual(["https://bob/digest/v1/digest?threads=a", "https://bob/digest/v1/digest?threads=a&machine=env-laptop"]);
+});

@@ -145,6 +145,7 @@ export function decodeThread(v: unknown): ThreadShell | null {
     pullRequest: currentPullRequest(v),
     model: decodeModelSelection(v.modelSelection),
     branch: strOrNull(v.branch),
+    continuesAs: isObj(v.handoff) && v.handoff.state === "departed" ? strOrNull(v.handoff.threadId) : null,
   };
 }
 

@@ -7,7 +7,7 @@ export type RuntimeRequestId = string;
 /** A T3 server the deck shows threads from: T3's own environment id for a linked one, `HOME_MACHINE` for the paired one. */
 export type MachineId = string;
 
-/** The machine the app paired with: where T-3PO lives, the digest reads, and the strip's connection is. */
+/** The machine the app paired with: where T-3PO, the digest and the notifier live, and the strip's connection is. */
 export const HOME_MACHINE: MachineId = "home";
 
 /** A machine as the deck names it. `label` is what T3 calls it, such as `elitebook`. */
@@ -91,9 +91,13 @@ export interface ThreadShell {
   /** The thread's git branch. The ear learns to spell it. */
   branch?: string | null;
   /**
-   * Where the thread lives. The kernel sets it when it merges the machines (`mergeMachines`): on
-   * every thread of a linked machine, and on the home machine's own only while another is present.
-   * Absent: the home machine, and a deck of one machine looks as it always did.
+   * The thread this one continues as after T3 moved it to another machine (`handoff.state` is
+   * `departed`). The copy left here only reads, so it is no card and no row.
+   */
+  continuesAs?: ThreadId | null;
+  /**
+   * Where the thread lives. The kernel sets it on every thread when it merges the machines
+   * (`mergeMachines`). Absent only on a shell no machine has named, as in tests.
    */
   machine?: Machine;
 }

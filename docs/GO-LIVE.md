@@ -53,7 +53,10 @@ in `t3 auth session list`, with `orchestration:read` and `orchestration:operate`
    `gateway   401 (401 without the secret is up)` and `digest    {"version":1,"t3":"live","model":"sonnet","effort":"low",...}`.
    All five restart after a crash and start at boot. Pocket rebuilds `dist/` each time it starts.
    The notifier and the digest get read-only T3 sessions, `t3ven-notify` and `t3ven-digest`, and
-   the gateway one that can act, `t3ven-gateway`, each for 365 days. The ear corrects what it
+   the gateway one that can act, `t3ven-gateway`, each for 365 days. The notifier and the digest
+   also get `t3ven-notify-machines` and `t3ven-digest-machines`, which may list bob's links and ask
+   a linked machine for a one-time credential (step 16); an install over an older one adds them to
+   the env files it already wrote. The ear corrects what it
    hears, and the digest writes each finished card, through this machine's Claude Code login
    (`ear: corrections by claude-haiku-5-5 at low effort` in the logs; the digest logs
    `model-failed` once if the CLI cannot start). Both models are rows of the phone page's
@@ -163,6 +166,10 @@ in `t3 auth session list`, with `orchestration:read` and `orchestration:operate`
     list` on bob shows its own session as `t3ven-machines`, and the machine's Connections list
     shows the glasses as `T3ven glasses` (or `T3ven pocket`). A machine shut for the night reads
     `Asleep since <time>`, and its cards come back when it wakes. `Refused` says what to fix.
+    The digest and the notifier find the link within two minutes, with no restart: the machine's
+    Connections list shows `t3ven-digest` and `t3ven-notify`, each via bob and read only, and
+    `scripts/services.sh status` counts it in the digest's `"machines":1`. Its cards then lead
+    with their digests, and its stops notify, each naming the machine.
     The packaged glasses app reaches only addresses in `app.json`: bob's and elitebook's are
     there. For another, such as the MacBook, add its `https://<name>.tail3b824a.ts.net` to
     `app.json` and to `ALLOWED_ORIGINS` in `src/config/pairing.ts`, then ship the glasses app

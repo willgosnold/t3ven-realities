@@ -118,7 +118,8 @@ function readJsonCredential(text: string): string | null {
 /** Trades a one-time pairing code for a bearer session on the server. */
 export async function pair(
   request: PairingRequest,
-  opts: { fetch: Fetch; now: () => number; clientLabel?: string },
+  /** `scopes`: what the session may do, no more than the code grants. Default: the glasses' own. */
+  opts: { fetch: Fetch; now: () => number; clientLabel?: string; scopes?: readonly string[] },
 ): Promise<PairResult> {
   const { origin } = request;
   const fail = (error: PairError): PairResult => ({ ok: false, error });
@@ -145,7 +146,7 @@ export async function pair(
         subject_token: request.code,
         subject_token_type: "urn:t3:params:oauth:token-type:environment-bootstrap",
         requested_token_type: "urn:ietf:params:oauth:token-type:access_token",
-        scope: SESSION_SCOPES.join(" "),
+        scope: (opts.scopes ?? SESSION_SCOPES).join(" "),
         client_label: opts.clientLabel ?? "T3ven glasses",
         client_device_type: "mobile",
       }).toString(),

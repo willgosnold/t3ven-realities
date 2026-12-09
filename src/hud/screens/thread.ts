@@ -5,7 +5,7 @@ import type { ActivityState, ThreadFeed, ThreadId, ThreadShell } from "../../t3/
 import { digestLines } from "../../digest/digest.ts";
 import { factsLine } from "../facts.ts";
 import { grid, type Grid } from "../page.ts";
-import { attention, isWorking, runStart, threadName, type Shell } from "../shell.ts";
+import { attention, isWorking, machineTag, runStart, threadName, type Shell } from "../shell.ts";
 import { seeing, tapThread } from "../open.ts";
 import { replace, wantDigest, type Effect, type Screen, type ScreenModule, type State } from "../state.ts";
 import { foldLine, fitWidth, fold, outcomeFirst, paginate, stripMarkdown, wrap } from "../text.ts";
@@ -84,13 +84,13 @@ export const thread: ScreenModule<Thread> = {
     const name = threadName(state.shell, t);
     if (isWorking(t)) {
       return {
-        strip: { text: name, aside: aside(attention(t).glyph, elapsed(state, t)) },
+        strip: { text: name, aside: aside(attention(t).glyph, elapsed(state, t), machineTag(t)) },
         body: { kind: "text", text: ticker(t, state.feeds.get(t.id), grid(state.profile)) },
       };
     }
     const { pages, index } = paging(state, s);
     return {
-      strip: { text: name, aside: aside(attention(t).glyph, pages.length > 1 ? `${index + 1}/${pages.length}` : "") },
+      strip: { text: name, aside: aside(attention(t).glyph, pages.length > 1 ? `${index + 1}/${pages.length}` : "", machineTag(t)) },
       body: { kind: "text", text: pages[index]! },
     };
   },
@@ -110,7 +110,7 @@ export const thread: ScreenModule<Thread> = {
   wants(state, s) {
     const t = state.shell.threads.get(s.threadId)!;
     const watch: Effect = { type: "t3.subscribeThread", threadId: s.threadId };
-    return [watch, ...(isWorking(t) ? [{ type: "clock" } as const] : [wantDigest(t.id)]), ...seeing(t)];
+    return [watch, ...(isWorking(t) ? [{ type: "clock" } as const] : [wantDigest(t)]), ...seeing(t)];
   },
 };
 

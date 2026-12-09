@@ -3,7 +3,7 @@
 // protocol, so pocket is proved in a real browser with no new dependency. State lives in .pocket/
 // (gitignored). Chromium's headless shell comes from Playwright's cache (~/.cache/ms-playwright) or $CHROME.
 //
-//   bun scripts/pocket.ts up [--fake <scenario> [--tailnet <login>]] [--ear [--lexicon <file>]] [--wav <file>] [--size 412x915] [--path /pocket.html | @ear/record]
+//   bun scripts/pocket.ts up [--fake <scenario> [--tailnet <login>] [--digest stub]] [--ear [--lexicon <file>]] [--wav <file>] [--size 412x915] [--path /pocket.html | @ear/record]
 //   bun scripts/pocket.ts input tap double next previous hold=1500 talk=3000 type="words" key=Enter sleep=500
 //   bun scripts/pocket.ts shot docs/shots/pocket/01-now.png [--hud]
 //   bun scripts/pocket.ts console | eval '<js>' | status | down
@@ -136,10 +136,20 @@ async function up() {
     const tailnet = option("tailnet");
     // The machines the fake links to: none until a journey writes the file (scripts/journeys/machines.ts).
     rmSync(join(dir, "links.json"), { force: true });
-    spawned(detached("fake", "bun", [join(repoRoot, "scripts/fake-t3.ts"), fake, "--port", String(port), "--links", join(dir, "links.json"), ...(tailnet ? ["--tailnet", tailnet] : [])]));
+    rmSync(join(dir, "digest.url"), { force: true });
+    spawned(detached("fake", "bun", [join(repoRoot, "scripts/fake-t3.ts"), fake, "--port", String(port), "--links", join(dir, "links.json"), "--digest", join(dir, "digest.url"), ...(tailnet ? ["--tailnet", tailnet] : [])]));
     const origin = `http://127.0.0.1:${port}`;
     await waitFor("fake T3", () => fetch(`${origin}/api/projects`).then((r) => r.ok));
     env = { ...env, VITE_T3_ORIGIN: origin, VITE_T3_TOKEN: "fake" };
+    // The digest service on the fake with its stub model, and every machine the fake links to, as sim.ts runs it.
+    if (option("digest") === "stub") {
+      const dport = await freePort();
+      for (const f of ["digest.json", "digests.json", "digest-machines.json"]) rmSync(join(dir, f), { force: true });
+      spawned(detached("digest", "bun", [join(repoRoot, "digest/main.ts"), "--stub", "--port", String(dport)], { ...process.env, VITE_T3_ORIGIN: origin, VITE_T3_TOKEN: "fake", T3VEN_HUB_TOKEN: "fake", T3VEN_MACHINES_REFRESH_MS: "3000", T3VEN_DIGEST_ALL: "1", DIGEST_STUB_MS: "3000", DIGEST_SETTINGS: join(dir, "digest.json") }));
+      await waitFor("digest", () => fetch(`http://127.0.0.1:${dport}/v1/status`).then((r) => r.ok, () => false));
+      writeFileSync(join(dir, "digest.url"), `http://127.0.0.1:${dport}`);
+      env = { ...env, VITE_DIGEST_URL: `http://127.0.0.1:${dport}` };
+    }
   }
   let ear: State["ear"];
   if (flag("ear")) {

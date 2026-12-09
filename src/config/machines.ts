@@ -84,15 +84,20 @@ export async function listMachines(origin: Origin, opts: { fetch: Fetch; timeout
 
 export type MachinePairing = PairResult | { readonly ok: false; readonly refused: Refusal } | { readonly ok: false; readonly unreachable: true };
 
+export interface RedeemOptions {
+  fetch: Fetch;
+  now: () => number;
+  allowed: (origin: Origin) => boolean;
+  clientLabel: string;
+  /** What the session may do, no more than the credential grants. Default: the glasses' own. */
+  scopes?: readonly string[];
+}
+
 /**
  * A session on machine `id`: a one-time credential from the home server's pocket service, redeemed
  * at the first of the machine's addresses this build may reach that answers.
  */
-export async function pairMachine(
-  origin: Origin,
-  id: string,
-  opts: { fetch: Fetch; now: () => number; allowed: (origin: Origin) => boolean; clientLabel: string },
-): Promise<MachinePairing> {
+export async function pairMachine(origin: Origin, id: string, opts: RedeemOptions): Promise<MachinePairing> {
   let credential: Credential | null;
   try {
     const res = await opts.fetch(`${origin}/t3ven/v1/machines/pair?id=${encodeURIComponent(id)}`, { method: "POST", signal: AbortSignal.timeout(15_000) });
@@ -100,6 +105,14 @@ export async function pairMachine(
   } catch {
     credential = null;
   }
+  return redeemCredential(credential, opts);
+}
+
+/**
+ * A session from a one-time credential the home T3 got over its link: redeemed at the first of the
+ * machine's addresses that may be reached and answers. No credential: the machine is out of reach.
+ */
+export async function redeemCredential(credential: Credential | null, opts: RedeemOptions): Promise<MachinePairing> {
   if (!credential) return { ok: false, unreachable: true };
   if (credential.type === "unsupported") return credential.reason === "unreachable" ? { ok: false, unreachable: true } : { ok: false, refused: credential.reason };
   const origins = credential.urls.flatMap((u) => parseOrigin(u) ?? []);
@@ -107,7 +120,7 @@ export async function pairMachine(
   if (!reachable.length) return { ok: false, refused: origins.length ? "not-listed" : "rejected" };
   let last: MachinePairing = { ok: false, unreachable: true };
   for (const at of reachable) {
-    last = await pair({ origin: at, code: credential.credential }, { fetch: opts.fetch, now: opts.now, clientLabel: opts.clientLabel });
+    last = await pair({ origin: at, code: credential.credential }, { fetch: opts.fetch, now: opts.now, clientLabel: opts.clientLabel, ...(opts.scopes && { scopes: opts.scopes }) });
     if (last.ok) return last;
     if ("error" in last && last.error.kind === "rejected") return { ok: false, refused: "rejected" };
   }

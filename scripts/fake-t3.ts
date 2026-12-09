@@ -3,7 +3,7 @@
 // reads the app makes, playing scripted threads. Same script, same events in the same order.
 // Every thread is made up here; nothing comes from a real server.
 //
-//   bun scripts/fake-t3.ts [scenario] [--port 4999] [--speed 1] [--tailnet <login>] [--links <file>] [--machine <label>]
+//   bun scripts/fake-t3.ts [scenario] [--port 4999] [--speed 1] [--tailnet <login>] [--links <file>] [--machine <label>] [--digest <file>]
 //
 // It also serves pocket's POST /t3ven/v1/session (tailnet/session.ts) and the gateway's wake phrases at
 // /t3po/v1/wake (gateway/wake.ts), as bob does beside T3.
@@ -13,6 +13,8 @@
 // every ask: POST /t3ven/v1/machines lists them (tailnet/machines.ts), and .../pair mints the
 // credential FAKE-LINK for one, as T3's peerLinks.pairClient does. A missing file links nothing.
 // --machine makes this fake another machine: its label, and ids that no other fake's collide with.
+// --digest names a file holding the digest service's address, once it runs: /digest/* goes there, as
+// on bob. POST /fake/move?thread=&to=&env= moves a thread to the fake at `to`, as T3's handoff does.
 // Its scenario `laptop` holds one finished thread. Its pairing takes FAKE-LINK as well as FAKE-PAIR.
 //
 // Scenarios: question, finished, failure, streaming, approval, working, suggestion, late, facts, phrases, next, demo, laptop, all (default).
@@ -110,6 +112,8 @@ interface Thread {
   launchedBy: string | null;
   /** The model its next turn runs on, as the shell sends it. */
   modelSelection: Json;
+  /** T3's move of the thread to another machine, as the shell sends it (`handoff`). */
+  handoff?: Json | null;
 }
 
 /** What a scripted turn does, one step at a time. */
@@ -163,7 +167,7 @@ export interface FakeT3 {
   stop(): void;
 }
 
-export function startFakeT3(scenario = "all", opts: { port?: number; speed?: number; epoch?: number; tailnet?: string; links?: string; machine?: string } = {}): FakeT3 {
+export function startFakeT3(scenario = "all", opts: { port?: number; speed?: number; epoch?: number; tailnet?: string; links?: string; machine?: string; digest?: string } = {}): FakeT3 {
   /** Ids this fake makes are its machine's, so two fakes in one deck never share one. */
   const own = (id: string) => (opts.machine ? `${opts.machine}-${id}` : id);
   const speed = opts.speed ?? 1;
@@ -215,6 +219,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
       branchPullRequest: null,
       lineage: { parentThreadId: null },
       latestVisibleMessage: null,
+      ...(t.handoff ? { handoff: t.handoff } : {}),
     };
   }
 
@@ -641,7 +646,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
       t.lastVisitedAt = now();
       await startRun(t, "Bench the new kernel against the old one.", async (turn) => {
         await turn.tool(...run("make bench"), 0);
-        await turn.say("HUD: the new kernel is 4% faster.\nNo regressions in the suite.");
+        await turn.say("The new kernel is 4% faster than the old one across the whole bench suite, and the scheduler test gained the most at 9%. No test regressed in the 212 that ran, and memory use stayed flat. The raw numbers are in bench/results.md if you want to compare the runs yourself.");
       });
     },
     async working() {
@@ -764,6 +769,48 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
     return { threadId: t.id, resumed: false, sequence: seq };
   }
 
+  // ---- A move to another machine, as T3's ThreadHandoff does it ----
+
+  /**
+   * `POST /fake/move?thread=&to=&env=`: this thread goes to the fake at `to`, which T3 knows as
+   * environment `env`. The copy here is `departing`, the other machine imports the thread under a
+   * new id (`thread:import:...`) and starts its continuation, and the copy here is `departed`.
+   */
+  async function move(q: URLSearchParams): Promise<Response> {
+    const t = threads.get(q.get("thread") ?? "");
+    const to = q.get("to");
+    if (!t || !to) return json({ error: "send thread and to" }, 400);
+    const handoffId = `handoff-${++ordinal}`;
+    const env = q.get("env") ?? "env-other";
+    t.handoff = { state: "departing", handoffId, environmentId: env, label: "the other machine" };
+    shellChanged(t);
+    console.log(`[fake-t3] move ${t.title}: departing`);
+    const landed = (await (await fetch(`${to}/fake/import`, { method: "POST", body: JSON.stringify({ sourceThreadId: t.id, handoffId, title: t.title }) })).json()) as { threadId: string };
+    await sleep(400);
+    t.handoff = { state: "departed", handoffId, environmentId: env, label: "the other machine", threadId: landed.threadId };
+    shellChanged(t);
+    console.log(`[fake-t3] move ${t.title}: departed as ${landed.threadId}`);
+    return json(landed);
+  }
+
+  /** The other side of a move: the thread lands idle under its import id, then its continuation runs. */
+  function importThread(body: Json): Json {
+    const id = `thread:import:${String(body.sourceThreadId)}-${String(body.handoffId)}`;
+    const t = newThread("x", projects[0]!.id.replace(opts.machine ? `${opts.machine}-` : "", ""), String(body.title));
+    threads.delete(t.id);
+    t.id = id;
+    threads.set(id, t);
+    shellChanged(t);
+    console.log(`[fake-t3] import ${t.title} as ${id}`);
+    setTimeout(() => {
+      void startRun(t, "This thread was just moved here from another machine. Continue where it left off.", async (turn) => {
+        await turn.tool(...run("make bench"), 12_000);
+        await turn.say("HUD: moved here and benched again.\nThe new kernel is still 4% faster.");
+      });
+    }, 300);
+    return { threadId: id };
+  }
+
   // ---- Transport ----
 
   const exit = (ws: Ws, requestId: string, result: { value: unknown } | { error: string }) =>
@@ -823,6 +870,14 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
         streams.set(requestId, { sub, set: new Set([sub]) });
         send(sub, [{ version: 1, type: "snapshot", config: { providers: PROVIDERS } }]);
         return;
+      }
+      // What a service's own session asks bob's T3 about its links (tailnet/fleet.ts), as T3 answers.
+      case "peerLinks.list":
+        return exit(ws, requestId, { value: { links: linked().map((l) => ({ environmentId: l.id, label: l.label, urls: l.urls, status: "active", lastReachedAt: l.lastReachedAt })) } });
+      case "peerLinks.pairClient": {
+        const m = linked().find((l) => l.id === payload.environmentId);
+        console.log(`[fake-t3] peerLinks.pairClient for ${String(payload.environmentId)}: ${m ? "a credential" : "unknown link"}`);
+        return exit(ws, requestId, m ? { value: { type: "credential", environmentId: m.id, label: m.label, urls: m.urls, credential: "FAKE-LINK", expiresAt: new Date(Date.now() + 180_000).toISOString() } } : { error: "This environment is no longer linked to that one." });
       }
       case "orchestration.getArchivedShellSnapshot":
         return exit(ws, requestId, { value: { snapshotSequence: seq, projects, threads: [...threads.values()].filter((t) => t.archivedAt).map(shellRow) } });
@@ -913,12 +968,20 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
       if (url.pathname.startsWith("/t3ven/v1/machines")) return machines(viaServe(req), url.pathname.replace(/^\/t3ven/, ""));
       if (url.pathname === "/oauth/token" && req.method === "POST") {
         return req.text().then((body) => {
-          const code = new URLSearchParams(body).get("subject_token");
+          const form = new URLSearchParams(body);
+          const code = form.get("subject_token");
           const ok = code === "FAKE-PAIR" || code === "FAKE-LINK";
-          console.log(`[fake-t3] pair ${ok ? "accepted" : "refused"}`);
-          return ok ? json({ access_token: "fake-paired", token_type: "Bearer", expires_in: 30 * 86_400 }) : json({ error: "invalid_grant" }, 400);
+          console.log(`[fake-t3] pair ${ok ? "accepted" : "refused"} for ${form.get("client_label")} with scope "${form.get("scope")}"`);
+          return ok ? json({ access_token: form.get("scope") === "orchestration:read" ? "fake-read" : "fake-paired", token_type: "Bearer", expires_in: 30 * 86_400 }) : json({ error: "invalid_grant" }, 400);
         });
       }
+      // The digest service mounted at /digest, as Tailscale Serve mounts it beside T3 on bob.
+      if (url.pathname.startsWith("/digest/") && opts.digest && existsSync(opts.digest)) {
+        const to = `${readFileSync(opts.digest, "utf8").trim()}${url.pathname.slice("/digest".length)}${url.search}`;
+        return fetch(to, { method: req.method, headers: req.headers, ...(req.method === "PUT" ? { body: req.body } : {}) }).then((res) => new Response(res.body, { status: res.status, headers: res.headers }));
+      }
+      if (url.pathname === "/fake/move" && req.method === "POST") return move(url.searchParams);
+      if (url.pathname === "/fake/import" && req.method === "POST") return req.json().then((body: Json) => json(importThread(body)));
       const tr = /^\/api\/orchestration\/threads\/([^/]+)\/transcript$/.exec(url.pathname);
       if (tr) {
         const t = threads.get(decodeURIComponent(tr[1]!));
@@ -977,7 +1040,7 @@ if (import.meta.main) {
     return i >= 0 ? args[i + 1] : undefined;
   };
   const scenario = args.find((a, i) => !a.startsWith("--") && !args[i - 1]?.startsWith("--")) ?? "all";
-  const fake = startFakeT3(scenario, { port: Number(flag("port") ?? 0), speed: Number(flag("speed") ?? 1), epoch: Date.now(), tailnet: flag("tailnet"), links: flag("links"), machine: flag("machine") });
+  const fake = startFakeT3(scenario, { port: Number(flag("port") ?? 0), speed: Number(flag("speed") ?? 1), epoch: Date.now(), tailnet: flag("tailnet"), links: flag("links"), machine: flag("machine"), digest: flag("digest") });
   await fake.ready;
   console.log(`fake T3 (${scenario}) on ${fake.origin}`);
 }

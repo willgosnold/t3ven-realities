@@ -45,6 +45,8 @@ ROWS = {
         ("A linked machine's address is in the build's network list", "Pocket reaches any machine; add the origin and repack"),
         ("A machine asleep leaves the deck within a minute", "Its last cards stay; acting on one fails in the strip"),
         ("Linked machines mint a session for the glasses", "T3 Code on that machine; the phone says Refused and why"),
+        ("A service's session on a machine stays read-only", "Revoke it there; the credential it came from carried access:write"),
+        ("A moved thread lands under a new id with the copy marked departed", "Two cards until T3's marker arrives; settle the copy"),
     ],
     "alerts": [
         ("Even app's notify poll carries the operator's login", "Allow its origin on pocket's Settings; ntfy, or T-3PO for Android"),

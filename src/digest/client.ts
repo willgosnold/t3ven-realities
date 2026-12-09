@@ -1,8 +1,8 @@
 // The app's link to the digest service: digests of the threads a screen watches, now and as they
 // come. The only app code that talks to the service. A digest never gates anything: with the
 // service unreachable, slow or off, nothing arrives and the screens keep the reply's first lines.
-import type { ThreadId } from "../t3/types.ts";
-import { decodeDigest, type Digest } from "./digest.ts";
+import { HOME_MACHINE, type MachineId, type ThreadId } from "../t3/types.ts";
+import { decodeDigest, digestMachine, type Digest } from "./digest.ts";
 
 /** Where the service is and the T3 bearer token it checks. */
 export interface DigestEndpoint {
@@ -12,8 +12,12 @@ export interface DigestEndpoint {
 }
 
 export interface DigestWatcher {
-  /** `fn` gets the thread's digest now, if there is one, and each new one, until the returned stop. */
-  watch(threadId: ThreadId, fn: (digest: Digest) => void): () => void;
+  /**
+   * `fn` gets the digest of the thread on `machine` now, if there is one, and each new one, until
+   * the returned stop. One service digests every machine's threads, so the machine names the
+   * thread with its id. Absent: the home machine.
+   */
+  watch(threadId: ThreadId, fn: (digest: Digest) => void, machine?: MachineId): () => void;
   /** The endpoint changed: drop what was read and connect again if anything watches. */
   reset(): void;
 }
@@ -46,6 +50,12 @@ const RETRY_MS = [2000, 5000, 15_000, 30_000];
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 
 const base = (url: string) => url.replace(/\/+$/, "");
+/** A thread on a machine: ids are unique per machine only. */
+const keyOf = (machine: MachineId, threadId: ThreadId) => `${machine}\n${threadId}`;
+const unkey = (key: string): [MachineId, ThreadId] => {
+  const i = key.indexOf("\n");
+  return [key.slice(0, i), key.slice(i + 1)];
+};
 const auth = (e: DigestEndpoint) => ({ authorization: `Bearer ${e.token}` });
 
 async function getJson(e: DigestEndpoint, path: string, fetchFn: Fetch, init?: RequestInit): Promise<unknown> {
@@ -57,27 +67,40 @@ async function getJson(e: DigestEndpoint, path: string, fetchFn: Fetch, init?: R
 export function digestWatcher(endpoint: () => DigestEndpoint | null, opts: { fetch?: Fetch; log?(msg: string): void } = {}): DigestWatcher {
   const fetchFn: Fetch = opts.fetch ?? ((input, init) => fetch(input, init));
   const log = opts.log ?? (() => {});
-  const watchers = new Map<ThreadId, Set<(d: Digest) => void>>();
-  const latest = new Map<ThreadId, Digest>();
+  /** By `keyOf`: a thread on one machine. */
+  const watchers = new Map<string, Set<(d: Digest) => void>>();
+  const latest = new Map<string, Digest>();
   let stream: AbortController | null = null;
   let retry: ReturnType<typeof setTimeout> | undefined;
   let failures = 0;
 
   /** Hands a digest to its watchers, once: a read after a reconnect repeats what the stream sent. */
   function deliver(d: Digest) {
-    if (JSON.stringify(latest.get(d.threadId)) === JSON.stringify(d)) return;
-    latest.set(d.threadId, d);
-    for (const fn of watchers.get(d.threadId) ?? []) fn(d);
+    const key = keyOf(digestMachine(d), d.threadId);
+    if (JSON.stringify(latest.get(key)) === JSON.stringify(d)) return;
+    latest.set(key, d);
+    for (const fn of watchers.get(key) ?? []) fn(d);
   }
 
-  async function read(ids: readonly ThreadId[]) {
+  /** One read per machine, for the threads watched there. */
+  async function read(keys: readonly string[]) {
     const e = endpoint();
-    if (!e || !ids.length) return;
-    const body = (await getJson(e, `/v1/digest?threads=${ids.map(encodeURIComponent).join(",")}`, fetchFn).catch(() => null)) as { digests?: unknown } | null;
-    for (const d of Array.isArray(body?.digests) ? body.digests : []) {
-      const digest = decodeDigest(d);
-      if (digest && watchers.has(digest.threadId)) deliver(digest);
+    if (!e) return;
+    const byMachine = new Map<MachineId, ThreadId[]>();
+    for (const key of keys) {
+      const [machine, threadId] = unkey(key);
+      byMachine.set(machine, [...(byMachine.get(machine) ?? []), threadId]);
     }
+    await Promise.all(
+      [...byMachine].map(async ([machine, ids]) => {
+        const on = machine === HOME_MACHINE ? "" : `&machine=${encodeURIComponent(machine)}`;
+        const body = (await getJson(e, `/v1/digest?threads=${ids.map(encodeURIComponent).join(",")}${on}`, fetchFn).catch(() => null)) as { digests?: unknown } | null;
+        for (const d of Array.isArray(body?.digests) ? body.digests : []) {
+          const digest = decodeDigest(d);
+          if (digest && watchers.has(keyOf(digestMachine(digest), digest.threadId))) deliver(digest);
+        }
+      }),
+    );
   }
 
   /** Follows the stream of new digests while anything watches, reconnecting after a pause. */
@@ -130,17 +153,18 @@ export function digestWatcher(endpoint: () => DigestEndpoint | null, opts: { fet
   }
 
   return {
-    watch(threadId, fn) {
-      let set = watchers.get(threadId);
-      if (!set) watchers.set(threadId, (set = new Set()));
+    watch(threadId, fn, machine = HOME_MACHINE) {
+      const key = keyOf(machine, threadId);
+      let set = watchers.get(key);
+      if (!set) watchers.set(key, (set = new Set()));
       set.add(fn);
-      const known = latest.get(threadId);
+      const known = latest.get(key);
       if (known) queueMicrotask(() => set!.has(fn) && fn(known));
-      void read([threadId]);
+      void read([key]);
       void follow();
       return () => {
         set!.delete(fn);
-        if (!set!.size) watchers.delete(threadId);
+        if (!set!.size) watchers.delete(key);
         if (!watchers.size) close();
       };
     },

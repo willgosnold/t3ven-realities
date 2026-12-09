@@ -4,6 +4,10 @@
 // operator does once in T3 Code. Then the pocket service's hub (tailnet/machines.ts) lists home's
 // links and gets a credential from the laptop, the app's pairing redeems it at the laptop
 // (src/config/machines.ts), and a client on that session streams the laptop's shell live.
+// Then the services: the digest service and the notifier on "home", each with its own session there
+// (tailnet/fleet.ts), hold read-only sessions on the laptop; one short Claude Haiku turn on the
+// laptop gets a digest (its reply fits, so no digest model is called) and a notification that names
+// the laptop.
 //
 //   bun scripts/machines-real.ts [--t3 <path to the t3 binary>]
 //
@@ -20,17 +24,27 @@ import { connectT3, type T3Client } from "../src/t3/client.ts";
 import type { ShellItem } from "../src/t3/types.ts";
 import { HUB_SCOPES, machinesRoute, t3Hub } from "../tailnet/machines.ts";
 import { t3Issue } from "../tailnet/session.ts";
+import { FLEET_HUB_SCOPES, tokenHub } from "../tailnet/fleet.ts";
+import { startDigest } from "../digest/service.ts";
+import { stubSummarize } from "../digest/model.ts";
+import { launchThread } from "../src/t3/commands.ts";
+import { writeFileSync } from "node:fs";
 
 const { values } = parseArgs({ options: { t3: { type: "string" } } });
 const versions = join(homedir(), ".t3/runtime/versions");
 const bin = values.t3 ?? join(versions, readdirSync(versions).filter((v) => v.includes("nightly")).sort().at(-1)!, "t3");
 
 const servers: { proc: ChildProcess; home: string }[] = [];
+/** The services' processes and folders, beside the servers. */
+const procs: ChildProcess[] = [];
+const temp: string[] = [];
 function cleanup() {
+  for (const p of procs) p.kill("SIGTERM");
   for (const s of servers) {
     s.proc.kill("SIGTERM");
     rmSync(s.home, { recursive: true, force: true });
   }
+  for (const dir of temp) rmSync(dir, { recursive: true, force: true });
 }
 process.on("exit", cleanup);
 
@@ -81,9 +95,9 @@ say(`home at ${home.origin}, laptop at ${laptop.origin}`);
 
 // The operator's one step, done here on throwaway servers: Linked environments on in both, then
 // home links to the laptop at full access with a pairing code from the laptop.
-for (const s of [home, laptop]) {
+for (const [s, name] of [[home, "home"], [laptop, "laptop"]] as const) {
   const admin = await live(s.origin, adminToken(s.home));
-  await admin.request("server.updateSettings", { patch: { linkedEnvironmentsEnabled: true } });
+  await admin.request("server.updateSettings", { patch: { linkedEnvironmentsEnabled: true, environmentName: name } });
   admin.close();
 }
 const code = (JSON.parse(cli(laptop.home, ["auth", "pairing", "create", "--ttl", "5m", "--json"])) as { credential?: string; code?: string });
@@ -128,5 +142,63 @@ for (let i = 0; i < 40 && threads < 0; i++) await Bun.sleep(250);
 onLaptop.close();
 if (threads < 0) throw new Error("the laptop's shell never arrived on the paired session");
 say(`the laptop's shell streams live on that session: ${threads} threads`);
+
+// The services on "home": each its own session there that may list links and ask for a credential.
+const serviceToken = (label: string) => t3Issue("10m", bin, FLEET_HUB_SCOPES)(label).then((i) => i.token);
+const readToken = cli(home.home, ["auth", "session", "issue", "--scope", "orchestration:read", "--ttl", "10m", "--token-only"]).trim();
+const work = mkdtempSync(join(tmpdir(), "t3ven-machines-services-"));
+temp.push(work);
+const digest = startDigest({
+  t3: { origin: home.origin, token: readToken },
+  machines: { hub: tokenHub(home.origin, await serviceToken("t3ven-digest-machines"), say), file: join(work, "digest-machines.json"), refreshMs: 2000 },
+  only: "",
+  summarize: stubSummarize,
+  settingsFile: join(work, "digest.json"),
+  defaultModel: "haiku",
+  log: (e) => ["digest", "machines", "read-failed"].includes(String((e as { event?: unknown }).event)) && say(`digest ${JSON.stringify(e)}`),
+});
+const notifyPort = freePort();
+writeFileSync(join(work, "tailnet.json"), JSON.stringify({ login: "op@tailnet" }));
+const notifier = spawn("bun", [join(import.meta.dir, "notify-watch.ts")], {
+  env: { ...process.env, VITE_T3_ORIGIN: home.origin, VITE_T3_TOKEN: readToken, T3VEN_HUB_TOKEN: await serviceToken("t3ven-notify-machines"), T3VEN_MACHINES_REFRESH_MS: "2000", T3VEN_NOTIFY_ALL: "1", NOTIFY_PORT: String(notifyPort), NOTIFY_MACHINES_FILE: join(work, "notify-machines.json"), T3VEN_TAILNET_FILE: join(work, "tailnet.json"), NTFY_TOPIC: "" },
+  stdio: ["ignore", "pipe", "pipe"],
+});
+procs.push(notifier);
+let notifyLog = "";
+notifier.stdout!.on("data", (d) => (notifyLog += d));
+notifier.stderr!.on("data", (d) => (notifyLog += d));
+const until = async (what: string, check: () => boolean | Promise<boolean>, ms = 60_000) => {
+  for (const end = Date.now() + ms; !(await check()); await Bun.sleep(250)) if (Date.now() > end) throw new Error(`never: ${what}`);
+};
+await until("the digest's session on the laptop", () => digest.status().machines === 1);
+await until("the notifier's session on the laptop", () => notifyLog.includes("machines: paired with laptop"));
+const sessions = JSON.parse(cli(laptop.home, ["auth", "session", "list", "--json"])) as { client?: { label?: string }; scopes?: string[] }[];
+const services = sessions.filter((s) => /^t3ven-(digest|notify)/.test(s.client?.label ?? "")).map((s) => `${s.client!.label}: ${(s.scopes ?? []).join(" ")}`);
+say(`the services' sessions on the laptop: ${JSON.stringify(services)}`);
+if (services.length !== 2 || services.some((s) => !s.endsWith(": orchestration:read"))) throw new Error("the services' sessions on the laptop are not two read-only sessions");
+
+// One short turn on the laptop, in a throwaway project there.
+const project = mkdtempSync(join(tmpdir(), "t3ven-machines-rig-"));
+temp.push(project);
+cli(laptop.home, ["project", "add", "--title", "rig", project]);
+const laptopAdmin = adminToken(laptop.home);
+const { projects } = (await (await fetch(`${laptop.origin}/api/projects`, { headers: { authorization: `Bearer ${laptopAdmin}` } })).json()) as { projects: { id: string; workspaceRoot: string }[] };
+const projectId = projects.find((p) => p.workspaceRoot === project)?.id;
+if (!projectId) throw new Error("the throwaway project did not register on the laptop");
+const driver = await live(laptop.origin, laptopAdmin);
+const { threadId } = (await driver.run(launchThread({ projectId, title: "bench the new kernel", text: "Reply with exactly this one line and nothing else: Bench done, the new kernel is 4% faster.", model: { instanceId: "claudeAgent", model: "claude-haiku-5-5" }, runtimeMode: "full-access" }))) as { threadId: string };
+driver.close();
+say(`a turn on the laptop: thread ${threadId}`);
+const on = (id: string) => fetch(`${digest.url}/v1/digest?threads=${encodeURIComponent(threadId)}&machine=${id}`, { headers: { authorization: `Bearer ${readToken}` } }).then((r) => r.json() as Promise<{ digests: unknown[] }>);
+await until("the laptop turn's digest", async () => (await on(machine.id)).digests.length > 0, 180_000);
+say(`its digest, keyed by the laptop: ${JSON.stringify((await on(machine.id)).digests[0])}`);
+const poll = () => fetch(`http://127.0.0.1:${notifyPort}/even/notify`, { method: "POST", headers: { "tailscale-user-login": "op@tailnet" }, body: "{}" }).then((r) => r.json() as Promise<{ notification: { available: boolean; title?: string } }>);
+let card: { available: boolean; title?: string } = { available: false };
+await until("the notification", async () => (card = (await poll()).notification).available, 60_000);
+say(`its notification: ${JSON.stringify(card.title)}`);
+if (!card.title?.endsWith("  laptop")) throw new Error("the notification does not name the laptop");
+digest.stop();
 say("PASS");
+// A T3 writes its settings as it stops, so wait for each before its home goes.
+await Promise.all([...procs, ...servers.map((s) => s.proc)].map((p) => (p.exitCode !== null ? null : new Promise((r) => (p.once("exit", r), p.kill("SIGTERM"))))));
 process.exit(0);

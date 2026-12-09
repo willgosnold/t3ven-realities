@@ -2,7 +2,7 @@
 # The ear, the notifier, pocket, the gateway and the digest as systemd user services on the T3
 # machine, and the lexicon's nightly rebuild as a timer. See docs/GO-LIVE.md.
 #
-#   scripts/services.sh install   # write the units, give the notifier and the digest read-only tokens once, start them all
+#   scripts/services.sh install   # write the units, give the notifier and the digest their T3 tokens once, start them all
 #   scripts/services.sh status    # each unit's state, and whether each answers
 #   scripts/services.sh logs      # follow the logs (journalctl)
 #   scripts/services.sh remove    # stop and delete the units, then print each session, token file and secret left, with the command that ends it
@@ -50,6 +50,18 @@ case "${1:-}" in
       (umask 077 && printf 'VITE_T3_ORIGIN=%s\nVITE_T3_TOKEN=%s\n' "$(sed -n 's/^VITE_T3_ORIGIN=//p' "$env_file")" "$token" > "$digest_env")
       echo "wrote $digest_env: a read-only T3 session for the digest service (t3ven-digest)"
     fi
+    # The notifier and the digest watch every machine this T3 links to: each gets a second session
+    # here that may list the links and ask a machine for a one-time credential, which it redeems
+    # there for a read-only session (tailnet/fleet.ts, docs/MACHINES.md). Added once, to an env file
+    # written before machines.
+    for f in "$env_file" "$digest_env"; do
+      if ! grep -q '^T3VEN_HUB_TOKEN=' "$f"; then
+        label="t3ven-$(basename "$f" .env)-machines"
+        token=$(t3 auth session issue --scope orchestration:read --scope access:read --scope access:write --ttl "${T3VEN_HUB_TTL:-365d}" --label "$label" --token-only)
+        (umask 077 && printf 'T3VEN_HUB_TOKEN=%s\n' "$token" >> "$f")
+        echo "added to $f: a session that lists this T3's links and asks them for read-only sessions ($label)"
+      fi
+    done
     mkdir -p "$units"
     for n in "${names[@]}"; do
       sed -e "s|@REPO@|$PWD|g" -e "s|@BUN@|$bun|g" -e "s|@T3@|$t3|g" "deploy/systemd/$n.service" > "$units/$n.service"
@@ -92,10 +104,12 @@ case "${1:-}" in
     else
       echo "  t3 auth session list, then t3 auth session revoke <id> for t3ven-notify, t3ven-gateway, t3ven-digest and each t3ven-pocket-* or t3ven-glasses-*"
     fi
-    # The files that hold those sessions' tokens, and the ear's and the gateway's secrets.
-    for f in "$env_file" "$gateway_env" "$digest_env" "${GATEWAY_SECRET_FILE:-${XDG_CONFIG_HOME:-$HOME/.config}/t3ven/gateway-secret}" "${EAR_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/t3ven-ear}/secret"; do
+    # The files that hold those sessions' tokens, the services' sessions on the other machines, and the ear's and the gateway's secrets.
+    machines_dir="${XDG_CONFIG_HOME:-$HOME/.config}/t3ven"
+    for f in "$env_file" "$gateway_env" "$digest_env" "$machines_dir/notify-machines.json" "$machines_dir/digest-machines.json" "${GATEWAY_SECRET_FILE:-${XDG_CONFIG_HOME:-$HOME/.config}/t3ven/gateway-secret}" "${EAR_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/t3ven-ear}/secret"; do
       [ -e "$f" ] && echo "  rm $f"
     done
+    echo "  on each linked machine, t3 auth session list shows the services' read-only sessions there (t3ven-notify, t3ven-digest, via this machine); revoke them there"
     echo "  tailscale serve status lists the paths that now lead nowhere; tailscale serve --https=443 --set-path <path> off removes one"
     echo "Kept on purpose: the ear's models in ${EAR_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/t3ven-ear}, its recordings and lexicon in ${EAR_DATA:-${XDG_DATA_HOME:-$HOME/.local/share}/t3ven-ear}, and the settings beside the env files."
     ;;

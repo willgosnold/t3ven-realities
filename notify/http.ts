@@ -1,12 +1,13 @@
 // The notifier's HTTP side: the Even app's poll and its widget, over the notifier's own state.
 import { admit, caller, funnelRefused, LOGIN_HEADER, trustFile, type Trust } from "../tailnet/trust.ts";
 import type { RefusalLog } from "../tailnet/refused.ts";
+import type { MachineId } from "../src/t3/types.ts";
 import { poll, still, widget, type Outbox, type Watch } from "./core.ts";
 
-/** What the notifier knows: the alerts waiting for the glasses, and the shell they came from. */
+/** What the notifier knows: the alerts waiting for the glasses, and each machine's shell they came from. */
 export interface Mailbox {
   outbox: Outbox;
-  watch: Watch;
+  watches: Map<MachineId, Watch>;
 }
 
 export interface NotifyHttpOptions {
@@ -38,7 +39,7 @@ export function notifyRoutes(box: Mailbox, opts: NotifyHttpOptions): (req: Reque
     const url = new URL(req.url);
     // The widget's line is a count, and it takes nothing, so the tailnet may read it.
     if (req.method === "GET" && url.pathname.endsWith("/widget")) {
-      box.outbox = still(box.outbox, box.watch, now());
+      box.outbox = still(box.outbox, box.watches, now());
       return Response.json({ status: widget(box.outbox) }, { headers: noStore });
     }
     if (opts.refused && url.pathname.endsWith("/v1/refused")) return opts.refused.route(req);
@@ -52,7 +53,7 @@ export function notifyRoutes(box: Mailbox, opts: NotifyHttpOptions): (req: Reque
     }
     const body = (await req.json().catch(() => ({}))) as { receivedIds?: unknown };
     const receivedIds = Array.isArray(body.receivedIds) ? body.receivedIds.filter((x): x is string => typeof x === "string") : [];
-    const r = poll(still(box.outbox, box.watch, now()), receivedIds);
+    const r = poll(still(box.outbox, box.watches, now()), receivedIds);
     box.outbox = r.outbox;
     opts.log({ route: "even-poll", recipient: req.headers.get("x-evenhub-recipient-id"), receivedIds, reply: r.reply });
     return Response.json(r.reply, { headers: noStore });

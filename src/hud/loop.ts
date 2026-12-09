@@ -8,9 +8,9 @@ import { screens } from "./screens/index.ts";
 import { trackRunStarts } from "./screens/thread.ts";
 import { menusOf, PROBE_HARDWARE, withHardware, type Profile } from "../surface/profile.ts";
 import { startCheck } from "./screens/check.ts";
-import { applyShellItems, emptyShell, mergeMachines, stoppedAt, waits, type Machines } from "./shell.ts";
-import { HOME_MACHINE } from "../t3/types.ts";
-import { effectKey, INPUT_MSGS, pop, push, top, type Destination, type Effect, type Msg, type Screen, type ScreenModule, type State, type Step } from "./state.ts";
+import { applyShellItems, emptyShell, mergeMachines, moves, stoppedAt, waits, type Machines } from "./shell.ts";
+import { HOME_MACHINE, type ThreadId } from "../t3/types.ts";
+import { effectKey, INPUT_MSGS, pop, push, top, type Destination, type Effect, type Msg, type Nav, type Screen, type ScreenModule, type State, type Step } from "./state.ts";
 
 const moduleOf = <S extends Screen>(s: S) => screens[s.kind] as unknown as ScreenModule<S>;
 
@@ -181,12 +181,22 @@ function slices(state: State, msg: Msg): State {
   }
 }
 
-/** The machines' shells, and the merged shell the screens read. */
+/** The machines' shells, and the merged shell the screens read. A screen on a thread T3 moved follows it to its new id. */
 function withMachines(state: State, machines: Machines): State {
   const shell = mergeMachines(machines);
   // A card put away here stays away until T3 agrees it no longer waits.
   const away = new Set([...state.away].filter((id) => { const t = shell.threads.get(id); return t && waits(t, state.now); }));
-  return { ...state, machines, away, shell, runStarts: trackRunStarts(state.shell, shell, state.runStarts) };
+  const moved = moves(shell);
+  const followed = moved.size ? state.nav.map((s) => follows(s, moved)) : state.nav;
+  // The stack stays the same object unless a screen is on a moved thread.
+  const nav = followed.every((s, i) => s === state.nav[i]) ? state.nav : (followed as unknown as Nav);
+  return { ...state, machines, away, shell, nav, runStarts: trackRunStarts(state.shell, shell, state.runStarts) };
+}
+
+/** The screen with the thread it is on replaced by the one T3 moved it to. */
+function follows(s: Screen, moved: ReadonlyMap<ThreadId, ThreadId>): Screen {
+  if (s.kind === "home") return s.at?.threadId && moved.has(s.at.threadId) ? { ...s, at: { ...s.at, threadId: moved.get(s.at.threadId)! } } : s;
+  return "threadId" in s && moved.has(s.threadId) ? ({ ...s, threadId: moved.get(s.threadId)! } as Screen) : s;
 }
 
 /** Pushes saved screens back over the root, up to the first one whose data is gone. */
