@@ -19,7 +19,10 @@ const said = (el: Element) => (el.textContent ?? "").replace(/\s+/g, " ").trim()
 export async function hand(root: () => HTMLElement): Promise<never> {
   function find(selector: string, name: string): HTMLElement {
     const all = [...root().querySelectorAll<HTMLElement>(selector)];
-    const hit = all.find((el) => said(el) === name) ?? all.find((el) => said(el).includes(name));
+    // What the operator can see first: a hidden card's button of the same name is not the one they tap.
+    const shown = all.filter((el) => el.getClientRects().length > 0);
+    const hit =
+      shown.find((el) => said(el) === name) ?? all.find((el) => said(el) === name) ?? shown.find((el) => said(el).includes(name)) ?? all.find((el) => said(el).includes(name));
     if (!hit) throw new Error(`no ${selector} says "${name}"; the page says: ${said(root()).slice(0, 300)}`);
     return hit;
   }
