@@ -3,7 +3,7 @@
 import type { ThreadShell } from "../../t3/types.ts";
 import { openThread } from "../open.ts";
 import { fitRow, type Item } from "../page.ts";
-import { runStart, shortProject, workingThreads } from "../shell.ts";
+import { machineTag, runStart, shortProject, workingThreads } from "../shell.ts";
 import type { Screen, ScreenModule, State } from "../state.ts";
 import { asciiLine } from "../text.ts";
 
@@ -29,12 +29,11 @@ function elapsed(start: string | null, now: number): string {
 
 const MAX_ROWS = 20;
 
-/** `web: refactor billing  15m`. The title gives way first, so the project and time always show. */
+/** `web: refactor billing  15m  bob`. The title gives way first, so the project, time and machine always show. */
 function rowLabel(state: State, t: ThreadShell): string {
   const project = shortProject(state.shell, t);
   const head = project ? `${project}: ` : "";
-  const time = elapsed(runStart(t, state.runStarts), state.now);
-  const tail = time ? `  ${time}` : "";
+  const tail = [elapsed(runStart(t, state.runStarts), state.now), machineTag(t)].filter(Boolean).map((p) => `  ${p}`).join("");
   return head + fitRow(asciiLine(t.title), head + tail) + tail;
 }
 

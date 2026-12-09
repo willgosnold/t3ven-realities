@@ -6,7 +6,7 @@ import { openThread, putAway, talk, talkTo } from "../open.ts";
 import type { Item } from "../page.ts";
 import { launchCandidates } from "../../t3po/undo.ts";
 import { notify } from "../notice.ts";
-import { attention, deck, isT3po, pendingApproval, threadName } from "../shell.ts";
+import { attention, deck, isT3po, machineTag, pendingApproval, threadName } from "../shell.ts";
 import { pop, push, type Screen, type ScreenModule, type State } from "../state.ts";
 import { replyRows, sendRow, suggestionLabel, wantSuggestion } from "./quick.ts";
 
@@ -32,7 +32,7 @@ export const card: ScreenModule<Card> = {
       ...(pendingApproval(t) ? [] : [{ label: "Snooze", target: { kind: "card", threadId, action: "snooze" } } as const]),
       { label: "Settle", target: { kind: "card", threadId, action: "settle" } },
     ];
-    return { strip: { text: threadName(state.shell, t), aside: glyph.trim() }, body: { kind: "menu", items: rows } };
+    return { strip: { text: threadName(state.shell, t), aside: [glyph.trim(), machineTag(t)].filter(Boolean).join(" ") }, body: { kind: "menu", items: rows } };
   },
 
   update(state, s, msg) {

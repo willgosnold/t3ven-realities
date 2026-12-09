@@ -1,6 +1,6 @@
 // Now: the threads waiting for the operator, one card at a time, like T3 Code's sidebar. Swipe
 // for the next card. The body is one text container, so a swipe is a text update in place.
-import { HOME_MACHINE, type ConnectionStatus, type ThreadShell } from "../../t3/types.ts";
+import type { ConnectionStatus, ThreadShell } from "../../t3/types.ts";
 import { grid, type Grid, type Page } from "../page.ts";
 import { attention, deck, stoppedAt, threadName, workingThreads } from "../shell.ts";
 import { push, replace, wantDigest, type Effect, type Screen, type ScreenModule, type State, type Step } from "../state.ts";
@@ -18,11 +18,8 @@ const CONNECTION: Record<ConnectionStatus, string> = { live: "", connecting: "co
 
 const MACHINE_PX = 150;
 
-/** The card's machine, only while the deck holds cards from more than one machine. */
-function machineOf(cards: readonly ThreadShell[], t: ThreadShell | undefined): string {
-  if (!t?.machine || new Set(cards.map((c) => c.machine?.id ?? HOME_MACHINE)).size < 2) return "";
-  return fitWidth(asciiLine(t.machine.label), MACHINE_PX);
-}
+/** The card's machine, on every card: where a thread runs is a fact the operator always sees. */
+const machineOf = (t: ThreadShell | undefined): string => (t?.machine?.label ? fitWidth(asciiLine(t.machine.label), MACHINE_PX) : "");
 
 /** The deck and the position on screen. `index === cards.length` is the base card. */
 function shown(state: State, s: Home): { cards: ThreadShell[]; index: number } {
@@ -124,7 +121,7 @@ export const home: ScreenModule<Home> = {
     const t = cards[index];
     const where = t ? `${index + 1}/${cards.length}  ${stopped(t, state.now)}` : cards.length ? `${cards.length} waiting` : "Now";
     return {
-      strip: { text: where, aside: state.connection === "live" ? machineOf(cards, t) : CONNECTION[state.connection] },
+      strip: { text: where, aside: state.connection === "live" ? machineOf(t) : CONNECTION[state.connection] },
       body: { kind: "text", text: t ? face(state, t) : baseFace(state, cards.length) },
     };
   },

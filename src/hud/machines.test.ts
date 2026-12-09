@@ -3,9 +3,9 @@ import { HOME_MACHINE, type Machine, type ShellItem } from "../t3/types.ts";
 import { view } from "./loop.ts";
 import { layout } from "./page.ts";
 import { deck } from "./shell.ts";
-import { initialState, top, type Msg, type State } from "./state.ts";
+import { initialState, push, top, type Msg, type State } from "./state.ts";
 import { G2 } from "../surface/profile.ts";
-import { T0, asking, clock, finished, run, snapshot } from "./screens/fixtures.ts";
+import { T0, asking, clock, finished, run, snapshot, working } from "./screens/fixtures.ts";
 
 const BOB: Machine = { id: HOME_MACHINE, label: "bob" };
 const LAPTOP: Machine = { id: "env-laptop", label: "elitebook" };
@@ -30,10 +30,10 @@ describe("machines: one deck from every machine", () => {
     expect(seen).toEqual(["bob", "elitebook", "bob"]);
   });
 
-  test("no card names a machine while every card comes from one, even with another connected", () => {
+  test("every card names its machine, with another connected that has no cards", () => {
     const state = run(home(BOB), shellOf(LAPTOP, [snapshot(3, [])])).state;
     expect(deck(state).length).toBe(2);
-    expect(aside(state)).toBe("");
+    expect(aside(state)).toBe("bob");
   });
 
   test("words from a linked machine's card go to that card's thread", () => {
@@ -50,7 +50,7 @@ describe("machines: one deck from every machine", () => {
     state = run(state, { type: "machine.gone", id: LAPTOP.id }).state;
     expect(deck(state).map((t) => t.id)).toEqual(["b2", "b1"]);
     expect(top(state).kind).toBe("home");
-    expect(aside(state)).toBe("");
+    expect(aside(state)).toBe("bob");
   });
 
   test("back from sleep, its cards return without a peek on resting glasses", () => {
@@ -75,20 +75,72 @@ describe("machines: one deck from every machine", () => {
   });
 });
 
-describe("machines: one machine looks as it always did", () => {
-  test("the home machine named or not, every page is the same, with no label and no tag", () => {
-    const named = home(BOB);
-    const plain = home();
-    for (let a = named, b = plain, i = 0; i < 3; i++, a = run(a, next).state, b = run(b, next).state) {
-      expect(layout(view(a), G2)).toEqual(layout(view(b), G2));
-      expect(aside(a)).toBe("");
-    }
-    expect(deck(named).every((t) => t.machine === undefined)).toBe(true);
+describe("machines: one machine still names it", () => {
+  test("with the home machine alone, every card names it", () => {
+    let state = home(BOB);
+    const seen: string[] = [];
+    for (let i = 0; i < 2; i++, state = run(state, next).state) seen.push(aside(state));
+    expect(seen).toEqual(["bob", "bob"]);
+    expect(deck(home(BOB)).every((t) => t.machine?.label === "bob")).toBe(true);
   });
 
-  test("with the only other machine asleep, the deck is home's own again, untagged", () => {
+  test("with the only other machine asleep, home's cards still name it", () => {
     const state = run(laptopJoins(home(BOB)), { type: "machine.gone", id: LAPTOP.id }).state;
-    expect(state.shell).toBe(state.machines.get(HOME_MACHINE)!.shell);
-    expect(layout(view(state), G2)).toEqual(layout(view(home(BOB)), G2));
+    expect(aside(state)).toBe("bob");
+  });
+
+  test("a Working row names its machine", () => {
+    const state = run(laptopJoins(home(BOB)), shellOf(LAPTOP, [{ kind: "thread.updated", sequence: 4, location: "active", thread: working("l3", 7) }])).state;
+    const rows = view(push(state, { kind: "working" })).body;
+    expect(rows.kind === "menu" && rows.items.map((r) => r.label)).toEqual([expect.stringMatching(/elitebook$/)]);
+  });
+});
+
+describe("machines: a thread T3 moves to another machine", () => {
+  const MOVED = "thread:import:abc";
+  /** The copy left on the laptop, and the continuation on bob, as T3 shows a move. */
+  const departed = { ...finished("l1"), continuesAs: MOVED };
+  const arriving = { ...finished(MOVED), status: "idle" as const, latestRunId: null, latestRunCompletedAt: null };
+  const continuing = { ...working(MOVED, 1), latestRunId: "run-moved" };
+  const done = { ...finished(MOVED), latestRunId: "run-moved", updatedAt: "2026-01-01T00:10:00.000Z", latestRunCompletedAt: "2026-01-01T00:10:00.000Z" };
+  const onBob = (sequence: number, thread: ReturnType<typeof finished>): Msg => shellOf(BOB, [{ kind: "thread.updated", sequence, location: "active", thread }]);
+  const onLaptop = (sequence: number, thread: ReturnType<typeof finished>): Msg => shellOf(LAPTOP, [{ kind: "thread.updated", sequence, location: "active", thread }]);
+  const ids = (s: State) => deck(s).map((t) => `${t.id}@${t.machine?.label}`);
+
+  test("one card throughout: arriving, the copy departing, the continuation at work, then done", () => {
+    let state = laptopJoins(home(BOB));
+    expect(ids(state)).toContain("l1@elitebook");
+    state = run(state, onBob(11, arriving)).state;
+    expect(ids(state).filter((id) => id.startsWith("l1") || id.startsWith(MOVED))).toEqual(["l1@elitebook"]);
+    state = run(state, onLaptop(4, departed), onBob(12, continuing)).state;
+    expect(ids(state).filter((id) => id.startsWith("l1") || id.startsWith(MOVED))).toEqual([]);
+    state = run(state, onBob(13, done)).state;
+    expect(ids(state).filter((id) => id.startsWith("l1") || id.startsWith(MOVED))).toEqual([`${MOVED}@bob`]);
+  });
+
+  test("the arrival and the departure raise no peek; the continuation's own finish does", () => {
+    let state = run(laptopJoins(home(BOB)), { type: "rest.settings", settings: { afterMs: 10_000, count: true } }).state;
+    state = run(state, { type: "rest.due", id: state.rest.id }).state;
+    state = run(state, onBob(11, arriving), onLaptop(4, departed), onBob(12, continuing)).state;
+    expect(state.rest.kind).toBe("resting");
+    state = run(state, onBob(13, done)).state;
+    expect(state.rest).toMatchObject({ kind: "peek", threadIds: [MOVED] });
+  });
+
+  test("the thread screen open on it follows it to its new id and machine, and shows the continuation at work", () => {
+    let state = run(laptopJoins(home(BOB)), next, tap, { type: "tap", target: { kind: "card", threadId: "l1", action: "open" } }).state;
+    expect(top(state)).toEqual({ kind: "thread", threadId: "l1" });
+    state = run(state, onBob(11, arriving), onBob(12, continuing), onLaptop(4, departed)).state;
+    expect(top(state)).toEqual({ kind: "thread", threadId: MOVED });
+    expect(view(state).strip?.aside).toMatch(/^> .*bob$/);
+  });
+
+  test("the Now cursor on the card stays on it when the move lands after the continuation stopped", () => {
+    let state = run(laptopJoins(home(BOB)), next).state;
+    expect(aside(state)).toBe("elitebook");
+    state = run(state, onBob(11, arriving), onBob(12, done), onLaptop(4, departed)).state;
+    expect(top(state)).toMatchObject({ kind: "home", at: { threadId: MOVED } });
+    expect(aside(state)).toBe("bob");
+    expect(ids(state).filter((id) => id.startsWith("l1") || id.startsWith(MOVED))).toEqual([`${MOVED}@bob`]);
   });
 });
