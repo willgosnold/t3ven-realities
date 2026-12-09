@@ -458,7 +458,9 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
    */
   const concierge = (t3po: Thread): Script => async (turn, text) => {
     if (text === T3PO_INSTRUCTIONS || !/new thread|start/i.test(text)) return reply(turn, text);
-    const there = linked().find((m) => new RegExp(`\\b${m.label}\\b`, "i").test(text));
+    // The ear may hear "elitebook" as "elite book".
+    const squashed = text.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const there = linked().find((m) => squashed.includes(m.label.toLowerCase().replace(/[^a-z0-9]/g, "")));
     if (there) {
       const sender = { environmentId, threadId: t3po.id, title: t3po.title };
       const res = await fetch(`${there.urls[0]}/fake/launch`, { method: "POST", body: JSON.stringify({ title: "fix the oauth redirect", sender, createdAt: now() }), signal: AbortSignal.timeout(3000) }).then(
@@ -801,8 +803,15 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
     firstMessage(t);
     console.log(`[fake-t3] launch ${t.title} in ${project.id} for ${String(sender.title)} on another machine`);
     shellChanged(t);
+    // It stops on a question, so it is a card of its own while it still counts as working for Undo.
     void startRun(t, "Fix the OAuth redirect.", async (work) => {
-      for (let i = 0; i < 240; i++) await work.tool(...read(`/fake/rig/src/auth/${i % 6}.ts`), 15_000);
+      await work.tool(...read("/fake/rig/src/auth/redirect.ts"), 0);
+      await work.ask([{
+        id: "url", header: "Redirect", question: "Keep the redirect on /callback, or move it to /auth/done?",
+        options: [{ label: "Keep /callback", description: "No config change." }, { label: "Move it", description: "Update the provider too." }],
+        multiSelect: false,
+      }]);
+      await work.say("HUD: redirect fixed.");
     });
     return { threadId: t.id, project: project.title };
   }
