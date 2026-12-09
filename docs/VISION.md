@@ -60,7 +60,8 @@ has not seen, `x` failed, `>` working, `!` waiting for an approval (rare), two s
 
 - **Now** (home). The threads waiting for the operator, one card at a time, and a count, from
   every machine; a card names its machine when the deck mixes them. A tap
-  opens the card's menu: send T3 Code's suggested reply, answer or open, talk, snooze, settle. After
+  opens the card's menu: send T3 Code's suggested reply, answer or open, talk, move it to another
+  machine, snooze, settle. After
   the last card, the base card says how many agents work and lists them under **Working**.
 - **Thread**. Live ticker of what the agent is doing, then its latest reply, outcome first, paged
   when it is long.
@@ -68,7 +69,8 @@ has not seen, `x` failed, `>` working, `!` waiting for an approval (rare), two s
 - **Actions**. Talk, interrupt while it works, quick replies, settle.
 - **Voice**. Listening, then the transcript, then confirm.
 - **T-3PO** has no screen of its own. Speak on Now and the concierge thread starts the work in
-  the right project.
+  the right project, on the machine the words name, or the one that has the project. Its reply
+  says where.
 
 ## Architecture decisions
 
@@ -104,4 +106,7 @@ has not seen, `x` failed, `>` working, `!` waiting for an approval (rare), two s
    machine only while the deck holds cards from more than one. Words go to the card's machine. A
    machine out of reach is asleep, not an error: its cards leave and the phone page says since
    when. T3's own forwarding was not enough: it relays one thread's stream, not the thread list,
-   sending or approving (`docs/MACHINES.md`).
+   sending or approving (`docs/MACHINES.md`). T-3PO stays on the home machine and works on every
+   one: it asks T3 for the machines each time, so its instructions name none, launches where the
+   words point over T3's own link, and its Undo reaches any machine. A move is T3's own, from the
+   card's menu, since no T3 tool lets an agent move another thread.

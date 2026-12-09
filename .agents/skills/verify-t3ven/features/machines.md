@@ -15,6 +15,7 @@ phone page's Machines card says since when. When it answers again its cards come
 - `machines-send`: `Merge it` on the laptop's card reaches the laptop's T3 only.
 - `machines-asleep`: the laptop stops; its card leaves; the phone reads `Asleep since <time>`.
 - `machines-back`: the laptop answers again; its card returns with no input; the phone reads `Connected`.
+- `machines-move`: `Move to <machine>` on a card. Refused with T3's reason in a few words (`No project on fake T3`); a move from bob to the laptop takes the card off bob and it returns from the laptop.
 - `machines-refused`: a link below full access, a T3 too old, or an address outside `app.json`
   shows `Refused` with what to do (unit tests, `src/app/machines.test.ts`, `src/config/machines.test.ts`).
 
@@ -44,6 +45,17 @@ and writes the fake bob's links file (`j.linksFile()`).
 - The laptop starts again on the same port: within 45 s Now holds 3 cards and the laptop's card is
   back (`07`); the phone reads `elitebook Connected` (`08`).
 
+**Move** (`bun scripts/verify.ts run machines-move`, scenario `finished` on bob, `laptop` on the
+laptop, which links back to bob through a links file of its own):
+
+- On the laptop's `rig: bench the new kernel` card, tap: the menu holds `Move to fake T3`, the
+  cursor not on it (`move-01`). Choose it: the strip says `Moving`, then `No project on fake T3`
+  (bob has no `rig`), bob logs no `import`, and the card stays (`move-02`).
+- On bob's `api: fix the oauth redirect loop...` card, choose `Move to elitebook`: bob logs
+  `moved fix the oauth redirect loop... to elitebook`, the laptop `import ... from fake T3 into
+  elitebook-proj-api`, the strip `Moved to elitebook`, and the card comes back naming `elitebook`
+  with `picked up on elitebook.` (`move-03`). No card on bob holds it.
+
 `bun scripts/machines-real.ts` proves the same path against two throwaway real T3 servers (the
 nightly under `~/.t3/runtime/versions`, temporary homes and ports): link at full access, the hub's
 list and credential, the redeem, a live shell on the second. Its last run is in
@@ -58,5 +70,9 @@ list and credential, the redeem, a live shell on the second. Its last run is in
 - A cold start restores the screen and the card the operator was on, so a journey finds a card by
   swiping from the first one, not by its index.
 - Pocket's strip aside ends `ear` while the open ear listens: match the label, not the line's end.
+- The fake answers `threadHandoff.options` from its links file and each linked fake's `/api/projects`
+  (a project matches by title), and `threadHandoff.start` by posting the conversation to the
+  other fake's `/fake/import`. Real T3 matches by repository and moves the git work too:
+  `scripts/t3po-machines-real.ts` proves that on two throwaway servers.
 - The app asks bob for its machines when the home socket goes live, on every wake, and every
   5 minutes. A link made while the app is open shows at the next of those.

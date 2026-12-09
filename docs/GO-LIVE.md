@@ -156,6 +156,9 @@ in `t3 auth session list`, with `orchestration:read` and `orchestration:operate`
       enter its address, such as `https://elitebook.tail3b824a.ts.net`), at full access, the
       highest level. When the machine already links to bob at full access, T3 fetches the code itself;
       otherwise run `t3 pair` on the machine and paste its code into T3 Code, not here.
+    - To move a thread from the machine to bob (`Move to bob` on its card), the machine links to
+      bob too: on the machine, Settings > Connections > **Link to another machine**, pick bob, at
+      full access. T3 moves a thread only over its own machine's links.
 
     Then open pocket's Settings, or the phone page in the Even app: the **Machines** card lists the
     machine as `Connected` within a minute, and its cards join Now, each naming its machine. bob's
@@ -163,6 +166,9 @@ in `t3 auth session list`, with `orchestration:read` and `orchestration:operate`
     list` on bob shows its own session as `t3ven-machines`, and the machine's Connections list
     shows the glasses as `T3ven glasses` (or `T3ven pocket`). A machine shut for the night reads
     `Asleep since <time>`, and its cards come back when it wakes. `Refused` says what to fix.
+    T-3PO starts work there when the words name it, or name a project only it has; press Reset
+    T-3PO on the phone page once, so T-3PO has the instructions that know the machines (v7). The
+    gateway service lists the same machines for T-3PO for Android after its next restart.
     The packaged glasses app reaches only addresses in `app.json`: bob's and elitebook's are
     there. For another, such as the MacBook, add its `https://<name>.tail3b824a.ts.net` to
     `app.json` and to `ALLOWED_ORIGINS` in `src/config/pairing.ts`, then ship the glasses app

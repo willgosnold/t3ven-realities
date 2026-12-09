@@ -45,6 +45,10 @@ ROWS = {
         ("A linked machine's address is in the build's network list", "Pocket reaches any machine; add the origin and repack"),
         ("A machine asleep leaves the deck within a minute", "Its last cards stay; acting on one fails in the strip"),
         ("Linked machines mint a session for the glasses", "T3 Code on that machine; the phone says Refused and why"),
+        ("A linked machine's clock agrees with bob's", "Say undo that to T-3PO; or stop it on its card"),
+        ("A move takes the work that matters", "Move it back; T3 Code's Move is the same call"),
+        ("T-3PO sees every machine through T3's link list", "Start on bob, then Move to the machine from its card"),
+        ("The other machine links back for a move", "Move from bob's side; T3 Code's Move on the machine"),
     ],
     "alerts": [
         ("Even app's notify poll carries the operator's login", "Allow its origin on pocket's Settings; ntfy, or T-3PO for Android"),
