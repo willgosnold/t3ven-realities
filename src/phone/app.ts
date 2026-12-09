@@ -34,6 +34,7 @@ import { activeSession, type Live, type PhoneState } from "./state.ts";
 import { digestUrl, loadDigestAddress, parseDigestAddress, saveDigestAddress } from "../config/digest.ts";
 import { readDigestSettings, writeDigestSettings, type DigestEndpoint, type DigestSettings } from "../digest/client.ts";
 import { readEarSettings, writeEarSettings, type Correction, type EarSettings } from "../voice/earSettings.ts";
+import { readCorrectionStats } from "../voice/corrections.ts";
 import { NO_MODELS, type ModelsView, type Remote } from "./models.ts";
 import { NO_WAKE, type WakeView } from "./wake.ts";
 import { parseWakePhrases } from "../voice/address.ts";
@@ -305,9 +306,13 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
     models = { ...models, digest: { url: endpoint.url, custom: digestAddress !== null, state: { kind: "loading" } }, ear: earNow ? { kind: "loading" } : null };
     draw();
     const settle = <T,>(p: Promise<T>): Promise<Remote<T>> => p.then((value) => ({ kind: "ok", value, saving: false, failed: false }), (e) => ({ kind: "unavailable", why: why(e) }));
-    const [d, e] = await Promise.all([settle(readDigestSettings(endpoint, fetchFn)), earNow ? settle(readEarSettings(earNow, fetchFn)) : Promise.resolve(null)]);
+    const [d, e, c] = await Promise.all([
+      settle(readDigestSettings(endpoint, fetchFn)),
+      earNow ? settle(readEarSettings(earNow, fetchFn)) : Promise.resolve(null),
+      earNow ? readCorrectionStats(earNow, fetchFn).catch(() => null) : Promise.resolve(null),
+    ]);
     if (asked !== modelsRead) return;
-    models = { ...models, digest: { ...models.digest, state: d }, ear: e };
+    models = { ...models, digest: { ...models.digest, state: d }, ear: e, corrections: c };
     draw();
   }
 

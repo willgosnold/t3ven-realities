@@ -1,0 +1,18 @@
+journey models-timing: simulator, feature models, fake scenario digest, ?rest=never, ready in 32 s
+= /Now|agent working|1\/1/
+    1/1 done just now
+    api: add rate limit to the public api
+    
+    Rate limit added to the public API
+    Each token gets 100 requests a minute
+    Four new tests pass
+    ____________________________________________________________
+> reload the page: cold start
+> phone: scroll to "Voice correction"
+= phone /In time 67 of 72 in the last day, 3 of them yours\. Typical 1\.\d s, slow ones 1\.\d s\./
+# shot docs/shots/correction-watch/01-timing-good.png (phone)
+> reload the page: cold start
+> phone: scroll to "Voice correction"
+= phone /In time 43 of 72 in the last day, 3 of them yours\. Typical 1\.\d s, slow ones 2\.\d s\.\s*Too many come later than 1\.5 s, and a late one leaves your words as heard\. Haiku 5\.5 at low effort is already the fastest pick/
+# shot docs/shots/correction-watch/02-timing-bad.png (phone)
+PASS

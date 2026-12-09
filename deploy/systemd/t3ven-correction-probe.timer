@@ -1,0 +1,10 @@
+[Unit]
+Description=Time the ear's correction three times an hour
+
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=20m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

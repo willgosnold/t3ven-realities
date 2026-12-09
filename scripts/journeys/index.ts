@@ -11,6 +11,7 @@ import { machinesMovePocket, machinesMoveSim, machinesPocket, machinesSim } from
 import { menus } from "./menus.ts";
 import { menusSends, menusSendsList } from "./menus-sends.ts";
 import { models } from "./models.ts";
+import { modelsTiming } from "./models-timing.ts";
 import { notify } from "./notify.ts";
 import { next } from "./next.ts";
 import { now } from "./now.ts";
@@ -56,6 +57,7 @@ export const JOURNEYS: Record<string, Journey> = {
   "menus-sends": menusSends,
   "menus-sends-list": menusSendsList,
   models,
+  "models-timing": modelsTiming,
   notify,
   next,
   now,

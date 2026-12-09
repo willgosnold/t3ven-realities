@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The ear, the notifier, pocket, the gateway and the digest as systemd user services on the T3
-# machine, and the lexicon's nightly rebuild as a timer. See docs/GO-LIVE.md.
+# machine, the lexicon's nightly rebuild and the hourly correction probe as timers. See docs/GO-LIVE.md.
 #
 #   scripts/services.sh install   # write the units, give the notifier and the digest their T3 tokens once, start them all
 #   scripts/services.sh status    # each unit's state, and whether each answers
@@ -13,6 +13,7 @@ cd "$(dirname "$0")/.."
 units="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 env_file="${XDG_CONFIG_HOME:-$HOME/.config}/t3ven/notify.env"
 names=(t3ven-ear t3ven-notify t3ven-pocket t3ven-gateway t3ven-digest)
+timers=(t3ven-lexicon t3ven-correction-probe)
 gateway_env="${XDG_CONFIG_HOME:-$HOME/.config}/t3ven/gateway.env"
 digest_env="${XDG_CONFIG_HOME:-$HOME/.config}/t3ven/digest.env"
 
@@ -66,8 +67,10 @@ case "${1:-}" in
     for n in "${names[@]}"; do
       sed -e "s|@REPO@|$PWD|g" -e "s|@BUN@|$bun|g" -e "s|@T3@|$t3|g" "deploy/systemd/$n.service" > "$units/$n.service"
     done
-    sed -e "s|@REPO@|$PWD|g" -e "s|@BUN@|$bun|g" deploy/systemd/t3ven-lexicon.service > "$units/t3ven-lexicon.service"
-    cp deploy/systemd/t3ven-lexicon.timer "$units/t3ven-lexicon.timer"
+    for n in "${timers[@]}"; do
+      sed -e "s|@REPO@|$PWD|g" -e "s|@BUN@|$bun|g" "deploy/systemd/$n.service" > "$units/$n.service"
+      cp "deploy/systemd/$n.timer" "$units/$n.timer"
+    done
     systemctl --user daemon-reload
     systemctl --user enable "${names[@]/%/.service}"
     # T3VEN_RESTART names the units to restart (scripts/deploy.sh sets it, maybe empty); unset, all of them.
@@ -75,25 +78,26 @@ case "${1:-}" in
     restart=(${T3VEN_RESTART-${names[*]}})
     [ ${#restart[@]} -eq 0 ] || systemctl --user restart "${restart[@]/%/.service}"
     systemctl --user start "${names[@]/%/.service}"
-    systemctl --user enable --now t3ven-lexicon.timer
+    systemctl --user enable --now "${timers[@]/%/.timer}"
     echo "the lexicon rebuilds each night; build it now with: systemctl --user start t3ven-lexicon"
+    echo "the correction probe times the ear's correction each hour; read it with: bun scripts/correction-report.ts"
     [ "$(loginctl show-user "$USER" -p Linger --value)" = yes ] ||
       echo "To keep them running after logout and start them at boot, run: sudo loginctl enable-linger $USER"
     echo "restarted ${restart[*]:-none}, started any not running. The ear loads its models and pocket builds for a few seconds; then: scripts/services.sh status"
     ;;
   status)
-    systemctl --user --no-pager --lines=0 status "${names[@]/%/.service}" t3ven-lexicon.timer | grep -E '^●|Active:|Trigger:' || true
+    systemctl --user --no-pager --lines=0 status "${names[@]/%/.service}" "${timers[@]/%/.timer}" | grep -E '^●|Active:|Trigger:' || true
     probe
     ;;
   logs)
     exec journalctl --user -f -u t3ven-ear -u t3ven-notify -u t3ven-pocket -u t3ven-gateway -u t3ven-digest
     ;;
   remove)
-    systemctl --user disable --now "${names[@]/%/.service}" t3ven-lexicon.timer 2>/dev/null || true
+    systemctl --user disable --now "${names[@]/%/.service}" "${timers[@]/%/.timer}" 2>/dev/null || true
     for n in "${names[@]}"; do rm -f "$units/$n.service"; done
-    rm -f "$units/t3ven-lexicon.service" "$units/t3ven-lexicon.timer"
+    for n in "${timers[@]}"; do rm -f "$units/$n.service" "$units/$n.timer"; done
     systemctl --user daemon-reload
-    echo "removed ${names[*]} and the lexicon timer. Left behind, with the commands that finish the job:"
+    echo "removed ${names[*]} and the timers ${timers[*]}. Left behind, with the commands that finish the job:"
     # The T3 sessions: the three services' own, and the ones pocket issued to the operator's devices.
     if command -v t3 >/dev/null; then
       t3 auth session list --json | bun -e '

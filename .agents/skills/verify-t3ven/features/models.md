@@ -16,6 +16,11 @@ service that does not answer, or is older, shows its row as unavailable with `Tr
 - `models-fixed`: `Fixed, no choice`: one read-only line, as the ear reports it at `/settings`:
   Moonshine, Silero VAD and the lexicon's Piper voices. No line without an ear that reports it.
 - `models-correction`: `Voice correction`: model and effort, or Off; applies from the next words.
+- `models-correction-timing`: under `Voice correction`, one line from the ear's
+  `/v1/corrections`: `In time N of M in the last day ... Typical x s, slow ones y s.` A second,
+  red line only when fewer than 8 in 10 of at least 5 arrived in time, saying what to change.
+  No line before the ear has counted any, or from an ear older than the route. Journey
+  `models-timing`.
 - `models-engine`: `Voice engine`: the engines on disk; applies when the ear restarts.
 - `models-unavailable`: an unreachable service's row says `Unavailable` and offers `Try again`.
 
@@ -25,7 +30,8 @@ service that does not answer, or is older, shows its row as unavailable with `Tr
 
 ## Driving it with verify.ts
 
-Run `bun scripts/verify.ts run models`.
+Run `bun scripts/verify.ts run models`, and `bun scripts/verify.ts run models-timing` for the
+timing line.
 
 Preconditions:
 
@@ -36,6 +42,12 @@ Preconditions:
 - **Correction.** Pick `Sonnet 5.5` under `Correction model`. The row reads `Sonnet 5.5 fixes names`, and `.sim/ear-settings.json` holds `"model":"sonnet"`.
 - **Fixed.** `Fixed, no choice` names `Moonshine base`, `Silero VAD v5` and `Five Piper voices`. Shot `models-fixed`.
 - **Effort.** Pick `Medium` under `Summary effort`. The row reads `Sonnet 5.5 at medium effort writes`, and `.sim/digest.json` holds `"effort":"medium"`. Shot `models-digest-effort`.
+- **Timing, good day** (`models-timing`). The journey writes a day of invented counts into its
+  ear's `.sim/ear-data/correction-timing/` with the ear's own log, then reloads. The row reads
+  `In time 67 of 72 in the last day, 3 of them yours. Typical 1.x s, slow ones 1.x s.` and no
+  advice. Shot `timing-good`.
+- **Timing, bad day.** Counts with 29 late, reload: `In time 43 of 72 ...`, then `Too many come
+  later than 1.5 s ... Haiku 5.5 at low effort is already the fastest pick`. Shot `timing-bad`.
 - **Digest.** Pick `Off` under `Summary model`. The row reads `Off: cards show the reply's first lines`, and `.sim/digest.json` holds `"model":"off"`. Shot `models-changed`.
 
 ## Gotchas
