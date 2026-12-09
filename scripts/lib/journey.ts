@@ -407,6 +407,11 @@ export class Driver {
     return join(dirname(this.rig.fakeLog), "links.json");
   }
 
+  /** The file of other Tailscale Serve mounts beside the fake T3 (scripts/fake-t3.ts, --serve). */
+  serveFile(): string {
+    return join(dirname(this.rig.fakeLog), "serve.json");
+  }
+
   /** Stops every helper this journey started. */
   stopHelpers() {
     for (const c of this.children.splice(0)) c.kill("SIGTERM");

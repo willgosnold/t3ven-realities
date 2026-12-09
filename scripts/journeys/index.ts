@@ -24,6 +24,7 @@ import { pocket } from "./pocket.ts";
 import { recorder } from "./recorder.ts";
 import { refused } from "./refused.ts";
 import { rest } from "./rest.ts";
+import { services } from "./services.ts";
 import { t3po } from "./t3po.ts";
 import { t3poModel } from "./t3po-model.ts";
 import { t3poReset } from "./t3po-reset.ts";
@@ -74,6 +75,7 @@ export const JOURNEYS: Record<string, Journey> = {
   refused,
   reply,
   rest,
+  services,
   t3po,
   "t3po-model": t3poModel,
   "t3po-reset": t3poReset,

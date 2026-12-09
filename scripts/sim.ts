@@ -119,8 +119,10 @@ async function up() {
     const tailnet = option("tailnet");
     // The machines the fake links to: none until a journey writes the file (scripts/journeys/machines.ts).
     rmSync(join(dir, "links.json"), { force: true });
+    // Other Serve mounts beside T3: none until a journey writes the file (scripts/journeys/services.ts).
+    rmSync(join(dir, "serve.json"), { force: true });
     rmSync(join(dir, "digest.url"), { force: true });
-    fakePid = detached("fake", "bun", [join(repoRoot, "scripts/fake-t3.ts"), fake, "--port", String(fakePort), "--speed", option("speed") ?? "1", "--links", join(dir, "links.json"), "--digest", join(dir, "digest.url"), ...(tailnet ? ["--tailnet", tailnet] : [])], process.env);
+    fakePid = detached("fake", "bun", [join(repoRoot, "scripts/fake-t3.ts"), fake, "--port", String(fakePort), "--speed", option("speed") ?? "1", "--links", join(dir, "links.json"), "--digest", join(dir, "digest.url"), "--serve", join(dir, "serve.json"), ...(tailnet ? ["--tailnet", tailnet] : [])], process.env);
     const origin = `http://127.0.0.1:${fakePort}`;
     await waitFor("fake T3", () => fetch(`${origin}/api/projects`).then((r) => r.ok, () => false));
     // The fake prints its address only once its scenario is set up. It answers requests sooner, and

@@ -136,8 +136,10 @@ async function up() {
     const tailnet = option("tailnet");
     // The machines the fake links to: none until a journey writes the file (scripts/journeys/machines.ts).
     rmSync(join(dir, "links.json"), { force: true });
+    // Other Serve mounts beside T3: none until a journey writes the file (scripts/journeys/services.ts).
+    rmSync(join(dir, "serve.json"), { force: true });
     rmSync(join(dir, "digest.url"), { force: true });
-    spawned(detached("fake", "bun", [join(repoRoot, "scripts/fake-t3.ts"), fake, "--port", String(port), "--links", join(dir, "links.json"), "--digest", join(dir, "digest.url"), ...(tailnet ? ["--tailnet", tailnet] : [])]));
+    spawned(detached("fake", "bun", [join(repoRoot, "scripts/fake-t3.ts"), fake, "--port", String(port), "--links", join(dir, "links.json"), "--digest", join(dir, "digest.url"), "--serve", join(dir, "serve.json"), ...(tailnet ? ["--tailnet", tailnet] : [])]));
     const origin = `http://127.0.0.1:${port}`;
     await waitFor("fake T3", () => fetch(`${origin}/api/projects`).then((r) => r.ok));
     env = { ...env, VITE_T3_ORIGIN: origin, VITE_T3_TOKEN: "fake" };
