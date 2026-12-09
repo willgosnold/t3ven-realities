@@ -5,15 +5,23 @@ import { applyThreadItems, BOUNDED_QUERY, deliveryOf, emptyFeed, lastTurn, THREA
 import { decodeModelCatalog, MODEL_CATALOG_REQUEST, type ModelChoice } from "./models.ts";
 import { decodeSuggestion } from "./suggestion.ts";
 import { decodeBoundedSnapshot, decodeThreadItem } from "./thread-decode.ts";
-import type { ConnectionStatus, Delivery, LastTurn, ProjectId, ProjectShell, ShellItem, Suggestion, ThreadFeed, ThreadId } from "./types.ts";
+import type { ConnectionStatus, Delivery, LastTurn, ProjectId, ProjectShell, ShellItem, Suggestion, T3Health, T3Problem, ThreadFeed, ThreadId } from "./types.ts";
+
+/**
+ * Where T3 is. A function is asked again before every connect, so a service on T3's machine
+ * follows it to a new address (tailnet/origin.ts); one that throws says why there is none.
+ */
+export type OriginSource = string | (() => string);
 
 export interface T3Options {
-  origin: string;
+  origin: OriginSource;
   token: string;
   onShellItems?(items: ShellItem[]): void;
   onStatus(status: ConnectionStatus): void;
   /** T3 turned the token away (401 or 403) when asked for a socket ticket. The client keeps retrying. */
   onRefused?(): void;
+  /** Why connecting failed, once per change of reason, and null once it connects again. */
+  onProblem?(problem: T3Problem | null): void;
 }
 
 export interface T3Client {
@@ -56,6 +64,8 @@ export interface T3Client {
    * it if nothing comes back within a few seconds.
    */
   wake(): void;
+  /** Whether it holds T3 now, since when, and why not. */
+  health(): T3Health;
   close(): void;
 }
 
@@ -71,8 +81,11 @@ const SHELL_PAYLOAD = { omitOlderSettled: true, omitIdleSubagents: true, request
 type Pending = { resolve(v: unknown): void; reject(e: Error): void };
 type Subscription = { tag: string; payload: unknown; onItems(values: unknown[]): void; requestId: string | null };
 
+/** The address an origin source gives now, without a trailing slash. Throws when it has none. */
+export const originOf = (source: OriginSource): string => (typeof source === "string" ? source : source()).replace(/\/+$/, "");
+
 export function connectT3(opts: T3Options): T3Client {
-  const origin = opts.origin.replace(/\/+$/, "");
+  let origin = "";
   let ws: WebSocket | null = null;
   let closed = false;
   let attempt = 0;
@@ -84,11 +97,21 @@ export function connectT3(opts: T3Options): T3Client {
   const subscriptions = new Set<Subscription>();
   const streams = new Map<string, Subscription>();
   let status: ConnectionStatus = "connecting";
+  /** When T3 was last found or lost. */
+  let since = Date.now();
+  let problem: T3Problem | null = null;
 
   const setStatus = (s: ConnectionStatus) => {
     if (s === status) return;
+    if ((s === "live") !== (status === "live")) since = Date.now();
     status = s;
     opts.onStatus(s);
+  };
+
+  const setProblem = (p: T3Problem | null) => {
+    if (p?.kind === problem?.kind && p?.detail === problem?.detail) return;
+    problem = p;
+    opts.onProblem?.(p);
   };
 
   const isOpen = () => ws !== null && ws.readyState === WebSocket.OPEN;
@@ -132,28 +155,42 @@ export function connectT3(opts: T3Options): T3Client {
     setStatus("connecting");
     let socket: WebSocket;
     try {
+      origin = originOf(opts.origin);
+    } catch (e) {
+      setProblem({ kind: "no-address", detail: e instanceof Error ? e.message : String(e) });
+      return retry();
+    }
+    try {
       const res = await fetch(`${origin}/api/auth/websocket-ticket/rpc`, {
         method: "POST",
         headers: { authorization: `Bearer ${opts.token}` },
       });
-      if ((res.status === 401 || res.status === 403) && !closed) opts.onRefused?.();
-      if (!res.ok) throw new Error(`ticket request failed: ${res.status}`);
+      const refused = res.status === 401 || res.status === 403;
+      if (refused && !closed) opts.onRefused?.();
+      if (!res.ok) {
+        setProblem({ kind: refused ? "refused" : "unreachable", detail: `${origin}: T3 answered ${res.status} to a socket ticket` });
+        return retry();
+      }
       const { ticket } = (await res.json()) as { ticket: string };
       const url = new URL(origin);
       url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
       url.pathname = "/ws";
       url.search = `orchestrationProtocol=2&wsTicket=${encodeURIComponent(ticket)}`;
       socket = new WebSocket(url.toString());
-    } catch {
+    } catch (e) {
+      setProblem({ kind: "unreachable", detail: `${origin}: ${e instanceof Error ? e.message : String(e)}` });
       return retry();
     }
     if (closed) return socket.close();
     ws = socket;
+    let opened = false;
 
     socket.onopen = () => {
+      opened = true;
       attempt = 0;
       for (const sub of subscriptions) start(sub);
       pingTimer = setInterval(probe, PING_MS);
+      setProblem(null);
       setStatus("live");
     };
 
@@ -170,7 +207,10 @@ export function connectT3(opts: T3Options): T3Client {
       for (const f of frames) handleFrame(f as Record<string, unknown>);
     };
 
-    socket.onclose = () => drop(socket);
+    socket.onclose = () => {
+      if (!opened) setProblem({ kind: "unreachable", detail: `${origin}: the socket closed before it opened` });
+      drop(socket);
+    };
     socket.onerror = () => socket.close();
   }
 
@@ -236,7 +276,7 @@ export function connectT3(opts: T3Options): T3Client {
   }
 
   async function get(path: string, headers: Record<string, string> = {}): Promise<unknown> {
-    const res = await fetch(`${origin}${path}`, { headers: { authorization: `Bearer ${opts.token}`, ...headers } });
+    const res = await fetch(`${originOf(opts.origin)}${path}`, { headers: { authorization: `Bearer ${opts.token}`, ...headers } });
     if (!res.ok) throw new Error(`GET ${path.split("?")[0]} failed: ${res.status}`);
     return res.json();
   }
@@ -325,6 +365,7 @@ export function connectT3(opts: T3Options): T3Client {
       attempt = 0;
       void open();
     },
+    health: () => ({ status, forMs: Date.now() - since, problem }),
     close() {
       closed = true;
       clearTimeout(retryTimer);

@@ -183,3 +183,63 @@ test("a thread's prompt suggestion arrives decoded, and null when the server has
   await until(() => got.length === 3);
   expect(got).toEqual([null, { runId: "r1", text: "commit this" }, null]);
 });
+
+test("an origin given as a function is asked again before every connect, so the client follows T3 to a new port", async () => {
+  const first = server();
+  const second = server();
+  cleanup.push(() => first.stop(), () => second.stop());
+  let origin = first.origin;
+  const statuses: ConnectionStatus[] = [];
+  const client = connectT3({ origin: () => origin, token: "x", onStatus: (s) => statuses.push(s) });
+  cleanup.push(() => client.close());
+  await until(() => statuses.includes("live"));
+  first.stop();
+  origin = second.origin;
+  first.dropAll();
+  await until(() => statuses.filter((s) => s === "live").length === 2, 5000);
+  expect(client.health()).toMatchObject({ status: "live", problem: null });
+});
+
+test("why a connect failed is reported once per change of reason, not once per attempt, and cleared when it connects", async () => {
+  const s = server({ ticket: 500 });
+  cleanup.push(() => s.stop());
+  let origin: string | null = "http://127.0.0.1:1";
+  const problems: unknown[] = [];
+  const client = connectT3({
+    origin: () => {
+      if (origin === null) throw new Error("T3's runtime file names no origin");
+      return origin;
+    },
+    token: "x",
+    onStatus() {},
+    onProblem: (p) => problems.push(p),
+  });
+  cleanup.push(() => client.close());
+  await Bun.sleep(1700);
+  expect(problems).toEqual([{ kind: "unreachable", detail: expect.stringContaining("http://127.0.0.1:1") }]);
+  origin = null;
+  client.wake();
+  await until(() => problems.length === 2);
+  expect(problems[1]).toEqual({ kind: "no-address", detail: "T3's runtime file names no origin" });
+  origin = s.origin;
+  client.wake();
+  await until(() => problems.length === 3);
+  expect(problems[2]).toEqual({ kind: "unreachable", detail: `${s.origin}: T3 answered 500 to a socket ticket` });
+  s.tickets(401);
+  client.wake();
+  await until(() => problems.length === 4);
+  expect(problems[3]).toEqual({ kind: "refused", detail: `${s.origin}: T3 answered 401 to a socket ticket` });
+  expect(client.health()).toMatchObject({ status: "offline", problem: { kind: "refused" } });
+  s.tickets(200);
+  client.wake();
+  await until(() => problems.length === 5);
+  expect(problems[4]).toBeNull();
+  expect(client.health()).toMatchObject({ status: "live", problem: null });
+}, 10_000);
+
+test("health counts the time since T3 was last lost or found, not since the last attempt", async () => {
+  const { client } = setup({ ticket: 500 });
+  await Bun.sleep(1200);
+  expect(client.health().status).toBe("offline");
+  expect(client.health().forMs).toBeGreaterThanOrEqual(1100);
+});

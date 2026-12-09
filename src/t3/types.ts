@@ -152,6 +152,22 @@ export type ShellItem =
 
 export type ConnectionStatus = "connecting" | "live" | "offline";
 
+/**
+ * Why the last try to reach T3 failed: T3 turned the token away, nothing answered at its address,
+ * or there was no address to try. `detail` names the address and what came back.
+ */
+export interface T3Problem {
+  kind: "refused" | "unreachable" | "no-address";
+  detail: string;
+}
+
+/** A client's hold on T3: its status, how long since it was last found or lost, and why it is lost. */
+export interface T3Health {
+  status: ConnectionStatus;
+  forMs: number;
+  problem: T3Problem | null;
+}
+
 export type ApprovalDecision = "accept" | "acceptForSession" | "acceptAlways" | "decline" | "cancel";
 
 // ---- Thread feed: what one thread's stream says, cut to what a 576x288 HUD can show. ----
