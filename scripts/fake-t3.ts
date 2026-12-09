@@ -108,6 +108,10 @@ interface Thread {
   createdAt: string;
   /** The thread whose agent launched this one: T3's `senderThreadId` on its first message. */
   launchedBy: string | null;
+  /** The thread on another machine whose agent launched this one over a link: T3's `linkedSender`. */
+  linkedSender: Json | null;
+  /** Its move to another machine, as the shell sends it. */
+  handoff: Json | null;
   /** The model its next turn runs on, as the shell sends it. */
   modelSelection: Json;
 }
@@ -168,7 +172,10 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
   const own = (id: string) => (opts.machine ? `${opts.machine}-${id}` : id);
   const speed = opts.speed ?? 1;
   const threads = new Map<string, Thread>();
-  const projects = (opts.machine ? [{ id: "proj-rig", title: "rig", workspaceRoot: "/fake/rig" }] : PROJECTS).map((p) => ({ ...p, id: own(p.id) }));
+  const projects = (opts.machine ? [{ id: "proj-rig", title: "rig", workspaceRoot: "/fake/rig" }, PROJECTS[0]!] : PROJECTS).map((p) => ({ ...p, id: own(p.id) }));
+  /** This fake's machine, as T3's environment descriptor names it. A machine's links name it by this id. */
+  const environmentId = opts.machine ? `env-${opts.machine}` : "env-home";
+  const label = opts.machine ?? "fake T3";
   const shellSubs = new Set<Sub>();
   let seq = 1000;
   // A clock that moves one second per event, so timestamps do not depend on wall time. The CLI
@@ -215,6 +222,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
       branchPullRequest: null,
       lineage: { parentThreadId: null },
       latestVisibleMessage: null,
+      ...(t.handoff ? { handoff: t.handoff } : {}),
     };
   }
 
@@ -400,7 +408,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
     const t: Thread = {
       id, projectId, title, runs: [], messages: [], requests: [], items: [], lastVisitedAt: null, settledAt: null,
       snoozedUntil: null, snoozedAt: null, archivedAt: null, lastError: null, updatedAt: now(), tags: [], pinned: false, subs: new Set(), suggestion: null, suggestionSubs: new Set(), generation: 0, steer: null, replies: new Map(), pullRequests: [],
-      createdAt: now(), launchedBy: null, modelSelection: { instanceId: "claudeAgent", model: "claude-haiku-5-5" },
+      createdAt: now(), launchedBy: null, linkedSender: null, handoff: null, modelSelection: { instanceId: "claudeAgent", model: "claude-haiku-5-5" },
     };
     threads.set(id, t);
     return t;
@@ -442,9 +450,25 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
     await turn.say(`Done. You asked: ${text.split("\n")[0]}`);
   };
 
-  /** T-3PO: asked to start work, it launches a long thread in web, as its t3_thread_launch does. */
+  /**
+   * T-3PO: asked to start work, it launches a long thread in web, as its t3_thread_launch does. Asked
+   * to start it on a machine this fake links to, it launches there over the link, as T3 forwards
+   * t3_thread_launch with that machine's environmentId, and names the machine. A machine that does
+   * not answer is asleep, and nothing starts.
+   */
   const concierge = (t3po: Thread): Script => async (turn, text) => {
     if (text === T3PO_INSTRUCTIONS || !/new thread|start/i.test(text)) return reply(turn, text);
+    const there = linked().find((m) => new RegExp(`\\b${m.label}\\b`, "i").test(text));
+    if (there) {
+      const sender = { environmentId, threadId: t3po.id, title: t3po.title };
+      const res = await fetch(`${there.urls[0]}/fake/launch`, { method: "POST", body: JSON.stringify({ title: "fix the oauth redirect", sender, createdAt: now() }), signal: AbortSignal.timeout(3000) }).then(
+        (r) => r.json() as Promise<{ project?: string }>,
+        () => null,
+      );
+      if (!res?.project) return turn.say(`${there.label} is asleep.\nNothing started.`);
+      console.log(`[fake-t3] launch fix the oauth redirect on ${there.label} by T-3PO`);
+      return turn.say(`Started: fix the oauth redirect\nin ${res.project} on ${there.label}`);
+    }
     const child = newThread(`fake-launched-${threads.size + 1}`, "proj-web", "fix the oauth redirect");
     child.launchedBy = t3po.id;
     console.log(`[fake-t3] launch ${child.title} in proj-web by T-3PO`);
@@ -764,6 +788,68 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
     return { threadId: t.id, resumed: false, sequence: seq };
   }
 
+  /** A thread an agent on another machine launched here over its link: T3 stamps it `linkedSender`. */
+  function launchedHere(body: Json): Json {
+    const sender = body.sender as Json;
+    const project = projects[0]!;
+    const t = newThread(`fake-linked-${threads.size + 1}`, "x", String(body.title));
+    t.projectId = project.id;
+    t.linkedSender = sender;
+    // Each fake keeps its own clock; real machines agree on the wall clock, so the launch is stamped with the sender's time.
+    t.createdAt = String(body.createdAt);
+    firstMessage(t);
+    console.log(`[fake-t3] launch ${t.title} in ${project.id} for ${String(sender.title)} on another machine`);
+    shellChanged(t);
+    void startRun(t, "Fix the OAuth redirect.", async (work) => {
+      for (let i = 0; i < 240; i++) await work.tool(...read(`/fake/rig/src/auth/${i % 6}.ts`), 15_000);
+    });
+    return { threadId: t.id, project: project.title };
+  }
+
+  /** A thread moved here from another machine (T3's t3_thread_import): its conversation, then a turn that picks it up. */
+  function imported(body: Json): Json {
+    const t = newThread(`fake-moved-${threads.size + 1}`, "x", String(body.title));
+    t.projectId = String(body.projectId);
+    for (const m of (body.messages as Json[]) ?? []) t.messages.push({ ...m, id: `msg-${t.id}-${++ordinal}`, threadId: t.id, runId: null });
+    firstMessage(t);
+    console.log(`[fake-t3] import ${t.title} from ${String(body.from)} into ${t.projectId}`);
+    shellChanged(t);
+    void startRun(t, "This thread was just moved here from another machine, with its conversation and its uncommitted work. Continue where it left off.", async (turn) => {
+      await turn.tool(...run("git status --short"), 0);
+      await turn.say(`HUD: picked up on ${label}.\nThe uncommitted fix came along.`);
+    });
+    return { threadId: t.id };
+  }
+
+  /** Where a thread could move, as T3's threadHandoff.options answers: each link, with the project there of the thread's repository. */
+  async function moveOptions(t: Thread): Promise<Json[]> {
+    const title = projects.find((p) => p.id === t.projectId)?.title;
+    return Promise.all(
+      linked().map(async (m) => {
+        const there = await fetch(`${m.urls[0]}/api/projects`, { signal: AbortSignal.timeout(3000) }).then((r) => r.json() as Promise<{ projects: { id: string; title: string }[] }>, () => null);
+        const base = { environmentId: m.id, label: m.label };
+        if (!there) return { ...base, projectId: null, reason: "Not answering right now." };
+        const match = there.projects.find((p) => p.title === title);
+        return match ? { ...base, projectId: match.id, reason: null } : { ...base, projectId: null, reason: `No project there has this repository (fake/${title}). Add it there first.` };
+      }),
+    );
+  }
+
+  /** T3's threadHandoff.start: refused while a turn runs, else the thread continues there and only reads here. */
+  async function moveStart(p: Json): Promise<Json> {
+    const t = threads.get(String(p.threadId));
+    if (!t) throw new Error("The thread was not found.");
+    if (activeRun(t)) throw new Error("The thread is running a turn. Stop it, then move it.");
+    const m = linked().find((l) => l.id === p.environmentId);
+    if (!m) throw new Error("That environment is not linked.");
+    const messages = t.messages.map((x) => ({ role: x.role, text: x.text, streaming: false, createdAt: x.createdAt, updatedAt: x.updatedAt }));
+    const res = (await fetch(`${m.urls[0]}/fake/import`, { method: "POST", body: JSON.stringify({ title: t.title, projectId: p.projectId, messages, from: label }) }).then((r) => r.json())) as { threadId: string };
+    t.handoff = { state: "departed", handoffId: `handoff-${t.id}`, environmentId: m.id, label: m.label, threadId: res.threadId };
+    console.log(`[fake-t3] moved ${t.title} to ${m.label}`);
+    shellChanged(t);
+    return t.handoff;
+  }
+
   // ---- Transport ----
 
   const exit = (ws: Ws, requestId: string, result: { value: unknown } | { error: string }) =>
@@ -824,6 +910,19 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
         send(sub, [{ version: 1, type: "snapshot", config: { providers: PROVIDERS } }]);
         return;
       }
+      case "threadHandoff.options": {
+        const t = threads.get(String(payload.threadId));
+        if (!t) return exit(ws, requestId, { error: "The thread was not found." });
+        void moveOptions(t).then((options) => exit(ws, requestId, { value: { options } }));
+        return;
+      }
+      case "threadHandoff.start":
+        console.log(`[fake-t3] threadHandoff.start ${String(payload.threadId)} to ${String(payload.environmentId)}`);
+        void moveStart(payload).then(
+          (value) => exit(ws, requestId, { value }),
+          (e: Error) => exit(ws, requestId, { error: e.message }),
+        );
+        return;
       case "orchestration.getArchivedShellSnapshot":
         return exit(ws, requestId, { value: { snapshotSequence: seq, projects, threads: [...threads.values()].filter((t) => t.archivedAt).map(shellRow) } });
       default:
@@ -908,8 +1007,11 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
         return json({ authenticated: true, scopes: ["orchestration:read", "orchestration:operate"], sessionId: "fake-session", expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString() });
       }
       if (url.pathname === "/api/projects") return json({ projects });
+      // What T3 does on this machine when another machine's agent launches or moves a thread here over its link.
+      if (url.pathname === "/fake/launch" && req.method === "POST") return req.json().then((body: Json) => json(launchedHere(body)));
+      if (url.pathname === "/fake/import" && req.method === "POST") return req.json().then((body: Json) => json(imported(body)));
       // Pairing, as T3 serves it. The one code it takes is FAKE-PAIR.
-      if (url.pathname === "/.well-known/t3/environment") return json({ label: opts.machine ?? "fake T3" });
+      if (url.pathname === "/.well-known/t3/environment") return json({ environmentId, label });
       if (url.pathname.startsWith("/t3ven/v1/machines")) return machines(viaServe(req), url.pathname.replace(/^\/t3ven/, ""));
       if (url.pathname === "/oauth/token" && req.method === "POST") {
         return req.text().then((body) => {
@@ -923,7 +1025,8 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
       if (tr) {
         const t = threads.get(decodeURIComponent(tr[1]!));
         if (!t) return json({ error: "unknown thread" }, 404);
-        const stamp = (it: Json) => (it.type === "user_message" && t.launchedBy ? { ...it, senderThreadId: t.launchedBy } : it);
+        const stamp = (it: Json) =>
+          it.type !== "user_message" ? it : t.launchedBy ? { ...it, senderThreadId: t.launchedBy } : t.linkedSender ? { ...it, linkedSender: t.linkedSender } : it;
         return json({ items: t.items.map((it) => ({ item: stamp(it) })) });
       }
       const m = /^\/api\/orchestration\/threads\/([^/]+)\/bounded$/.exec(url.pathname);
