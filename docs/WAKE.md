@@ -248,9 +248,32 @@ for the operator.
   while the talk lasts). Talk costs Moonshine reads every 300 ms over each stretch's first 3 s,
   plus one Parakeet read of those 3 s. Silence costs only Silero.
 
+**After other speech.** `scripts/open-ear-measure.ts --after 3,6 --quiet 3`, 2026-12-09, the public
+clips only, two runs. Each phrase and clip played again through one spotter, a few seconds after
+the set's previous clip, as when the name follows someone else's words. Columns from one run share
+its Piper phrases.
+
+| Run | Cold, as above | After 3 s of quiet | 3 s after other speech | 6 s after other speech |
+|---|---|---|---|---|
+| 1 | 120 of 158 (75.9%) | not run | 108 (68.4%) | 113 (71.5%) |
+| 2 | 122 of 158 (77.2%) | 117 (74.1%) | 119 (75.3%) | 118 (74.7%) |
+
+- **Other speech first costs little or nothing we can measure.** 68 to 75% woke after it, against
+  76 to 77% cold in the same runs. The same column moves by up to 11 clips from one run to the
+  next, as much as the gap, and in run 2 quiet alone cost as much as speech. No take opened on the
+  speech before the name.
+- Run 2 shared bob with other work, so only its catch counts are given. The ear is the same code
+  before and after the mic fix (`docs/labs/mic-toggle.md`), so these rates hold for both.
+
 ### Limits
 
 - The name must start a stretch: after about 2 s of quiet, as the ear's detector splits speech.
   Said mid-conversation after a short pause, it is inside a stretch already dropped.
 - The simulator passes on about 70% of real-time audio while the mic is open (414 of 600 frames
   in a minute of speech), so its first-day check answers no. Real glasses are unmeasured.
+- In the simulator, a mic turned back on within about 100 ms of an off leaves the old capture
+  running, and the ear hears two streams interleaved: the name is missed while the strip shows
+  `ear`. The app waits 300 ms between them (`MIC_SETTLE_MS`). Whether the glasses need it is unproven.
+- Unproven after other speech: a gap under 3 s (the detector needs 2 s of quiet to end the stretch
+  before, so sooner is expected to miss); a room's noise between the stretches, where the clips
+  here have digital silence; and the operator's own voice, which these runs did not play.
