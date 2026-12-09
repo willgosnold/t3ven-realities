@@ -15,6 +15,8 @@ import { switchableReviser, type Reviser } from "./revise.ts";
 import { earSettings } from "./settings.ts";
 import { readEarSettings, writeEarSettings } from "../src/voice/earSettings.ts";
 import { serveEar, type EarOptions, type Engine, type SpeechState } from "./serve.ts";
+import { timingLog } from "./corrections.ts";
+import { readCorrectionStats } from "../src/voice/corrections.ts";
 
 const SECRET = "test-secret";
 const FRAME_BYTES = 3200; // 100 ms
@@ -347,6 +349,25 @@ test("a practice take is corrected like any other and teaches the lexicon nothin
   expect(revised).toEqual(["Move the ear behind Tailscale."]);
   expect(await earCorrector({ url, secret: SECRET, practice: true })("move the ear behind tail scale", { words: [], context: [] })).toBe("Move the ear behind Tailscale.");
   expect(existsSync(lexiconFiles(dir).corrections)).toBe(false);
+  rmSync(dir, { recursive: true });
+});
+
+test("the ear counts each correction it asks for, the operator's takes apart from practice ones, and serves the counts only with the secret", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "t3ven-timing-"));
+  const fix: Reviser = { revise: async (text) => (text.startsWith("stop") ? "Stop." : text), close() {} };
+  const timings = { log: timingLog(join(dir, "ear.json"), { using: () => ({ model: "haiku", effort: "low" }) }), dir };
+  const { url } = start({}, { reviser: fix, timings });
+  const correct = (practice: boolean, text: string) => earCorrector({ url, secret: SECRET, practice })(text, { words: [], context: [] });
+  await correct(false, "stop");
+  await correct(false, "Leave it.");
+  await correct(true, "stop");
+  await new Promise((r) => setTimeout(r, 50));
+  const ear = { url, secret: SECRET };
+  const { windows } = await readCorrectionStats(ear);
+  expect(windows.hour.real).toMatchObject({ asked: 2, inTime: 2, unchanged: 1 });
+  expect(windows.hour.practice).toMatchObject({ asked: 1, inTime: 1, unchanged: 0 });
+  expect(windows.day.all.asked).toBe(3);
+  await expect(readCorrectionStats({ url, secret: "wrong" })).rejects.toThrow("the ear answered 401");
   rmSync(dir, { recursive: true });
 });
 

@@ -2,7 +2,8 @@
 // It answers on any path, so it works behind a reverse proxy that mounts it under a prefix
 // (Tailscale Serve --set-path /ear) whether or not the proxy strips the prefix. Plain HTTP routes
 // sit beside it: GET .../record, the recorder page; POST .../corpus, one recording with its text;
-// GET and PUT .../settings, the ear's models; GET and POST .../lexicon, the operator's words and
+// GET and PUT .../settings, the ear's models; GET .../v1/corrections, how often the correction
+// arrived in time (ear/corrections.ts); GET and POST .../lexicon, the operator's words and
 // one change to them from the Words page; and GET .../round, the recorder's next round made of
 // those words. A recording teaches the lexicon as it lands: the engine writes it out with no hints
 // and the store keeps that (ear/learn.ts). All but the page take the same secret as a socket,
@@ -18,6 +19,7 @@ import { asWords, near } from "./hints.ts";
 import type { LexiconStore } from "./lexicon.ts";
 import type { Reviser } from "./revise.ts";
 import type { EarSettingsControl } from "./settings.ts";
+import { readTimings, summarize, type TimingLog } from "./corrections.ts";
 import { spotter, type Spotter, type Woke } from "./wake.ts";
 import { caller, funnelRefused, type Trust } from "../tailnet/trust.ts";
 
@@ -55,6 +57,8 @@ export interface EarOptions {
   lexicon?: LexiconStore;
   /** The models the phone page reads and changes at .../settings. Without it the route is off. */
   settings?: EarSettingsControl;
+  /** Counts every correction asked for in `log`, and serves every writer's counts in `dir`. Without it .../v1/corrections is off. */
+  timings?: { log: TimingLog; dir: string };
   /** The operator, who needs no secret through Tailscale Serve. Null: the secret only. */
   trust?: Trust | null;
 }
@@ -94,7 +98,7 @@ const samplesIn = (ms: number) => (ms * SAMPLE_RATE) / 1000;
 
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST, PUT", "access-control-allow-headers": "authorization, content-type" };
 
-export function serveEar({ hostname, port, secret, engine, reviser, partialEveryMs = 300, noSpeechMs = 8_000, maxUtteranceMs = 60_000, corpusDir, recordPage, settings, lexicon, trust = null }: EarOptions): Server<Utterance> {
+export function serveEar({ hostname, port, secret, engine, reviser, partialEveryMs = 300, noSpeechMs = 8_000, maxUtteranceMs = 60_000, corpusDir, recordPage, settings, lexicon, timings, trust = null }: EarOptions): Server<Utterance> {
   const expected = Buffer.from(secret);
   const authorized = (given: string) => {
     const g = Buffer.from(given);
@@ -218,7 +222,9 @@ export function serveEar({ hostname, port, secret, engine, reviser, partialEvery
       const late = new Promise<null>((r) => setTimeout(() => r(null), REVISE_WITHIN_MS));
       // The model hears the session's words, as before the lexicon, and only the lexicon's that sound close to this take.
       const vocabulary = [...u.hints.filter((w) => u.session.has(w.term)), ...near(text, u.hints.filter((w) => !u.session.has(w.term)))];
-      const revised = await Promise.race([reviser.revise(text, { vocabulary, recent: u.context }), late]);
+      const revising = reviser.revise(text, { vocabulary, recent: u.context });
+      void timings?.log.watch(u.practice ? "practice" : "real", text, revising);
+      const revised = await Promise.race([revising, late]);
       if (u.phase !== "finishing") return;
       if (revised && revised !== text) {
         send(ws, { type: "revised", text: revised });
@@ -311,6 +317,16 @@ export function serveEar({ hostname, port, secret, engine, reviser, partialEvery
     }
   }
 
+  /** How often the correction arrived in time, from every writer's counts. */
+  function correctionsRoute(req: Request, dir: string): Response {
+    const reply = (status: number, body: object) => Response.json(body, { status, headers: { ...CORS, "cache-control": "no-store" } });
+    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+    if (!allowed(req)) return reply(401, { error: "unauthorized" });
+    if (req.method !== "GET") return reply(405, { error: "GET" });
+    const now = Date.now();
+    return reply(200, summarize(readTimings(dir, now), now));
+  }
+
   return Bun.serve<Utterance>({
     hostname,
     port,
@@ -328,6 +344,7 @@ export function serveEar({ hostname, port, secret, engine, reviser, partialEvery
       if (lexicon && path.endsWith("/lexicon")) return words(req);
       if (lexicon && corpusDir && path.endsWith("/round")) return round(req);
       if (settings && path.endsWith("/settings")) return settingsRoute(req, settings);
+      if (timings && path.endsWith("/v1/corrections")) return correctionsRoute(req, timings.dir);
       if (path.endsWith("/whoami")) return who.kind === "operator" ? Response.json({ login: who.login }, { headers: CORS }) : Response.json({ error: "not the operator on the tailnet" }, { status: 401, headers: CORS });
       return new Response("t3ven ear: connect with a WebSocket\n");
     },
