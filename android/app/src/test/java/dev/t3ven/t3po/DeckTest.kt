@@ -14,7 +14,8 @@ class DeckTest {
           {"id":"t3po","project":null,"title":"T-3PO","kind":"finished","glyph":"+","lines":["Rebase replays commits."],
            "suggestion":"commit this","stoppedAt":"2026-12-07T10:01:00.000Z","extra":true},
           {"id":"","title":"no id"},
-          {"id":"odd","title":"from a newer gateway","kind":"sleeping","lines":[]}
+          {"id":"odd","title":"from a newer gateway","kind":"sleeping","lines":[]},
+          {"id":"far","project":"rig","title":"bench the new kernel","machine":"elitebook","kind":"finished","glyph":"+","lines":["4% faster."]}
         ]}
     """.trimIndent()
 
@@ -23,7 +24,7 @@ class DeckTest {
         val deck = Deck.parse(json)
         assertEquals(2, deck.working)
         assertEquals("live", deck.t3)
-        assertEquals(listOf("fake-question", "t3po", "odd"), deck.cards.map { it.id })
+        assertEquals(listOf("fake-question", "t3po", "odd", "far"), deck.cards.map { it.id })
         val q = deck.cards[0]
         assertEquals(Kind.ASKING, q.kind)
         assertEquals("? web: which migration first", q.heading)
@@ -42,5 +43,12 @@ class DeckTest {
     @Test
     fun `an unknown kind reads as a seen finish`() {
         assertEquals(Kind.SEEN, Deck.parse(json).cards[2].kind)
+    }
+
+    @Test
+    fun `a card from another machine says which, and one from a lone machine does not`() {
+        val cards = Deck.parse(json).cards
+        assertEquals("+ rig: bench the new kernel on elitebook", cards[3].heading)
+        assertNull(cards[0].machine)
     }
 }
