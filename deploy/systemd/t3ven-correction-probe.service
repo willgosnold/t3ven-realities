@@ -1,0 +1,11 @@
+[Unit]
+Description=t3ven correction probe: time a few of the ear's corrections on public sentences (docs/EAR.md, Correction timing)
+
+[Service]
+Type=oneshot
+WorkingDirectory=@REPO@
+# bob is shared: the probe waits on the network, and yields the CPU to the operator's own work.
+Nice=15
+CPUWeight=20
+# Through a login shell, as the ear: the Claude Code CLI's login lives in its environment.
+ExecStart=/bin/bash -lc 'exec "@BUN@" ear/correction-probe.ts'
