@@ -9,89 +9,25 @@
 //
 // The binary defaults to the newest nightly under ~/.t3/runtime/versions. Both servers and their
 // homes are removed at the end, pass or fail.
-import { spawn, spawnSync, type ChildProcess } from "node:child_process";
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
-import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { pairMachine } from "../src/config/machines.ts";
 import type { Origin } from "../src/config/session.ts";
-import { connectT3, type T3Client } from "../src/t3/client.ts";
-import type { ShellItem } from "../src/t3/types.ts";
 import { HUB_SCOPES, machinesRoute, t3Hub } from "../tailnet/machines.ts";
 import { t3Issue } from "../tailnet/session.ts";
+import { enableLinks, link as linkTo, live, t3Binary, throwawayServer } from "./lib/throwaway-t3.ts";
 
 const { values } = parseArgs({ options: { t3: { type: "string" } } });
-const versions = join(homedir(), ".t3/runtime/versions");
-const bin = values.t3 ?? join(versions, readdirSync(versions).filter((v) => v.includes("nightly")).sort().at(-1)!, "t3");
-
-const servers: { proc: ChildProcess; home: string }[] = [];
-function cleanup() {
-  for (const s of servers) {
-    s.proc.kill("SIGTERM");
-    rmSync(s.home, { recursive: true, force: true });
-  }
-}
-process.on("exit", cleanup);
-
+const bin = t3Binary(values.t3);
 const say = (line: string) => console.log(`machines-real: ${line}`);
-const freePort = () => {
-  const s = Bun.serve({ port: 0, fetch: () => new Response() });
-  const p = s.port!;
-  s.stop(true);
-  return p;
-};
-
-/** A T3 server of its own: its own home and port on loopback. */
-async function server(name: string): Promise<{ origin: Origin; home: string }> {
-  const home = mkdtempSync(join(tmpdir(), `t3ven-machines-${name}-`));
-  const port = freePort();
-  const proc = spawn(bin, ["serve", "--base-dir", home, "--port", String(port), "--host", "127.0.0.1", "--no-browser"], {
-    env: { ...process.env, T3CODE_HOME: home },
-    stdio: "ignore",
-  });
-  servers.push({ proc, home });
-  const origin = `http://127.0.0.1:${port}` as Origin;
-  for (let i = 0; i < 120; i++) {
-    const ok = await fetch(`${origin}/.well-known/t3/environment`).then((r) => r.ok, () => false);
-    if (ok) return { origin, home };
-    await Bun.sleep(500);
-  }
-  throw new Error(`${name} never answered at ${origin}`);
-}
-
-const cli = (home: string, args: string[]) => {
-  const r = spawnSync(bin, [...args, "--base-dir", home], { env: { ...process.env, T3CODE_HOME: home }, encoding: "utf8" });
-  if (r.status !== 0) throw new Error(`t3 ${args.join(" ")} failed: ${r.stderr.trim().slice(0, 300)}`);
-  return r.stdout;
-};
-const adminToken = (home: string) => cli(home, ["auth", "session", "issue", "--ttl", "10m", "--token-only"]).trim();
-
-async function live(origin: Origin, token: string, onShellItems?: (items: ShellItem[]) => void): Promise<T3Client> {
-  let ready!: () => void;
-  const up = new Promise<void>((r) => (ready = r));
-  const client = connectT3({ origin, token, onStatus: (s) => s === "live" && ready(), ...(onShellItems && { onShellItems }) });
-  await Promise.race([up, Bun.sleep(10_000).then(() => Promise.reject(new Error(`${origin} never went live`)))]);
-  return client;
-}
 
 say(`T3 binary ${bin}`);
-const [home, laptop] = await Promise.all([server("home"), server("laptop")]);
+const [home, laptop] = await Promise.all([throwawayServer(bin, "home"), throwawayServer(bin, "laptop")]);
 say(`home at ${home.origin}, laptop at ${laptop.origin}`);
 
 // The operator's one step, done here on throwaway servers: Linked environments on in both, then
 // home links to the laptop at full access with a pairing code from the laptop.
-for (const s of [home, laptop]) {
-  const admin = await live(s.origin, adminToken(s.home));
-  await admin.request("server.updateSettings", { patch: { linkedEnvironmentsEnabled: true } });
-  admin.close();
-}
-const code = (JSON.parse(cli(laptop.home, ["auth", "pairing", "create", "--ttl", "5m", "--json"])) as { credential?: string; code?: string });
-const pairingCode = code.credential ?? code.code;
-if (!pairingCode) throw new Error(`t3 auth pairing create printed no code: ${JSON.stringify(code)}`);
-const admin = await live(home.origin, adminToken(home.home));
-const link = (await admin.request("peerLinks.link", { url: laptop.origin, pairingCode, access: "full-access" })) as { environmentId: string; label: string };
-admin.close();
+for (const s of [home, laptop]) await enableLinks(bin, s);
+const link = await linkTo(bin, home, laptop);
 say(`home linked to ${link.label} (${link.environmentId}) at full access`);
 
 // What bob's pocket service does: its own session on home, then the links and a credential.
