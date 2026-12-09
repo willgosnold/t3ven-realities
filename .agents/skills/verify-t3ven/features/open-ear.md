@@ -42,3 +42,4 @@ Preconditions:
 - A working thread's ticker rests four times later than Now, so the rest step goes back to Now.
 - Moonshine writes "Hey T-3PO" as `83 p.o.` in the fixtures' voice. The spotter's careful read with the final model catches it, about 3 s into the stretch, so that wake is slower than one the quick words catch.
 - The name must start a stretch of speech: after about 2 s of quiet, as the ear's detector splits them. Said mid-conversation after a short pause, it is part of a stretch already dropped.
+- The simulator leaves a capture running when the mic goes back on within about 100 ms of an off, and the ear then hears two streams interleaved: a wake that misses while the strip still shows `ear`. The Even surface waits `MIC_SETTLE_MS` between them. To check, count the simulator's `cpal_alsa_in` threads; `scripts/mic-toggle.ts` and `docs/labs/mic-toggle.md` show how.

@@ -59,6 +59,7 @@ Labels: **(A)** the author's claim, **(E)** Even's docs or plugin, **(V)** verif
 - Text brightness: `textColor` 0..4 on text containers (verified in typings). Adjacent levels barely differ on glasses (Even docs). Omitting it on upgrade keeps the current level.
 - Contextual menu (verified in typings): `menuObject` takes up to 10 items with labels of 32 bytes or less. A rebuild without it clears the menu. Menu clicks bypass `isEventCapture`.
 - Text page swipes (verified in simulator 0.9.5): `textEvent` 1 and 2 arrive even when the text fits, so the app can page its own text without overflowing the container.
+- Mic toggles (verified in simulator 0.9.5, `labs/mic-toggle.html`): an `audioControl(true)` within about 100 ms of an `audioControl(false)` returning leaves the old capture running beside the new one, and both feed the app, so the audio comes out interleaved. Leave `MIC_SETTLE_MS` between them; the Even surface does. Unverified on hardware.
 - Audio (verified in typings): `audioEvent.speakerRole` is `self`, `other` or `unknown`. It is an app-side guess and reads `unknown` on the phone mic.
 - The firmware font silently skips glyphs it lacks (author's hardware experience, not verified by us). Measuring with `@evenrealities/pretext` shows missing glyphs at about 4 px against 20 for real ones.
 
