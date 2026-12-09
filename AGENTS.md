@@ -198,7 +198,10 @@ Verified against the T3 source and live servers 0.1.10 and 0.1.15 nightly. The s
   `POST /oauth/token` for a bearer session that lasts 30 days and does not renew. `src/config`
   and `src/phone` own pairing and the phone page; see `docs/CONNECTING.md`.
 - bob's T3 server is reachable on the tailnet at `https://bob.tail3b824a.ts.net` (Tailscale
-  Serve, real certificate) and `http://100.81.1.81:3773`. Both are in `app.json`.
+  Serve, real certificate). Since 0.1.16 (2026-12-09) it listens on `127.0.0.1:3773` only, so
+  `http://100.81.1.81:3773`, still in `app.json`, no longer answers. T3 may move again: a service
+  on bob reads the address from `server-runtime.json` before every connect (`tailnet/origin.ts`)
+  and never keeps a copy.
 - T3 has no speech-to-text on the server.
 - Claude auto-allows read-only shell commands. To force an approval in a demo thread, ask for a
   file write under `runtimeMode: "approval-required"`.

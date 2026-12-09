@@ -48,10 +48,13 @@ in `t3 auth session list`, with `orchestration:read` and `orchestration:operate`
 2. **Services.** `scripts/services.sh install`, then ten seconds later `scripts/services.sh status`
    shows five `Active: active (running)` lines (ear, notifier, pocket, gateway, digest) and the
    lexicon and correction-probe timers' `Active: active (waiting)` with their next `Trigger:`, then
-   `ear       t3ven ear: connect with a WebSocket`, `notifier  {"status":"All clear"}` (or
-   `N to look at`, one per thread waiting since it started), `pocket    HTTP 200` and
-   `gateway   401 (401 without the secret is up)` and `digest    {"version":1,"t3":"live","model":"sonnet","effort":"low",...}`.
-   All five restart after a crash and start at boot. Pocket rebuilds `dist/` each time it starts.
+   `ear       t3ven ear: connect with a WebSocket`, `pocket    HTTP 200`, then
+   `notifier  answers; holds T3 (for 8 s)` and the same for the gateway and the digest, and the
+   digest's counts. All five restart after a crash and start at boot. The services hold no copy
+   of T3's address: each unit names T3's runtime file (`~/.t3/userdata/server-runtime.json`), and
+   each service reads it before every connect, so T3 can move to another address or port without
+   anyone touching them. A service that has lost T3 says `has NO T3 for ...` with why, and the
+   phone page names it after 30 s. Pocket rebuilds `dist/` each time it starts.
    The notifier and the digest get read-only T3 sessions, `t3ven-notify` and `t3ven-digest`, and
    the gateway one that can act, `t3ven-gateway`, each for 365 days. The notifier and the digest
    also get `t3ven-notify-machines` and `t3ven-digest-machines`, which may list bob's links and ask
