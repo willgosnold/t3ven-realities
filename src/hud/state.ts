@@ -3,6 +3,8 @@
 import type {
   ApprovalDecision,
   ConnectionStatus,
+  Machine,
+  MachineId,
   Question,
   RuntimeRequestId,
   ShellItem,
@@ -18,7 +20,7 @@ import type { Unpaired } from "../phone/state.ts";
 import type { VoiceProblem } from "../voice/problems.ts";
 import type { Page } from "./page.ts";
 import { NO_PHRASES, type Phrases } from "./phrases.ts";
-import { emptyShell, type Shell } from "./shell.ts";
+import { emptyShell, type Machines, type Shell } from "./shell.ts";
 import { WAKE_DEFAULTS } from "../voice/address.ts";
 
 /** One member per screen. The registry in ./screens/index.ts maps each `kind` to its module. */
@@ -125,6 +127,8 @@ export type Msg =
   | { type: "hardware"; hardware: Hardware }
   | { type: "hold.end"; source?: Source }
   | { type: "hold.start"; source?: Source }
+  /** A linked machine went to sleep or was unlinked: its cards leave the deck until its shell comes back. */
+  | { type: "machine.gone"; id: MachineId }
   | { type: "nav.restore"; screens: Screen[] }
   | { type: "notice"; text: string }
   | { type: "notice.clear"; id: number }
@@ -148,7 +152,8 @@ export type Msg =
   | { type: "t3.question"; requestId: RuntimeRequestId; questions: Question[] | null }
   /** One bounded read of a card's thread, made for the stop `stop` (see `stoppedAt`). */
   | { type: "t3.read"; threadId: ThreadId; stop: string; feed: ThreadFeed }
-  | { type: "t3.shell"; items: ShellItem[] }
+  /** Shell items from one machine's server. Absent `machine`: the home machine. */
+  | { type: "t3.shell"; items: ShellItem[]; machine?: Machine }
   /** A thread's prompt suggestion, now and on every change while wanted. */
   | { type: "t3.suggestion"; threadId: ThreadId; suggestion: Suggestion | null }
   | { type: "t3.thread"; feed: ThreadFeed }
@@ -258,6 +263,8 @@ export interface State {
   feeds: ReadonlyMap<ThreadId, ThreadFeed>;
   /** The effects the top screen wanted after the last update, by `effectKey`. See `ScreenModule.wants`. */
   issued: ReadonlyMap<string, Effect>;
+  /** Each machine's own shell. `shell` is their merge, and nothing else writes it. */
+  machines: Machines;
   /** The screen stack. The last one is on the glasses. */
   nav: Nav;
   /** A short word in the strip's aside, such as `Sent`. Empty text shows nothing. See ./notice.ts. */
@@ -279,6 +286,7 @@ export interface State {
   restSettings: RestSettings;
   /** When each working thread's run started, for those the HUD saw start. */
   runStarts: ReadonlyMap<ThreadId, string>;
+  /** Every machine's threads in one shell, from `mergeMachines`. What the screens read. */
   shell: Shell;
   /** What the app runs on, for copy that names where the settings are. */
   surface: SurfaceKind;
@@ -304,6 +312,7 @@ export const initialState = (profile: Profile = G2, surface: SurfaceKind = "glas
   digests: new Map(),
   feeds: new Map(),
   issued: new Map(),
+  machines: new Map(),
   nav: [{ kind: "home" }],
   notice: { id: 0, text: "" },
   questions: new Map(),

@@ -12,7 +12,7 @@
       "url": "https://github.com/willgosnold/t3ven-realities.git",
       "provider": "github",
       "link_mode": "web",
-      "revision": "11a3e87af0f0eaa08fce80d64dd87b6fe4382ce8"
+      "revision": "9d2d49ae57354b9e5ff91b6749f44e0972186c87"
     },
     "views": [
       {
@@ -86,13 +86,13 @@
       "sources": [
         {
           "path": "src/hud/loop.ts",
-          "line": 44,
-          "end_line": 58
+          "line": 45,
+          "end_line": 87
         },
         {
           "path": "src/hud/loop.ts",
-          "line": 89,
-          "end_line": 146
+          "line": 118,
+          "end_line": 190
         }
       ]
     },
@@ -105,13 +105,13 @@
       "sources": [
         {
           "path": "src/hud/state.ts",
-          "line": 25,
-          "end_line": 49
+          "line": 27,
+          "end_line": 51
         },
         {
           "path": "src/hud/state.ts",
-          "line": 107,
-          "end_line": 159
+          "line": 111,
+          "end_line": 172
         }
       ]
     },
@@ -144,8 +144,8 @@
       "sources": [
         {
           "path": "src/hud/loop.ts",
-          "line": 49,
-          "end_line": 54
+          "line": 51,
+          "end_line": 56
         },
         {
           "path": "src/hud/page.ts",
@@ -163,8 +163,8 @@
       "sources": [
         {
           "path": "src/hud/loop.ts",
-          "line": 20,
-          "end_line": 31
+          "line": 21,
+          "end_line": 32
         }
       ]
     },
@@ -196,8 +196,8 @@
         },
         {
           "path": "src/app/start.ts",
-          "line": 81,
-          "end_line": 100
+          "line": 85,
+          "end_line": 104
         }
       ]
     },
@@ -213,12 +213,12 @@
         {
           "path": "src/surface/profile.ts",
           "line": 14,
-          "end_line": 31
+          "end_line": 36
         },
         {
           "path": "src/surface/profile.ts",
-          "line": 112,
-          "end_line": 127
+          "line": 117,
+          "end_line": 132
         }
       ]
     },
@@ -231,13 +231,13 @@
       "sources": [
         {
           "path": "src/hud/state.ts",
-          "line": 169,
-          "end_line": 207
+          "line": 182,
+          "end_line": 221
         },
         {
           "path": "src/hud/loop.ts",
-          "line": 194,
-          "end_line": 208
+          "line": 238,
+          "end_line": 252
         }
       ]
     },
@@ -250,8 +250,8 @@
       "sources": [
         {
           "path": "src/app/drivers.ts",
-          "line": 96,
-          "end_line": 152
+          "line": 109,
+          "end_line": 180
         }
       ]
     },
@@ -276,8 +276,8 @@
       "sources": [
         {
           "path": "src/app/voice.ts",
-          "line": 46,
-          "end_line": 110
+          "line": 77,
+          "end_line": 223
         }
       ]
     },

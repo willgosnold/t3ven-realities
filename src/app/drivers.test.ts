@@ -167,3 +167,69 @@ test("a watched digest comes back as a msg, and the watch stops when the kernel 
   expect(msgs).toEqual([{ type: "digest", digest }]);
   expect(stopped).toBe(1);
 });
+
+test("machines: words, reads and stops go to the client of the thread's machine, and only home threads watch a digest", async () => {
+  const reached: string[] = [];
+  const clientOf = (name: string) =>
+    ({
+      async sendMessage(input: SendMessageInput) {
+        reached.push(`${name} send ${input.threadId}`);
+        return { messageId: "m1", delivery: "steered" };
+      },
+      async run(request: T3Request) {
+        reached.push(`${name} ${request.payload && (request.payload as { type?: string }).type} ${(request.payload as { threadId?: string }).threadId}`);
+        return {};
+      },
+    }) as unknown as T3Client;
+  const home = clientOf("bob");
+  const laptop = clientOf("laptop");
+  const watched: string[] = [];
+  const drivers = createDrivers({
+    digests: { watch: (id) => (watched.push(id), () => {}), reset() {} },
+    autoSend: false,
+    exit: () => {},
+    client: home,
+    clientFor: (id) => (id.startsWith("l") ? laptop : home),
+    atHome: (id) => !id.startsWith("l"),
+    dispatch: () => {},
+    log: () => {},
+    mic: async () => true,
+    streams: {} as Streams,
+    threads: () => [],
+    t3poName: "T-3PO",
+    ear: () => null,
+    transcriber: () => null,
+  });
+  run(drivers, { type: "say", to: { kind: "thread", threadId: "l1" }, text: "Ship it" });
+  run(drivers, { type: "say", to: { kind: "thread", threadId: "b1" }, text: "Ship it" });
+  run(drivers, { type: "t3.interrupt", threadId: "l1" });
+  run(drivers, { type: "digest.watch", threadId: "l1" });
+  run(drivers, { type: "digest.watch", threadId: "b1" });
+  await new Promise((r) => setTimeout(r, 10));
+  expect(reached.sort()).toEqual(["bob send b1", "laptop send l1", "laptop thread.stop l1"]);
+  expect(watched).toEqual(["b1"]);
+});
+
+test("machines: an action on a machine that is away fails in the strip, and nothing throws", async () => {
+  const msgs: Msg[] = [];
+  const drivers = createDrivers({
+    digests: { watch: () => () => {}, reset() {} },
+    autoSend: false,
+    exit: () => {},
+    client: {} as T3Client,
+    clientFor: () => {
+      throw new Error("elitebook is asleep");
+    },
+    dispatch: (m) => msgs.push(m),
+    log: () => {},
+    mic: async () => true,
+    streams: {} as Streams,
+    threads: () => [],
+    t3poName: "T-3PO",
+    ear: () => null,
+    transcriber: () => null,
+  });
+  run(drivers, { type: "t3.settle", threadId: "l1" });
+  await new Promise((r) => setTimeout(r, 10));
+  expect(msgs).toEqual([{ type: "away.undo", threadId: "l1" }, { type: "notice", text: "Settle failed" }]);
+});

@@ -7,12 +7,12 @@ The HUD is one pure kernel. It runs in the Even app for the glasses and in a bro
 - 28 guesses each have a fallback that works today.[](source:assumptions)
 
 @answer scope="main at commit a8d3961, 2026-12-08. The diagrams with the same facts are on the other maps."
-@meta locale=en repo_url=https://github.com/willgosnold/t3ven-realities.git repo_revision=11a3e87af0f0eaa08fce80d64dd87b6fe4382ce8
+@meta locale=en repo_url=https://github.com/willgosnold/t3ven-realities.git repo_revision=9d2d49ae57354b9e5ff91b6749f44e0972186c87
 @source trust title="tailnet/trust.ts: the login is the key" path=tailnet/trust.ts lines=1:6
-@source units title="scripts/services.sh install" path=scripts/services.sh lines=31:63
-@source assumptions title="docs/ASSUMPTIONS.md" path=docs/ASSUMPTIONS.md lines=17:48
-@source ear title="The ear's final and correction" path=ear/serve.ts lines=160:187
-@source say title="The say driver" path=src/app/drivers.ts lines=116:127
+@source units title="scripts/services.sh install" path=scripts/services.sh lines=31:67
+@source assumptions title="docs/ASSUMPTIONS.md" path=docs/ASSUMPTIONS.md lines=17:54
+@source ear title="The ear's final and correction" path=ear/serve.ts lines=204:231
+@source say title="The say driver" path=src/app/drivers.ts lines=145:156
 
 ## What each arrow carries {#arrows}
 

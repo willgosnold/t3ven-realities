@@ -3,8 +3,8 @@
 // Network goes through an injected fetch.
 import type { Origin, Session } from "./session.ts";
 
-/** Origins this build may reach. Kept equal to app.json's network whitelist by a test. */
-export const ALLOWED_ORIGINS: readonly string[] = ["https://bob.tail3b824a.ts.net", "http://100.81.1.81:3773"];
+/** Origins this build may reach: bob's, then each other machine's (docs/MACHINES.md). Kept equal to app.json's network whitelist by a test. */
+export const ALLOWED_ORIGINS: readonly string[] = ["https://bob.tail3b824a.ts.net", "http://100.81.1.81:3773", "https://elitebook.tail3b824a.ts.net"];
 
 /** Where the app looks for T3 first: bob's tailnet name, where its pocket service vouches for the operator. */
 export const TAILNET_ORIGIN = ALLOWED_ORIGINS[0] as Origin;

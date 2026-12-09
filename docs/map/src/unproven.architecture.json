@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "What is unproven: 34 guesses, 4 more for Android",
+    "title": "What is unproven: 38 guesses, 4 more for Android",
     "output": "docs/map/unproven.html",
     "quality_profile": "showcase",
     "locale": "en",
@@ -12,7 +12,7 @@
       "url": "https://github.com/willgosnold/t3ven-realities.git",
       "provider": "github",
       "link_mode": "web",
-      "revision": "11a3e87af0f0eaa08fce80d64dd87b6fe4382ce8"
+      "revision": "9d2d49ae57354b9e5ff91b6749f44e0972186c87"
     },
     "legend": {
       "entries": {
@@ -49,18 +49,18 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 37,
-          "end_line": 37
+          "line": 41,
+          "end_line": 41
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 39,
-          "end_line": 39
-        },
-        {
-          "path": "docs/ASSUMPTIONS.md",
-          "line": 42,
+          "line": 43,
           "end_line": 43
+        },
+        {
+          "path": "docs/ASSUMPTIONS.md",
+          "line": 46,
+          "end_line": 47
         }
       ]
     },
@@ -79,25 +79,25 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 19,
-          "end_line": 19
+          "line": 21,
+          "end_line": 21
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 33,
-          "end_line": 33
+          "line": 37,
+          "end_line": 37
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 51,
-          "end_line": 51
+          "line": 55,
+          "end_line": 55
         }
       ]
     },
     {
       "id": "display",
       "type": "security",
-      "label": "G2 display (7)",
+      "label": "G2 display (8)",
       "sublabel": "font, light, sleep",
       "row": 0,
       "col": 2,
@@ -105,12 +105,12 @@
         210,
         62
       ],
-      "explanation": "Empty page is dark: else Rest after: never. Even's system does not dim or sleep the display: else Rest after: never. Font has only ASCII: else ASCII text (switch glyphs). Font widths match pretext: else Left-aligned text, no rule. Image tiles are slow: else Text containers only. Lit count at rest is cheap: else Count while resting off. Text brightness steps show: else One level, bands by position (switch levels).",
+      "explanation": "Display sits just above the line of sight: else Demo clips only: change OPTICS and composite again. Empty page is dark: else Rest after: never. Even's system does not dim or sleep the display: else Rest after: never. Font has only ASCII: else ASCII text (switch glyphs). Font widths match pretext: else Left-aligned text, no rule. Image tiles are slow: else Text containers only. Lit count at rest is cheap: else Count while resting off. Text brightness steps show: else One level, bands by position (switch levels).",
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 23,
-          "end_line": 48
+          "line": 25,
+          "end_line": 52
         }
       ]
     },
@@ -129,8 +129,8 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 20,
-          "end_line": 38
+          "line": 22,
+          "end_line": 42
         }
       ]
     },
@@ -169,15 +169,15 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 21,
-          "end_line": 52
+          "line": 23,
+          "end_line": 56
         }
       ]
     },
     {
       "id": "network",
       "type": "security",
-      "label": "Tailnet and network (3)",
+      "label": "Tailnet and network (6)",
       "sublabel": "Serve, origin, /digest",
       "row": 2,
       "col": 1,
@@ -185,17 +185,12 @@
         210,
         62
       ],
-      "explanation": "Digest service is reachable from the app: else Cards keep the reply's first lines. Tailnet HTTPS origin is allowed in a packaged build: else Pocket in the phone browser. Tailscale Serve vouches for the operator: else The ear secret, the pairing form, the t3po://pair link.",
+      "explanation": "Digest service is reachable from the app: else Cards keep the reply's first lines. Tailnet HTTPS origin is allowed in a packaged build: else Pocket in the phone browser. Tailscale Serve vouches for the operator: else The ear secret, the pairing form, the t3po://pair link. A linked machine's address is in the build's network list: else Pocket reaches any machine; add the origin and repack. A machine asleep leaves the deck within a minute: else Its last cards stay; acting on one fails in the strip. Linked machines mint a session for the glasses: else T3 Code on that machine; the phone says Refused and why.",
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 22,
-          "end_line": 22
-        },
-        {
-          "path": "docs/ASSUMPTIONS.md",
-          "line": 46,
-          "end_line": 47
+          "line": 19,
+          "end_line": 51
         }
       ]
     },
@@ -214,18 +209,18 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 32,
-          "end_line": 32
+          "line": 36,
+          "end_line": 36
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 35,
-          "end_line": 35
+          "line": 39,
+          "end_line": 39
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 40,
-          "end_line": 40
+          "line": 44,
+          "end_line": 44
         }
       ]
     },
@@ -244,18 +239,18 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 24,
-          "end_line": 24
+          "line": 27,
+          "end_line": 27
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 26,
-          "end_line": 26
+          "line": 29,
+          "end_line": 29
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 36,
-          "end_line": 36
+          "line": 40,
+          "end_line": 40
         }
       ]
     },
@@ -275,13 +270,13 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 44,
-          "end_line": 45
+          "line": 48,
+          "end_line": 49
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 50,
-          "end_line": 50
+          "line": 54,
+          "end_line": 54
         }
       ]
     },
@@ -390,8 +385,9 @@
   "cards": [
     {
       "dot": "rose",
-      "title": "G2 display: 7",
+      "title": "G2 display: 8",
       "items": [
+        "Display sits just above the line of sight. Else: Demo clips only: change OPTICS and composite again",
         "Empty page is dark. Else: Rest after: never",
         "Even's system does not dim or sleep the display. Else: Rest after: never",
         "Font has only ASCII. Else: ASCII text (switch glyphs)",
@@ -433,11 +429,14 @@
     },
     {
       "dot": "cyan",
-      "title": "Tailnet and network: 3",
+      "title": "Tailnet and network: 6",
       "items": [
         "Digest service is reachable from the app. Else: Cards keep the reply's first lines",
         "Tailnet HTTPS origin is allowed in a packaged build. Else: Pocket in the phone browser",
-        "Tailscale Serve vouches for the operator. Else: The ear secret, the pairing form, the t3po://pair link"
+        "Tailscale Serve vouches for the operator. Else: The ear secret, the pairing form, the t3po://pair link",
+        "A linked machine's address is in the build's network list. Else: Pocket reaches any machine; add the origin and repack",
+        "A machine asleep leaves the deck within a minute. Else: Its last cards stay; acting on one fails in the strip",
+        "Linked machines mint a session for the glasses. Else: T3 Code on that machine; the phone says Refused and why"
       ]
     },
     {

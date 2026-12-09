@@ -15,7 +15,12 @@ import { voiceDrivers } from "./voice.ts";
 export interface DriverContext {
   /** The phone's setting: send the final text after a countdown, without a tap. */
   readonly autoSend: boolean;
+  /** The home machine's client: T-3PO lives there. */
   client: T3Client;
+  /** The client of the machine the thread lives on. Throws while that machine is not connected. Absent: one machine, `client`. */
+  clientFor?(threadId: ThreadId): T3Client;
+  /** Whether the thread lives on the home machine, where the digest service reads. Absent: one machine, so always. */
+  atHome?(threadId: ThreadId): boolean;
   /** The digest service's digests. Watching one never gates anything. */
   digests: DigestWatcher;
   dispatch(msg: Msg): void;
@@ -55,6 +60,8 @@ function questionsIn(feed: ThreadFeed, requestId: RuntimeRequestId): Question[] 
 }
 
 export function createDrivers(ctx: DriverContext): Drivers {
+  const clientFor = (threadId: ThreadId): T3Client => (ctx.clientFor ? ctx.clientFor(threadId) : ctx.client);
+  const atHome = (threadId: ThreadId) => ctx.atHome?.(threadId) ?? true;
   /** How to stop each effect that keeps running, by `effectKey`, until the kernel cancels it. */
   const running = new Map<string, () => void>();
   const keep = (e: Effect, stop: () => void) => {
@@ -71,20 +78,24 @@ export function createDrivers(ctx: DriverContext): Drivers {
     ctx.dispatch({ type: "away.undo", threadId });
     failed(text)(err);
   };
+  /** Runs `f` on the client of the thread's machine. Rejects, never throws, while that machine is away. */
+  const call = <T>(threadId: ThreadId, f: (client: T3Client) => Promise<T>): Promise<T> => Promise.resolve().then(() => f(clientFor(threadId)));
+  /** T-3PO and what it launched live on the home machine. */
+  const homeThreads = () => [...ctx.threads()].filter((t) => atHome(t.id));
   const fetchQuestion = (threadId: ThreadId, requestId: RuntimeRequestId) =>
-    ctx.client
-      .readThread(threadId)
+    Promise.resolve()
+      .then(() => clientFor(threadId).readThread(threadId))
       .then((feed) => ctx.dispatch({ type: "t3.question", requestId, questions: questionsIn(feed, requestId) }))
       .catch(failed("Load failed"));
   const answer = (threadId: ThreadId, requestId: RuntimeRequestId, answers: Record<string, string | string[]>) =>
     // A failed answer leaves the question pending, so read it again to make its card answerable.
-    ctx.client.run(answerQuestion(threadId, requestId, answers)).catch((err) => {
+    call(threadId, (c) => c.run(answerQuestion(threadId, requestId, answers))).catch((err) => {
       failed("Answer failed")(err);
       void fetchQuestion(threadId, requestId);
     });
   /** The operator's words go as said, with nothing added, and the strip says how the server took it. */
   const deliver = async (threadId: ThreadId, text: string, mode: SendMode) => {
-    const { messageId, delivery } = await ctx.client.sendMessage({ threadId, text, mode });
+    const { messageId, delivery } = await clientFor(threadId).sendMessage({ threadId, text, mode });
     if (delivery !== "unknown") ctx.dispatch({ type: "notice", text: DELIVERED[delivery] });
     return messageId;
   };
@@ -107,7 +118,8 @@ export function createDrivers(ctx: DriverContext): Drivers {
       queueMicrotask(tick);
       keep(e, () => clearInterval(timer));
     },
-    "digest.watch": (e) => keep(e, ctx.digests.watch(e.threadId, (digest) => ctx.dispatch({ type: "digest", digest }))),
+    // The digest service reads the home machine only; another machine's card keeps its reply's first lines.
+    "digest.watch": (e) => atHome(e.threadId) && keep(e, ctx.digests.watch(e.threadId, (digest) => ctx.dispatch({ type: "digest", digest }))),
     // The first-day check's mic step: the mic open for its minute, counted in 100 ms of audio, whatever size the frames come in.
     "check.mic": (e) => {
       let bytes = 0;
@@ -138,30 +150,29 @@ export function createDrivers(ctx: DriverContext): Drivers {
       if (to.kind === "answer") return void answer(to.threadId, to.requestId, { [to.questionId]: text });
       if (to.kind === "thread") return void reply(to.threadId, text, !!offered).catch(failed("Send failed"));
       // A T-3PO made just now is still reading its instructions, so the words wait for that turn.
-      void ensureT3po(ctx.client, { threads: ctx.threads(), name: ctx.t3poName })
+      void ensureT3po(ctx.client, { threads: homeThreads(), name: ctx.t3poName })
         .then(({ threadId, created }) => deliver(threadId, text, created ? "queue" : "auto"))
         .catch(failed("Send failed"));
     },
     "t3.answer": (e) => void answer(e.threadId, e.requestId, e.answers),
     "t3.fetchQuestion": (e) => void fetchQuestion(e.threadId, e.requestId),
-    "t3.interrupt": (e) => void ctx.client.run(interrupt(e.threadId)).catch(failed("Stop failed")),
+    "t3.interrupt": (e) => void call(e.threadId, (c) => c.run(interrupt(e.threadId))).catch(failed("Stop failed")),
     "t3.read": (e) =>
-      void ctx.client
-        .readThread(e.threadId)
+      void call(e.threadId, (c) => c.readThread(e.threadId))
         .then((feed) => ctx.dispatch({ type: "t3.read", threadId: e.threadId, stop: e.stop, feed }))
         .catch(failed("Load failed")),
-    "t3.respond": (e) => void ctx.client.run(respondToApproval(e.threadId, e.requestId, e.decision)).catch(failed("Answer failed")),
-    "t3.settle": (e) => void ctx.client.run(settleThread(e.threadId)).catch(putBack(e.threadId, "Settle failed")),
-    "t3.snooze": (e) => void ctx.client.run(snoozeThread(e.threadId, e.until)).catch(putBack(e.threadId, "Snooze failed")),
+    "t3.respond": (e) => void call(e.threadId, (c) => c.run(respondToApproval(e.threadId, e.requestId, e.decision))).catch(failed("Answer failed")),
+    "t3.settle": (e) => void call(e.threadId, (c) => c.run(settleThread(e.threadId))).catch(putBack(e.threadId, "Settle failed")),
+    "t3.snooze": (e) => void call(e.threadId, (c) => c.run(snoozeThread(e.threadId, e.until))).catch(putBack(e.threadId, "Snooze failed")),
     "t3.subscribeSuggestion": (e) =>
-      keep(e, ctx.client.subscribeSuggestion(e.threadId, (suggestion) => ctx.dispatch({ type: "t3.suggestion", threadId: e.threadId, suggestion }))),
-    "t3.subscribeThread": (e) => keep(e, ctx.client.subscribeThread(e.threadId, (feed) => ctx.dispatch({ type: "t3.thread", feed }))),
+      keep(e, clientFor(e.threadId).subscribeSuggestion(e.threadId, (suggestion) => ctx.dispatch({ type: "t3.suggestion", threadId: e.threadId, suggestion }))),
+    "t3.subscribeThread": (e) => keep(e, clientFor(e.threadId).subscribeThread(e.threadId, (feed) => ctx.dispatch({ type: "t3.thread", feed }))),
     ...voiceDrivers(ctx, keep),
-    "t3.visit": (e) => void ctx.client.run(markVisited(e.threadId, e.at)).catch((err) => ctx.log(`visit failed: ${String(err)}`)),
+    "t3.visit": (e) => void call(e.threadId, (c) => c.run(markVisited(e.threadId, e.at))).catch((err) => ctx.log(`visit failed: ${String(err)}`)),
     "t3po.undo": (e) => {
       const t3po = [...ctx.threads()].find((t) => t.id === e.threadId);
       if (!t3po) return ctx.dispatch({ type: "notice", text: "Nothing to undo" });
-      const threads = [...ctx.threads()];
+      const threads = homeThreads();
       void undoLaunches(ctx.client, t3po, threads)
         .then((ids) => ctx.dispatch({ type: "t3po.undone", threadId: t3po.id, titles: ids.map((id) => threads.find((t) => t.id === id)?.title ?? "a thread") }))
         .catch(failed("Undo failed"));

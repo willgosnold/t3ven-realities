@@ -1,4 +1,5 @@
 // What the phone page shows, as one value. The glasses read the same value while unpaired.
+import type { MachineView } from "../config/machines.ts";
 import type { PairError } from "../config/pairing.ts";
 import type { Origin, Session } from "../config/session.ts";
 
@@ -8,6 +9,8 @@ export type Connection = "connecting" | "live" | "offline";
 export interface Live {
   readonly connection: Connection;
   readonly needsYou: number | null;
+  /** The other machines the home server links to, each with its state. Absent or empty: one machine. */
+  readonly machines?: readonly MachineView[];
 }
 
 /**

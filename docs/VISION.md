@@ -58,7 +58,8 @@ has not seen, `x` failed, `>` working, `!` waiting for an approval (rare), two s
 
 ## Screens
 
-- **Now** (home). The threads waiting for the operator, one card at a time, and a count. A tap
+- **Now** (home). The threads waiting for the operator, one card at a time, and a count, from
+  every machine; a card names its machine when the deck mixes them. A tap
   opens the card's menu: send T3 Code's suggested reply, answer or open, talk, snooze, settle. After
   the last card, the base card says how many agents work and lists them under **Working**.
 - **Thread**. Live ticker of what the agent is doing, then its latest reply, outcome first, paged
@@ -96,3 +97,11 @@ has not seen, `x` failed, `>` working, `!` waiting for an approval (rare), two s
    they were. Daily use needs a privately installed packaged build, not a QR sideload.
 9. **One HTTPS origin.** A packaged build can reach only the exact HTTPS origins listed when it
    is built. T3 and the ear are both served under the same tailnet name, the ear on a path.
+10. **Every machine, one deck.** The app pairs with one T3 server, the home machine, where T-3PO,
+   the digest and the notifier live. Every server the home T3 links to at full access joins the
+   deck: the home machine's pocket service gets a one-time credential from it over T3's own link,
+   and the app connects there itself, so the other machines run nothing of ours. A card names its
+   machine only while the deck holds cards from more than one. Words go to the card's machine. A
+   machine out of reach is asleep, not an error: its cards leave and the phone page says since
+   when. T3's own forwarding was not enough: it relays one thread's stream, not the thread list,
+   sending or approving (`docs/MACHINES.md`).

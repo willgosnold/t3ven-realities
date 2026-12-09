@@ -1,0 +1,173 @@
+journey machines: simulator, feature machines, fake scenario finished, ?dev=0&rest=never, ready in 30 s
+= /^1\/2 +done[\s\S]*api: fix the oauth/
+    1/2 done just now
+    + api: fix the oauth redirect loop in the callback handler and
+    add a regression test
+    
+    redirect loop fixed.
+    The callback kept the old state param.
+    12 auth tests pass.
+    Ready for review.
+    ____________________________________________________________
+# shot docs/shots/machines/glasses/01-one-machine.png
+    1/2 done just now
+    + api: fix the oauth redirect loop in the callback handler and
+    add a regression test
+    
+    redirect loop fixed.
+    The callback kept the old state param.
+    12 auth tests pass.
+    Ready for review.
+    ____________________________________________________________
+> start laptop: bun scripts/fake-t3.ts laptop --machine elitebook --port 33970
+= laptop: fake T3 (laptop) on http://127.0.0.1:33970
+> bob links to elitebook at http://127.0.0.1:33970
+> reload the page: cold start
+= server: [fake-t3] machines: a credential for env-elitebook
+= laptop: [fake-t3] pair accepted
+= /^\d\/3 +done[^\n]*fake T3[^\n]*\n/
+    2/3 done just now                                                             fake T3
+    + api: fix the oauth redirect loop in the callback handler and
+    add a regression test
+    
+    redirect loop fixed.
+    The callback kept the old state param.
+    12 auth tests pass.
+    Ready for review.
+    ____________________________________________________________
+# shot docs/shots/machines/glasses/02-mixed-deck-bob-card.png
+    2/3 done just now                                                             fake T3
+    + api: fix the oauth redirect loop in the callback handler and
+    add a regression test
+    
+    redirect loop fixed.
+    The callback kept the old state param.
+    12 auth tests pass.
+    Ready for review.
+    ____________________________________________________________
+> up
+= /^1\//
+    1/3 done just now                                                            elitebook
+    + rig: bench the new kernel
+    PR #7 checks pass  +40 -12  2 files
+    
+    Loading...
+    ____________________________________________________________
+= /^\d\/3 +done[^\n]*elitebook[^\n]*\n[\s\S]*rig: bench the new kernel/
+    1/3 done just now                                                            elitebook
+    + rig: bench the new kernel
+    PR #7 checks pass  +40 -12  2 files
+    
+    Loading...
+    ____________________________________________________________
+= /elitebook[^\n]*\n[\s\S]*rig: bench the new kernel[\s\S]*4% faster/
+    1/3 done just now                                                            elitebook
+    + rig: bench the new kernel
+    PR #7 checks pass  +40 -12  2 files
+    
+    the new kernel is 4% faster.
+    No regressions in the suite.
+    ____________________________________________________________
+# shot docs/shots/machines/glasses/03-mixed-deck-laptop-card.png
+    1/3 done just now                                                            elitebook
+    + rig: bench the new kernel
+    PR #7 checks pass  +40 -12  2 files
+    
+    the new kernel is 4% faster.
+    No regressions in the suite.
+    ____________________________________________________________
+= phone /Machines[\s\S]*fake T3[\s\S]*Live[\s\S]*elitebook[\s\S]*Connected/i
+# shot docs/shots/machines/glasses/04-machines-connected.png (phone)
+= /^\d\/3 +done[^\n]*elitebook[^\n]*\n[\s\S]*rig: bench the new kernel/
+    1/3 done just now                                                            elitebook
+    + rig: bench the new kernel
+    PR #7 checks pass  +40 -12  2 files
+    
+    the new kernel is 4% faster.
+    No regressions in the suite.
+    ____________________________________________________________
+> click
+> up
+> choose /^Merge it$/ (row 1 of the 5 shown, as text)
+> click
+= laptop: [fake-t3] message to bench the new kernel: "Merge it"
+= server never logged /message to/
+= since the last gesture: /Started|Steered/
+> stop laptop
+= /^\d\/2 +done/
+    1/2 done just now
+    + api: fix the oauth redirect loop in the callback handler and
+    add a regression test
+    
+    redirect loop fixed.
+    The callback kept the old state param.
+    12 auth tests pass.
+    Ready for review.
+    ____________________________________________________________
+= not /bench the new kernel/
+    1/2 done just now
+    + api: fix the oauth redirect loop in the callback handler and
+    add a regression test
+    
+    redirect loop fixed.
+    The callback kept the old state param.
+    12 auth tests pass.
+    Ready for review.
+    ____________________________________________________________
+# shot docs/shots/machines/glasses/05-laptop-asleep-deck.png
+    1/2 done just now
+    + api: fix the oauth redirect loop in the callback handler and
+    add a regression test
+    
+    redirect loop fixed.
+    The callback kept the old state param.
+    12 auth tests pass.
+    Ready for review.
+    ____________________________________________________________
+= phone /elitebook[\s\S]*Asleep since \d/
+# shot docs/shots/machines/glasses/06-machines-asleep.png (phone)
+> start laptop: bun scripts/fake-t3.ts laptop --machine elitebook --port 33970
+= /^\d\/3 +done/
+    2/3 done just now                                                             fake T3
+    + api: fix the oauth redirect loop in the callback handler and
+    add a regression test
+    
+    redirect loop fixed.
+    The callback kept the old state param.
+    12 auth tests pass.
+    Ready for review.
+    ____________________________________________________________
+> up
+= /^1\//
+    1/3 done just now                                                            elitebook
+    + rig: bench the new kernel
+    PR #7 checks pass  +40 -12  2 files
+    
+    Loading...
+    ____________________________________________________________
+= /^\d\/3 +done[^\n]*elitebook[^\n]*\n[\s\S]*rig: bench the new kernel/
+    1/3 done just now                                                            elitebook
+    + rig: bench the new kernel
+    PR #7 checks pass  +40 -12  2 files
+    
+    Loading...
+    ____________________________________________________________
+= /elitebook[^\n]*\n[\s\S]*rig: bench the new kernel[\s\S]*4% faster/
+    1/3 done just now                                                            elitebook
+    + rig: bench the new kernel
+    PR #7 checks pass  +40 -12  2 files
+    
+    the new kernel is 4% faster.
+    No regressions in the suite.
+    ____________________________________________________________
+# shot docs/shots/machines/glasses/07-laptop-back.png
+    1/3 done just now                                                            elitebook
+    + rig: bench the new kernel
+    PR #7 checks pass  +40 -12  2 files
+    
+    the new kernel is 4% faster.
+    No regressions in the suite.
+    ____________________________________________________________
+= phone /elitebook[\s\S]*Connected/
+# shot docs/shots/machines/glasses/08-machines-back.png (phone)
+PASS

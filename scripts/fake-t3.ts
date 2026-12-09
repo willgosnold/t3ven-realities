@@ -3,14 +3,19 @@
 // reads the app makes, playing scripted threads. Same script, same events in the same order.
 // Every thread is made up here; nothing comes from a real server.
 //
-//   bun scripts/fake-t3.ts [scenario] [--port 4999] [--speed 1] [--tailnet <login>]
+//   bun scripts/fake-t3.ts [scenario] [--port 4999] [--speed 1] [--tailnet <login>] [--links <file>] [--machine <label>]
 //
 // It also serves pocket's POST /t3ven/v1/session (tailnet/session.ts) and the gateway's wake phrases at
 // /t3po/v1/wake (gateway/wake.ts), as bob does beside T3.
 // --tailnet stands in for Tailscale Serve: every request carries that login, as from the operator
 // on the tailnet, so a fresh page gets a session with nothing typed. Without it the route says 401.
+// --links names a JSON file of the machines this fake's T3 links to, `[{id, label, urls}]`, read at
+// every ask: POST /t3ven/v1/machines lists them (tailnet/machines.ts), and .../pair mints the
+// credential FAKE-LINK for one, as T3's peerLinks.pairClient does. A missing file links nothing.
+// --machine makes this fake another machine: its label, and ids that no other fake's collide with.
+// Its scenario `laptop` holds one finished thread. Its pairing takes FAKE-LINK as well as FAKE-PAIR.
 //
-// Scenarios: question, finished, failure, streaming, approval, working, suggestion, late, facts, phrases, next, demo, all (default).
+// Scenarios: question, finished, failure, streaming, approval, working, suggestion, late, facts, phrases, next, demo, laptop, all (default).
 // The token is not checked; pairing takes the code FAKE-PAIR. Commands from the client drive the
 // threads: answer the question, steer or queue a message, stop, approve, settle, snooze, archive,
 // visit, mark unread, launch. Each logs one `[fake-t3]` line, which scripts/verify.ts reads.
@@ -26,6 +31,9 @@ import { sessionRoute } from "../tailnet/session.ts";
 import { wakeStore } from "../gateway/wake.ts";
 import { refusalLog } from "../tailnet/refused.ts";
 import { liveTrust, LOGIN_HEADER } from "../tailnet/trust.ts";
+import { machinesRoute } from "../tailnet/machines.ts";
+import type { LinkedMachine } from "../src/config/machines.ts";
+import { existsSync, readFileSync } from "node:fs";
 
 type Json = Record<string, unknown>;
 
@@ -155,10 +163,12 @@ export interface FakeT3 {
   stop(): void;
 }
 
-export function startFakeT3(scenario = "all", opts: { port?: number; speed?: number; epoch?: number; tailnet?: string } = {}): FakeT3 {
+export function startFakeT3(scenario = "all", opts: { port?: number; speed?: number; epoch?: number; tailnet?: string; links?: string; machine?: string } = {}): FakeT3 {
+  /** Ids this fake makes are its machine's, so two fakes in one deck never share one. */
+  const own = (id: string) => (opts.machine ? `${opts.machine}-${id}` : id);
   const speed = opts.speed ?? 1;
   const threads = new Map<string, Thread>();
-  const projects = [...PROJECTS];
+  const projects = (opts.machine ? [{ id: "proj-rig", title: "rig", workspaceRoot: "/fake/rig" }] : PROJECTS).map((p) => ({ ...p, id: own(p.id) }));
   const shellSubs = new Set<Sub>();
   let seq = 1000;
   // A clock that moves one second per event, so timestamps do not depend on wall time. The CLI
@@ -385,6 +395,8 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
   }
 
   function newThread(id: string, projectId: string, title: string): Thread {
+    id = own(id);
+    projectId = own(projectId);
     const t: Thread = {
       id, projectId, title, runs: [], messages: [], requests: [], items: [], lastVisitedAt: null, settledAt: null,
       snoozedUntil: null, snoozedAt: null, archivedAt: null, lastError: null, updatedAt: now(), tags: [], pinned: false, subs: new Set(), suggestion: null, suggestionSubs: new Set(), generation: 0, steer: null, replies: new Map(), pullRequests: [],
@@ -623,6 +635,15 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
       past("fake-done-2", "proj-api", "tidy request logging", "Tidy the request logging.", "completed");
       past("fake-done-3", "proj-web", "trim the bundle", "Trim the bundle.", "completed");
     },
+    async laptop() {
+      const t = newThread("fake-bench", "proj-rig", "bench the new kernel");
+      t.pullRequests = [prLink(7, { checksState: "passing", additions: 40, deletions: 12, changedFiles: 2 })];
+      t.lastVisitedAt = now();
+      await startRun(t, "Bench the new kernel against the old one.", async (turn) => {
+        await turn.tool(...run("make bench"), 0);
+        await turn.say("HUD: the new kernel is 4% faster.\nNo regressions in the suite.");
+      });
+    },
     async working() {
       const t = newThread("fake-working", "proj-infra", "rotate staging certs");
       tick -= 20 * 60_000; // The run began twenty minutes before the fake booted.
@@ -830,6 +851,23 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
     issue: async (label) => ({ token: `fake-tailnet-${++claims}`, sessionId: `fake-tailnet-${claims}`, expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString() }),
     log: (line) => console.log(`[fake-t3] ${line}`),
   });
+  /** The machines this fake's T3 links to, from the --links file as it is now. */
+  const linked = (): LinkedMachine[] => {
+    if (!opts.links || !existsSync(opts.links)) return [];
+    const list = JSON.parse(readFileSync(opts.links, "utf8")) as { id: string; label: string; urls: string[] }[];
+    return list.map((m) => ({ ...m, lastReachedAt: null }));
+  };
+  const machines = machinesRoute({
+    trust,
+    log: (line) => console.log(`[fake-t3] ${line}`),
+    hub: {
+      list: async () => linked(),
+      async pair(id) {
+        const m = linked().find((l) => l.id === id);
+        return m ? { type: "credential", urls: m.urls, credential: "FAKE-LINK" } : { type: "unsupported", reason: "refused" };
+      },
+    },
+  });
   /** The gateway's wake phrases, as bob serves them beside T3 at /t3po. */
   const wake = wakeStore(undefined, (line) => console.log(`[fake-t3] wake ${line}`));
   const viaServe = (req: Request) => {
@@ -871,10 +909,12 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
       }
       if (url.pathname === "/api/projects") return json({ projects });
       // Pairing, as T3 serves it. The one code it takes is FAKE-PAIR.
-      if (url.pathname === "/.well-known/t3/environment") return json({ label: "fake T3" });
+      if (url.pathname === "/.well-known/t3/environment") return json({ label: opts.machine ?? "fake T3" });
+      if (url.pathname.startsWith("/t3ven/v1/machines")) return machines(viaServe(req), url.pathname.replace(/^\/t3ven/, ""));
       if (url.pathname === "/oauth/token" && req.method === "POST") {
         return req.text().then((body) => {
-          const ok = new URLSearchParams(body).get("subject_token") === "FAKE-PAIR";
+          const code = new URLSearchParams(body).get("subject_token");
+          const ok = code === "FAKE-PAIR" || code === "FAKE-LINK";
           console.log(`[fake-t3] pair ${ok ? "accepted" : "refused"}`);
           return ok ? json({ access_token: "fake-paired", token_type: "Bearer", expires_in: 30 * 86_400 }) : json({ error: "invalid_grant" }, 400);
         });
@@ -914,8 +954,8 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
     },
   });
 
-  // `late` and `demo` run only by name: their cards land well after boot, which would move the other scenarios' cards.
-  const names = scenario === "all" ? Object.keys(BOOT).filter((n) => n !== "late" && n !== "demo") : [scenario];
+  // `late` and `demo` run only by name: their cards land well after boot, which would move the other scenarios' cards. `laptop` is another machine's.
+  const names = scenario === "all" ? Object.keys(BOOT).filter((n) => n !== "late" && n !== "demo" && n !== "laptop") : [scenario];
   for (const n of names) if (!BOOT[n]) throw new Error(`unknown scenario "${n}"; one of ${Object.keys(BOOT).join(", ")}, all`);
   const ready = names.reduce((p, n) => p.then(() => BOOT[n]!()), Promise.resolve());
 
@@ -937,7 +977,7 @@ if (import.meta.main) {
     return i >= 0 ? args[i + 1] : undefined;
   };
   const scenario = args.find((a, i) => !a.startsWith("--") && !args[i - 1]?.startsWith("--")) ?? "all";
-  const fake = startFakeT3(scenario, { port: Number(flag("port") ?? 0), speed: Number(flag("speed") ?? 1), epoch: Date.now(), tailnet: flag("tailnet") });
+  const fake = startFakeT3(scenario, { port: Number(flag("port") ?? 0), speed: Number(flag("speed") ?? 1), epoch: Date.now(), tailnet: flag("tailnet"), links: flag("links"), machine: flag("machine") });
   await fake.ready;
   console.log(`fake T3 (${scenario}) on ${fake.origin}`);
 }

@@ -1,5 +1,5 @@
 // The T3 shell as the HUD sees it: merge stream items, classify threads by what they need.
-import type { ProjectId, ProjectShell, RuntimeRequestId, ShellItem, ThreadId, ThreadShell } from "../t3/types.ts";
+import { HOME_MACHINE, type Machine, type MachineId, type ProjectId, type ProjectShell, type RuntimeRequestId, type ShellItem, type ThreadId, type ThreadShell } from "../t3/types.ts";
 import { T3PO_NAME } from "../t3po/t3po.ts";
 import type { State } from "./state.ts";
 import { asciiLine, textWidth } from "./text.ts";
@@ -12,6 +12,26 @@ export interface Shell {
 }
 
 export const emptyShell = (): Shell => ({ sequence: -1, threads: new Map(), projects: new Map() });
+
+/** Each machine's own shell as its server streams it, by machine. A machine asleep has no entry. */
+export type Machines = ReadonlyMap<MachineId, { machine: Machine; shell: Shell }>;
+
+/**
+ * The one shell the screens read: the home machine's, with every other machine's threads and
+ * projects added. The home machine alone comes back as it is. With another present, every thread
+ * carries its machine. The sequence is home's, so Now waits for the paired server as before.
+ */
+export function mergeMachines(machines: Machines): Shell {
+  const home = machines.get(HOME_MACHINE)?.shell ?? emptyShell();
+  if (machines.size === 0 || (machines.size === 1 && machines.has(HOME_MACHINE))) return home;
+  const threads = new Map<ThreadId, ThreadShell>();
+  const projects = new Map(home.projects);
+  for (const { machine, shell } of machines.values()) {
+    for (const t of shell.threads.values()) threads.set(t.id, { ...t, machine });
+    if (machine.id !== HOME_MACHINE) for (const p of shell.projects.values()) projects.set(p.id, p);
+  }
+  return { sequence: home.sequence, threads, projects };
+}
 
 export function applyShellItems(shell: Shell, items: readonly ShellItem[]): Shell {
   let next = shell;

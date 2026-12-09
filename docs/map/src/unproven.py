@@ -11,6 +11,7 @@ import re
 ROWS = {
     # part id: [(row name exactly as in ASSUMPTIONS.md, short fallback)]
     "display": [
+        ("Display sits just above the line of sight", "Demo clips only: change OPTICS and composite again"),
         ("Empty page is dark", "Rest after: never"),
         ("Even's system does not dim or sleep the display", "Rest after: never"),
         ("Font has only ASCII", "ASCII text (switch glyphs)"),
@@ -41,6 +42,9 @@ ROWS = {
         ("Digest service is reachable from the app", "Cards keep the reply's first lines"),
         ("Tailnet HTTPS origin is allowed in a packaged build", "Pocket in the phone browser"),
         ("Tailscale Serve vouches for the operator", "The ear secret, the pairing form, the t3po://pair link"),
+        ("A linked machine's address is in the build's network list", "Pocket reaches any machine; add the origin and repack"),
+        ("A machine asleep leaves the deck within a minute", "Its last cards stay; acting on one fails in the strip"),
+        ("Linked machines mint a session for the glasses", "T3 Code on that machine; the phone says Refused and why"),
     ],
     "alerts": [
         ("Even app's notify poll carries the operator's login", "Allow its origin on pocket's Settings; ntfy, or T-3PO for Android"),
@@ -177,7 +181,7 @@ def main() -> None:
     print(f"{len(placed)} rows from ASSUMPTIONS.md and {len(ANDROID)} from ANDROID.md placed on {len(cards)} parts")
 
 
-REVISION = "11a3e87af0f0eaa08fce80d64dd87b6fe4382ce8"
+REVISION = "9d2d49ae57354b9e5ff91b6749f44e0972186c87"
 
 if __name__ == "__main__":
     main()

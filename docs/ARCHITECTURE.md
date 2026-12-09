@@ -29,8 +29,13 @@ Drivers at the edge run the effects and report results back as more msgs.
   queues every bridge call, storage included, with a deadline. `pocket/` draws the same
   containers on a canvas in any browser, and turns a touch pad, keys, a mic button and a text
   field into the same msgs.
-- `src/app/` is the edge that knows no device. `drivers.ts` runs effects. `boot.ts` keeps one T3
-  client on the phone's session, reports live status to the phone, and saves the screen stack.
+- `src/app/` is the edge that knows no device. `drivers.ts` runs effects, each on the client of
+  the machine its thread lives on. `boot.ts` keeps one T3 client on the phone's session, the home
+  machine's, reports live status to the phone, and saves the screen stack. `machines.ts` keeps a
+  client per machine the home T3 links to, each on a session from a one-time credential the
+  pocket service gets over the link (`tailnet/machines.ts`), and tags their shell items with the
+  machine. The kernel keeps each machine's shell and merges them into the one the screens read
+  (`mergeMachines`); a machine asleep leaves with a `machine.gone` msg.
   `start.ts` wires them to a surface. `src/main.ts` starts it on the Even surface, and
   `src/pocket.ts` (`pocket.html`) on pocket.
 - Beside the HUD, each its own program on bob: `ear/` (speech to text, and the correction pass),
@@ -39,7 +44,8 @@ Drivers at the edge run the effects and report results back as more msgs.
   card's four lines from a read-only session (`docs/DIGEST.md`). The pocket service,
   `scripts/serve-dist.ts` (unit `t3ven-pocket`), does two jobs: it serves the built pages under
   `/t3ven`, and it issues T3 sessions to the operator's own pages over the tailnet
-  (`tailnet/session.ts`), so the phone page and pocket need no pairing code there. The
+  (`tailnet/session.ts`), so the phone page and pocket need no pairing code there. It also lists
+  the machines bob's T3 links to and gets a pairing credential from each (`tailnet/machines.ts`). The
   notifier, the gateway and the digest reuse `src/hud/shell.ts`'s `deck` and `waits`, so all of
   them count the same cards. A
   digest reaches the loop as a `digest` msg from the `digest.watch` driver

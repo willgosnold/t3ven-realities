@@ -1,0 +1,177 @@
+journey machines-pocket: pocket, feature machines, fake scenario finished, ?dev=0&rest=never, ready in 4 s
+= /^1\/2 +done[\s\S]*api: fix the oauth/
+    1/2 done just now                                                                      ear
+    + api: fix the oauth redirect loop in the callback handler and
+    add a regression test
+    
+    redirect loop fixed.
+    The callback kept the old state param.
+    12 auth tests pass.
+    Ready for review.
+    ____________________________________________________________
+# shot docs/shots/machines/pocket/01-one-machine.png
+    1/2 done just now                                                                      ear
+    + api: fix the oauth redirect loop in the callback handler and
+    add a regression test
+    
+    redirect loop fixed.
+    The callback kept the old state param.
+    12 auth tests pass.
+    Ready for review.
+    ____________________________________________________________
+> start laptop: bun scripts/fake-t3.ts laptop --machine elitebook --port 39701
+= laptop: fake T3 (laptop) on http://127.0.0.1:39701
+> bob links to elitebook at http://127.0.0.1:39701
+> reload the page: cold start
+= server: [fake-t3] machines: a credential for env-elitebook
+= laptop: [fake-t3] pair accepted
+= /^\d\/3 +done[^\n]*fake T3[^\n]*\n/
+    1/3 done just now                                                       fake T3 ear
+    + api: fix the oauth redirect loop in the callback handler and
+    add a regression test
+    
+    redirect loop fixed.
+    The callback kept the old state param.
+    12 auth tests pass.
+    Ready for review.
+    ____________________________________________________________
+# shot docs/shots/machines/pocket/02-mixed-deck-bob-card.png
+    1/3 done just now                                                       fake T3 ear
+    + api: fix the oauth redirect loop in the callback handler and
+    add a regression test
+    
+    redirect loop fixed.
+    The callback kept the old state param.
+    12 auth tests pass.
+    Ready for review.
+    ____________________________________________________________
+= /^1\//
+    1/3 done just now                                                       fake T3 ear
+    + api: fix the oauth redirect loop in the callback handler and
+    add a regression test
+    
+    redirect loop fixed.
+    The callback kept the old state param.
+    12 auth tests pass.
+    Ready for review.
+    ____________________________________________________________
+> down
+= /^\d\/3 +done[^\n]*elitebook[^\n]*\n[\s\S]*rig: bench the new kernel/
+    2/3 done just now                                                    elitebook ear
+    + rig: bench the new kernel
+    PR #7 checks pass  +40 -12  2 files
+    
+    the new kernel is 4% faster.
+    No regressions in the suite.
+    ____________________________________________________________
+= /elitebook[^\n]*\n[\s\S]*rig: bench the new kernel[\s\S]*4% faster/
+    2/3 done just now                                                    elitebook ear
+    + rig: bench the new kernel
+    PR #7 checks pass  +40 -12  2 files
+    
+    the new kernel is 4% faster.
+    No regressions in the suite.
+    ____________________________________________________________
+# shot docs/shots/machines/pocket/03-mixed-deck-laptop-card.png
+    2/3 done just now                                                    elitebook ear
+    + rig: bench the new kernel
+    PR #7 checks pass  +40 -12  2 files
+    
+    the new kernel is 4% faster.
+    No regressions in the suite.
+    ____________________________________________________________
+> phone: tap "Settings"
+= phone /Machines[\s\S]*fake T3[\s\S]*Live[\s\S]*elitebook[\s\S]*Connected/i
+> phone: scroll to "Machines"
+# shot docs/shots/machines/pocket/04-machines-connected.png (phone)
+> phone: tap "Back to the HUD"
+= /^\d\/3 +done[^\n]*elitebook[^\n]*\n[\s\S]*rig: bench the new kernel/
+    2/3 done just now                                                    elitebook ear
+    + rig: bench the new kernel
+    PR #7 checks pass  +40 -12  2 files
+    
+    the new kernel is 4% faster.
+    No regressions in the suite.
+    ____________________________________________________________
+> click
+> choose /^Merge it$/ (row 2 of 5)
+> down
+> click
+= laptop: [fake-t3] message to bench the new kernel: "Merge it"
+= server never logged /message to/
+= since the last gesture: /Started|Steered/
+> stop laptop
+= /^\d\/2 +done/
+    2/2 done just now                                                                     ear
+    docs: update readme
+    
+    readme updated.
+    Install steps now use bun.
+    ____________________________________________________________
+= not /bench the new kernel/
+    2/2 done just now                                                                     ear
+    docs: update readme
+    
+    readme updated.
+    Install steps now use bun.
+    ____________________________________________________________
+# shot docs/shots/machines/pocket/05-laptop-asleep-deck.png
+    2/2 done just now                                                                     ear
+    docs: update readme
+    
+    readme updated.
+    Install steps now use bun.
+    ____________________________________________________________
+> phone: tap "Settings"
+= phone /elitebook[\s\S]*Asleep since \d/
+> phone: scroll to "Machines"
+# shot docs/shots/machines/pocket/06-machines-asleep.png (phone)
+> phone: tap "Back to the HUD"
+> start laptop: bun scripts/fake-t3.ts laptop --machine elitebook --port 39701
+= /^\d\/3 +done/
+    3/3 done just now                                                      fake T3 ear
+    docs: update readme
+    
+    readme updated.
+    Install steps now use bun.
+    ____________________________________________________________
+> up
+> up
+= /^1\//
+    1/3 done just now                                                     elitebook ear
+    + rig: bench the new kernel
+    PR #7 checks pass  +40 -12  2 files
+    
+    the new kernel is 4% faster.
+    No regressions in the suite.
+    ____________________________________________________________
+= /^\d\/3 +done[^\n]*elitebook[^\n]*\n[\s\S]*rig: bench the new kernel/
+    1/3 done just now                                                     elitebook ear
+    + rig: bench the new kernel
+    PR #7 checks pass  +40 -12  2 files
+    
+    the new kernel is 4% faster.
+    No regressions in the suite.
+    ____________________________________________________________
+= /elitebook[^\n]*\n[\s\S]*rig: bench the new kernel[\s\S]*4% faster/
+    1/3 done just now                                                     elitebook ear
+    + rig: bench the new kernel
+    PR #7 checks pass  +40 -12  2 files
+    
+    the new kernel is 4% faster.
+    No regressions in the suite.
+    ____________________________________________________________
+# shot docs/shots/machines/pocket/07-laptop-back.png
+    1/3 done just now                                                     elitebook ear
+    + rig: bench the new kernel
+    PR #7 checks pass  +40 -12  2 files
+    
+    the new kernel is 4% faster.
+    No regressions in the suite.
+    ____________________________________________________________
+> phone: tap "Settings"
+= phone /elitebook[\s\S]*Connected/
+> phone: scroll to "Machines"
+# shot docs/shots/machines/pocket/08-machines-back.png (phone)
+> phone: tap "Back to the HUD"
+PASS

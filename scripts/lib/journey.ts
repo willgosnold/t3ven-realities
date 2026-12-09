@@ -4,7 +4,7 @@
 // page the bridge was given, screenshots, the phone page's text, and the fake server's log.
 import { spawn, type ChildProcess } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { repoRoot } from "./tag.ts";
 
 export interface Journey {
@@ -109,6 +109,7 @@ export class Driver {
   /** The paint history's length at the last gesture. */
   private pressedAt = 0;
   private readonly children: ChildProcess[] = [];
+  private readonly named = new Map<string, ChildProcess>();
   private filming: { film: Film; t0: number } | null = null;
 
   constructor(
@@ -388,6 +389,22 @@ export class Driver {
     const child = spawn("bun", args, { cwd: repoRoot, env: { ...process.env, ...env }, stdio: ["ignore", log, log] });
     this.note(`> start ${name}: bun ${args.join(" ")}`);
     this.children.push(child);
+    this.named.set(name, child);
+  }
+
+  /** Stops one helper, as a laptop shut for the night stops answering, and waits until it has. */
+  async stop(name: string): Promise<void> {
+    const child = this.named.get(name);
+    if (!child || child.exitCode !== null) throw new Error(`no helper ${name} is running`);
+    const exited = new Promise((r) => child.once("exit", r));
+    child.kill("SIGTERM");
+    await exited;
+    this.note(`> stop ${name}`);
+  }
+
+  /** The file the fake T3 lists its linked machines from (scripts/fake-t3.ts, --links). */
+  linksFile(): string {
+    return join(dirname(this.rig.fakeLog), "links.json");
   }
 
   /** Stops every helper this journey started. */
