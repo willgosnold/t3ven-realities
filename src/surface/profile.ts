@@ -120,6 +120,14 @@ export const G2: Profile = {
 };
 
 /**
+ * The glasses' mic, on the Even bridge: an `audioControl(true)` sooner than this after an
+ * `audioControl(false)` returned can leave the old capture running beside the new one. Simulator
+ * 0.9.5, `labs/mic-toggle.html`: 0 ms leaked 6 of 6 times, 30 ms 3 of 5, 100 ms and more 0 of 25.
+ * Unverified on glasses (docs/ASSUMPTIONS.md).
+ */
+export const MIC_SETTLE_MS = 300;
+
+/**
  * Pocket: the G2's screen and font in a browser we control, so its answers are facts. Holds and
  * releases arrive, the painter draws every brightness level and every glyph the system font has,
  * and a canvas paint is quick, so menus are lists: a boxed highlight is the clearer pointer on a

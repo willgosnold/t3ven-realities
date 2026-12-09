@@ -3,9 +3,9 @@
 import { OsEventTypeList, waitForEvenAppBridge } from "@evenrealities/even_hub_sdk";
 import { pickStore } from "../../config/session.ts";
 import { devProfile } from "../dev.ts";
-import { G2 } from "../profile.ts";
+import { G2, MIC_SETTLE_MS } from "../profile.ts";
 import { createStreams, type Painted, type Surface } from "../surface.ts";
-import { createBridgeQueue, deadline, queuedStorage } from "./bridge.ts";
+import { createBridgeQueue, deadline, micControl, queuedStorage } from "./bridge.ts";
 import { route } from "./events.ts";
 import { createRenderer } from "./render.ts";
 
@@ -31,7 +31,7 @@ export async function evenSurface(log: (msg: string) => void): Promise<Surface> 
         if (msg) events.input(msg);
       });
     },
-    mic: (on) => serial(() => deadline(bridge.audioControl(on), on ? "mic on" : "mic off")),
+    mic: micControl(serial, (on) => deadline(bridge.audioControl(on), on ? "mic on" : "mic off"), MIC_SETTLE_MS),
     exit: () => void bridge.shutDownPageContainer(1),
   };
 }

@@ -32,3 +32,15 @@ export function queuedStorage(bridge: EvenAppBridge, serial: Serial) {
     setLocalStorage: (key: string, value: string) => serial(() => deadline(bridge.setLocalStorage(key, value), "storage write")),
   };
 }
+
+export interface Clock {
+  now(): number;
+  sleep(ms: number): Promise<void>;
+}
+
+const realClock: Clock = { now: () => performance.now(), sleep: (ms) => new Promise((r) => setTimeout(r, ms)) };
+
+/** The glasses' mic. */
+export function micControl(serial: Serial, control: (on: boolean) => Promise<boolean>, _settleMs: number, _clock: Clock = realClock): (on: boolean) => Promise<boolean> {
+  return (on) => serial(() => control(on));
+}
