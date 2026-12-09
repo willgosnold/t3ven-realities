@@ -1,7 +1,9 @@
 #!/usr/bin/env bun
 // Runs the digest service against the T3 server in VITE_T3_ORIGIN, with the read-only session in
-// VITE_T3_TOKEN. A dev checkout digests only its demo threads; T3VEN_DIGEST_ALL=1 (the service)
-// lifts that. See docs/DIGEST.md.
+// VITE_T3_TOKEN. With T3VEN_HUB_TOKEN, a session on that T3 that may list its links and ask for a
+// credential (tailnet/fleet.ts), it digests every linked machine's threads too, on read-only
+// sessions it keeps in digest-machines.json beside the settings. A dev checkout digests only its
+// demo threads; T3VEN_DIGEST_ALL=1 (the service) lifts that. See docs/DIGEST.md.
 //
 //   bun digest/main.ts [--port 8794] [--stub]
 //
@@ -17,6 +19,7 @@ import { DIGEST_DEFAULT_MODEL } from "../src/digest/client.ts";
 import { claudeSummarize, stubSummarize, type Summarize } from "./model.ts";
 import { startDigest } from "./service.ts";
 import { loadTrust } from "../tailnet/trust.ts";
+import { tokenHub } from "../tailnet/fleet.ts";
 
 const { values } = parseArgs({
   options: {
@@ -49,8 +52,17 @@ if (!values.stub) {
 }
 
 const settingsFile = process.env.DIGEST_SETTINGS ?? join(config, "t3ven", "digest.json");
+const hubToken = process.env.T3VEN_HUB_TOKEN;
+if (!hubToken) console.error("digest: no T3VEN_HUB_TOKEN, so only this T3's threads are digested; scripts/services.sh install issues one");
 const service = startDigest({
   t3: { origin, token },
+  ...(hubToken && {
+    machines: {
+      hub: tokenHub(origin, hubToken, console.error),
+      file: join(dirname(settingsFile), "digest-machines.json"),
+      ...(process.env.T3VEN_MACHINES_REFRESH_MS && { refreshMs: Number(process.env.T3VEN_MACHINES_REFRESH_MS) }),
+    },
+  }),
   host: values.host,
   port: Number(values.port),
   only,

@@ -135,3 +135,28 @@ test("a restart serves the digests written before it with no model call, from a 
   second.stop();
   t3.stop();
 });
+
+test("machines: a turn on a linked machine is digested on a read-only session there and served for that machine only", async () => {
+  const laptop = startFakeT3("laptop", { speed: 0.02, epoch: Date.now() - 60_000, machine: "elitebook" });
+  await laptop.ready;
+  const dir = mkdtempSync(join(tmpdir(), "digest-machines-"));
+  const hub = {
+    list: async () => [{ id: "env-laptop", label: "elitebook", urls: [laptop.origin], lastReachedAt: null }],
+    pair: async () => ({ type: "credential" as const, urls: [laptop.origin], credential: "FAKE-LINK" }),
+  };
+  const two = startDigest({ t3: { origin: fake.origin, token: "fake" }, machines: { hub, file: join(dir, "digest-machines.json") }, only: "", summarize, settingsFile: join(dir, "digest.json"), defaultModel: "haiku", trust: { login: "op@github", origins: [] }, log: () => {} });
+  try {
+    const on = (machine?: string) =>
+      fetch(`${two.url}/v1/digest?threads=elitebook-fake-bench${machine ? `&machine=${machine}` : ""}`, { headers: { authorization: "Bearer fake" } }).then((r) => r.json() as Promise<{ digests: Digest[] }>);
+    const got = await until(async () => (await on("env-laptop")).digests[0]);
+    expect(got).toMatchObject({ threadId: "elitebook-fake-bench", machine: "env-laptop", source: "model", lines: ["The new kernel is 4% faster than the old", "No test regressed in the 212 that ran", "The raw numbers are in bench/results.md"] });
+    expect((await on()).digests).toEqual([]);
+    expect(two.status().machines).toBe(1);
+    const kept = JSON.parse(JSON.parse(readFileSync(join(dir, "digest-machines.json"), "utf8"))["t3ven.machines.v1"]) as Record<string, { token: string }>;
+    expect(kept["env-laptop"]!.token).toBe("fake-read");
+    expect(statSync(join(dir, "digest-machines.json")).mode & 0o777).toBe(0o600);
+  } finally {
+    two.stop();
+    laptop.stop();
+  }
+});

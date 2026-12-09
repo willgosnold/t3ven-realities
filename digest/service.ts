@@ -1,22 +1,30 @@
-// The digest service: watches T3's shell with a read-only session, and when a card on Now stops
-// with a finished or failed turn, writes that turn's digest: free when the reply fits or holds an
-// old HUD block, else one model call. Serves digests to whoever can read the threads on T3.
-// See docs/DIGEST.md.
+// The digest service: watches the shell of the home T3 and of every machine it links to, each with
+// a read-only session, and when a card on Now stops with a finished or failed turn, writes that
+// turn's digest: free when the reply fits or holds an old HUD block, else one model call. A digest
+// is keyed by its machine and thread. Serves digests to whoever can read the threads on the home
+// T3. See docs/DIGEST.md.
 import { createHash } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { DIGEST_DEFAULT_EFFORT, DIGEST_EFFORTS, DIGEST_MODELS, type DigestEffort, type DigestModel, type DigestSettings } from "../src/digest/client.ts";
-import { decodeDigest, freeDigest, type Digest } from "../src/digest/digest.ts";
+import { decodeDigest, digestMachine, freeDigest, type Digest } from "../src/digest/digest.ts";
 import { applyShellItems, attention, deck, emptyShell, type Shell } from "../src/hud/shell.ts";
 import { connectT3, type T3Client } from "../src/t3/client.ts";
 import { onlyTitled } from "../src/t3/filter.ts";
-import type { ConnectionStatus, ThreadId } from "../src/t3/types.ts";
+import { HOME_MACHINE, type ConnectionStatus, type Machine, type MachineId, type ShellItem, type ThreadId } from "../src/t3/types.ts";
 import { writeDigest, type Summarize } from "./model.ts";
 import { caller, funnelRefused, type Trust } from "../tailnet/trust.ts";
+import { startFleet, type Fleet } from "../tailnet/fleet.ts";
+import type { Hub } from "../tailnet/machines.ts";
 
 export interface DigestOptions {
   /** A read-only T3 session: the service never acts on a thread. */
   t3: { origin: string; token: string };
+  /**
+   * The other machines: the home T3 asked with the service's own session (`FLEET_HUB_SCOPES`), and
+   * the private file their read-only sessions live in. Absent: the home T3 only.
+   */
+  machines?: { hub: Hub; file: string; refreshMs?: number };
   host?: string;
   port?: number;
   /** A title prefix. With one set, only threads titled with it are digested or served. */
@@ -50,6 +58,8 @@ export interface DigestStatus {
   digests: number;
   queued: number;
   running: number;
+  /** Other machines whose threads are watched now. */
+  machines: number;
 }
 
 export interface DigestService {
@@ -104,16 +114,21 @@ interface Kept {
   at: number;
 }
 
+/** A thread on a machine: ids are unique per machine only, so a digest is keyed by both. */
+type ThreadKey = string;
+const threadKey = (machine: MachineId, threadId: ThreadId): ThreadKey => `${machine}\n${threadId}`;
+const keyOfDigest = (d: Digest): ThreadKey => threadKey(digestMachine(d), d.threadId);
+
 /** The digests a previous run kept, each written within a day of `now`. */
-function loadKept(file: string | undefined, now: number): Map<ThreadId, Kept> {
-  const kept = new Map<ThreadId, Kept>();
+function loadKept(file: string | undefined, now: number): Map<ThreadKey, Kept> {
+  const kept = new Map<ThreadKey, Kept>();
   if (!file) return kept;
   try {
     const v = JSON.parse(readFileSync(file, "utf8")) as { digests?: unknown };
     for (const raw of Array.isArray(v.digests) ? v.digests : []) {
       const digest = decodeDigest(raw);
       const at = (raw as { at?: unknown }).at;
-      if (digest && typeof at === "number" && now - at <= MAX_AGE_MS) kept.set(digest.threadId, { digest, at });
+      if (digest && typeof at === "number" && now - at <= MAX_AGE_MS) kept.set(keyOfDigest(digest), { digest, at });
     }
   } catch {}
   return kept;
@@ -141,6 +156,7 @@ export function t3TokenCheck(origin: string): (token: string) => Promise<boolean
 
 /** One turn on its way to a digest. */
 interface Job {
+  machine: MachineId;
   threadId: ThreadId;
   runId: string;
   stoppedAt: string;
@@ -153,61 +169,66 @@ export function startDigest(opts: DigestOptions): DigestService {
   const now = opts.now ?? Date.now;
   const checkToken = opts.checkToken ?? t3TokenCheck(opts.t3.origin);
   let { model, effort } = loadSettings(opts.settingsFile, opts.defaultModel);
-  let shell: Shell = emptyShell();
+  /**
+   * Each machine's shell, by machine. `synced`: a snapshot came, so a thread missing from it is
+   * gone; until then none of the machine's kept digests may be dropped. An asleep machine has none.
+   */
+  const shells = new Map<MachineId, { shell: Shell; synced: boolean }>();
   let t3: ConnectionStatus = "connecting";
   const kept = loadKept(opts.digestsFile, now());
-  const digests = new Map<ThreadId, Digest>([...kept].map(([id, k]) => [id, k.digest]));
-  const writtenAt = new Map<ThreadId, number>([...kept].map(([id, k]) => [id, k.at]));
-  /** Until the first shell arrives, no thread is known, so none of the kept digests may be dropped. */
-  let synced = false;
+  const digests = new Map<ThreadKey, Digest>([...kept].map(([key, k]) => [key, k.digest]));
+  const writtenAt = new Map<ThreadKey, number>([...kept].map(([key, k]) => [key, k.at]));
   const jobs = new Map<string, Job>();
   const counts = { calls: 0, failures: 0, rejected: 0, free: 0 };
   let cliWarned = false;
   const listeners = new Set<(d: Digest) => void>();
   const tokens = new Map<string, { ok: boolean; until: number }>();
 
-  const keyOf = (threadId: string, runId: string) => `${threadId}@${runId}`;
+  const keyOf = (machine: MachineId, threadId: string, runId: string) => `${threadKey(machine, threadId)}@${runId}`;
+  const listed = (d: Digest) => shells.get(digestMachine(d))?.shell.threads.has(d.threadId) ?? false;
 
   /** Keeps the digests across a restart. A write that fails only costs the calls after the next one. */
   function persist() {
     if (!opts.digestsFile) return;
     try {
-      savePrivate(opts.digestsFile, { version: 1, digests: [...digests.values()].map((d) => ({ ...d, at: writtenAt.get(d.threadId) ?? now() })) });
+      savePrivate(opts.digestsFile, { version: 1, digests: [...digests.values()].map((d) => ({ ...d, at: writtenAt.get(keyOfDigest(d)) ?? now() })) });
     } catch (err) {
       log({ event: "digests-not-kept", error: String(err) });
     }
   }
 
   function store(d: Digest, ms: number) {
-    digests.set(d.threadId, d);
-    writtenAt.set(d.threadId, now());
+    digests.set(keyOfDigest(d), d);
+    writtenAt.set(keyOfDigest(d), now());
     persist();
-    log({ event: "digest", threadId: d.threadId, runId: d.runId, source: d.source, ms });
+    log({ event: "digest", machine: digestMachine(d), threadId: d.threadId, runId: d.runId, source: d.source, ms });
     for (const l of listeners) l(d);
   }
 
-  /** The cards that may need a digest: finished or failed, top level, ended within a day. */
+  /** The cards that may need a digest, on every machine: finished or failed, top level, ended within a day. */
   function scan() {
-    const cards = deck({ shell, now: now(), away: new Set() });
     const live = new Set<string>();
-    for (const t of cards) {
-      if ("?!".includes(attention(t).glyph) || !t.latestRunId) continue;
-      const ended = Date.parse(t.latestRunCompletedAt ?? t.updatedAt);
-      if (now() - ended > MAX_AGE_MS) continue;
-      const key = keyOf(t.id, t.latestRunId);
-      live.add(key);
-      if (jobs.has(key) || digests.get(t.id)?.runId === t.latestRunId) continue;
-      const job: Job = { threadId: t.id, runId: t.latestRunId, stoppedAt: t.latestRunCompletedAt ?? t.updatedAt, phase: "reading" };
-      jobs.set(key, job);
-      void read(job);
+    for (const [machine, { shell }] of shells) {
+      for (const t of deck({ shell, now: now(), away: new Set() })) {
+        if ("?!".includes(attention(t).glyph) || !t.latestRunId) continue;
+        const ended = Date.parse(t.latestRunCompletedAt ?? t.updatedAt);
+        if (now() - ended > MAX_AGE_MS) continue;
+        const key = keyOf(machine, t.id, t.latestRunId);
+        live.add(key);
+        if (jobs.has(key) || digests.get(threadKey(machine, t.id))?.runId === t.latestRunId) continue;
+        const job: Job = { machine, threadId: t.id, runId: t.latestRunId, stoppedAt: t.latestRunCompletedAt ?? t.updatedAt, phase: "reading" };
+        jobs.set(key, job);
+        void read(job);
+      }
     }
-    // A card that left (settled, archived, started again) needs nothing more.
+    // A card that left (settled, archived, started again, its machine asleep) needs nothing more.
     for (const [key, job] of jobs) if (!live.has(key) && job.phase !== "calling") jobs.delete(key);
     const had = digests.size;
-    for (const id of digests.keys()) {
-      if ((synced && !shell.threads.has(id)) || now() - (writtenAt.get(id) ?? 0) > MAX_AGE_MS) {
-        digests.delete(id);
-        writtenAt.delete(id);
+    for (const [key, d] of digests) {
+      const on = shells.get(digestMachine(d));
+      if ((on?.synced && !on.shell.threads.has(d.threadId)) || now() - (writtenAt.get(key) ?? 0) > MAX_AGE_MS) {
+        digests.delete(key);
+        writtenAt.delete(key);
       }
     }
     if (digests.size !== had) persist();
@@ -216,13 +237,16 @@ export function startDigest(opts: DigestOptions): DigestService {
 
   async function read(job: Job) {
     const t0 = now();
-    const turn = await timeout(client.readLastTurn(job.threadId), READ_MS).catch((err) => (log({ event: "read-failed", threadId: job.threadId, error: String(err) }), null));
+    const on = job.machine === HOME_MACHINE ? client : fleet?.client(job.machine);
+    const turn = on
+      ? await timeout(on.readLastTurn(job.threadId), READ_MS).catch((err) => (log({ event: "read-failed", machine: job.machine, threadId: job.threadId, error: String(err) }), null))
+      : null;
     if (!turn || turn.runId !== job.runId || !turn.reply || (turn.status !== "completed" && turn.status !== "failed")) return void (job.phase = "done");
     const free = freeDigest(turn.reply);
     if (free) {
       job.phase = "done";
       counts.free++;
-      return store({ threadId: job.threadId, runId: job.runId, ...free }, now() - t0);
+      return store({ threadId: job.threadId, ...machineOf(job), runId: job.runId, ...free }, now() - t0);
     }
     job.turn = { request: turn.request, status: turn.status, reply: turn.reply };
     job.phase = "waiting";
@@ -244,7 +268,7 @@ export function startDigest(opts: DigestOptions): DigestService {
     try {
       const { lines, calls } = await writeDigest(opts.summarize, job.turn!, m, effort);
       counts.calls += calls - 1;
-      if (lines) store({ threadId: job.threadId, runId: job.runId, lines, source: "model" }, now() - t0);
+      if (lines) store({ threadId: job.threadId, ...machineOf(job), runId: job.runId, lines, source: "model" }, now() - t0);
       else {
         counts.rejected++;
         log({ event: "rejected", threadId: job.threadId, runId: job.runId, model: m });
@@ -261,6 +285,18 @@ export function startDigest(opts: DigestOptions): DigestService {
     }
   }
 
+  /** A digest names its machine unless it is the home T3's, as the app reads it. */
+  const machineOf = (job: Job): { machine?: MachineId } => (job.machine === HOME_MACHINE ? {} : { machine: job.machine });
+
+  function shellItems(machine: Machine, items: ShellItem[]) {
+    const was = shells.get(machine.id);
+    shells.set(machine.id, {
+      shell: applyShellItems(was?.shell ?? emptyShell(), onlyTitled(items, opts.only)),
+      synced: (was?.synced ?? false) || items.some((i) => i.kind === "snapshot"),
+    });
+    scan();
+  }
+
   const client: T3Client = connectT3({
     origin: opts.t3.origin,
     token: opts.t3.token,
@@ -269,12 +305,22 @@ export function startDigest(opts: DigestOptions): DigestService {
       log({ event: "t3", status: s });
     },
     onRefused: () => log({ event: "t3-refused", hint: "the digest service's T3 token was turned away" }),
-    onShellItems(items) {
-      shell = applyShellItems(shell, onlyTitled(items, opts.only));
-      synced ||= items.some((i) => i.kind === "snapshot");
-      scan();
-    },
+    onShellItems: (items) => shellItems({ id: HOME_MACHINE, label: "" }, items),
   });
+  const fleet: Fleet | null = opts.machines
+    ? startFleet({
+        hub: opts.machines.hub,
+        file: opts.machines.file,
+        label: "t3ven-digest",
+        shell: shellItems,
+        gone(id) {
+          shells.delete(id);
+          scan();
+        },
+        log: (line) => log({ event: "machines", line }),
+        ...(opts.machines.refreshMs !== undefined && { refreshMs: opts.machines.refreshMs }),
+      })
+    : null;
   const clock = setInterval(scan, CLOCK_MS);
 
   async function authorize(req: Request) {
@@ -297,8 +343,9 @@ export function startDigest(opts: DigestOptions): DigestService {
     if (!ok) throw new HttpError(401, "T3 does not let this token read threads");
   }
 
-  /** The latest digest of each thread still in the shell, for threads the fence lets through. */
-  const current = (ids?: ReadonlySet<string>) => [...digests.values()].filter((d) => shell.threads.has(d.threadId) && (!ids || ids.has(d.threadId)));
+  /** The latest digest of each thread still in its machine's shell; with `ids`, those threads on `machine` only. */
+  const current = (ids?: ReadonlySet<string>, machine: MachineId = HOME_MACHINE) =>
+    [...digests.values()].filter((d) => listed(d) && (!ids || (ids.has(d.threadId) && digestMachine(d) === machine)));
 
   function events(): Response {
     let stop = () => {};
@@ -332,6 +379,7 @@ export function startDigest(opts: DigestOptions): DigestService {
       version: 1, t3, model, effort, ...counts, digests: digests.size,
       queued: all.filter((j) => j.phase === "waiting").length,
       running: all.filter((j) => j.phase === "calling").length,
+      machines: fleet?.views().filter((v) => v.state.kind === "connected").length ?? 0,
     };
   };
 
@@ -352,7 +400,7 @@ export function startDigest(opts: DigestOptions): DigestService {
         await authorize(req);
         if (req.method === "GET" && path === "/v1/digest") {
           const ids = new Set((url.searchParams.get("threads") ?? "").split(",").filter(Boolean));
-          return json({ digests: current(ids) });
+          return json({ digests: current(ids, url.searchParams.get("machine") || HOME_MACHINE) });
         }
         if (req.method === "GET" && path === "/v1/events") return events();
         const settings = () => json({ model, effort, models: DIGEST_MODELS, efforts: DIGEST_EFFORTS });
@@ -382,6 +430,7 @@ export function startDigest(opts: DigestOptions): DigestService {
       listeners.clear();
       server.stop(true);
       client.close();
+      fleet?.close();
     },
   };
 }
