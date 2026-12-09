@@ -199,4 +199,6 @@ say(`its notification: ${JSON.stringify(card.title)}`);
 if (!card.title?.endsWith("  laptop")) throw new Error("the notification does not name the laptop");
 digest.stop();
 say("PASS");
+// A T3 writes its settings as it stops, so wait for each before its home goes.
+await Promise.all([...procs, ...servers.map((s) => s.proc)].map((p) => (p.exitCode !== null ? null : new Promise((r) => (p.once("exit", r), p.kill("SIGTERM"))))));
 process.exit(0);

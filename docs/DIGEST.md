@@ -39,6 +39,11 @@ model wrote one.
 
 - **Read only.** Its own T3 session, `t3ven-digest`, with only `orchestration:read`: a process
   that pipes thread text into a model cannot act on a thread. It is not inside the gateway.
+- **Every machine.** With `T3VEN_HUB_TOKEN`, a second session on bob that may list bob's links
+  and ask for a credential, it holds a read-only session on every machine bob links to and
+  digests its turns exactly as bob's: same model setting, same cache, same API
+  (`docs/MACHINES.md`, The services on bob). A digest names its `machine`, the linked T3's
+  environment id, and omits it for bob's own. `/v1/status` counts the machines it watches.
 - **What it digests.** It watches the shell. A top-level card on Now whose latest run finished or
   failed gets a digest of that run's last reply, read with the request that started the run
   (`client.readLastTurn`). Asking and approval cards, working threads, children and subagents get
@@ -55,7 +60,7 @@ model wrote one.
   second miss is no digest. Nothing is repaired. A CLI that cannot start is logged once.
 - **Bounded.** At most two calls at once, newest card first. `/v1/status` counts calls, failures,
   rejections, free digests, queued and running, with no thread text.
-- **Cache.** Keyed by thread and run, in memory and in `~/.config/t3ven/digests.json` beside the
+- **Cache.** Keyed by machine, thread and run, in memory and in `~/.config/t3ven/digests.json` beside the
   settings (`digest.json`), both mode 0600, so a restart serves the deck's digests again with no
   model call. Restarts are not rare while the app is built: each redeploy used to cost about
   fourteen calls. A digest leaves when its thread leaves T3's shell (archived), when the thread's
@@ -66,9 +71,10 @@ model wrote one.
 - **On disk from the CLI.** Checked for a one-shot call with `--no-session-persistence`: no
   transcript under `~/.claude/projects`, nothing in the working folder, which stays empty. The
   CLI touched one plugin cache file under `~/.claude/plugins/store`, with no thread text in it.
-- **API.** `GET /v1/digest?threads=a,b` and `GET /v1/events` (server-sent `digest` events, the
-  current ones first), each digest `{threadId, runId, lines, source}` with `source` one of
-  `model`, `fits`, `block`. `GET` and `PUT /v1/settings` read and set the model (`haiku`,
+- **API.** `GET /v1/digest?threads=a,b[&machine=<id>]` (absent: bob's own) and `GET /v1/events`
+  (server-sent `digest` events, the current ones first, every machine's), each digest
+  `{threadId, machine?, runId, lines, source}` with `source` one of `model`, `fits`, `block`. The
+  app asks with each thread's machine, and a card shows a digest only of its own machine. `GET` and `PUT /v1/settings` read and set the model (`haiku`,
   `sonnet`, `opus` or `off`) and the effort (`low`, `medium` or `high`); a `PUT` may send either
   or both. The phone page's Models section shows both under Card summaries.
 - **Who may read.** The operator's login through Tailscale Serve (`tailnet/trust.ts`), or the
