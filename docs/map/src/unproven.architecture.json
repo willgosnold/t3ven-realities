@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "What is unproven: 44 guesses, 4 more for Android",
+    "title": "What is unproven: 45 guesses, 4 more for Android",
     "output": "docs/map/unproven.html",
     "quality_profile": "showcase",
     "locale": "en",
@@ -67,7 +67,7 @@
     {
       "id": "mic",
       "type": "security",
-      "label": "Glasses mic (3)",
+      "label": "Glasses mic (4)",
       "sublabel": "open while awake?",
       "row": 0,
       "col": 1,
@@ -75,7 +75,7 @@
         210,
         62
       ],
-      "explanation": "The mic can stay open while the display is awake: else Hold or tap Talk (switch openMic). Audio keeps coming while the display is awake: else Hold or tap Talk (switch openMic). Listening while awake costs little battery: else Listen for T-3PO off on the phone page.",
+      "explanation": "The mic can stay open while the display is awake: else Hold or tap Talk (switch openMic). Audio keeps coming while the display is awake: else Hold or tap Talk (switch openMic). Listening while awake costs little battery: else Listen for T-3PO off on the phone page. The mic can be turned back on right after an off: else Hold or tap Talk; the app waits 300 ms anyway.",
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
@@ -90,7 +90,7 @@
         {
           "path": "docs/ASSUMPTIONS.md",
           "line": 59,
-          "end_line": 59
+          "end_line": 60
         }
       ]
     },
@@ -170,7 +170,7 @@
         {
           "path": "docs/ASSUMPTIONS.md",
           "line": 27,
-          "end_line": 62
+          "end_line": 63
         }
       ]
     },
@@ -190,7 +190,7 @@
         {
           "path": "docs/ASSUMPTIONS.md",
           "line": 19,
-          "end_line": 61
+          "end_line": 62
         }
       ]
     },
@@ -280,8 +280,8 @@
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 60,
-          "end_line": 60
+          "line": 61,
+          "end_line": 61
         }
       ]
     },
@@ -479,11 +479,12 @@
     },
     {
       "dot": "orange",
-      "title": "Glasses mic: 3",
+      "title": "Glasses mic: 4",
       "items": [
         "The mic can stay open while the display is awake. Else: Hold or tap Talk (switch openMic)",
         "Audio keeps coming while the display is awake. Else: Hold or tap Talk (switch openMic)",
-        "Listening while awake costs little battery. Else: Listen for T-3PO off on the phone page"
+        "Listening while awake costs little battery. Else: Listen for T-3PO off on the phone page",
+        "The mic can be turned back on right after an off. Else: Hold or tap Talk; the app waits 300 ms anyway"
       ]
     },
     {
