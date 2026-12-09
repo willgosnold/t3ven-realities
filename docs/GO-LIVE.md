@@ -47,7 +47,7 @@ in `t3 auth session list`, with `orchestration:read` and `orchestration:operate`
    every update: `scripts/deploy.sh` (To ship a change, below).
 2. **Services.** `scripts/services.sh install`, then ten seconds later `scripts/services.sh status`
    shows five `Active: active (running)` lines (ear, notifier, pocket, gateway, digest) and the
-   lexicon timer's `Active: active (waiting)` with its next `Trigger:`, then
+   lexicon and correction-probe timers' `Active: active (waiting)` with their next `Trigger:`, then
    `ear       t3ven ear: connect with a WebSocket`, `notifier  {"status":"All clear"}` (or
    `N to look at`, one per thread waiting since it started), `pocket    HTTP 200` and
    `gateway   401 (401 without the secret is up)` and `digest    {"version":1,"t3":"live","model":"sonnet","effort":"low",...}`.
@@ -66,6 +66,9 @@ in `t3 auth session list`, with `orchestration:read` and `orchestration:operate`
    each night on `t3ven-lexicon.timer` with the notifier's read-only session; the first build
    probes every word and takes the longest, so start it now: `systemctl --user start t3ven-lexicon`.
    It prints counts only (`journalctl --user -u t3ven-lexicon`); the phone page's `Words` shows it.
+   `t3ven-correction-probe.timer` times three corrections each hour on public sentences, so the
+   phone page's Voice correction row and `bun scripts/correction-report.ts` have numbers before
+   you speak (docs/EAR.md, Correction timing).
 3. **One address.** Mount every service under T3's HTTPS name, tailnet only, then check them:
 
        tailscale serve --bg --set-path /ear http://127.0.0.1:8765

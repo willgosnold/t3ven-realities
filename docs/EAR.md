@@ -166,6 +166,83 @@ worse than a raw final. Sonnet misses it half the time, so its row says so; Opus
 and got every name right when kept, so it is a fair pick for a name-heavy day. Haiku stays the
 default: nearly every correction lands in time, at the least cost.
 
+## Correction timing
+
+A revision that misses the 1.5 s cutoff is dropped, so how often it arrives in time is the number
+the cutoff, the model and the effort are chosen on. The ear counts it (`ear/corrections.ts`).
+
+**What is measured.** Every correction the ear asks for while a model is on: the minute, who
+asked (`real`, the operator's take; `practice`, a replayed take, the start message's `practice`
+flag; `probe`, below), the model and effort, how long from asking to the answer, late answers
+included, and the outcome: `fixed` or `unchanged` (in time, with new or the same text), `late`,
+or `failed` (an error, a reply that broke the contract, or nothing in 30 s). Counts and times
+only, never a word of the text.
+
+**Where it is kept.** `~/.local/share/t3ven-ear/correction-timing/` (mode 0700), one file per
+writer so neither waits on the other: `ear.json` from the ear, `probe.json` from the probe, each
+mode 0600. Minutes are kept for a day, then folded into hours, which are kept for 31 days; a
+month at the probe's rate is about 2,300 corrections in under 200 KB. Times are kept as 50 ms
+bins, so a median reads as its bin's middle.
+
+**The probe.** The operator has no glasses yet and few real takes, so `t3ven-correction-probe.timer`
+runs `ear/correction-probe.ts` hourly, up to 20 minutes late at random: three public sentences from
+`src/labs/ear/sentences.ts` (as Piper is told to say them, lower case and spelled out) with their
+session, through `claudeReviser` on the model and effort in the ear's settings, each a minute after
+the waiting process was started. It calls the reviser directly, so it works without the ear,
+teaches the lexicon nothing and needs no deploy of the ear. A day of it is 72 corrections and 168
+model calls (each hour primes four processes and asks three questions), about 190,000 input
+tokens, nearly all of them the cached prompt (an ask is about 1,700, a prime about 670), and about
+2,000 output tokens. Off in the settings stops it.
+
+**How to read it.**
+
+- `GET .../v1/corrections` (the operator over the tailnet, or the secret) answers the last hour,
+  day and week per source and for `all`: `asked`, `inTime`, `unchanged`, `late`, `failed`,
+  `p50Ms`, `p90Ms`; and `byHour`, the last week by hour of day on bob's clock.
+- The phone page, under Voice correction: `In time 67 of 72 in the last day, 3 of them yours.
+  Typical 1.1 s, slow ones 1.3 s.` "Typical" is the median, "slow ones" the 90th percentile.
+  When fewer than 8 in 10 of at least five arrived in time, a red line says what to change:
+  low effort, Haiku, or that Haiku at low effort is already the fastest pick.
+- `bun scripts/correction-report.ts [--days 7]` on bob prints the same counts by day, source and
+  model, and by hour of day, with the share of all asked that arrived within 1.5, 2.0, 2.5 and
+  3.0 s. A failure never arrives, so it counts against every limit. The share at a limit is what
+  the cutoff would keep if it were that limit, which is the number to move it on.
+
+### Where a correction's time goes
+
+Measured 2026-12-09 from 09:43 to 11:13 on bob (load under 1), samples in
+`docs/shots/correction-watch/timing-2026-12-09.jsonl`, with
+`bun scripts/correction-timing.ts run --minutes 75` and its `summary`: four kinds of sample,
+started in turn every 30 s, 37 or 38 each, public sentences with their session, no failures.
+Milliseconds, p50 / p90 / range:
+
+| Kind | Spawn to primed | Question to first text | Question to answer | Under 1.5 s |
+|---|---|---|---|---|
+| The ear's command, Haiku low, asked 10 s after priming | 1254 / 1429 / 1119-1566 | 823 / 910 / 725-1259 | 982 / 1065 / 878-1416 | 38 of 38 |
+| The same, no `--effort` | 1290 / 1474 / 1128-1613 | 843 / 1019 / 731-1824 | 994 / 1162 / 910-2048 | 36 of 38 |
+| One streamed request to the same endpoint, no CLI | - | 882 / 1778 / 724-2071 | 1056 / 1825 / 902-2121 | 31 of 37 |
+| The ear's command, asked 15 minutes after priming | 1207 / 1391 / 1128-1736 | 933 / 1197 / 802-1432 | 1097 / 1362 / 989-1584 | 35 of 37 |
+
+- The process is warm when a take ends. It prints within 190 ms of spawn and is primed by 1.25 s,
+  and it is spawned when the take before ends, so only two takes within about a second of each
+  other wait for it. One practice take through the live ear, whose waiting process had sat idle
+  9 h 16 min, was revised 1019 ms after its final (one sample).
+- The time is the first token. About 820 of the 980 ms pass before the first text; the rest of the
+  answer takes about 150 ms, and the CLI adds about 22 ms to its own API time. The CLI on bob
+  reaches the model through the `ANTHROPIC_BASE_URL` its login shell sets, a proxy on another
+  machine on the tailnet (42 ms away), so the first token's time is the proxy's and Anthropic's
+  together; with no key of its own, this service cannot split them.
+- The effort flag makes no measurable difference (rank-sum z = 1.4 on the answer). The request
+  without the CLI is not faster: its tail is worse (z = 3.8), limiter not found.
+- A process idle 15 minutes answers about 115 ms later at the median and 300 ms later at p90
+  (z = 5.7), and 2 of 37 were late. The other samples ran beside it and shared the prompt cache,
+  so a real take after a quiet spell may do worse. Replacing the waiting process every few
+  minutes would hide it, at one primed call (about 670 tokens) each time; not done, since it costs
+  calls around the clock for about 0.1 s and the late corrections the operator timed took 1.4 to
+  2.6 s.
+- None of this reproduces those times: in this window the shipped path kept 38 of 38. The probe
+  runs all day so that a slow hour shows by hour of day in the report.
+
 ## Lexicon
 
 The session's vocabulary forgets everything when the session ends, holds no lowercase term of
