@@ -100,7 +100,7 @@ check "a card arrives when a working thread finishes (refactor billing)" within 
 adb shell cmd statusbar expand-notifications
 sleep 2
 shot 03-shade
-check "expand the question card" expand '\? web: which migration first'
+check "expand the question card, which names its machine" expand '\? web: which migration first on fake T3'
 sleep 1
 check "the question card offers Answer" within 5 seen text '(?i)answer'
 shot 04-question-expanded
@@ -110,7 +110,7 @@ check "the settled card leaves the phone" within 10 sh -c "! adb shell dumpsys n
 sleep 1
 shot 05-settled
 
-check "expand a finished card with a suggestion" expand '\+ api: add rate limit'
+check "expand a finished card with a suggestion" expand '\+ api: add rate limit on fake T3'
 shot 05b-suggestion-expanded
 sleep 1
 check "press Reply on a card" tap text '(?i)reply'
