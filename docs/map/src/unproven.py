@@ -49,6 +49,8 @@ ROWS = {
         ("A move takes the work that matters", "Move it back; T3 Code's Move is the same call"),
         ("T-3PO sees every machine through T3's link list", "Start on bob, then Move to the machine from its card"),
         ("The other machine links back for a move", "Move from bob's side; T3 Code's Move on the machine"),
+        ("A service's session on a machine stays read-only", "Revoke it there; the credential it came from carried access:write"),
+        ("A moved thread lands under a new id with the copy marked departed", "Two cards until T3's marker arrives; settle the copy"),
     ],
     "alerts": [
         ("Even app's notify poll carries the operator's login", "Allow its origin on pocket's Settings; ntfy, or T-3PO for Android"),

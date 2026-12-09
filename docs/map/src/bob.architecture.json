@@ -487,6 +487,8 @@
       "items": [
         "t3ven-notify: read, 365 days, also used by the lexicon",
         "t3ven-digest: read, 365 days",
+        "t3ven-notify-machines, t3ven-digest-machines: read + access, 365 days, to list bob's links and ask each machine for a credential",
+        "On each linked machine: t3ven-notify and t3ven-digest via bob, read only, 30 days, made again when refused",
         "t3ven-gateway: read + operate, 365 days",
         "Each glasses or pocket device: read + operate, 30 days, issued by pocket over the tailnet or paired with a code",
         "services.sh remove deletes the units, then prints a t3 auth session revoke for each of these and an rm for each env file and secret"
@@ -501,7 +503,8 @@
         "notify, digest, gateway: tokens in ~/.config/t3ven/*.env, written by services.sh install",
         "gateway: ~/.config/t3ven/gateway-secret, mode 600",
         "gateway: ~/.config/t3ven/wake.json, the wake phrases, written by the phone page",
-        "digest: ~/.config/t3ven/digest.json (the model and effort), digests.json beside it (a day of digests, so a restart calls no model again), both mode 600, and an empty ~/.cache/t3ven-digest/cwd",
+        "digest: ~/.config/t3ven/digest.json (the model and effort), digests.json beside it (a day of digests, keyed by machine and thread, so a restart calls no model again), both mode 600, and an empty ~/.cache/t3ven-digest/cwd",
+        "notify, digest: notify-machines.json and digest-machines.json in ~/.config/t3ven, each service's sessions on the other machines, mode 600",
         "pocket: dist/, rebuilt from the checkout",
         "ear, notify, gateway, digest, pocket: ~/.config/t3ven/tailnet.json, optional, overrides the login and adds page origins; each reads it again when it changes, and pocket and notify write an origin the operator allows"
       ]

@@ -42,7 +42,10 @@ beforeAll(async () => {
     secret: SECRET,
     only: "",
     t3poName: "T-3PO",
-    hub: { list: async () => [{ ...elitebook, lastReachedAt: null }], pair: async () => ({ type: "credential", urls: [laptop.origin], credential: "FAKE-LINK" }) },
+    machines: {
+      hub: { list: async () => [{ ...elitebook, lastReachedAt: null }], pair: async () => ({ type: "credential", urls: [laptop.origin], credential: "FAKE-LINK" }) },
+      file: join(mkdtempSync(join(tmpdir(), "gw-machines-")), "machines.json"),
+    },
     log: () => {},
   });
 });
@@ -71,9 +74,9 @@ describe("gateway across machines", () => {
     expect(before.cards.find((c) => c.id === "fake-finished")?.machine).toBe("fake T3");
     const moved = await post("/v1/threads/fake-finished/move", { to: "elitebook" });
     const movedId = String(moved.body.movedThreadId);
-    expect([moved.body.result, moved.body.to, movedId]).toEqual(["moved", "elitebook", expect.stringMatching(/^elitebook-fake-moved-/)]);
+    expect([moved.body.result, moved.body.to, movedId]).toEqual(["moved", "elitebook", expect.stringMatching(/^thread:import:fake-finished-/)]);
     const after = await until((d) => !d.cards.some((c) => c.id === "fake-finished") && d.cards.some((c) => c.id === movedId));
-    expect(after.cards.find((c) => c.id === movedId)).toMatchObject({ machine: "elitebook", lines: ["picked up on elitebook.", "The uncommitted fix came along."] });
+    expect(after.cards.find((c) => c.id === movedId)).toMatchObject({ machine: "elitebook", lines: ["picked up on elitebook.", "The uncommitted work came along."] });
   });
 
   test("a move T3 refuses says why, and moves nothing", async () => {

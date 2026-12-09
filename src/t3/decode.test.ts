@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { decodeShellItem, decodeThread } from "./decode.ts";
+import { decodeThread } from "./decode.ts";
 
 // Shell rows as a 0.1.15 server sends them, cut to the fields the unseen rule reads.
 const row = (over: Record<string, unknown>) => ({
@@ -123,19 +123,5 @@ describe("thread model", () => {
     expect(decodeThread({ ...base, modelSelection: { provider: "codex", model: "gpt-6.1-terra", options: { reasoningEffort: "high", n: 3 } } })?.model)
       .toEqual({ instanceId: "codex", model: "gpt-6.1-terra", options: [{ id: "reasoningEffort", value: "high" }] });
     expect(decodeThread(base)?.model).toBeNull();
-  });
-});
-
-describe("a thread moved to another machine", () => {
-  const moved = { id: "t-moved", title: "dark mode", status: "completed", handoff: { state: "departed", handoffId: "h", environmentId: "env-bob", label: "bob", threadId: "t-there" } };
-  test("leaves this machine's shell: its copy there is the live one", () => {
-    expect(decodeShellItem({ kind: "thread.updated", sequence: 5, location: "active", thread: moved })).toEqual({ kind: "thread.removed", sequence: 5, location: "active", threadId: "t-moved" });
-    const snap = decodeShellItem({ kind: "snapshot", snapshot: { snapshotSequence: 1, threads: [moved, { id: "t-here", title: "stays" }], archivedThreads: [], projects: [] } });
-    expect(snap?.kind === "snapshot" && snap.threads.map((t) => t.id)).toEqual(["t-here"]);
-  });
-
-  test("a move still under way keeps the thread here", () => {
-    const moving = { ...moved, handoff: { ...moved.handoff, state: "departing" } };
-    expect(decodeShellItem({ kind: "thread.updated", sequence: 5, location: "active", thread: moving })?.kind).toBe("thread.updated");
   });
 });

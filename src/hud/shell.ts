@@ -2,7 +2,7 @@
 import { HOME_MACHINE, type Machine, type MachineId, type ProjectId, type ProjectShell, type RuntimeRequestId, type ShellItem, type ThreadId, type ThreadShell } from "../t3/types.ts";
 import { T3PO_NAME } from "../t3po/t3po.ts";
 import type { State } from "./state.ts";
-import { asciiLine, textWidth } from "./text.ts";
+import { asciiLine, fitWidth, textWidth } from "./text.ts";
 
 export interface Shell {
   /** Sequence of the last authoritative snapshot. Events at or below it are stale. */
@@ -17,13 +17,12 @@ export const emptyShell = (): Shell => ({ sequence: -1, threads: new Map(), proj
 export type Machines = ReadonlyMap<MachineId, { machine: Machine; shell: Shell }>;
 
 /**
- * The one shell the screens read: the home machine's, with every other machine's threads and
- * projects added. The home machine alone comes back as it is. With another present, every thread
- * carries its machine. The sequence is home's, so Now waits for the paired server as before.
+ * The one shell the screens read: every machine's threads and projects, each thread carrying its
+ * machine, however many machines there are. The sequence is home's, so Now waits for the paired
+ * server as before.
  */
 export function mergeMachines(machines: Machines): Shell {
   const home = machines.get(HOME_MACHINE)?.shell ?? emptyShell();
-  if (machines.size === 0 || (machines.size === 1 && machines.has(HOME_MACHINE))) return home;
   const threads = new Map<ThreadId, ThreadShell>();
   const projects = new Map(home.projects);
   for (const { machine, shell } of machines.values()) {
@@ -32,6 +31,20 @@ export function mergeMachines(machines: Machines): Shell {
   }
   return { sequence: home.sequence, threads, projects };
 }
+
+/**
+ * Threads T3 moved to another machine, from the copy's id to its continuation's, where the deck
+ * holds both. T3 gives the continuation a new id (`thread:import:...`) and marks the copy it
+ * leaves `departed`, so a screen on the copy follows the move with this.
+ */
+export function moves(shell: Shell): Map<ThreadId, ThreadId> {
+  const moved = new Map<ThreadId, ThreadId>();
+  for (const t of shell.threads.values()) if (t.continuesAs && shell.threads.has(t.continuesAs)) moved.set(t.id, t.continuesAs);
+  return moved;
+}
+
+/** T3 Code's own test for a thread that arrived here by a move (`isMovedThreadId`). */
+const movedHere = (t: ThreadShell) => t.id.startsWith("thread:import:");
 
 export function applyShellItems(shell: Shell, items: readonly ShellItem[]): Shell {
   let next = shell;
@@ -119,7 +132,13 @@ function isSettled(t: ThreadShell): boolean {
 const recency = (t: ThreadShell): string => (isWorking(t) ? (t.latestRunStartedAt ?? "") : t.updatedAt);
 
 const rank = (t: ThreadShell) => ATTENTION.indexOf(attention(t));
-const isActive = (t: ThreadShell) => t.archivedAt === null && t.parentThreadId === null && !isSettled(t);
+/**
+ * A thread the operator can act on. Not the copy a move left behind, which only reads, nor a moved
+ * thread before its first run here: it arrives idle and starts its continuation a moment later,
+ * so for that moment it is the same thread as the copy still on its old machine.
+ */
+const isActive = (t: ThreadShell) =>
+  t.archivedAt === null && t.parentThreadId === null && !isSettled(t) && !t.continuesAs && !(movedHere(t) && !t.latestRunId);
 
 /** Active top-level threads, attention first, then most recent. */
 export function activeThreads(shell: Shell): ThreadShell[] {
@@ -172,6 +191,11 @@ export function threadName(shell: Shell, t: ThreadShell): string {
   const project = shortProject(shell, t);
   return project ? `${project}: ${t.title}` : t.title;
 }
+
+const MACHINE_TAG_PX = 110;
+
+/** The thread's machine as a row shows it: its name, cut to fit a short tag. Empty when no machine is named. */
+export const machineTag = (t: ThreadShell): string => (t.machine?.label ? fitWidth(asciiLine(t.machine.label), MACHINE_TAG_PX) : "");
 
 /** When the thread's run started: T3's own time, else when the HUD saw it start working. */
 export const runStart = (t: ThreadShell, seen: ReadonlyMap<ThreadId, string>): string | null =>

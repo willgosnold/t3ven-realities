@@ -225,7 +225,7 @@
       "type": "external",
       "label": "Other machines' T3",
       "sublabel": "elitebook, MacBook: linked to bob",
-      "explanation": "Every T3 server bob's T3 links to at full access. Each mints a one-time credential over the link; the app redeems it there and holds a socket of its own. A machine out of reach for 20 s is asleep and its cards leave the deck.",
+      "explanation": "Every T3 server bob's T3 links to at full access. Each mints a one-time credential over the link; the app redeems it there and holds a socket of its own, and so do the digest and the notifier on bob, each on a read-only session it keeps in a private file. A machine out of reach for 20 s is asleep and its cards leave the deck. Every card names its machine, and a thread T3 moves keeps one card.",
       "sources": [
         {
           "path": "src/app/machines.ts",
@@ -533,6 +533,18 @@
       "from": "t3",
       "to": "machines",
       "label": "full-access link, mints credentials"
+    },
+    {
+      "id": "digest-machines",
+      "from": "digest",
+      "to": "machines",
+      "label": "WSS + HTTPS, read-only session per machine"
+    },
+    {
+      "id": "notifier-machines",
+      "from": "notifier",
+      "to": "machines",
+      "label": "WSS + HTTPS, read-only session per machine"
     }
   ],
   "cards": [

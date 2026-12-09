@@ -3,7 +3,7 @@
 // reads the app makes, playing scripted threads. Same script, same events in the same order.
 // Every thread is made up here; nothing comes from a real server.
 //
-//   bun scripts/fake-t3.ts [scenario] [--port 4999] [--speed 1] [--tailnet <login>] [--links <file>] [--machine <label>]
+//   bun scripts/fake-t3.ts [scenario] [--port 4999] [--speed 1] [--tailnet <login>] [--links <file>] [--machine <label>] [--digest <file>] [--skew <seconds>]
 //
 // It also serves pocket's POST /t3ven/v1/session (tailnet/session.ts) and the gateway's wake phrases at
 // /t3po/v1/wake (gateway/wake.ts), as bob does beside T3.
@@ -13,6 +13,9 @@
 // every ask: POST /t3ven/v1/machines lists them (tailnet/machines.ts), and .../pair mints the
 // credential FAKE-LINK for one, as T3's peerLinks.pairClient does. A missing file links nothing.
 // --machine makes this fake another machine: its label, and ids that no other fake's collide with.
+// --skew sets this fake's clock that many seconds off the wall clock, as a machine's clock can be.
+// --digest names a file holding the digest service's address, once it runs: /digest/* goes there, as
+// on bob. POST /fake/move?thread=&to=&env= moves a thread to the fake at `to`, as T3's handoff does.
 // Its scenario `laptop` holds one finished thread. Its pairing takes FAKE-LINK as well as FAKE-PAIR.
 //
 // Scenarios: question, finished, failure, streaming, approval, working, suggestion, late, facts, phrases, next, demo, laptop, all (default).
@@ -108,10 +111,10 @@ interface Thread {
   createdAt: string;
   /** The thread whose agent launched this one: T3's `senderThreadId` on its first message. */
   launchedBy: string | null;
-  /** Its move to another machine, as the shell sends it. */
-  handoff: Json | null;
   /** The model its next turn runs on, as the shell sends it. */
   modelSelection: Json;
+  /** T3's move of the thread to another machine, as the shell sends it (`handoff`). */
+  handoff?: Json | null;
 }
 
 /** What a scripted turn does, one step at a time. */
@@ -165,7 +168,7 @@ export interface FakeT3 {
   stop(): void;
 }
 
-export function startFakeT3(scenario = "all", opts: { port?: number; speed?: number; epoch?: number; tailnet?: string; links?: string; machine?: string } = {}): FakeT3 {
+export function startFakeT3(scenario = "all", opts: { port?: number; speed?: number; epoch?: number; tailnet?: string; links?: string; machine?: string; digest?: string; skew?: number } = {}): FakeT3 {
   /** Ids this fake makes are its machine's, so two fakes in one deck never share one. */
   const own = (id: string) => (opts.machine ? `${opts.machine}-${id}` : id);
   const speed = opts.speed ?? 1;
@@ -178,7 +181,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
   let seq = 1000;
   // A clock that moves one second per event, so timestamps do not depend on wall time. The CLI
   // starts it at the wall time, so an app's own clock agrees with it about elapsed time.
-  let tick = opts.epoch ?? Date.parse("2026-12-07T10:00:00.000Z");
+  let tick = (opts.epoch ?? Date.parse("2026-12-07T10:00:00.000Z")) + (opts.skew ?? 0) * 1000;
   const now = () => new Date((tick += 1000)).toISOString();
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms * speed));
 
@@ -406,7 +409,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
     const t: Thread = {
       id, projectId, title, runs: [], messages: [], requests: [], items: [], lastVisitedAt: null, settledAt: null,
       snoozedUntil: null, snoozedAt: null, archivedAt: null, lastError: null, updatedAt: now(), tags: [], pinned: false, subs: new Set(), suggestion: null, suggestionSubs: new Set(), generation: 0, steer: null, replies: new Map(), pullRequests: [],
-      createdAt: now(), launchedBy: null, handoff: null, modelSelection: { instanceId: "claudeAgent", model: "claude-haiku-5-5" },
+      createdAt: now(), launchedBy: null, modelSelection: { instanceId: "claudeAgent", model: "claude-haiku-5-5" },
     };
     threads.set(id, t);
     return t;
@@ -668,7 +671,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
       t.lastVisitedAt = now();
       await startRun(t, "Bench the new kernel against the old one.", async (turn) => {
         await turn.tool(...run("make bench"), 0);
-        await turn.say("HUD: the new kernel is 4% faster.\nNo regressions in the suite.");
+        await turn.say("The new kernel is 4% faster than the old one across the whole bench suite, and the scheduler test gained the most at 9%. No test regressed in the 212 that ran, and memory use stayed flat. The raw numbers are in bench/results.md if you want to compare the runs yourself.");
       });
     },
     async working() {
@@ -815,19 +818,58 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
     return { threadId: t.id, project: project.title };
   }
 
-  /** A thread moved here from another machine (T3's t3_thread_import): its conversation, then a turn that picks it up. */
-  function imported(body: Json): Json {
-    const t = newThread(`fake-moved-${threads.size + 1}`, "x", String(body.title));
-    t.projectId = String(body.projectId);
-    for (const m of (body.messages as Json[]) ?? []) t.messages.push({ ...m, id: `msg-${t.id}-${++ordinal}`, threadId: t.id, runId: null });
-    firstMessage(t);
-    console.log(`[fake-t3] import ${t.title} from ${String(body.from)} into ${t.projectId}`);
+  // ---- A move to another machine, as T3's ThreadHandoff does it ----
+
+  /**
+   * Moves this thread to the fake at `to.url`, which T3 knows as environment `to.env`: the copy here
+   * is `departing`, the other machine imports it under a new id (`thread:import:...`) with its
+   * conversation and starts its continuation, and the copy here is `departed`.
+   */
+  async function moveTo(t: Thread, to: { url: string; env: string; label: string }, projectId?: string): Promise<Json> {
+    const handoffId = `handoff-${++ordinal}`;
+    t.handoff = { state: "departing", handoffId, environmentId: to.env, label: to.label };
     shellChanged(t);
-    void startRun(t, "This thread was just moved here from another machine, with its conversation and its uncommitted work. Continue where it left off.", async (turn) => {
-      await turn.tool(...run("git status --short"), 0);
-      await turn.say(`HUD: picked up on ${label}.\nThe uncommitted fix came along.`);
-    });
-    return { threadId: t.id };
+    console.log(`[fake-t3] move ${t.title}: departing`);
+    // As T3's t3_thread_import: each message keeps the time this machine's clock gave it.
+    const messages = t.messages.map((m) => ({ role: m.role, text: m.text, createdAt: m.createdAt }));
+    const landed = (await (await fetch(`${to.url}/fake/import`, { method: "POST", body: JSON.stringify({ sourceThreadId: t.id, handoffId, title: t.title, projectId, messages, from: label }) })).json()) as { threadId: string };
+    await sleep(400);
+    t.handoff = { state: "departed", handoffId, environmentId: to.env, label: to.label, threadId: landed.threadId };
+    shellChanged(t);
+    console.log(`[fake-t3] move ${t.title}: departed as ${landed.threadId}`);
+    return t.handoff;
+  }
+
+  /** `POST /fake/move?thread=&to=&env=`: a journey moves a thread as T3 Code's Move would. */
+  async function move(q: URLSearchParams): Promise<Response> {
+    const t = threads.get(q.get("thread") ?? "");
+    const to = q.get("to");
+    if (!t || !to) return json({ error: "send thread and to" }, 400);
+    return json(await moveTo(t, { url: to, env: q.get("env") ?? "env-other", label: "the other machine" }));
+  }
+
+  /**
+   * The other side of a move: the thread lands idle under its import id, with the conversation as
+   * run-less history stamped with the other machine's times (as T3's importedHistory does), then
+   * its continuation runs.
+   */
+  function importThread(body: Json): Json {
+    const id = `thread:import:${String(body.sourceThreadId)}-${String(body.handoffId)}`;
+    const t = newThread("x", projects[0]!.id.replace(opts.machine ? `${opts.machine}-` : "", ""), String(body.title));
+    threads.delete(t.id);
+    t.id = id;
+    if (typeof body.projectId === "string") t.projectId = body.projectId;
+    for (const [i, m] of ((body.messages as Json[] | undefined) ?? []).entries()) t.messages.push({ ...m, id: `${id}:${String(i).padStart(6, "0")}`, threadId: id, runId: null, streaming: false, updatedAt: m.createdAt });
+    threads.set(id, t);
+    shellChanged(t);
+    console.log(`[fake-t3] import ${t.title} as ${id} from ${String(body.from ?? "another machine")} into ${t.projectId}`);
+    setTimeout(() => {
+      void startRun(t, "This thread was just moved here from another machine. Continue where it left off.", async (turn) => {
+        await turn.tool(...run("make bench"), 12_000);
+        await turn.say(`HUD: picked up on ${label}.\nThe uncommitted work came along.`);
+      });
+    }, 300);
+    return { threadId: id };
   }
 
   /** Where a thread could move, as T3's threadHandoff.options answers: each link, with the project there of the thread's repository. */
@@ -844,19 +886,14 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
     );
   }
 
-  /** T3's threadHandoff.start: refused while a turn runs, else the thread continues there and only reads here. */
+  /** T3's threadHandoff.start: refused while a turn runs, else the thread moves over one of this machine's links. */
   async function moveStart(p: Json): Promise<Json> {
     const t = threads.get(String(p.threadId));
     if (!t) throw new Error("The thread was not found.");
     if (activeRun(t)) throw new Error("The thread is running a turn. Stop it, then move it.");
     const m = linked().find((l) => l.id === p.environmentId);
     if (!m) throw new Error("That environment is not linked.");
-    const messages = t.messages.map((x) => ({ role: x.role, text: x.text, streaming: false, createdAt: x.createdAt, updatedAt: x.updatedAt }));
-    const res = (await fetch(`${m.urls[0]}/fake/import`, { method: "POST", body: JSON.stringify({ title: t.title, projectId: p.projectId, messages, from: label }) }).then((r) => r.json())) as { threadId: string };
-    t.handoff = { state: "departed", handoffId: `handoff-${t.id}`, environmentId: m.id, label: m.label, threadId: res.threadId };
-    console.log(`[fake-t3] moved ${t.title} to ${m.label}`);
-    shellChanged(t);
-    return t.handoff;
+    return moveTo(t, { url: m.urls[0]!, env: m.id, label: m.label }, typeof p.projectId === "string" ? p.projectId : undefined);
   }
 
   // ---- Transport ----
@@ -932,6 +969,14 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
           (e: Error) => exit(ws, requestId, { error: e.message }),
         );
         return;
+      // What a service's own session asks bob's T3 about its links (tailnet/fleet.ts), as T3 answers.
+      case "peerLinks.list":
+        return exit(ws, requestId, { value: { links: linked().map((l) => ({ environmentId: l.id, label: l.label, urls: l.urls, status: "active", lastReachedAt: l.lastReachedAt })) } });
+      case "peerLinks.pairClient": {
+        const m = linked().find((l) => l.id === payload.environmentId);
+        console.log(`[fake-t3] peerLinks.pairClient for ${String(payload.environmentId)}: ${m ? "a credential" : "unknown link"}`);
+        return exit(ws, requestId, m ? { value: { type: "credential", environmentId: m.id, label: m.label, urls: m.urls, credential: "FAKE-LINK", expiresAt: new Date(Date.now() + 180_000).toISOString() } } : { error: "This environment is no longer linked to that one." });
+      }
       case "orchestration.getArchivedShellSnapshot":
         return exit(ws, requestId, { value: { snapshotSequence: seq, projects, threads: [...threads.values()].filter((t) => t.archivedAt).map(shellRow) } });
       default:
@@ -1016,20 +1061,27 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
         return json({ authenticated: true, scopes: ["orchestration:read", "orchestration:operate"], sessionId: "fake-session", expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString() });
       }
       if (url.pathname === "/api/projects") return json({ projects });
-      // What T3 does on this machine when another machine's agent launches or moves a thread here over its link.
+      // What T3 does on this machine when another machine's agent launches a thread here over its link.
       if (url.pathname === "/fake/launch" && req.method === "POST") return req.json().then((body: Json) => json(launchedHere(body)));
-      if (url.pathname === "/fake/import" && req.method === "POST") return req.json().then((body: Json) => json(imported(body)));
       // Pairing, as T3 serves it. The one code it takes is FAKE-PAIR.
       if (url.pathname === "/.well-known/t3/environment") return json({ environmentId, label });
       if (url.pathname.startsWith("/t3ven/v1/machines")) return machines(viaServe(req), url.pathname.replace(/^\/t3ven/, ""));
       if (url.pathname === "/oauth/token" && req.method === "POST") {
         return req.text().then((body) => {
-          const code = new URLSearchParams(body).get("subject_token");
+          const form = new URLSearchParams(body);
+          const code = form.get("subject_token");
           const ok = code === "FAKE-PAIR" || code === "FAKE-LINK";
-          console.log(`[fake-t3] pair ${ok ? "accepted" : "refused"}`);
-          return ok ? json({ access_token: "fake-paired", token_type: "Bearer", expires_in: 30 * 86_400 }) : json({ error: "invalid_grant" }, 400);
+          console.log(`[fake-t3] pair ${ok ? "accepted" : "refused"} for ${form.get("client_label")} with scope "${form.get("scope")}"`);
+          return ok ? json({ access_token: form.get("scope") === "orchestration:read" ? "fake-read" : "fake-paired", token_type: "Bearer", expires_in: 30 * 86_400 }) : json({ error: "invalid_grant" }, 400);
         });
       }
+      // The digest service mounted at /digest, as Tailscale Serve mounts it beside T3 on bob.
+      if (url.pathname.startsWith("/digest/") && opts.digest && existsSync(opts.digest)) {
+        const to = `${readFileSync(opts.digest, "utf8").trim()}${url.pathname.slice("/digest".length)}${url.search}`;
+        return fetch(to, { method: req.method, headers: req.headers, ...(req.method === "PUT" ? { body: req.body } : {}) }).then((res) => new Response(res.body, { status: res.status, headers: res.headers }));
+      }
+      if (url.pathname === "/fake/move" && req.method === "POST") return move(url.searchParams);
+      if (url.pathname === "/fake/import" && req.method === "POST") return req.json().then((body: Json) => json(importThread(body)));
       const tr = /^\/api\/orchestration\/threads\/([^/]+)\/transcript$/.exec(url.pathname);
       if (tr) {
         const t = threads.get(decodeURIComponent(tr[1]!));
@@ -1089,7 +1141,7 @@ if (import.meta.main) {
     return i >= 0 ? args[i + 1] : undefined;
   };
   const scenario = args.find((a, i) => !a.startsWith("--") && !args[i - 1]?.startsWith("--")) ?? "all";
-  const fake = startFakeT3(scenario, { port: Number(flag("port") ?? 0), speed: Number(flag("speed") ?? 1), epoch: Date.now(), tailnet: flag("tailnet"), links: flag("links"), machine: flag("machine") });
+  const fake = startFakeT3(scenario, { port: Number(flag("port") ?? 0), speed: Number(flag("speed") ?? 1), epoch: Date.now(), tailnet: flag("tailnet"), links: flag("links"), machine: flag("machine"), digest: flag("digest"), skew: Number(flag("skew") ?? 0) });
   await fake.ready;
   console.log(`fake T3 (${scenario}) on ${fake.origin}`);
 }

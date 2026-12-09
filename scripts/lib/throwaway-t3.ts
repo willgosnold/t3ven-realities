@@ -1,5 +1,5 @@
 // Throwaway real T3 servers for proofs, never the operator's: each with a temporary home and a
-// loopback port, removed when the process exits, pass or fail. Used by scripts/machines-real.ts and
+// loopback port, removed when the process exits, pass or fail. Used by
 // scripts/t3po-machines-real.ts.
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { mkdtempSync, readdirSync, rmSync } from "node:fs";

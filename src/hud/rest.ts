@@ -5,7 +5,7 @@
 import { HOME_MACHINE, type ThreadId, type ThreadShell } from "../t3/types.ts";
 import { talk, talkTo } from "./open.ts";
 import type { Page } from "./page.ts";
-import { attention, deck, isWorking, stoppedAt, threadName } from "./shell.ts";
+import { attention, deck, isWorking, machineTag, stoppedAt, threadName } from "./shell.ts";
 import { top, type Effect, type Msg, type Rest, type RestSettings, type Screen, type State, type Step } from "./state.ts";
 
 /** Every rest timing. The phone picks `afterMs` from `choices`; the rest are guesses to tune on glasses. */
@@ -108,5 +108,5 @@ export function restView(state: State): Page {
       : state.restSettings.count && cards.length
         ? `${cards.length} waiting`
         : "";
-  return { strip: { text: line }, body: { kind: "text", text: "" } };
+  return { strip: { text: line, ...(one && machineTag(one) ? { aside: machineTag(one) } : {}) }, body: { kind: "text", text: "" } };
 }

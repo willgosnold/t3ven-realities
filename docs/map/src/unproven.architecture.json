@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "What is unproven: 42 guesses, 4 more for Android",
+    "title": "What is unproven: 44 guesses, 4 more for Android",
     "output": "docs/map/unproven.html",
     "quality_profile": "showcase",
     "locale": "en",
@@ -49,18 +49,18 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 43,
-          "end_line": 43
-        },
-        {
-          "path": "docs/ASSUMPTIONS.md",
           "line": 45,
           "end_line": 45
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 48,
-          "end_line": 49
+          "line": 47,
+          "end_line": 47
+        },
+        {
+          "path": "docs/ASSUMPTIONS.md",
+          "line": 50,
+          "end_line": 51
         }
       ]
     },
@@ -79,18 +79,18 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 23,
-          "end_line": 23
+          "line": 25,
+          "end_line": 25
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 39,
-          "end_line": 39
+          "line": 41,
+          "end_line": 41
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 57,
-          "end_line": 57
+          "line": 59,
+          "end_line": 59
         }
       ]
     },
@@ -109,8 +109,8 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 27,
-          "end_line": 55
+          "line": 29,
+          "end_line": 57
         }
       ]
     },
@@ -129,8 +129,8 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 24,
-          "end_line": 44
+          "line": 26,
+          "end_line": 46
         }
       ]
     },
@@ -169,15 +169,15 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 25,
-          "end_line": 60
+          "line": 27,
+          "end_line": 62
         }
       ]
     },
     {
       "id": "network",
       "type": "security",
-      "label": "Tailnet and network (10)",
+      "label": "Tailnet and network (12)",
       "sublabel": "Serve, origin, /digest",
       "row": 2,
       "col": 1,
@@ -185,12 +185,12 @@
         210,
         62
       ],
-      "explanation": "Digest service is reachable from the app: else Cards keep the reply's first lines. Tailnet HTTPS origin is allowed in a packaged build: else Pocket in the phone browser. Tailscale Serve vouches for the operator: else The ear secret, the pairing form, the t3po://pair link. A linked machine's address is in the build's network list: else Pocket reaches any machine; add the origin and repack. A machine asleep leaves the deck within a minute: else Its last cards stay; acting on one fails in the strip. Linked machines mint a session for the glasses: else T3 Code on that machine; the phone says Refused and why. A linked machine's clock agrees with bob's: else Say undo that to T-3PO; or stop it on its card. A move takes the work that matters: else Move it back; T3 Code's Move is the same call. T-3PO sees every machine through T3's link list: else Start on bob, then Move to the machine from its card. The other machine links back for a move: else Move from bob's side; T3 Code's Move on the machine.",
+      "explanation": "Digest service is reachable from the app: else Cards keep the reply's first lines. Tailnet HTTPS origin is allowed in a packaged build: else Pocket in the phone browser. Tailscale Serve vouches for the operator: else The ear secret, the pairing form, the t3po://pair link. A linked machine's address is in the build's network list: else Pocket reaches any machine; add the origin and repack. A machine asleep leaves the deck within a minute: else Its last cards stay; acting on one fails in the strip. Linked machines mint a session for the glasses: else T3 Code on that machine; the phone says Refused and why. A linked machine's clock agrees with bob's: else Say undo that to T-3PO; or stop it on its card. A move takes the work that matters: else Move it back; T3 Code's Move is the same call. T-3PO sees every machine through T3's link list: else Start on bob, then Move to the machine from its card. The other machine links back for a move: else Move from bob's side; T3 Code's Move on the machine. A service's session on a machine stays read-only: else Revoke it there; the credential it came from carried access:write. A moved thread lands under a new id with the copy marked departed: else Tw",
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
           "line": 19,
-          "end_line": 59
+          "end_line": 61
         }
       ]
     },
@@ -209,18 +209,18 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 38,
-          "end_line": 38
+          "line": 40,
+          "end_line": 40
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 41,
-          "end_line": 41
+          "line": 43,
+          "end_line": 43
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 46,
-          "end_line": 46
+          "line": 48,
+          "end_line": 48
         }
       ]
     },
@@ -239,18 +239,18 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 29,
-          "end_line": 29
-        },
-        {
-          "path": "docs/ASSUMPTIONS.md",
           "line": 31,
           "end_line": 31
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 42,
-          "end_line": 42
+          "line": 33,
+          "end_line": 33
+        },
+        {
+          "path": "docs/ASSUMPTIONS.md",
+          "line": 44,
+          "end_line": 44
         }
       ]
     },
@@ -270,18 +270,18 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 50,
-          "end_line": 50
-        },
-        {
-          "path": "docs/ASSUMPTIONS.md",
           "line": 52,
           "end_line": 52
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 58,
-          "end_line": 58
+          "line": 54,
+          "end_line": 54
+        },
+        {
+          "path": "docs/ASSUMPTIONS.md",
+          "line": 60,
+          "end_line": 60
         }
       ]
     },
@@ -434,7 +434,7 @@
     },
     {
       "dot": "cyan",
-      "title": "Tailnet and network: 10",
+      "title": "Tailnet and network: 12",
       "items": [
         "Digest service is reachable from the app. Else: Cards keep the reply's first lines",
         "Tailnet HTTPS origin is allowed in a packaged build. Else: Pocket in the phone browser",
@@ -445,7 +445,9 @@
         "A linked machine's clock agrees with bob's. Else: Say undo that to T-3PO; or stop it on its card",
         "A move takes the work that matters. Else: Move it back; T3 Code's Move is the same call",
         "T-3PO sees every machine through T3's link list. Else: Start on bob, then Move to the machine from its card",
-        "The other machine links back for a move. Else: Move from bob's side; T3 Code's Move on the machine"
+        "The other machine links back for a move. Else: Move from bob's side; T3 Code's Move on the machine",
+        "A service's session on a machine stays read-only. Else: Revoke it there; the credential it came from carried access:write",
+        "A moved thread lands under a new id with the copy marked departed. Else: Two cards until T3's marker arrives; settle the copy"
       ]
     },
     {

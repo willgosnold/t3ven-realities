@@ -5,8 +5,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { digestWatcher } from "../src/digest/client.ts";
 import type { Digest } from "../src/digest/digest.ts";
-import { createMachines, type Machines as MachineLinks } from "../src/app/machines.ts";
-import type { Origin, Store } from "../src/config/session.ts";
+import { SESSION_SCOPES } from "../src/config/pairing.ts";
 import { applyShellItems, emptyShell, mergeMachines, stoppedAt, type Shell } from "../src/hud/shell.ts";
 import { connectT3, type T3Client } from "../src/t3/client.ts";
 import { answerQuestion, settleThread, snoozeThread } from "../src/t3/commands.ts";
@@ -18,6 +17,7 @@ import { undoLaunches } from "../src/t3po/undo.ts";
 import { addressOf } from "../src/voice/address.ts";
 import { wakeStore } from "./wake.ts";
 import { deckOf, resolveAnswer, waiting, type Deck, type Read } from "./deck.ts";
+import { startFleet, type Fleet } from "../tailnet/fleet.ts";
 import type { Hub } from "../tailnet/machines.ts";
 import { admit, type Trust } from "../tailnet/trust.ts";
 
@@ -41,12 +41,11 @@ export interface GatewayOptions {
   /** Where the wake phrases live. Absent: the defaults, kept in memory only. */
   wakeFile?: string;
   /**
-   * The home T3's links (tailnet/machines.ts), for every other machine's threads. Absent: the home
-   * machine alone.
+   * Every other machine's threads: the home T3 asked for its links on a session that may also act
+   * on threads (`scripts/services.sh`), and the file the sessions on those machines live in.
+   * Absent: the home machine alone.
    */
-  hub?: Hub;
-  /** Where the sessions on the other machines are kept. Absent: in memory, so a restart pairs again. */
-  machinesStore?: Store;
+  machines?: { hub: Hub; file: string };
   log?(entry: object): void;
 }
 
@@ -66,10 +65,6 @@ const READ_MS = 5_000;
 const TEXT_MAX = 8_000;
 const SNOOZE_DEFAULT_H = 1;
 const T3PO_SHOW_MS = 5_000;
-/** How often the gateway asks the home T3 for its links, besides when its socket goes live. */
-const MACHINES_MS = 5 * 60_000;
-/** The home T3's links are asked in process, through `Hub`; this origin only names them for `createMachines`. */
-const HUB = "http://hub.invalid" as Origin;
 /** A browser page, the phone page or pocket, may call: the tailnet header or the secret still decides. */
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST, PUT", "access-control-allow-headers": "authorization, content-type" };
 
@@ -107,23 +102,6 @@ async function snoozeUntil(req: Request, now: number): Promise<string> {
   if (typeof body.until === "string" && Date.parse(body.until) > now) return new Date(Date.parse(body.until)).toISOString();
   const hours = typeof body.hours === "number" && body.hours > 0 && body.hours <= 24 * 30 ? body.hours : SNOOZE_DEFAULT_H;
   return new Date(now + hours * 3_600_000).toISOString();
-}
-
-/** `createMachines` asks the hub over HTTP; the gateway asks the home T3 itself. */
-function hubFetch(hub: Hub): (input: string, init?: RequestInit) => Promise<Response> {
-  return async (input, init) => {
-    const url = new URL(input);
-    if (url.origin !== HUB) return fetch(input, init);
-    if (url.pathname === "/t3ven/v1/machines") return Response.json({ machines: await hub.list() });
-    const id = url.searchParams.get("id");
-    if (url.pathname === "/t3ven/v1/machines/pair" && id) return Response.json(await hub.pair(id));
-    return Response.json({ error: "no such route" }, { status: 404 });
-  };
-}
-
-function memoryStore(): Store {
-  const kept = new Map<string, string>();
-  return { get: async (k) => kept.get(k) ?? null, set: async (k, v) => void kept.set(k, v) };
 }
 
 export function startGateway(opts: GatewayOptions): Gateway {
@@ -254,27 +232,21 @@ export function startGateway(opts: GatewayOptions): Gateway {
     })
     .catch(() => {});
 
-  /** The other machines, each on a session of the gateway's own from the home T3's link. */
-  const links: MachineLinks | null = opts.hub
-    ? createMachines({
-        hub: HUB,
-        store: opts.machinesStore ?? memoryStore(),
-        fetch: hubFetch(opts.hub),
-        now: Date.now,
-        allowed: () => true,
-        clientLabel: "T3ven gateway",
-        connect: (session, on) => connectT3({ origin: session.origin, token: session.token, onStatus: on.status, onShellItems: on.items, onRefused: on.refused }),
-        dispatch(msg) {
-          if (msg.type === "t3.shell" && msg.machine) return shellItems(msg.machine, msg.items);
-          if (msg.type === "machine.gone" && shells.delete(msg.id)) remerge();
+  /** The other machines, each on a session of the gateway's own that may act on threads there. */
+  const links: Fleet | null = opts.machines
+    ? startFleet({
+        ...opts.machines,
+        label: "t3ven-gateway",
+        scopes: SESSION_SCOPES,
+        shell: shellItems,
+        gone(id) {
+          if (shells.delete(id)) remerge();
         },
-        changed: () => {},
         log: (line) => log({ event: "machines", detail: line }),
       })
     : null;
-  // Snoozes end on the clock, not on an event; links come and go on theirs.
+  // Snoozes end on the clock, not on an event.
   const clock = setInterval(() => (follow(), changed()), CLOCK_MS);
-  const linkClock = links ? setInterval(() => void links.refresh(), MACHINES_MS) : undefined;
 
   /** A thread the fence lets the gateway touch. */
   function reachable(threadId: string) {
@@ -455,7 +427,6 @@ export function startGateway(opts: GatewayOptions): Gateway {
     deck: current,
     stop() {
       clearInterval(clock);
-      clearInterval(linkClock);
       links?.close();
       for (const stop of suggestionSubs.values()) stop();
       for (const stop of digestSubs.values()) stop();

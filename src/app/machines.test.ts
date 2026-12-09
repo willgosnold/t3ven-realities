@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { listMachines, pairMachine } from "../config/machines.ts";
 import type { Origin, Session } from "../config/session.ts";
 import type { Msg } from "../hud/state.ts";
 import type { T3Client } from "../t3/client.ts";
@@ -32,12 +33,10 @@ function rig(opts: { links?: object[]; credential?: object; accepts?: string; st
     throw new TypeError("fetch failed");
   };
   const machines = createMachines({
-    hub: BOB,
+    list: () => listMachines(BOB, { fetch }),
+    pair: (id) => pairMachine(BOB, id, { fetch, now: () => now, allowed: () => true, clientLabel: "T3ven glasses" }),
     store: { get: async (k) => store.get(k) ?? null, set: async (k, v) => void store.set(k, v) },
-    fetch,
     now: () => now,
-    allowed: () => true,
-    clientLabel: "T3ven glasses",
     connect(session, on) {
       const s = { session, on, closed: false };
       sockets.push(s);
@@ -70,6 +69,14 @@ describe("machines: connecting", () => {
     await r.machines.refresh();
     r.sockets[0]!.on.items([SNAPSHOT]);
     expect(r.msgs).toEqual([{ type: "t3.shell", machine: { id: "env-laptop", label: "elitebook" }, items: [SNAPSHOT] }]);
+  });
+
+  test("a kept session at an address the link no longer lists pairs again", async () => {
+    const kept = { source: "paired", origin: "https://old.example.ts.net", token: "kept", serverName: "elitebook", sessionId: null, expiresAt: null, pairedAt: 1 };
+    const r = rig({ stored: { "env-laptop": kept } });
+    await r.machines.refresh();
+    expect(r.asked).toContain("bob/t3ven/v1/machines/pair");
+    expect(r.sockets[0]!.session.origin).toBe(LAPTOP);
   });
 
   test("a kept session connects with no pairing", async () => {

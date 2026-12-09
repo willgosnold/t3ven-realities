@@ -3,12 +3,19 @@
 //   and the glasses show the card under this app's name. A poll takes alerts, so only the
 //   operator's login may poll (tailnet/trust.ts); a refused poll is logged and takes nothing.
 // - ntfy, when NTFY_TOPIC is set: an Android notification that the Even app can mirror.
+// It watches the home T3 and, with T3VEN_HUB_TOKEN (a session there that may list its links and ask
+// for a credential, tailnet/fleet.ts), every machine it links to, on read-only sessions kept in
+// NOTIFY_MACHINES_FILE (default ~/.config/t3ven/notify-machines.json). Every push names its machine.
 // By default it only alerts on this checkout's demo threads; T3VEN_NOTIFY_ALL=1 lifts that fence.
 // On bob it runs as a user service: scripts/services.sh install.
 import { appendFileSync } from "node:fs";
-import { compose, emptyOutbox, enqueue, initialWatch, said, step, type Alert, type Push } from "../notify/core.ts";
+import { compose, emptyOutbox, enqueue, initialWatch, said, step, type Alert, type Push, type Watch } from "../notify/core.ts";
 import { notifyRoutes, type Mailbox } from "../notify/http.ts";
-import { connectT3 } from "../src/t3/client.ts";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { connectT3, type T3Client } from "../src/t3/client.ts";
+import { HOME_MACHINE, type Machine, type MachineId, type ShellItem } from "../src/t3/types.ts";
+import { startFleet, tokenHub } from "../tailnet/fleet.ts";
 import { demoTag } from "./lib/tag.ts";
 import { refusalLog } from "../tailnet/refused.ts";
 import { loadTrust } from "../tailnet/trust.ts";
@@ -37,10 +44,13 @@ async function sendNtfy(push: Push) {
   log({ route: "ntfy", to: `${ntfy}/${topic}`, status: res.status, body });
 }
 
-const box: Mailbox = { outbox: emptyOutbox(), watch: initialWatch() };
+const box: Mailbox = { outbox: emptyOutbox(), watches: new Map<MachineId, Watch>() };
+
+/** The client of the alert's machine: the home T3's, or the fleet's session there. */
+const clientOf = (id: MachineId): T3Client | null => (id === HOME_MACHINE ? client : (fleet?.client(id) ?? null));
 
 async function deliver(alert: Alert) {
-  const feed = await client.readThread(alert.threadId).catch(() => null);
+  const feed = await clientOf(alert.machine?.id ?? HOME_MACHINE)?.readThread(alert.threadId).catch(() => null);
   const push = compose(alert, feed ? said(feed) : { reply: null, question: null });
   box.outbox = enqueue(box.outbox, alert, push);
   log({ route: "even-outbox", alert, push });
@@ -52,16 +62,34 @@ const trust = loadTrust(console.error);
 if (!trust) console.error("notify: no operator login, so every Even poll is refused and alerts wait; see the tailnet line above");
 Bun.serve({ hostname: "127.0.0.1", port, fetch: notifyRoutes(box, { trust, log, refused: refusalLog({ trust, log: console.error }) }) });
 
+/** One machine's shell items: its own watch, seeded by its first snapshot. A machine asleep keeps its watch, so its stops while away alert on its return, as the home T3's do after a reconnect. */
+function shell(machine: Machine, items: ShellItem[]) {
+  const r = step(box.watches.get(machine.id) ?? initialWatch(), items, only, machine);
+  box.watches.set(machine.id, r.watch);
+  for (const alert of r.alerts) deliver(alert).catch((e) => console.error(`deliver failed: ${e}`));
+}
+
+/** The home T3 as its own descriptor names it, so its pushes name it too. */
+const home: Machine = { id: HOME_MACHINE, label: await fetch(`${origin}/.well-known/t3/environment`).then((r) => r.json() as Promise<{ label?: unknown }>).then((d) => (typeof d.label === "string" ? d.label : ""), () => "") };
 const client = connectT3({
   origin,
   token,
   onStatus: (s) => console.error(`t3: ${s}`),
-  onShellItems(items) {
-    const r = step(box.watch, items, only);
-    box.watch = r.watch;
-    for (const alert of r.alerts) deliver(alert).catch((e) => console.error(`deliver failed: ${e}`));
-  },
+  onShellItems: (items) => shell(home, items),
 });
+const hubToken = process.env.T3VEN_HUB_TOKEN;
+if (!hubToken) console.error("notify: no T3VEN_HUB_TOKEN, so only this T3's threads alert; scripts/services.sh install issues one");
+const fleet = hubToken
+  ? startFleet({
+      hub: tokenHub(origin, hubToken, console.error),
+      file: process.env.NOTIFY_MACHINES_FILE ?? join(process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config"), "t3ven", "notify-machines.json"),
+      label: "t3ven-notify",
+      shell,
+      gone: () => {},
+      log: (line) => console.error(`notify: ${line}`),
+      ...(process.env.T3VEN_MACHINES_REFRESH_MS && { refreshMs: Number(process.env.T3VEN_MACHINES_REFRESH_MS) }),
+    })
+  : null;
 console.error(
   `notify: watching ${only ? `threads titled "${only}..."` : "all threads"}; Even poll at http://127.0.0.1:${port}/even/notify` +
     (topic ? `; ntfy ${ntfy}/${topic}` : ""),

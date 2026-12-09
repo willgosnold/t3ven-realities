@@ -1,7 +1,9 @@
 # Machines
 
 The glasses show the threads of every T3 server the operator runs, in one deck. Each T3 server
-knows only its own threads, so the app holds a connection to each.
+knows only its own threads, so the app holds a connection to each, and so do the digest and the
+notifier on bob. Where a thread runs changes nothing about what the operator gets for it: the
+machine is a fact on every card, never a tier of service. T-3PO alone lives on bob.
 
 ## How it works
 
@@ -15,8 +17,10 @@ knows only its own threads, so the app holds a connection to each.
    away is traded for a fresh credential once.
 4. One T3 client per machine (`src/app/machines.ts`). Its shell items reach the kernel tagged with
    the machine. The kernel keeps each machine's shell and merges them (`mergeMachines`), so every
-   screen reads one shell, and each thread carries its machine. Effects that act on a thread run
-   on the client of the thread's machine (`src/app/drivers.ts`).
+   screen reads one shell, and each thread carries its machine, the home one's included. Effects
+   that act on a thread run on the client of the thread's machine (`src/app/drivers.ts`).
+   Every card's strip names its machine, one machine or five; so do the card's menu, the thread
+   screen, a peek, a Working row (`[elitebook]`) and the phone page's list of what T-3PO started.
 5. A machine out of reach for 20 s is **asleep**: a `machine.gone` msg takes its cards out of the
    deck, and the phone page says since when. Its client keeps retrying, and its next shell brings
    the cards back with no peek.
@@ -42,6 +46,45 @@ So the hub alone cannot fill the deck or act on a card. T3 Code's own client doe
 `useConnectLinkedEnvironment` in `apps/web/src/state/linkedThreadView.ts` asks for a client
 pairing through the linking environment, then pairs at the machine directly.
 
+## The services on bob
+
+The digest and the notifier reach every machine as the app does, through one module the app and
+both services share: `createMachines` in `src/app/machines.ts`, given where links and credentials
+come from. The services' side is `tailnet/fleet.ts`.
+
+1. Each service holds a second session on bob, `t3ven-digest-machines` or `t3ven-notify-machines`
+   (`scripts/services.sh install` issues it once into the env file): `access:read` to list bob's
+   links, `access:write` to ask a machine for a credential (`peerLinks.pairClient`, which requires
+   it), and `orchestration:read`.
+2. The credential carries every client scope that session holds, `access:*` included: T3 cannot
+   narrow it when it is minted. The service redeems it at the machine with
+   `scope=orchestration:read`, and T3 grants the intersection, so the session it keeps there can
+   only read. `scripts/machines-real.ts` checks this on real T3 (`docs/ASSUMPTIONS.md`).
+3. The sessions live in `~/.config/t3ven/digest-machines.json` and `notify-machines.json`, mode
+   600. A session the machine turns away is traded for one fresh credential, then the machine is
+   refused until the next refresh. A session at an address the link no longer lists pairs again.
+4. A machine out of reach is asleep, not an error: its threads leave the service's view and it is
+   tried again quietly. The services ask bob for its links every two minutes, so a machine linked
+   after they start joins within two minutes, and one unlinked is dropped with its session.
+
+The digest keys every digest by machine and thread, and the app asks the one service on bob about
+any thread with its machine (`GET /v1/digest?threads=&machine=`, `docs/DIGEST.md`). A push from
+the notifier ends with the thread's machine, bob's included: `+ rig: bench the new kernel  elitebook`.
+
+## A thread T3 moves
+
+Read in T3's source (`ThreadHandoff.ts`, `ThreadImportService.ts`): a move imports the thread on
+the other machine under a new id, `thread:import:<hash of source machine, thread and move>`, and
+starts a continuation turn there ("Continue where it left off"). The copy left behind keeps its id,
+is not archived, and reads `handoff.state: departing`, then `departed` with the new thread's id.
+
+So the deck sees two threads. It hides the departed copy (`continuesAs`) and a moved thread
+before its first run there, and a screen open on the copy follows it to the new id
+(`moves` in `src/hud/shell.ts`). The thread starts its continuation on arrival, so it leaves Now
+for Working, naming its new machine, and comes back as a card, with a peek, when that turn stops.
+The digest is keyed by machine, so the old machine's digest never leads the new card. Proven on
+the fake (`machines-move`, `POST /fake/move`) and in `src/hud/machines.test.ts`; no real move.
+
 ## T-3PO across machines
 
 T-3PO lives on bob and works on every machine.
@@ -66,7 +109,9 @@ T-3PO lives on bob and works on every machine.
   result in T-3PO's transcript for one launched over a link. T3 stamps nothing of the sender on a
   launch over a link (only `linkOrigin`, which names bob, not the agent), so the second is the only
   proof there is. Each is stopped and archived on its own machine's client: the app's, or the
-  gateway's for `POST /v1/t3po/undo`, which now says each thread's machine.
+  gateway's for `POST /v1/t3po/undo`, which now says each thread's machine. The gateway reaches
+  the machines through `startFleet` like the services, on a hub session that also holds
+  `orchestration:operate` (`T3VEN_HUB_TOKEN` in `gateway.env`), since it acts on threads there.
 - **Moving is the card's, not T-3PO's.** T3 moves a thread with `threadHandoff.start`, a client
   method on the thread's own machine. Its agent tool, `t3_thread_handoff`, only asks to move the
   caller's own thread, with a card its user accepts; no tool moves another thread. So a card's menu
@@ -77,19 +122,35 @@ T-3PO lives on bob and works on every machine.
   uncommitted and untracked files; ignored files stay. It refuses a thread that runs a turn, one
   with subagents still working, and a machine with no project of the same repository; the strip
   says why in a few words (`Stop it first`, `No project on bob`, `bob not linked`). Asked to move
-  a thread, T-3PO points at the card's row. A moved thread leaves its old machine's shell at
-  decode (`handoff.state` `departed`), and its copy joins the deck from the new machine.
+  a thread, T-3PO points at the card's row. From there the deck treats it as any thread T3 moves
+  (below): one card, which comes back from the new machine.
 - **Moving from a laptop to bob needs the laptop to link to bob.** T3 moves only over the thread's
   own machine's links, so GO-LIVE step 16 links both ways.
 
+- **A moved card shows the new machine's reply.** T3 imports the conversation as run-less
+  history stamped with the old machine's clock (`importedHistory.ts`). A reply chosen by time alone
+  shows that old text whenever the old machine's clock runs ahead, until something else nudges it.
+  So a reply from a run on the thread's machine outranks imported history, whatever the times say
+  (`src/t3/feed.ts`). `machines-move-row` runs the laptop's clock ten minutes behind bob's to
+  keep that honest.
+
 ## What stays on bob
 
-- **The digest** reads bob's threads only. A card from another machine leads with its reply's
-  first lines, as every card does when the digest is down. Reaching the digest's inputs elsewhere
-  means a session and a shell watch per machine on the digest service: not cheap, not done.
 - **The ear** is unchanged. Names from every machine's threads reach it as hints.
-- **The notifier** watches bob only. Another machine's stop does not notify; on the glasses it
-  peeks like any other while the app runs.
+
+## Per thread, bob or not
+
+| Feature | A card from another machine |
+|---|---|
+| Summary (digest) | Yes, from the digest service on bob |
+| Reply rows, T3's suggestion | Yes, from the thread's machine |
+| Facts rows (PR, checks, size) | Yes, from that machine's shell |
+| Merge, approve, answer, steer, interrupt, snooze, settle | Yes, on the app's session there |
+| Voice to the thread | Yes |
+| The ear's hints | Yes, every machine's names |
+| Rest and peek | Yes; a machine's first shell after sleep does not peek |
+| Notifications | Yes, naming the machine |
+| T-3PO, its Undo | bob only, by design |
 
 ## The one-time step
 
@@ -102,18 +163,23 @@ added there and a repack; pocket reaches any.
 ## Proven, and not
 
 - Proven on fakes: `bun scripts/verify.ts run machines` and `machines-pocket` (one deck from two
-  machines, `Merge it` landing on the laptop only, the laptop asleep and back), `t3po-machines`
-  (T-3PO starting work on the laptop by voice, its card and reply naming the laptop, Undo there)
-  and `machines-move` (a refused move and a move from bob to the laptop). `gateway/machines.test.ts`
-  runs the gateway against two fakes.
+  machines, each card naming its machine, the laptop's card leading with its digest, `Merge it`
+  landing on the laptop only and its stop notifying with the laptop's name, the laptop asleep and
+  back), `machines-move` and `machines-move-pocket` (a move with one card throughout),
+  `machines-move-row` (the card's `Move to` row: a refused move, then a move from bob to the laptop
+  whose clock runs behind), and `t3po-machines` (T-3PO starting work on the laptop by voice, its
+  card and reply naming the laptop, Undo there). `gateway/machines.test.ts` runs the gateway
+  against two fakes.
 - Proven on real T3: `bun scripts/machines-real.ts` starts two throwaway T3 servers (the nightly,
   temporary homes and ports), links one to the other at full access, and runs the hub, the
-  credential, the redeem and a live shell on the second. Last run: `docs/shots/machines/real-t3.txt`.
+  credential, the redeem and a live shell on the second. Then the digest and the notifier on the
+  first get read-only sessions on the second, one Claude Haiku turn runs there, and its digest
+  and its notification arrive. Last run: `docs/shots/machines/real-t3.txt`.
 - Proven on real T3: `bun scripts/t3po-machines-real.ts` links two throwaway servers both ways,
   makes a T-3PO of its own on one, on Haiku, and has it start work on the other by name and by a
-  project only there, Undo that, refuse with the other machine down and with the link removed; then
-  moves a thread with uncommitted work across and checks the file arrived. Last run:
-  `docs/shots/t3po-machines/real-t3.txt`.
+  project only there, Undo that, refuse with the other machine down and with the link removed;
+  then moves a thread with uncommitted work across through `threadHandoff`, as the card's row does,
+  and checks the file arrived. Last run: `docs/shots/t3po-machines/real-t3.txt`.
 - Not proven: the operator's own machines. Whether bob links to elitebook is unknown, and whether
   elitebook's and the MacBook's T3 versions mint client credentials (`linkClientPairing`) is
   unknown; the phone says `Refused` with the reason if not. Seeing it needed a new link or a

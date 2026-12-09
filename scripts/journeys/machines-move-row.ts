@@ -1,7 +1,9 @@
 // Move: a card's menu offers every other machine in the deck. On the laptop's card, Move to bob
 // is refused, and the strip says why: bob has no project of that repository. On bob's card, Move
 // to the laptop moves it with its conversation and work, as T3 Code's own Move does: its card
-// leaves bob, and returns from the laptop once the thread there picks it up.
+// leaves bob, and returns from the laptop once the thread there picks it up, with the laptop's
+// reply. The laptop's clock runs ten minutes behind bob's, so the conversation T3 imports with
+// bob's times looks newer than the laptop's own reply: the card must show the reply anyway.
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -21,7 +23,7 @@ async function swipeTo(j: Driver, re: RegExp) {
   await j.see(re);
 }
 
-export const machinesMove: Journey = {
+export const machinesMoveRow: Journey = {
   feature: "machines",
   scenario: "finished",
   query: "dev=0&rest=never",
@@ -31,7 +33,7 @@ export const machinesMove: Journey = {
     // The laptop links back to bob, so a move from the laptop has somewhere to go.
     const laptopLinks = join(mkdtempSync(join(tmpdir(), "laptop-links-")), "links.json");
     writeFileSync(laptopLinks, JSON.stringify([{ id: "env-home", label: "fake T3", urls: [j.fakeOrigin()] }]));
-    j.background("laptop", ["scripts/fake-t3.ts", "laptop", "--machine", "elitebook", "--port", port, "--links", laptopLinks], {});
+    j.background("laptop", ["scripts/fake-t3.ts", "laptop", "--machine", "elitebook", "--port", port, "--links", laptopLinks, "--skew", "-600"], {});
     await j.logged("laptop", /fake T3 \(laptop\) on/);
     writeFileSync(j.linksFile(), JSON.stringify([{ id: "env-elitebook", label: "elitebook", urls: [`http://127.0.0.1:${port}`] }]));
     await j.reload();
@@ -55,8 +57,8 @@ export const machinesMove: Journey = {
     await j.press("click");
     await j.choose(/^Move to elitebook$/);
     await j.saw(/Moving/);
-    await j.server(/moved fix the oauth redirect loop[^\n]* to elitebook/, 10_000);
-    await j.logged("laptop", /import fix the oauth redirect loop[^\n]* from fake T3 into elitebook-proj-api/);
+    await j.server(/move fix the oauth redirect loop[^\n]*: departed as thread:import:/, 10_000);
+    await j.logged("laptop", /import fix the oauth redirect loop[^\n]* as thread:import:[^\n]* from fake T3 into elitebook-proj-api/);
     await j.saw(/Moved to elitebook/, 10_000);
     // Its card comes back once the thread on the laptop has picked it up.
     await j.see(/^\d\/3 /, 30_000);

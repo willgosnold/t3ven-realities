@@ -145,6 +145,7 @@ export function decodeThread(v: unknown): ThreadShell | null {
     pullRequest: currentPullRequest(v),
     model: decodeModelSelection(v.modelSelection),
     branch: strOrNull(v.branch),
+    continuesAs: isObj(v.handoff) && v.handoff.state === "departed" ? strOrNull(v.handoff.threadId) : null,
   };
 }
 
@@ -153,14 +154,8 @@ export function decodeProject(v: unknown): ProjectShell | null {
   return { id: v.id, title: str(v.title, v.id) };
 }
 
-/**
- * A thread that moved to another machine: it continues there and only reads here, so it is not
- * one of this machine's threads. The copy there is.
- */
-const departed = (v: unknown): boolean => isObj(v) && isObj(v.handoff) && v.handoff.state === "departed";
-
 const threads = (v: unknown): ThreadShell[] =>
-  Array.isArray(v) ? v.flatMap((t) => (departed(t) ? [] : (decodeThread(t) ?? []))) : [];
+  Array.isArray(v) ? v.flatMap((t) => decodeThread(t) ?? []) : [];
 
 /** Returns null for items the HUD does not understand. */
 export function decodeShellItem(v: unknown): ShellItem | null {
@@ -191,7 +186,6 @@ export function decodeShellItem(v: unknown): ShellItem | null {
         ? { kind: "project.removed", sequence: seq, projectId: v.projectId }
         : null;
     case "thread.updated": {
-      if (departed(v.thread) && isObj(v.thread) && typeof v.thread.id === "string") return { kind: "thread.removed", sequence: seq, location, threadId: v.thread.id };
       const thread = decodeThread(v.thread);
       return thread ? { kind: "thread.updated", sequence: seq, location, thread } : null;
     }

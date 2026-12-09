@@ -25,7 +25,7 @@ Preconditions:
 
 - **Shorter rest.** On the phone page set `Rest after` to `10 s`. No glasses input.
 - **Dark.** The glasses page goes empty within 20 s.
-- **Peek.** When the thread stops the glasses show one line, `web: refactor billing`.
+- **Peek.** When the thread stops the glasses show one line, `web: refactor billing`, with its machine at the right (`127.0.0.1` on the dev session).
 - **Open it.** `click` during the peek. Now shows `1/1  done` and the card's `billing refactored`.
 - **Proof.** Shots `01-rest-dark`, `02-peek`, `03-peek-opened-card`; `paints.txt` has the times.
 

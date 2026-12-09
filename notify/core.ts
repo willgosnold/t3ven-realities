@@ -1,7 +1,8 @@
-// Pure core of the notifier: shell stream in, alerts out, alert plus thread feed in, push out.
+// Pure core of the notifier: each machine's shell stream in, alerts out, alert plus thread feed in,
+// push out. A push names the thread's machine, whichever it is.
 import { applyShellItems, emptyShell, threadName, waits, type Shell } from "../src/hud/shell.ts";
 import { asciiLine, asciiOnly, stripMarkdown } from "../src/hud/text.ts";
-import type { ShellItem, ThreadFeed, ThreadId, ThreadShell } from "../src/t3/types.ts";
+import { HOME_MACHINE, type Machine, type MachineId, type ShellItem, type ThreadFeed, type ThreadId, type ThreadShell } from "../src/t3/types.ts";
 import { extractHud, HUD_MAX_LINES } from "../src/t3/old-hud.ts";
 
 /** The three moments the operator wants to hear about, plus the rare approval. */
@@ -12,6 +13,8 @@ export interface Alert {
   moment: Moment;
   /** `project: title`, as the HUD names threads. */
   name: string;
+  /** Where the thread runs. Absent: a shell no machine named, as in tests. */
+  machine?: Machine;
   /** Same alert, same key, so a replayed stream never pushes twice. */
   key: string;
 }
@@ -38,8 +41,8 @@ function moment(prev: ThreadShell | undefined, next: ThreadShell): { moment: Mom
   return null;
 }
 
-/** Folds shell items into the watch and returns the alerts they raise for top-level threads. */
-export function step(watch: Watch, items: readonly ShellItem[], only = ""): { watch: Watch; alerts: Alert[] } {
+/** Folds one machine's shell items into its watch and returns the alerts they raise for top-level threads. */
+export function step(watch: Watch, items: readonly ShellItem[], only = "", machine?: Machine): { watch: Watch; alerts: Alert[] } {
   const shell = applyShellItems(watch.shell, items);
   const seeded = watch.seeded || items.some((i) => i.kind === "snapshot" && !i.enrichment);
   if (!watch.seeded) return { watch: { ...watch, shell, seeded }, alerts: [] };
@@ -53,7 +56,7 @@ export function step(watch: Watch, items: readonly ShellItem[], only = ""): { wa
     const key = `${next.id}:${m.moment}:${m.at}`;
     if (sent.has(key)) continue;
     sent.add(key);
-    alerts.push({ threadId: next.id, moment: m.moment, name: threadName(shell, next), key });
+    alerts.push({ threadId: next.id, moment: m.moment, name: threadName(shell, next), key, ...(machine && { machine }) });
   }
   return { watch: { shell, seeded, sent }, alerts };
 }
@@ -100,9 +103,13 @@ const MESSAGE_MAX = 240;
 
 const clip = (s: string, max: number) => (s.length <= max ? s : s.slice(0, max - 3).trimEnd() + "...");
 
-/** One alert as the push the phone shows. The title leads with the HUD glyph. */
+/**
+ * One alert as the push the phone shows. The title leads with the HUD glyph and ends with the
+ * machine, as a card's strip does: the name gives way first, so the machine always shows.
+ */
 export function compose(alert: Alert, said: Said): Push {
-  const title = clip(`${GLYPH[alert.moment]} ${asciiLine(alert.name)}`, TITLE_MAX);
+  const where = alert.machine?.label ? `  ${asciiLine(alert.machine.label).slice(0, 24)}` : "";
+  const title = clip(`${GLYPH[alert.moment]} ${asciiLine(alert.name)}`, TITLE_MAX - where.length) + where;
   const text =
     alert.moment === "asking" && said.question
       ? asciiOnly(said.question).trim()
@@ -129,7 +136,7 @@ export interface EvenEvent {
 
 export interface Outbox {
   /** At most one alert per thread, its latest. */
-  pending: readonly { key: string; threadId: ThreadId; push: Push }[];
+  pending: readonly { key: string; threadId: ThreadId; machine: MachineId; push: Push }[];
   /** The event last returned and the keys it carried. Its id in `receivedIds` clears those keys. */
   offered: { id: string; keys: readonly string[] } | null;
 }
@@ -140,17 +147,19 @@ export const emptyOutbox = (): Outbox => ({ pending: [], offered: null });
 
 /** Adds the alert. A thread's newer alert replaces its older one, so a card says where the thread is now. */
 export function enqueue(outbox: Outbox, alert: Alert, push: Push): Outbox {
-  return { ...outbox, pending: [...outbox.pending.filter((p) => p.threadId !== alert.threadId), { key: alert.key, threadId: alert.threadId, push }] };
+  const machine = alert.machine?.id ?? HOME_MACHINE;
+  return { ...outbox, pending: [...outbox.pending.filter((p) => p.threadId !== alert.threadId || p.machine !== machine), { key: alert.key, threadId: alert.threadId, machine, push }] };
 }
 
 /**
- * Keeps the alerts whose thread still waits for the operator, as the deck on Now counts it. One
- * settled, archived, snoozed or working again since its alert is not news any more, so the glasses
- * never hear about it, however long the Even app went without polling.
+ * Keeps the alerts whose thread still waits for the operator, as the deck on Now counts it, by the
+ * shell of the thread's machine. One settled, archived, snoozed, moved or working again since its
+ * alert is not news any more, so the glasses never hear about it, however long the Even app went
+ * without polling. A machine asleep keeps the shell it last sent.
  */
-export function still(outbox: Outbox, watch: Watch, now: number): Outbox {
+export function still(outbox: Outbox, watches: ReadonlyMap<MachineId, Watch>, now: number): Outbox {
   const pending = outbox.pending.filter((p) => {
-    const t = watch.shell.threads.get(p.threadId);
+    const t = watches.get(p.machine)?.shell.threads.get(p.threadId);
     return t !== undefined && waits(t, now);
   });
   return pending.length === outbox.pending.length ? outbox : { ...outbox, pending };

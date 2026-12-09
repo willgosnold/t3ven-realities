@@ -7,8 +7,8 @@ import { decide } from "./decide.ts";
 import { demo } from "./demo.ts";
 import { digest, digestDown } from "./digest.ts";
 import { holdOffList, holdOffText } from "./hold-off.ts";
-import { machinesPocket, machinesSim } from "./machines.ts";
-import { machinesMove } from "./machines-move.ts";
+import { machinesMovePocket, machinesMoveSim, machinesPocket, machinesSim } from "./machines.ts";
+import { machinesMoveRow } from "./machines-move-row.ts";
 import { menus } from "./menus.ts";
 import { menusSends, menusSendsList } from "./menus-sends.ts";
 import { models } from "./models.ts";
@@ -52,7 +52,9 @@ export const JOURNEYS: Record<string, Journey> = {
   "hold-off-list": holdOffList,
   machines: machinesSim,
   "machines-pocket": machinesPocket,
-  "machines-move": machinesMove,
+  "machines-move": machinesMoveSim,
+  "machines-move-pocket": machinesMovePocket,
+  "machines-move-row": machinesMoveRow,
   menus,
   "menus-sends": menusSends,
   "menus-sends-list": menusSendsList,

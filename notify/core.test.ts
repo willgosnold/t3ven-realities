@@ -187,10 +187,44 @@ describe("poll", () => {
       updated({ ...finish("t2"), archivedAt: "2026-12-08T00:02:00Z" }),
       updated(thread({ id: "t3", status: "running" })),
     ]).watch;
-    outbox = still(outbox, later, Date.parse("2026-12-08T00:03:00Z"));
+    outbox = still(outbox, new Map([["home", later]]), Date.parse("2026-12-08T00:03:00Z"));
     expect(widget(outbox)).toBe("1 to look at");
     const card = poll(outbox, []).reply;
     expect(card.notification.available && card.notification.title).toBe("web: demo: fix login");
-    expect(widget(still(outbox, step(later, [updated({ ...finish("t4"), settledAt: "2026-12-08T00:04:00Z" })]).watch, Date.parse("2026-12-08T00:05:00Z")))).toBe("All clear");
+    expect(widget(still(outbox, new Map([["home", step(later, [updated({ ...finish("t4"), settledAt: "2026-12-08T00:04:00Z" })]).watch]]), Date.parse("2026-12-08T00:05:00Z")))).toBe("All clear");
+  });
+});
+
+describe("machines", () => {
+  const BOB = { id: "home", label: "bob" };
+  const LAPTOP = { id: "env-laptop", label: "elitebook" };
+  const finishedAt = (t: ThreadShell, at: string) => ({ ...t, status: "completed" as const, updatedAt: at, latestRunCompletedAt: at });
+
+  test("each machine's watch alerts for its own threads, and the push names the machine", () => {
+    const bob = step(initialWatch(), [snapshot(thread())], "", BOB).watch;
+    const laptop = step(initialWatch(), [snapshot(thread())], "", LAPTOP).watch;
+    const r = step(laptop, [updated(finishedAt(thread(), "2026-12-08T00:01:00Z"))], "", LAPTOP);
+    expect(r.alerts.map((a) => [a.threadId, a.moment, a.machine?.label])).toEqual([["t1", "finished", "elitebook"]]);
+    expect(compose(r.alerts[0]!, { reply: "HUD: Login fixed.", question: null }).title).toBe("+ web: demo: fix login  elitebook");
+    expect(step(bob, [], "", BOB).alerts).toEqual([]);
+  });
+
+  test("a long name gives way so the machine always shows", () => {
+    const alert: Alert = { threadId: "t1", moment: "failed", name: `web: ${"a very long thread title ".repeat(4)}`, key: "k", machine: LAPTOP };
+    const title = compose(alert, { reply: null, question: null }).title;
+    expect(title.length).toBeLessThanOrEqual(60);
+    expect(title.endsWith("...  elitebook")).toBe(true);
+  });
+
+  test("the same thread id on two machines is two alerts, each kept by its own machine's shell", () => {
+    const t = finishedAt(thread({ unseen: "finished", lastVisitedAt: "2026-12-08T00:00:00Z" }), "2026-12-08T00:01:00Z");
+    const bob = step(step(initialWatch(), [snapshot(thread())], "", BOB).watch, [updated(t)], "", BOB);
+    const laptop = step(step(initialWatch(), [snapshot(thread())], "", LAPTOP).watch, [updated(t)], "", LAPTOP);
+    let outbox = emptyOutbox();
+    for (const a of [...bob.alerts, ...laptop.alerts]) outbox = enqueue(outbox, a, compose(a, { reply: null, question: null }));
+    expect(outbox.pending.map((p) => p.machine)).toEqual(["home", "env-laptop"]);
+    const settled = step(laptop.watch, [updated({ ...t, settledAt: "2026-12-08T00:02:00Z" })], "", LAPTOP).watch;
+    const kept = still(outbox, new Map([["home", bob.watch], ["env-laptop", settled]]), Date.parse("2026-12-08T00:03:00Z"));
+    expect(kept.pending.map((p) => p.machine)).toEqual(["home"]);
   });
 });

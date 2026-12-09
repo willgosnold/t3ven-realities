@@ -15,7 +15,7 @@ export interface Card {
   id: ThreadId;
   /** The project as the glasses name it, or null for T-3PO and unknown projects. */
   project: string | null;
-  /** The machine the thread lives on, while the deck holds more than one; null with one. */
+  /** The machine the thread lives on, as every card on the glasses names it; null only for a shell no machine was merged into. */
   machine: string | null;
   title: string;
   kind: CardKind;

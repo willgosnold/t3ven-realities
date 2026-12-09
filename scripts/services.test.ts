@@ -12,12 +12,14 @@ function remove(): string {
   mkdirSync(join(config, "t3ven"), { recursive: true });
   mkdirSync(join(home, ".cache", "t3ven-ear"), { recursive: true });
   mkdirSync(bin);
-  for (const f of ["notify.env", "gateway.env", "digest.env", "gateway-secret"]) writeFileSync(join(config, "t3ven", f), "x\n");
+  for (const f of ["notify.env", "gateway.env", "digest.env", "gateway-secret", "notify-machines.json", "digest-machines.json"]) writeFileSync(join(config, "t3ven", f), "x\n");
   writeFileSync(join(home, ".cache", "t3ven-ear", "secret"), "x\n");
   const sessions = [
     { sessionId: "s-notify", client: { label: "t3ven-notify" } },
     { sessionId: "s-gateway", client: { label: "t3ven-gateway" } },
     { sessionId: "s-digest", client: { label: "t3ven-digest" } },
+    { sessionId: "s-digest-machines", client: { label: "t3ven-digest-machines" } },
+    { sessionId: "s-notify-machines", client: { label: "t3ven-notify-machines" } },
     { sessionId: "s-pocket", client: { label: "t3ven-pocket-pixel" } },
     { sessionId: "s-desk", client: { label: "T3 Code desk" } },
   ];
@@ -36,13 +38,13 @@ function remove(): string {
 
 test("remove names every service session it leaves, the gateway's and the pocket's included, with the command that revokes it", () => {
   const out = remove();
-  for (const id of ["s-notify", "s-gateway", "s-digest", "s-pocket"]) expect(out).toContain(`t3 auth session revoke ${id}`);
+  for (const id of ["s-notify", "s-gateway", "s-digest", "s-pocket", "s-digest-machines", "s-notify-machines"]) expect(out).toContain(`t3 auth session revoke ${id}`);
   expect(out).not.toContain("s-desk");
 });
 
 test("remove names every env file and secret it leaves, with the command that deletes it", () => {
   const out = remove();
   const rms = out.split("\n").filter((l) => l.trim().startsWith("rm "));
-  for (const name of ["notify.env", "gateway.env", "digest.env", "gateway-secret"]) expect(rms.some((l) => l.endsWith(`/t3ven/${name}`))).toBe(true);
+  for (const name of ["notify.env", "gateway.env", "digest.env", "gateway-secret", "notify-machines.json", "digest-machines.json"]) expect(rms.some((l) => l.endsWith(`/t3ven/${name}`))).toBe(true);
   expect(rms.some((l) => l.endsWith("/t3ven-ear/secret"))).toBe(true);
 });

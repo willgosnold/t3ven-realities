@@ -20,7 +20,7 @@ export interface DriverContext {
   client: T3Client;
   /** The client of the machine the thread lives on. Throws while that machine is not connected. Absent: one machine, `client`. */
   clientFor?(threadId: ThreadId): T3Client;
-  /** Whether the thread lives on the home machine, where the digest service reads. Absent: one machine, so always. */
+  /** Whether the thread lives on the home machine, where T-3PO lives. Absent: one machine, so always. */
   atHome?(threadId: ThreadId): boolean;
   /** The digest service's digests. Watching one never gates anything. */
   digests: DigestWatcher;
@@ -119,8 +119,8 @@ export function createDrivers(ctx: DriverContext): Drivers {
       queueMicrotask(tick);
       keep(e, () => clearInterval(timer));
     },
-    // The digest service reads the home machine only; another machine's card keeps its reply's first lines.
-    "digest.watch": (e) => atHome(e.threadId) && keep(e, ctx.digests.watch(e.threadId, (digest) => ctx.dispatch({ type: "digest", digest }))),
+    // One digest service, on the home machine, digests every machine's threads.
+    "digest.watch": (e) => keep(e, ctx.digests.watch(e.threadId, (digest) => ctx.dispatch({ type: "digest", digest }), e.machine)),
     // The first-day check's mic step: the mic open for its minute, counted in 100 ms of audio, whatever size the frames come in.
     "check.mic": (e) => {
       let bytes = 0;

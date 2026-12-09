@@ -6,8 +6,6 @@ After=network-online.target
 WorkingDirectory=@REPO@
 EnvironmentFile=%h/.config/t3ven/gateway.env
 Environment=T3VEN_GATEWAY_ALL=1 GATEWAY_PORT=8793
-# The t3 CLI issues the gateway the session it lists bob's links with (docs/MACHINES.md).
-Environment=T3_BIN=@T3@
 ExecStart=@BUN@ gateway/main.ts
 Restart=on-failure
 RestartSec=5

@@ -44,7 +44,7 @@ export const notify: Journey = {
     if (stray.status !== 401) throw new Error(`a poll with no tailnet login got ${stray.status}`);
     await j.logged("notify", /even-poll-refused.*no tailnet login.*"waiting":1/);
     const card = await poll();
-    if (!card.available || card.title !== "+ api: migrate staging") throw new Error(`expected the card "+ api: migrate staging", got ${JSON.stringify(card)}`);
+    if (!card.available || card.title !== "+ api: migrate staging  fake T3") throw new Error(`expected the card "+ api: migrate staging  fake T3", got ${JSON.stringify(card)}`);
     const widget = await fetch(`http://127.0.0.1:${port}/even/widget`).then((r) => r.json() as Promise<{ status: string }>);
     j.note(`= widget ${JSON.stringify(widget)}`);
     if (widget.status !== "1 to look at") throw new Error(`widget says ${widget.status}`);

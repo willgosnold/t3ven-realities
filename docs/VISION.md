@@ -59,7 +59,7 @@ has not seen, `x` failed, `>` working, `!` waiting for an approval (rare), two s
 ## Screens
 
 - **Now** (home). The threads waiting for the operator, one card at a time, and a count, from
-  every machine; a card names its machine when the deck mixes them. A tap
+  every machine; every card names its machine. A tap
   opens the card's menu: send T3 Code's suggested reply, answer or open, talk, move it to another
   machine, snooze, settle. After
   the last card, the base card says how many agents work and lists them under **Working**.
@@ -102,11 +102,13 @@ has not seen, `x` failed, `>` working, `!` waiting for an approval (rare), two s
 10. **Every machine, one deck.** The app pairs with one T3 server, the home machine, where T-3PO,
    the digest and the notifier live. Every server the home T3 links to at full access joins the
    deck: the home machine's pocket service gets a one-time credential from it over T3's own link,
-   and the app connects there itself, so the other machines run nothing of ours. A card names its
-   machine only while the deck holds cards from more than one. Words go to the card's machine. A
-   machine out of reach is asleep, not an error: its cards leave and the phone page says since
-   when. T3's own forwarding was not enough: it relays one thread's stream, not the thread list,
-   sending or approving (`docs/MACHINES.md`). T-3PO stays on the home machine and works on every
-   one: it asks T3 for the machines each time, so its instructions name none, launches where the
-   words point over T3's own link, and its Undo reaches any machine. A move is T3's own, from the
-   card's menu, since no T3 tool lets an agent move another thread.
+   and the app connects there itself, so the other machines run nothing of ours. The digest and
+   the notifier on the home machine reach each machine the same way, read only, so a card gets
+   the same service wherever its thread runs. Every card names its machine. Words go to the
+   card's machine. A thread T3 moves to another machine keeps one card. A machine out of reach is
+   asleep, not an error: its cards leave and the phone page says since when. T3's own forwarding
+   was not enough: it relays one thread's stream, not the thread list, sending or approving
+   (`docs/MACHINES.md`). T-3PO stays on the home machine and works on every one: it asks T3 for
+   the machines each time, so its instructions name none, launches where the words point over
+   T3's own link, and its Undo reaches any machine. A move is T3's own, from the card's menu,
+   since no T3 tool lets an agent move another thread.

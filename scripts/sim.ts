@@ -119,7 +119,8 @@ async function up() {
     const tailnet = option("tailnet");
     // The machines the fake links to: none until a journey writes the file (scripts/journeys/machines.ts).
     rmSync(join(dir, "links.json"), { force: true });
-    fakePid = detached("fake", "bun", [join(repoRoot, "scripts/fake-t3.ts"), fake, "--port", String(fakePort), "--speed", option("speed") ?? "1", "--links", join(dir, "links.json"), ...(tailnet ? ["--tailnet", tailnet] : [])], process.env);
+    rmSync(join(dir, "digest.url"), { force: true });
+    fakePid = detached("fake", "bun", [join(repoRoot, "scripts/fake-t3.ts"), fake, "--port", String(fakePort), "--speed", option("speed") ?? "1", "--links", join(dir, "links.json"), "--digest", join(dir, "digest.url"), ...(tailnet ? ["--tailnet", tailnet] : [])], process.env);
     const origin = `http://127.0.0.1:${fakePort}`;
     await waitFor("fake T3", () => fetch(`${origin}/api/projects`).then((r) => r.ok, () => false));
     // The fake prints its address only once its scenario is set up. It answers requests sooner, and
@@ -131,11 +132,12 @@ async function up() {
   const digest = option("digest");
   if (fake && digest === "stub") {
     const port = await freePort();
-    const denv = { ...process.env, VITE_T3_ORIGIN: env.VITE_T3_ORIGIN, VITE_T3_TOKEN: "fake", T3VEN_DIGEST_ALL: "1", DIGEST_STUB_MS: "3000", DIGEST_SETTINGS: join(dir, "digest.json") };
+    const denv = { ...process.env, VITE_T3_ORIGIN: env.VITE_T3_ORIGIN, VITE_T3_TOKEN: "fake", T3VEN_HUB_TOKEN: "fake", T3VEN_MACHINES_REFRESH_MS: "3000", T3VEN_DIGEST_ALL: "1", DIGEST_STUB_MS: "3000", DIGEST_SETTINGS: join(dir, "digest.json") };
     // A fresh service: the fake's threads and runs repeat across runs, so a kept digest would land at once.
-    for (const f of ["digest.json", "digests.json"]) rmSync(join(dir, f), { force: true });
+    for (const f of ["digest.json", "digests.json", "digest-machines.json"]) rmSync(join(dir, f), { force: true });
     digestPid = detached("digest", "bun", [join(repoRoot, "digest/main.ts"), "--stub", "--port", String(port)], denv);
     await waitFor("digest", () => fetch(`http://127.0.0.1:${port}/v1/status`).then((r) => r.ok, () => false));
+    writeFileSync(join(dir, "digest.url"), `http://127.0.0.1:${port}`);
     env = { ...env, VITE_DIGEST_URL: `http://127.0.0.1:${port}` };
   } else if (digest === "down") env = { ...env, VITE_DIGEST_URL: `http://127.0.0.1:${await freePort()}` };
   const vitePid = detached("vite", "bun", ["x", "vite", "--host", "127.0.0.1", "--port", String(vitePort), "--strictPort"], env);

@@ -30,7 +30,7 @@ function oneAlert(): Mailbox {
   const seeded = step(initialWatch(), [snapshot]).watch;
   const r = step(seeded, [done]);
   const alert = r.alerts[0]!;
-  return { watch: r.watch, outbox: enqueue(emptyOutbox(), alert, compose(alert, { reply: "Fixed the login", question: null })) };
+  return { watches: new Map([["home", r.watch]]), outbox: enqueue(emptyOutbox(), alert, compose(alert, { reply: "Fixed the login", question: null })) };
 }
 
 function serve(box: Mailbox) {

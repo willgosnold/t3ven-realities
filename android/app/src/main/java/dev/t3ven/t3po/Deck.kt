@@ -26,10 +26,10 @@ data class Card(
     val lines: List<String>,
     val suggestion: String?,
     val stoppedAt: String,
-    /** The machine the thread lives on, while the deck holds more than one. Null with one. */
+    /** The machine the thread lives on. Null from a gateway older than machines. */
     val machine: String? = null,
 ) {
-    /** `project: title on machine`, or the title alone for T-3PO, and the machine only while the deck mixes them. */
+    /** `project: title on machine`, or the title alone for T-3PO, and the machine when the gateway names one. */
     val name: String get() = (if (project.isNullOrEmpty()) title else "$project: $title") + (machine?.let { " on $it" } ?: "")
 
     /** `+ project: title`, as the glasses head a card. */
