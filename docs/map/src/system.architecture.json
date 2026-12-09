@@ -12,7 +12,7 @@
       "url": "https://github.com/willgosnold/t3ven-realities.git",
       "provider": "github",
       "link_mode": "web",
-      "revision": "11a3e87af0f0eaa08fce80d64dd87b6fe4382ce8"
+      "revision": "9d2d49ae57354b9e5ff91b6749f44e0972186c87"
     },
     "views": [
       {
@@ -166,13 +166,13 @@
       "sources": [
         {
           "path": "src/hud/loop.ts",
-          "line": 20,
-          "end_line": 58
+          "line": 21,
+          "end_line": 87
         },
         {
           "path": "src/app/drivers.ts",
-          "line": 96,
-          "end_line": 152
+          "line": 109,
+          "end_line": 180
         },
         {
           "path": "src/surface/surface.ts",
@@ -221,6 +221,25 @@
       ]
     },
     {
+      "id": "machines",
+      "type": "external",
+      "label": "Other machines' T3",
+      "sublabel": "elitebook, MacBook: linked to bob",
+      "explanation": "Every T3 server bob's T3 links to at full access. Each mints a one-time credential over the link; the app redeems it there and holds a socket of its own. A machine out of reach for 20 s is asleep and its cards leave the deck.",
+      "sources": [
+        {
+          "path": "src/app/machines.ts",
+          "line": 60,
+          "end_line": 70
+        },
+        {
+          "path": "src/hud/shell.ts",
+          "line": 24,
+          "end_line": 34
+        }
+      ]
+    },
+    {
       "id": "ear",
       "type": "backend",
       "label": "ear :8765",
@@ -234,8 +253,8 @@
         },
         {
           "path": "ear/serve.ts",
-          "line": 271,
-          "end_line": 302
+          "line": 315,
+          "end_line": 347
         }
       ]
     },
@@ -248,8 +267,8 @@
       "sources": [
         {
           "path": "notify/http.ts",
-          "line": 18,
-          "end_line": 55
+          "line": 21,
+          "end_line": 60
         },
         {
           "path": "deploy/systemd/t3ven-notify.service"
@@ -260,23 +279,23 @@
       "id": "pocketsvc",
       "type": "backend",
       "label": "pocket :8792",
-      "sublabel": "page + sessions, /t3ven",
-      "explanation": "Two jobs. It serves the built page with no token in it, and POST /t3ven/v1/session: a page that reaches it with the operator's tailnet login gets a 30-day T3 session, issued with the t3 CLI. Rebuilds dist/ on every start.",
+      "sublabel": "page, sessions, machines, /t3ven",
+      "explanation": "Three jobs. It serves the built page with no token in it; POST /t3ven/v1/session gives a page that reaches it with the operator's tailnet login a 30-day T3 session, issued with the t3 CLI; and POST /t3ven/v1/machines lists bob's T3 links and gets a one-time credential from each. Rebuilds dist/ on every start.",
       "sources": [
         {
           "path": "scripts/serve-dist.ts",
-          "line": 38,
-          "end_line": 52
+          "line": 67,
+          "end_line": 84
         },
         {
           "path": "tailnet/session.ts",
-          "line": 74,
-          "end_line": 90
+          "line": 77,
+          "end_line": 94
         },
         {
-          "path": "deploy/systemd/t3ven-pocket.service",
-          "line": 7,
-          "end_line": 10
+          "path": "tailnet/machines.ts",
+          "line": 25,
+          "end_line": 48
         }
       ]
     },
@@ -313,8 +332,8 @@
       "sources": [
         {
           "path": "digest/service.ts",
-          "line": 288,
-          "end_line": 314
+          "line": 338,
+          "end_line": 364
         },
         {
           "path": "deploy/systemd/t3ven-digest.service"
@@ -501,7 +520,19 @@
       "id": "pocketsvc-t3",
       "from": "pocketsvc",
       "to": "t3",
-      "label": "t3 auth session issue"
+      "label": "session issue; peerLinks list + pairClient"
+    },
+    {
+      "id": "hud-machines",
+      "from": "hud",
+      "to": "machines",
+      "label": "WSS + HTTPS, a session per machine"
+    },
+    {
+      "id": "t3-machines",
+      "from": "t3",
+      "to": "machines",
+      "label": "full-access link, mints credentials"
     }
   ],
   "cards": [
