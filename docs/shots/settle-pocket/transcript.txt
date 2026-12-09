@@ -1,0 +1,62 @@
+journey settle-pocket: pocket, feature settle, fake scenario all, ?menus=text&rest=never, ready in 4 s
+= /^\d+\/\d+ /
+    2/11 asked for OK just now                                            127.0.0.1
+    ! api: migrate staging
+    
+    Waiting for your OK to run a command
+    
+    You: Run the staging migration.
+    > Run: pnpm db:migrate --env staging
+    ____________________________________________________________
+> wait 1000 ms
+> wait 1000 ms
+> wait 1000 ms
+> wait 1000 ms
+> wait 1000 ms
+> wait 1000 ms
+> up
+= /^1\/\d+ +asked/
+    1/12 asked just now                                                        127.0.0.1
+    ? web: which migration first
+    
+    Squash the two billing migrations into one, or keep them
+    separate?
+    - Squash
+    - Keep separate
+    ____________________________________________________________
+> phone: tap "Settings"
+> phone: toggle "Repeat swipes"
+> phone: toggle "A long swipe moves further"
+> phone: scroll to "Simulate"
+# shot docs/shots/settle-pocket/01-simulate-repeat-swipes.png (phone)
+> phone: tap "Back to the HUD"
+> click
+= /^Answer\nTalk\nSnooze\nSettle/m
+    web: which migration first                                          ? 127.0.0.1
+    Answer
+    Talk
+    Snooze
+    Settle
+    ____________________________________________________________
+= cursor on Answer
+> down
+= cursor on Talk
+# shot docs/shots/settle-pocket/02-one-swipe-one-row.png
+    web: which migration first                                          ? 127.0.0.1
+    Answer
+    Talk
+    Snooze
+    Settle
+    ____________________________________________________________
+> down
+= cursor on Snooze
+> up
+= cursor on Talk
+# shot docs/shots/settle-pocket/03-one-swipe-back-one-row.png
+    web: which migration first                                          ? 127.0.0.1
+    Answer
+    Talk
+    Snooze
+    Settle
+    ____________________________________________________________
+PASS

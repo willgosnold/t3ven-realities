@@ -1,0 +1,201 @@
+journey day-one: simulator, feature day-one, fake scenario finished, ready in 15 s
+= /^1\/2 +done/
+    1/2 done just now                                                            127.0.0.1
+    + api: fix the oauth redirect loop in the callback handler and
+    add a regression test
+    
+    redirect loop fixed.
+    The callback kept the old state param.
+    12 auth tests pass.
+    Ready for review.
+    ____________________________________________________________
+= phone /Hardware[\s\S]*Hold reaches the app/i
+> phone: tap "Run the check"
+= /First-day check[\s\S]*Eight steps, about two minutes/
+    First-day check
+    Eight steps, about two minutes. Each asks you to do one thing.
+    At the end the phone sets its Hardware switches.
+    ____________________________________________________________
+    Tap to start. Double tap leaves.
+# shot docs/shots/settle-check/01-check-intro.png
+    First-day check
+    Eight steps, about two minutes. Each asks you to do one thing.
+    At the end the phone sets its Hardware switches.
+    ____________________________________________________________
+    Tap to start. Double tap leaves.
+> click
+= /1\/8 Hold[\s\S]*Hold the ring for a second/
+    First-day check                                                                 1/8 Hold
+    Hold the ring for a second, then let go.
+    
+    If the system menu opens instead, close it, then tap.
+    ____________________________________________________________
+    Hold, or tap if a hold does nothing.
+# shot docs/shots/settle-check/02-check-hold.png
+    First-day check                                                                 1/8 Hold
+    Hold the ring for a second, then let go.
+    
+    If the system menu opens instead, close it, then tap.
+    ____________________________________________________________
+    Hold, or tap if a hold does nothing.
+> long_press
+= since the last gesture: /2\/8 Release[\s\S]*Now let go/
+> long_press_release
+= /3\/8 Rebuild[\s\S]*Timing page rebuilds/
+    First-day check                                                           3/8 Rebuild
+    Timing page rebuilds, 1 of 6.
+    Watch for a flicker.
+    ____________________________________________________________
+# shot docs/shots/settle-check/03-check-rebuild.png
+    First-day check                                                           3/8 Rebuild
+    Timing page rebuilds, 2 of 6.
+    Watch for a flicker.
+    ____________________________________________________________
+= /4\/8 Update[\s\S]*Timing text updates/
+    First-day check                                                           4/8 Update
+    Timing text updates, 0 of 8.
+    >
+    ____________________________________________________________
+= /5\/8 Glyphs[\s\S]*Is line 2 whole/
+    First-day check                                                            5/8 Glyphs
+    Yes, line 2 is whole
+    No, it has gaps or boxes
+    1  Resume, naive cafe - "ok" ... o
+    2  Résumé, naïve café – “ok” … ●
+    Is line 2 whole, like line 1?
+    ____________________________________________________________
+> wait 800 ms
+# shot docs/shots/settle-check/04-check-glyphs.png
+    First-day check                                                            5/8 Glyphs
+    Yes, line 2 is whole
+    No, it has gaps or boxes
+    1  Resume, naive cafe - "ok" ... o
+    2  Résumé, naïve café – “ok” … ●
+    Is line 2 whole, like line 1?
+    ____________________________________________________________
+> choose /^Yes, line 2 is whole$/ (row 1 of 2)
+> click
+= /6\/8 Brightness[\s\S]*Yes, dimmer/
+    First-day check                                                     6/8 Brightness
+    Yes, dimmer
+    No, the same
+    The top and bottom lines are dim.
+    Do they look dimmer than this line?
+    ____________________________________________________________
+    This bottom line is dim.
+# shot docs/shots/settle-check/05-check-levels.png
+    First-day check                                                     6/8 Brightness
+    Yes, dimmer
+    No, the same
+    The top and bottom lines are dim.
+    Do they look dimmer than this line?
+    ____________________________________________________________
+    This bottom line is dim.
+> choose /^Yes, dimmer$/ (row 1 of 2)
+> click
+= /7\/8 Swipe[\s\S]*Swipe towards the next line[\s\S]*Short swipes: 0 of 3/
+    First-day check                                                             7/8 Swipe
+    Swipe towards the next line: three short swipes, the same way each time.
+    
+    Short swipes: 0 of 3.
+    ____________________________________________________________
+    Double tap leaves.
+# shot docs/shots/settle-check/06-check-swipe.png
+    First-day check                                                             7/8 Swipe
+    Swipe towards the next line: three short swipes, the same way each time.
+    
+    Short swipes: 0 of 3.
+    ____________________________________________________________
+    Double tap leaves.
+> down
+> down
+> down
+= /Now three long swipes the same way[\s\S]*Long swipes: 0 of 3/
+    First-day check                                                             7/8 Swipe
+    Now three long swipes the same way, each as long as you can make it.
+    
+    Long swipes: 0 of 3.
+    ____________________________________________________________
+    Double tap leaves.
+> down x3, 80 ms apart
+> down x3, 80 ms apart
+> down x3, 80 ms apart
+= /8\/8 Mic[\s\S]*The mic stays open for a minute[\s\S]*of 600 frames so far/
+    First-day check                                                                  8/8 Mic
+    The mic stays open for a minute. Keep talking, or read anything aloud.
+    
+    0 of 600 frames so far.
+    ____________________________________________________________
+    Double tap leaves.
+# shot docs/shots/settle-check/07-check-mic.png
+    First-day check                                                                  8/8 Mic
+    The mic stays open for a minute. Keep talking, or read anything aloud.
+    
+    0 of 600 frames so far.
+    ____________________________________________________________
+    Double tap leaves.
+> mic: ear/fixtures/run-tests-commit.wav
+> wait 4500 ms
+> mic: ear/fixtures/run-tests-commit.wav
+> wait 4500 ms
+> mic: ear/fixtures/run-tests-commit.wav
+> wait 4500 ms
+> mic: ear/fixtures/run-tests-commit.wav
+> wait 4500 ms
+> mic: ear/fixtures/run-tests-commit.wav
+> wait 4500 ms
+> mic: ear/fixtures/run-tests-commit.wav
+> wait 4500 ms
+> mic: ear/fixtures/run-tests-commit.wav
+> wait 4500 ms
+> mic: ear/fixtures/run-tests-commit.wav
+> wait 4500 ms
+> mic: ear/fixtures/run-tests-commit.wav
+> wait 4500 ms
+> mic: ear/fixtures/run-tests-commit.wav
+> wait 4500 ms
+> mic: ear/fixtures/run-tests-commit.wav
+> wait 4500 ms
+> mic: ear/fixtures/run-tests-commit.wav
+> wait 4500 ms
+> mic: ear/fixtures/run-tests-commit.wav
+> wait 4500 ms
+> mic: ear/fixtures/run-tests-commit.wav
+> wait 4500 ms
+= /Hold yes +Release yes +Rebuild quick yes[\s\S]*Swipe as Even yes +Long swipe further yes\nOpen mic no[\s\S]*The switches are set/
+    First-day check                                                                       Done
+    Hold yes   Release yes   Rebuild quick yes
+    Update quick yes   Accents yes   Dim yes
+    Swipe as Even yes   Long swipe further yes
+    Open mic no
+    
+    The switches are set. The phone shows the table to paste.
+    ____________________________________________________________
+    Tap or double tap to leave.
+# shot docs/shots/settle-check/08-check-done.png
+    First-day check                                                                       Done
+    Hold yes   Release yes   Rebuild quick yes
+    Update quick yes   Accents yes   Dim yes
+    Swipe as Even yes   Long swipe further yes
+    Open mic no
+    
+    The switches are set. The phone shows the table to paste.
+    ____________________________________________________________
+    Tap or double tap to leave.
+> click
+= /^1\/2 +done/
+    1/2 done just now                                                            127.0.0.1
+    + api: fix the oauth redirect loop in the callback handler and
+    add a regression test
+    
+    redirect loop fixed.
+    The callback kept the old state param.
+    12 auth tests pass.
+    Ready for review.
+    ____________________________________________________________
+= phone /Last check(?=[\s\S]*Hold reaches the app: yes\.)(?=[\s\S]*Letting go arrives: yes\.)(?=[\s\S]*Page rebuilds are quick: yes\.)(?=[\s\S]*Text updates are quick: yes\.)(?=[\s\S]*Swipes go the way Even says: yes\.)(?=[\s\S]*A long swipe moves further: yes\.)(?=[\s\S]*Mic can stay open: no\.)/
+> phone: scroll to "Hardware"
+# shot docs/shots/settle-check/09-phone-switches-set.png (phone)
+> phone: scroll to "Swipes go the way Even says"
+# shot docs/shots/settle-check/10-phone-swipe-switches.png (phone)
+PASS

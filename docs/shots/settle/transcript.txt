@@ -1,0 +1,53 @@
+journey settle: simulator, feature settle, fake scenario all, ?menus=text&rest=never, ready in 34 s
+= /^1\/\d+ +asked/
+    1/20 asked just now                                                        127.0.0.1
+    ? web: which migration first
+    
+    Squash the two billing migrations into one, or keep them
+    separate?
+    - Squash
+    - Keep separate
+    ____________________________________________________________
+> click
+= /^Answer\nTalk\nSnooze\nSettle/m
+    web: which migration first                                          ? 127.0.0.1
+    Answer
+    Talk
+    Snooze
+    Settle
+    ____________________________________________________________
+= cursor on Answer
+> down x2, 100 ms apart
+= cursor on Talk
+# shot docs/shots/settle/01-burst-moves-one-row.png
+    web: which migration first                                          ? 127.0.0.1
+    Answer
+    Talk
+    Snooze
+    Settle
+    ____________________________________________________________
+> phone: toggle "A long swipe moves further"
+> down x2, 100 ms apart
+= cursor on Settle
+# shot docs/shots/settle/02-burst-moves-two-rows-when-counted.png
+    web: which migration first                                          ? 127.0.0.1
+    Answer
+    Talk
+    Snooze
+    Settle
+    ____________________________________________________________
+> phone: toggle "A long swipe moves further"
+> phone: toggle "Swipes go the way Even says"
+> down
+= cursor on Snooze
+# shot docs/shots/settle/03-down-turned-round.png
+    web: which migration first                                          ? 127.0.0.1
+    Answer
+    Talk
+    Snooze
+    Settle
+    ____________________________________________________________
+> phone: toggle "Swipes go the way Even says"
+> down
+= cursor on Settle
+PASS
