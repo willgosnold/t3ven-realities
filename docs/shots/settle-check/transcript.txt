@@ -1,4 +1,4 @@
-journey day-one: simulator, feature day-one, fake scenario finished, ready in 15 s
+journey day-one: simulator, feature day-one, fake scenario finished, ready in 32 s
 = /^1\/2 +done/
     1/2 done just now                                                            127.0.0.1
     + api: fix the oauth redirect loop in the callback handler and
