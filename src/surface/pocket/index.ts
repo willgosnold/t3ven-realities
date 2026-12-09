@@ -10,8 +10,8 @@ import { createStreams, type Painted, type Surface } from "../surface.ts";
 import { browserMic } from "./mic.ts";
 import { idlePad, padCaption, padStep, PAD_TIMING, type PadEvent, type PadGesture } from "./pad.ts";
 import { createPainter } from "./paint.ts";
-import { press, show, type Shown } from "./shown.ts";
-import { delayOf, NO_SIMULATE, simulatedGestures, survives, type Simulate } from "./simulate.ts";
+import { captureList, press, show, type Shown } from "./shown.ts";
+import { delayOf, echoesOf, NO_SIMULATE, phantomOf, simulatedGestures, survives, type Simulate } from "./simulate.ts";
 
 export interface PocketDom {
   screen: HTMLCanvasElement;
@@ -57,6 +57,11 @@ export function pocketSurface(dom: PocketDom, log: (msg: string) => void, device
   function gesture(g: PadGesture) {
     flash(g);
     if (!survives(g, sim)) return;
+    for (const ms of echoesOf(g, sim)) (ms ? setTimeout(() => arrive(g), ms) : arrive(g));
+  }
+
+  /** One event on the glasses' side: a list moves its highlight itself, anything else goes to the app. */
+  function arrive(g: PadGesture) {
     const step = press(shown, g, simulatedGestures(device.gestures, sim));
     if (step.shown !== shown) {
       shown = step.shown;
@@ -160,6 +165,8 @@ export function pocketSurface(dom: PocketDom, log: (msg: string) => void, device
     painter.draw(shown);
     landed?.(shown.boxes, call);
     painted({ call, ms: Math.round(performance.now() - t0) });
+    const phantom = phantomOf(sim);
+    if (phantom && !captureList(shown)) setTimeout(() => send({ type: "scroll", edge: phantom.edge }), phantom.ms);
   }
 
   return {

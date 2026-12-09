@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { G2, POCKET } from "../profile.ts";
 import { press, show } from "./shown.ts";
-import { decodeSimulate, delayOf, NO_SIMULATE, simulatedGestures, survives } from "./simulate.ts";
+import { BURST, decodeSimulate, delayOf, echoesOf, NO_SIMULATE, phantomOf, simulatedGestures, survives } from "./simulate.ts";
 
 const card = show(null, { body: { kind: "text", text: "card" } }, POCKET);
 
@@ -34,7 +34,18 @@ test("a rebuild and a text update each show late by their own delay", () => {
 });
 
 test("stored settings decode, and anything not on offer falls back to off", () => {
-  expect(decodeSimulate(JSON.stringify({ dropHolds: true, rebuildMs: 2000, updateMs: 7 }))).toEqual({ dropHolds: true, dropReleases: false, rebuildMs: 2000, updateMs: 0 });
+  expect(decodeSimulate(JSON.stringify({ dropHolds: true, rebuildMs: 2000, updateMs: 7 }))).toEqual({ bursts: false, dropHolds: true, dropReleases: false, rebuildMs: 2000, updateMs: 0 });
   expect(decodeSimulate("not json")).toEqual(NO_SIMULATE);
   expect(decodeSimulate(null)).toEqual(NO_SIMULATE);
+});
+
+test("repeating swipes sends each swipe step as a burst and a scroll after each page, and nothing extra when off", () => {
+  const on = { ...NO_SIMULATE, bursts: true };
+  expect(echoesOf("next", on)).toEqual([0, BURST.gapMs, 2 * BURST.gapMs]);
+  expect(echoesOf("previous", on)).toHaveLength(BURST.events);
+  expect(echoesOf("tap", on)).toEqual([0]);
+  expect(echoesOf("next", NO_SIMULATE)).toEqual([0]);
+  expect(phantomOf(on)).toEqual({ ms: BURST.phantomMs, edge: "top" });
+  expect(phantomOf(NO_SIMULATE)).toBeNull();
+  expect(decodeSimulate(JSON.stringify({ bursts: true })).bursts).toBe(true);
 });
