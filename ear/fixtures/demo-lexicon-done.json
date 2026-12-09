@@ -1,0 +1,10 @@
+{
+ "builtAt": "2026-12-08T03:00:00.000Z",
+ "entries": [
+  { "term": "Quillfort", "aliases": [], "sources": ["t3", "projects"], "said": 0, "lastSeen": null, "heard": null, "voice": { "right": 3, "of": 3, "heard": [] }, "corrected": 0, "pinned": false },
+  { "term": "zorblat", "aliases": [], "sources": ["added", "messages"], "said": 5, "lastSeen": "2026-12-07", "heard": null, "voice": { "right": 2, "of": 2, "heard": [] }, "corrected": 0, "pinned": false }
+ ],
+ "fine": [
+  { "term": "frobnik", "aliases": [], "sources": ["branches"], "said": 0, "lastSeen": null, "heard": null, "corrected": 0, "pinned": false }
+ ]
+}

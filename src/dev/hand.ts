@@ -18,11 +18,11 @@ const said = (el: Element) => (el.textContent ?? "").replace(/\s+/g, " ").trim()
 /** Runs the runner's phone ops on the page under `root` until the page closes. */
 export async function hand(root: () => HTMLElement): Promise<never> {
   function find(selector: string, name: string): HTMLElement {
-    const all = [...root().querySelectorAll<HTMLElement>(selector)];
-    // What the operator can see first: a hidden card's button of the same name is not the one they tap.
-    const shown = all.filter((el) => el.getClientRects().length > 0);
-    const hit =
-      shown.find((el) => said(el) === name) ?? all.find((el) => said(el) === name) ?? shown.find((el) => said(el).includes(name)) ?? all.find((el) => said(el).includes(name));
+    const every = [...root().querySelectorAll<HTMLElement>(selector)];
+    // A hidden page's button never wins over the one on show: two pages both have an "Add".
+    const shown = every.filter((el) => el.getClientRects().length > 0);
+    const all = shown.length ? [...shown, ...every.filter((el) => !shown.includes(el))] : every;
+    const hit = all.find((el) => said(el) === name) ?? all.find((el) => said(el).includes(name));
     if (!hit) throw new Error(`no ${selector} says "${name}"; the page says: ${said(root()).slice(0, 300)}`);
     return hit;
   }

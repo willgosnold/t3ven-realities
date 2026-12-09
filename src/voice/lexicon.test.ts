@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { applyEdit, decodeEdit, decodeLexicon, EAR_LIMITS, effective, forTake, guessed, NO_EDITS, T3_LIMITS, type Entry, type Lexicon } from "./lexicon.ts";
+import { applyEdit, decodeEdit, decodeLexicon, EAR_LIMITS, effective, evidenceOf, forTake, guessed, NO_EDITS, T3_LIMITS, type Entry, type Evidence, type Lexicon } from "./lexicon.ts";
 import { customWords } from "./vocabulary.ts";
 
 const entry = (term: string, more: Partial<Entry> = {}): Entry => ({ term, aliases: [], sources: ["messages"], said: 1, lastSeen: null, heard: { right: 0, of: 5 }, voice: null, corrected: 0, pinned: false, ...more });
@@ -111,4 +111,34 @@ test("a word the synthetic voices got right takes a slot once the operator's voi
   expect(effective(LEXICON, NO_EDITS).entries.map((e) => e.term)).not.toContain("Redis");
   const shown = effective(LEXICON, NO_EDITS, learned({ Redis: [0, 2, ["red is"]] }));
   expect(shown.entries[0]).toMatchObject({ term: "Redis", aliases: ["red is"], voice: { right: 0, of: 2 } });
+});
+
+test("evidence that the operator says a word: what they wrote, added, pinned, corrected or got wrong aloud; then names; never a file alone", () => {
+  const voice = (right: number, of: number) => ({ right, of, heard: [] });
+  const cases: [Partial<Entry>, Evidence][] = [
+    [{ sources: ["messages"], said: 4 }, "uses"],
+    [{ sources: ["branches"], said: 1 }, "uses"],
+    [{ sources: ["added"], said: 0 }, "uses"],
+    [{ sources: ["t3"], said: 0 }, "uses"],
+    [{ sources: ["dependencies"], said: 0, pinned: true }, "uses"],
+    [{ sources: ["corrections"], said: 0, corrected: 1 }, "uses"],
+    [{ sources: ["branches"], said: 0, voice: voice(0, 1) }, "uses"],
+    [{ sources: ["projects"], said: 0 }, "name"],
+    [{ sources: ["people", "branches"], said: 0 }, "name"],
+    [{ sources: ["branches"], said: 0, voice: voice(2, 2) }, "none"],
+    [{ sources: ["branches", "dependencies", "machines"], said: 0 }, "none"],
+  ];
+  for (const [more, want] of cases) expect([more, evidenceOf(entry("zorblat", more))]).toEqual([more, want]);
+});
+
+test("the words the operator uses outrank names, and a word only a file names takes no slot until their voice gets it wrong", () => {
+  const lexicon: Lexicon = {
+    builtAt: null,
+    entries: [entry("Quillfort", { sources: ["projects"], said: 0 }), entry("frobnik", { sources: ["branches"], said: 0 }), entry("zorblat", { said: 2 })],
+    fine: [entry("plinkdep", { sources: ["dependencies"], said: 0, heard: null })],
+  };
+  expect(effective(lexicon, NO_EDITS).entries.map((e) => e.term)).toEqual(["zorblat", "Quillfort"]);
+  expect(effective(lexicon, NO_EDITS, learned({ plinkdep: [0, 1, ["plink dep"]] })).entries.map((e) => e.term)).toEqual(["plinkdep", "zorblat", "Quillfort"]);
+  // A lexicon built before branches had a source of their own filed them under projects: still readable, as names.
+  expect(decodeLexicon({ entries: [{ term: "frobnik", sources: ["projects", "nonsense"] }] }).entries[0]!.sources).toEqual(["projects"]);
 });

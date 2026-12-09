@@ -71,6 +71,8 @@ interface Utterance {
   session: ReadonlySet<string>;
   context: readonly string[];
   revise: boolean;
+  /** A replayed take, not the operator speaking: its corrections are not the operator's words. */
+  practice: boolean;
   speech: ReturnType<Engine["speechEnd"]> | null;
   chunks: Float32Array[];
   samples: number;
@@ -221,7 +223,7 @@ export function serveEar({ hostname, port, secret, engine, reviser, partialEvery
       if (revised && revised !== text) {
         send(ws, { type: "revised", text: revised });
         try {
-          lexicon?.corrected(text, revised);
+          if (!u.practice) lexicon?.corrected(text, revised);
         } catch (e) {
           console.error(`ear: could not note a correction: ${e instanceof Error ? e.message : String(e)}`);
         }
@@ -280,7 +282,7 @@ export function serveEar({ hostname, port, secret, engine, reviser, partialEvery
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     if (!allowed(req)) return reply(401, { error: "unauthorized" });
     const shown = lexicon!.shown();
-    return reply(200, { sentences: roundOf(shown), guessed: guessed(shown.entries) });
+    return reply(200, { sentences: roundOf(shown, lexicon!.sentences()), guessed: guessed(shown.entries), words: shown.entries.length });
   }
 
   /** The operator's words: GET reads them, POST makes one change. */
@@ -316,7 +318,7 @@ export function serveEar({ hostname, port, secret, engine, reviser, partialEvery
       const who = caller(req.headers, trust);
       if (who.kind === "funnel") return funnelRefused();
       const fresh: Utterance = {
-        operator: who.kind === "operator", phase: "awaiting-start", hints: [], session: new Set(), context: [], revise: false, speech: null, chunks: [], samples: 0, carry: null,
+        operator: who.kind === "operator", phase: "awaiting-start", hints: [], session: new Set(), context: [], revise: false, practice: false, speech: null, chunks: [], samples: 0, carry: null,
         partialFrom: 0, speechFrom: null, decodingPartial: false, lastPartial: "", startTimer: null, spot: null,
       };
       if (server.upgrade(req, { data: fresh })) return undefined;
@@ -346,7 +348,7 @@ export function serveEar({ hostname, port, secret, engine, reviser, partialEvery
           clearTimeout(u.startTimer!);
           if (!u.operator && !authorized(m.secret)) return fail(ws, "unauthorized", CLOSE_UNAUTHORIZED);
           const hints = lexicon ? forTake(m.hints, lexicon.shown().entries, EAR_LIMITS) : asWords(m.hints);
-          Object.assign(u, { phase: "listening", hints, session: new Set(m.hints), context: m.context, revise: m.revise, speech: engine.speechEnd() });
+          Object.assign(u, { phase: "listening", hints, session: new Set(m.hints), context: m.context, revise: m.revise, practice: m.practice === true, speech: engine.speechEnd() });
           if (m.wake) Object.assign(u, { phase: "spotting", revise: false, spot: spotter({ engine, phrases: m.wake.phrases }) });
           if (m.text !== undefined) void finish(ws, m.text);
         } else if (m?.type === "end") {

@@ -58,6 +58,7 @@ server show), and `Gotchas`.
 - [First-day check](day-one.md): the Hardware switches, the check that sets them, pocket's Simulate.
 - [T-3PO for Android](android.md): the phone app's cards and talk sheet, and the gateway; on an emulator, not `verify.ts`.
 - [The ear's recorder](recorder.md): the operator reads sentences into the ear's corpus at `/record`: the starter round, and "Your words".
+- [The demo film](demo.md): the five-second story `scripts/demo-overlay.ts` lays over a clip, filmed at 30 fps with each gesture's time.
 - [Words](words.md): the lexicon on the phone page (pin, remove, add with sounds-like spellings, where each fact came from), a lexicon word spelled right on the voice page, and a "Your words" round teaching it.
 
 ## Owed

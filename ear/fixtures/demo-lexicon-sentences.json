@@ -1,0 +1,7 @@
+{
+ "sentences": {
+  "supabase": "Can you move the auth tables over to Supabase before Friday?",
+  "xiomara": "Ask Xiomara whether the Ollama box can take the night shift.",
+  "kubectl": "Run kubectl against staging first and tell me what breaks."
+ }
+}

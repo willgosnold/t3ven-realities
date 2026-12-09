@@ -256,7 +256,8 @@ for (let round = 0; round < Number(values.rounds); round++) {
 async function liveBench(kinds: ("t3" | "ear")[]) {
   const origin = process.env.VITE_T3_ORIGIN ?? "";
   const token = process.env.VITE_T3_TOKEN ?? "";
-  const ear = { url: values["ear-url"]!, secret: readFileSync(join(homedir(), ".cache", "t3ven-ear", "secret"), "utf8").trim() };
+  // practice: a benchmark's corrections must not reach the operator's lexicon as words they said.
+  const ear = { url: values["ear-url"]!, secret: readFileSync(join(homedir(), ".cache", "t3ven-ear", "secret"), "utf8").trim(), practice: true };
   const correct = values.revise === "t3" ? t3Cleanup({ origin, token }) : values.revise === "ear" ? earCorrector(ear) : null;
   const transcribers: Record<"t3" | "ear", Transcriber> = { t3: t3Transcriber({ origin, token, correct }), ear: earTranscriber(ear) };
   const aliases: Record<string, string[]> = values.aliases ? JSON.parse(readFileSync(values.aliases, "utf8")) : {};

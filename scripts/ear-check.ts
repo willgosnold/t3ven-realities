@@ -28,7 +28,7 @@ if (positionals.length === 0) throw new Error("usage: bun scripts/ear-check.ts <
 
 const FRAME = 3200;
 const LOUD = 500; // about -36 dBFS
-const transcriber = earTranscriber({ url: values.url, secret: earSecret() });
+const transcriber = earTranscriber({ url: values.url, secret: earSecret(), practice: true });
 const hints = values.hints ? values.hints.split(",") : [];
 const sleepUntil = (t: number) => new Promise((r) => setTimeout(r, Math.max(0, t - performance.now())));
 

@@ -97,9 +97,11 @@ const EAR_DATA = join(SIM_DIR, "ear-data");
  */
 async function startEar(lexicon?: string): Promise<{ url: string; secret: string }> {
   mkdirSync(EAR_DATA, { recursive: true, mode: 0o700 });
-  for (const f of ["lexicon-edits.json", "voice.json"]) rmSync(join(EAR_DATA, f), { force: true });
+  for (const f of ["lexicon-edits.json", "lexicon-sentences.json", "voice.json"]) rmSync(join(EAR_DATA, f), { force: true });
   if (lexicon) copyFileSync(join(repoRoot, lexicon), join(EAR_DATA, "lexicon.json"));
   else rmSync(join(EAR_DATA, "lexicon.json"), { force: true });
+  const sentences = lexicon && join(repoRoot, lexicon.replace(/\.json$/, "-sentences.json"));
+  if (sentences && existsSync(sentences)) copyFileSync(sentences, join(EAR_DATA, "lexicon-sentences.json"));
   const own = readOwn();
   if (!(alivePid(own.earPid) && own.earPort)) {
     const port = await freePort();

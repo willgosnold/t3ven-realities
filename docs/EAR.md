@@ -178,9 +178,11 @@ spellings the recogniser writes for it.
 `scripts/lexicon.ts` (nightly on `t3ven-lexicon.timer`, or by hand) reads, never writes, the
 operator's world: their own messages in every T3 thread, archived and settled included, with T3's
 read-only session; commit authors in the git history of every T3 project; pull request authors
-from `gh`; project, repository, dependency, host, service and branch names; T3 Code's custom
-words; and the pairs the ear's correction pass changed in real use (`corrections.jsonl`, a pair
-per change, never the sentence). A word from messages counts once it comes up in two of them.
+from `gh`, both only in repositories the operator commits to; project, repository, dependency,
+host, service and branch names; T3 Code's custom words; and the pairs the ear's correction pass
+changed (`corrections.jsonl`, a pair per change, never the sentence). A word from messages
+counts once it comes up in two of them. Only some of these sources are evidence that the
+operator says a word (Evidence, below).
 
 A candidate is a word a general recogniser may not know (`isCandidate` in `ear/mine.ts`): a
 code-shaped token, an acronym, or a word outside the 20,000 most frequent of spoken English
@@ -349,10 +351,11 @@ operator's own recordings now teach the lexicon (`ear/learn.ts`), and outrank th
 - **The first recordings count.** On start the ear decodes every recording in its corpus it has
   no transcript of from the running engine, one at a time, and logs how many: once for the 40,
   then none.
-- **The "Your words" round.** `GET .../round` builds 30 sentences from templates (`ear/round.ts`),
-  two of the operator's words each, about 390 words in all like the starter round's 381. Words go
-  by rank, the ones no recording has heard first, each in a clause that suits its kind: a person,
-  a file, an identifier, a tool. No model writes them. The recorder holds them in memory only;
+- **The "Your words" round.** `GET .../round` builds up to 30 sentences (`ear/round.ts`). Words go
+  by rank, the ones no recording has heard first. Since 2026-12-09 it reads only words with
+  evidence, in the operator's own sentences where they have one (Evidence, below). Other words
+  go two to a template sentence, each in a clause that suits its kind: a person, a file, an
+  identifier, a tool. No model writes them. The recorder holds them in memory only;
   recordings land in the corpus as set `words`, and the round's end says what it bought.
 
 Rules, written before the runs (`bun scripts/ear-own-words.ts`, counts only):
@@ -425,6 +428,93 @@ nothing new took 12 s, 1.9 s of processor, nearly all of it reading T3. A take p
 merge, and snapping a 26-word final with the session's 102 hints and the lexicon's 100 entries
 (197 words, 142 aliases) takes 6.9 ms against 3.2 ms with the session alone, at every partial
 and the final.
+
+### Evidence
+
+On 2026-12-08 the operator read one "Your words" round of 30 sentences and found that about two
+thirds of it was words they never use. They were right about the share. The cause was the
+`projects` source. It held branch words, dependency names, hosts and services, and agents write
+most of those. 171 of the lexicon's 201 entries came from `projects` alone, and 36 of the 61
+words in that round were in no message the operator wrote. Agent messages were not the cause:
+the miner already kept only `createdBy: "user"` messages.
+
+A word earns a slot only when there is evidence that the operator says it (`evidenceOf` in
+`src/voice/lexicon.ts`). A word a file contains is not evidence.
+
+- **The operator uses it.** They wrote it in a message, added or pinned it, it is one of their
+  T3 words, a correction changed a word into it, or their recorded voice got it wrong. That last
+  one keeps what the round they read taught.
+- **A name.** A T3 project, its repository, or someone in a repository the operator commits to.
+  The operator addresses those by name. Names rank below every word the operator uses.
+- **No evidence.** A word only a branch, a dependency or a machine names. The miner records which
+  kind of fact it came from (`branches`, `dependencies`, `machines`) and puts the word on the
+  bench (`fine`). It gets no slot, no probe and no round sentence. It still settles the spelling
+  of a word the operator writes. If the operator's voice gets a benched word wrong, the word
+  takes a slot.
+
+A `lexicon.json` built before the change still decodes. Its `projects` words read as names until
+the next build sorts them.
+
+Two decisions came from counts on bob (2026-12-09):
+
+- **People.** 8 of the 10 repositories have the operator's commits; 2 they only cloned. All 5
+  people the miner finds come from the 8. People from a repository the operator never committed
+  to are dropped when the miner gathers its sources (179 authorships today, no names among them).
+- **Messages T3 marks `creationSource: "server"`.** All 13 come from T3's v1 importer
+  (`migration:v1`), which marks every v1 user row as the user's. None carries a schedule, a
+  guest, or T3's automation prefix, so they stay. The miner now skips any message T3 marks as a
+  scheduled task, a guest, an idle compaction or a legacy schedule. That rule skipped 3 messages,
+  all idle compactions. Our gateway sends as `mobile`.
+
+**The round** reads only the words the operator wrote, added or pinned, and then names, that
+their voice has not yet got right. A word whose only evidence is a correction or the voice keeps
+its slot and is not read again. The voice already taught its mishearing. 67 of the 71 pairs in
+`corrections.jsonl` are words from the starter sentences or the names corpus. The live half of
+`ear-bench.ts` replays clips through the running ear, so most of that file is likely benchmarks,
+not real takes (inferred from the words, since a line does not say where it came from). A word the operator wrote is read in one sentence of theirs that says it
+(`ownSentences` in `ear/mine.ts`). The sentence has 6 to 30 words and fewer than 300 characters,
+with no code, path, link, address or hash. The newest message wins. The miner keeps one sentence
+per word in `lexicon-sentences.json` beside the lexicon (mode 0600). Only the ear's `GET
+.../round` serves it. A word without such a sentence gets a template. A round is as long as the
+words left, up to 30 sentences. With none left, the recorder says so in one line and offers none.
+
+**Hints.** The benched words are not hints. On the operator's 70 recordings (40 starter, 30 from
+the old round), held out four ways, adding them back changes nothing on the words with evidence.
+They help only on the 30 sentences that were built from them. Counts are from
+`bun scripts/lexicon-evidence.ts --before <copy> --after <rebuilt copy>`, with a rebuild of a
+copy of bob's data:
+
+| Hints | Hint words | WER, all 70 | WER, starter 40 | WER, old round 30 | Words with evidence right | Every lexicon word right |
+|---|---|---|---|---|---|---|
+| None | 0 | 16.2% | 15.8% | 16.6% | 47 of 74 | 79 of 122 |
+| Today's lexicon | 181 | 10.0% | 15.0% | 5.1% | 56 | 98 |
+| Today's, without `projects`-only words | 23 | 14.6% | 15.8% | 13.5% | 53 | 85 |
+| The new rule | 81 | 11.0% | 11.6% | 10.5% | 66 | 99 |
+| The new rule, benched words as last hints | 200 | 9.3% | 11.8% | 6.9% | 66 | 103 |
+
+- The decision is between the last two rows. They differ only in the benched words, and the
+  words with evidence come out the same, 66 of 74, in each set. So the benched words stay out.
+- Removing `projects`-only words from today's lexicon costs 3 words with evidence, because
+  `projects` held the project names too.
+- Do not read the new rule's gain on the starter set as the rule's doing. Today's lexicon was
+  built before `corrections.jsonl` existed, and 67 of its 71 pairs are likely benchmark replays
+  of these recordings. The same pairs feed both rows that use the new rule.
+
+**What it changed** on a copy of bob's data:
+
+- **Entries.** 201 became 72: 61 words the operator uses and 11 names. 194 words wait on the
+  bench, 183 of them with no evidence.
+- **Read by the ear.** With what the 70 recordings taught, the ear reads 80 entries. 22 are words
+  the operator wrote and 10 are names. A correction alone holds 25, and the operator's voice alone
+  holds 23, mostly branch words it got wrong in the round they read.
+- **The next round.** 21 sentences: 18 of the operator's own and 3 templates. 25 words: 22 they
+  wrote and 3 project names.
+- **Cost.** The rebuild probed 23 new words and took 52 s on the clock and 160 s of processor at
+  nice 15 (peak 1.2 GB).
+
+Still unproven: whether the operator's own sentences read aloud better than templates, and
+whether a word the operator says but never writes is missing. The Words page's Add is the way
+in for those. The corrections file cannot tell a bench from a real take.
 
 ## T3 Code's own speech
 

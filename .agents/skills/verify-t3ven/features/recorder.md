@@ -1,15 +1,17 @@
 # The ear's recorder
 
 A page the ear serves at `/record` where the operator reads sentences aloud. Two rounds:
-`Starter sentences`, the 40 public sentences the bench scores, and `Your words`, sentences the ear
-builds from the operator's own lexicon. Each recording goes to the ear's corpus with its sentence
-and teaches the lexicon as it lands (`docs/EAR.md`, Record your own voice; Lexicon, Your own voice).
+`Starter sentences`, the 40 public sentences the bench scores, and `Your words`: the lexicon's
+words the operator wrote and their project names, in the operator's own sentences or in
+templates. Each recording goes to the ear's corpus with its sentence and teaches the lexicon as
+it lands (`docs/EAR.md`, Record your own voice; Lexicon, Your own voice).
 
 ## Sub-features
 
 - `recorder-page`: `Ear recorder`, `Starter sentences` and `Your words`, `Sentence N of 40`, the
   sentence, `Tap to record`, `Back`, `Skip`.
-- `recorder-words`: the `Your words` round and its end: journey `words-round`, in [words.md](words.md).
+- `recorder-words`: the `Your words` round, its end, and its empty state: journeys `words-round`
+  and `words-round-done`, in [words.md](words.md).
 - `recorder-save`: tap, read, tap: `Recording...`, `Saving...`, `Saved sentence N (x.x s).`
 - `recorder-secret`: over the tailnet the page reads `Connected over your tailnet as <login>` and
   asks for nothing (the ear's `GET whoami`); elsewhere uploads need the ear's secret, pasted once

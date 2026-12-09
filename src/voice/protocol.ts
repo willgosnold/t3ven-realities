@@ -3,6 +3,7 @@
 //   client -> ear  text   {"type":"start","secret":"...","hints":["T-3PO",...],"context":[...],"revise":true}
 //                         first, always; context (the thread's last lines) and revise are optional
 //                         with "text", the ear takes it as the final and only revises it: no audio
+//                         with "practice":true, a replayed take: the ear learns nothing from it
 //   client -> ear  binary 16 kHz s16le mono PCM, any frame size
 //   client -> ear  text   {"type":"end"}                    the operator is done (optional)
 //   ear -> client  text   {"type":"partial","text":"..."}   zero or more
@@ -29,7 +30,7 @@ export const MAX_CONTEXT_LENGTH = 200;
 /** A revision later than this after the final is never sent: the screen has moved on. */
 export const REVISE_WITHIN_MS = 1500;
 
-export type ClientMessage = { type: "start"; secret: string; hints: string[]; context: string[]; revise: boolean; text?: string; wake?: { phrases: string[] } } | { type: "end" };
+export type ClientMessage = { type: "start"; secret: string; hints: string[]; context: string[]; revise: boolean; text?: string; wake?: { phrases: string[] }; practice?: boolean } | { type: "end" };
 export type ServerMessage = { type: "partial" | "final" | "revised" | "error" | "woke"; text: string };
 
 const SERVER_TYPES = new Set(["partial", "final", "revised", "error", "woke"]);
@@ -54,7 +55,7 @@ export function decodeClientMessage(raw: string): ClientMessage | null {
   if (m?.type === "start" && typeof m.secret === "string") {
     const hints = Array.isArray(m.hints) ? m.hints.filter((h): h is string => typeof h === "string" && h.length <= MAX_HINT_LENGTH) : [];
     const context = Array.isArray(m.context) ? m.context.filter((l): l is string => typeof l === "string").map((l) => l.slice(0, MAX_CONTEXT_LENGTH)) : [];
-    const start: ClientMessage = { type: "start", secret: m.secret, hints: hints.slice(0, MAX_HINTS), context: context.slice(-MAX_CONTEXT_LINES), revise: m.revise === true };
+    const start: ClientMessage = { type: "start", secret: m.secret, hints: hints.slice(0, MAX_HINTS), context: context.slice(-MAX_CONTEXT_LINES), revise: m.revise === true, ...(m.practice === true && { practice: true }) };
     const wake = m.wake as { phrases?: unknown } | undefined;
     const phrases = Array.isArray(wake?.phrases) ? wake.phrases.filter((p): p is string => typeof p === "string" && p.length <= 40).slice(0, 8) : null;
     if (phrases?.length) return { ...start, revise: false, wake: { phrases } };

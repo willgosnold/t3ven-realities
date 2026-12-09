@@ -4,6 +4,7 @@ import { actions } from "./actions.ts";
 import { card } from "./card.ts";
 import { dayOne, dayOnePocket } from "./day-one.ts";
 import { decide } from "./decide.ts";
+import { demo } from "./demo.ts";
 import { digest, digestDown } from "./digest.ts";
 import { holdOffList, holdOffText } from "./hold-off.ts";
 import { machinesPocket, machinesSim } from "./machines.ts";
@@ -34,7 +35,7 @@ import { wake } from "./wake.ts";
 import { wakeDoor } from "./wake-door.ts";
 import { wakePocket } from "./wake-pocket.ts";
 import { words } from "./words.ts";
-import { wordsRound } from "./words-round.ts";
+import { wordsRound, wordsRoundDone } from "./words-round.ts";
 
 export const JOURNEYS: Record<string, Journey> = {
   actions,
@@ -42,6 +43,7 @@ export const JOURNEYS: Record<string, Journey> = {
   "day-one": dayOne,
   "day-one-pocket": dayOnePocket,
   decide,
+  demo,
   digest,
   "digest-down": digestDown,
   "hold-off": holdOffText,
@@ -79,4 +81,5 @@ export const JOURNEYS: Record<string, Journey> = {
   "wake-pocket": wakePocket,
   words,
   "words-round": wordsRound,
+  "words-round-done": wordsRoundDone,
 };

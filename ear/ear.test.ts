@@ -2,7 +2,7 @@
 // text says how much audio it decoded. Its speech detector hears any non-zero frame as speech and
 // ends the utterance after three silent frames.
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { earCorrector, earTranscriber } from "../src/voice/earClient.ts";
@@ -255,9 +255,11 @@ test("a recording teaches the lexicon as it lands, and the next round is made of
   expect(JSON.parse(readFileSync(join(corpus, saved), "utf8"))).toMatchObject({ set: "words" });
 
   expect((await fetch(`${http}/ear/round`)).status).toBe(401);
-  const round = (await (await fetch(`${http}/ear/round`, { headers: { authorization: `Bearer ${SECRET}` } })).json()) as { sentences: { text: string; terms: string[] }[]; guessed: number };
-  expect(round.guessed).toBe(1);
-  expect(round.sentences.map((s) => s.terms)).toEqual([["Supabase", "kubelet"], ["Redis"]]);
+  writeFileSync(lexiconFiles(dir).sentences, JSON.stringify({ sentences: { supabase: "Can you move the auth tables over to Supabase before Friday?" } }));
+  const round = (await (await fetch(`${http}/ear/round`, { headers: { authorization: `Bearer ${SECRET}` } })).json()) as { sentences: { text: string; terms: string[] }[]; guessed: number; words: number };
+  expect(round).toMatchObject({ guessed: 1, words: 3 });
+  expect(round.sentences.map((s) => s.terms)).toEqual([["Supabase"], ["kubelet", "Redis"]]);
+  expect(round.sentences[0]!.text).toBe("Can you move the auth tables over to Supabase before Friday?");
   for (const s of round.sentences) for (const t of s.terms) expect(s.text).toContain(t);
   rmSync(corpus, { recursive: true });
   rmSync(dir, { recursive: true });
@@ -314,7 +316,7 @@ test("the Words page reads the lexicon and changes it, only with the secret, and
   expect((await call(SECRET, { op: "drop", term: "x" })).status).toBe(400);
   expect(statSync(lexiconFiles(dir).edits).mode & 0o777).toBe(0o600);
 
-  writeFileSync(lexiconFiles(dir).lexicon, JSON.stringify({ builtAt: "2026-12-09T00:00:00.000Z", entries: [{ term: "kubelet", aliases: [] }, { term: "Tailscale", aliases: [] }] }));
+  writeFileSync(lexiconFiles(dir).lexicon, JSON.stringify({ builtAt: "2026-12-09T00:00:00.000Z", entries: [{ term: "kubelet", aliases: [], sources: ["messages"], said: 2 }, { term: "Tailscale", aliases: [], sources: ["messages"], said: 2 }] }));
   expect(await terms(await call(SECRET))).toEqual(["Grafana", "Tailscale"]);
   rmSync(dir, { recursive: true });
 });
@@ -330,6 +332,21 @@ test("a correction notes the words it changed, never the sentence", async () => 
   const file = lexiconFiles(dir).corrections;
   expect(readFileSync(file, "utf8").trim().split("\n").map((l) => { const { heard, wrote } = JSON.parse(l); return [heard, wrote]; })).toEqual([["tail scale", "Tailscale"], ["shivon", "Siobhan"]]);
   expect(statSync(file).mode & 0o777).toBe(0o600);
+  rmSync(dir, { recursive: true });
+});
+
+test("a practice take is corrected like any other and teaches the lexicon nothing", async () => {
+  const dir = lexiconDir();
+  const fix: Reviser = { revise: async () => "Move the ear behind Tailscale.", close() {} };
+  const { url } = start({ final: async () => "move the ear behind tail scale" }, { reviser: fix, lexicon: lexiconStore(dir) });
+  const revised: string[] = [];
+  const session = earTranscriber({ url, secret: SECRET, practice: true }).open({ revise: true, onRevised: (t) => revised.push(t) });
+  session.push(frame());
+  await session.end();
+  await new Promise((r) => setTimeout(r, 100));
+  expect(revised).toEqual(["Move the ear behind Tailscale."]);
+  expect(await earCorrector({ url, secret: SECRET, practice: true })("move the ear behind tail scale", { words: [], context: [] })).toBe("Move the ear behind Tailscale.");
+  expect(existsSync(lexiconFiles(dir).corrections)).toBe(false);
   rmSync(dir, { recursive: true });
 });
 

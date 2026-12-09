@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "What is unproven: 36 guesses, 4 more for Android",
+    "title": "What is unproven: 38 guesses, 4 more for Android",
     "output": "docs/map/unproven.html",
     "quality_profile": "showcase",
     "locale": "en",
@@ -49,18 +49,18 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 40,
-          "end_line": 40
+          "line": 41,
+          "end_line": 41
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 42,
-          "end_line": 42
+          "line": 43,
+          "end_line": 43
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 45,
-          "end_line": 46
+          "line": 46,
+          "end_line": 47
         }
       ]
     },
@@ -84,20 +84,20 @@
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 36,
-          "end_line": 36
+          "line": 37,
+          "end_line": 37
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 53,
-          "end_line": 53
+          "line": 55,
+          "end_line": 55
         }
       ]
     },
     {
       "id": "display",
       "type": "security",
-      "label": "G2 display (7)",
+      "label": "G2 display (8)",
       "sublabel": "font, light, sleep",
       "row": 0,
       "col": 2,
@@ -105,12 +105,12 @@
         210,
         62
       ],
-      "explanation": "Empty page is dark: else Rest after: never. Even's system does not dim or sleep the display: else Rest after: never. Font has only ASCII: else ASCII text (switch glyphs). Font widths match pretext: else Left-aligned text, no rule. Image tiles are slow: else Text containers only. Lit count at rest is cheap: else Count while resting off. Text brightness steps show: else One level, bands by position (switch levels).",
+      "explanation": "Display sits just above the line of sight: else Demo clips only: change OPTICS and composite again. Empty page is dark: else Rest after: never. Even's system does not dim or sleep the display: else Rest after: never. Font has only ASCII: else ASCII text (switch glyphs). Font widths match pretext: else Left-aligned text, no rule. Image tiles are slow: else Text containers only. Lit count at rest is cheap: else Count while resting off. Text brightness steps show: else One level, bands by position (switch levels).",
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
           "line": 25,
-          "end_line": 51
+          "end_line": 52
         }
       ]
     },
@@ -130,7 +130,7 @@
         {
           "path": "docs/ASSUMPTIONS.md",
           "line": 22,
-          "end_line": 41
+          "end_line": 42
         }
       ]
     },
@@ -170,7 +170,7 @@
         {
           "path": "docs/ASSUMPTIONS.md",
           "line": 23,
-          "end_line": 54
+          "end_line": 56
         }
       ]
     },
@@ -190,7 +190,7 @@
         {
           "path": "docs/ASSUMPTIONS.md",
           "line": 19,
-          "end_line": 50
+          "end_line": 51
         }
       ]
     },
@@ -209,18 +209,18 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 35,
-          "end_line": 35
+          "line": 36,
+          "end_line": 36
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 38,
-          "end_line": 38
+          "line": 39,
+          "end_line": 39
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 43,
-          "end_line": 43
+          "line": 44,
+          "end_line": 44
         }
       ]
     },
@@ -239,25 +239,25 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 26,
-          "end_line": 26
+          "line": 27,
+          "end_line": 27
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 28,
-          "end_line": 28
+          "line": 29,
+          "end_line": 29
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 39,
-          "end_line": 39
+          "line": 40,
+          "end_line": 40
         }
       ]
     },
     {
       "id": "ear",
       "type": "security",
-      "label": "ear (2)",
+      "label": "ear (3)",
       "sublabel": "tested: mostly wrong",
       "row": 3,
       "col": 1,
@@ -265,13 +265,18 @@
         210,
         62
       ],
-      "explanation": "T3 Code's speech interface stays as read: else The ear, the default speech. Synthetic voices mishear a word as the operator's voice does: else Correction pass; real corrections outrank; Words page. Measured 2026-12-08: mostly wrong.",
+      "explanation": "T3 Code's speech interface stays as read: else The ear, the default speech. Synthetic voices mishear a word as the operator's voice does: else Correction pass; real corrections outrank; Words page. Measured 2026-12-08: mostly wrong. The operator says the words they write: else Words page Add and Pin; a correction or a voice miss takes a slot. Benched words cost nothing on 70 recordings.",
       "emphasis": true,
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 47,
-          "end_line": 48
+          "line": 48,
+          "end_line": 49
+        },
+        {
+          "path": "docs/ASSUMPTIONS.md",
+          "line": 54,
+          "end_line": 54
         }
       ]
     },
@@ -380,8 +385,9 @@
   "cards": [
     {
       "dot": "rose",
-      "title": "G2 display: 7",
+      "title": "G2 display: 8",
       "items": [
+        "Display sits just above the line of sight. Else: Demo clips only: change OPTICS and composite again",
         "Empty page is dark. Else: Rest after: never",
         "Even's system does not dim or sleep the display. Else: Rest after: never",
         "Font has only ASCII. Else: ASCII text (switch glyphs)",
@@ -453,10 +459,11 @@
     },
     {
       "dot": "rose",
-      "title": "ear: 2",
+      "title": "ear: 3",
       "items": [
         "T3 Code's speech interface stays as read. Else: The ear, the default speech",
-        "Synthetic voices mishear a word as the operator's voice does. Else: Correction pass; real corrections outrank; Words page. Measured 2026-12-08: mostly wrong"
+        "Synthetic voices mishear a word as the operator's voice does. Else: Correction pass; real corrections outrank; Words page. Measured 2026-12-08: mostly wrong",
+        "The operator says the words they write. Else: Words page Add and Pin; a correction or a voice miss takes a slot. Benched words cost nothing on 70 recordings"
       ]
     },
     {

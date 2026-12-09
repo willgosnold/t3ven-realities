@@ -250,7 +250,7 @@
       "type": "backend",
       "label": "t3ven-lexicon",
       "sublabel": "oneshot, 04:00 timer",
-      "explanation": "Nice 15, idle IO. Reads T3 messages, git history, gh pull requests, host and unit names, and the ear's corrections. Probes words with Piper voices and Parakeet. Counts only in its log.",
+      "explanation": "Nice 15, idle IO. Reads T3 messages, git history and gh pull requests of repositories the operator commits to, branch, dependency, host and unit names, and the ear's corrections. Probes words with evidence with Piper voices and Parakeet. Writes lexicon.json and the operator's sentences beside it. Counts only in its log.",
       "sources": [
         {
           "path": "deploy/systemd/t3ven-lexicon.service",
