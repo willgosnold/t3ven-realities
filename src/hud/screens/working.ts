@@ -29,11 +29,12 @@ function elapsed(start: string | null, now: number): string {
 
 const MAX_ROWS = 20;
 
-/** `web: refactor billing  15m  bob`. The title gives way first, so the project, time and machine always show. */
+/** `web: refactor billing  15m  [bob]`. The title gives way first, so the project, time and machine always show. */
 function rowLabel(state: State, t: ThreadShell): string {
   const project = shortProject(state.shell, t);
   const head = project ? `${project}: ` : "";
-  const tail = [elapsed(runStart(t, state.runStarts), state.now), machineTag(t)].filter(Boolean).map((p) => `  ${p}`).join("");
+  const tag = machineTag(t);
+  const tail = [elapsed(runStart(t, state.runStarts), state.now), tag && `[${tag}]`].filter(Boolean).map((p) => `  ${p}`).join("");
   return head + fitRow(asciiLine(t.title), head + tail) + tail;
 }
 

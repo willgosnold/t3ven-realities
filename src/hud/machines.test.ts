@@ -92,7 +92,7 @@ describe("machines: one machine still names it", () => {
   test("a Working row names its machine", () => {
     const state = run(laptopJoins(home(BOB)), shellOf(LAPTOP, [{ kind: "thread.updated", sequence: 4, location: "active", thread: working("l3", 7) }])).state;
     const rows = view(push(state, { kind: "working" })).body;
-    expect(rows.kind === "menu" && rows.items.map((r) => r.label)).toEqual([expect.stringMatching(/elitebook$/)]);
+    expect(rows.kind === "menu" && rows.items.map((r) => r.label)).toEqual([expect.stringMatching(/  \[elitebook\]$/)]);
   });
 });
 

@@ -804,7 +804,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
     console.log(`[fake-t3] import ${t.title} as ${id}`);
     setTimeout(() => {
       void startRun(t, "This thread was just moved here from another machine. Continue where it left off.", async (turn) => {
-        await turn.tool(...run("make bench"), 2500);
+        await turn.tool(...run("make bench"), 12_000);
         await turn.say("HUD: moved here and benched again.\nThe new kernel is still 4% faster.");
       });
     }, 300);

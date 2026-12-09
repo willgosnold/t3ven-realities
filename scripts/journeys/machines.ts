@@ -160,15 +160,17 @@ function machinesMove(surface: "pocket" | "simulator"): Journey {
       j.note("> T3 moves the laptop's thread to bob");
       const moved = fetch(`http://127.0.0.1:${laptop.port}/fake/move?thread=elitebook-fake-bench&to=${encodeURIComponent(j.fakeOrigin())}&env=env-bob`, { method: "POST" });
       // One card at most for the thread at every moment: the copy on the laptop and the thread on bob never both.
-      await j.never(/^\d\/4/, 2500);
+      for (const end = Date.now() + 2500; Date.now() < end; await new Promise((r) => setTimeout(r, 100))) if (/^\d\/4/.test(j.screen())) throw new Error(`two cards for one thread: ${j.screen()}`);
+      j.note("= the deck never held four cards while the thread moved");
       await moved;
       await j.logged("laptop", /move bench the new kernel: departed as thread:import:/);
       // The thread works on bob now: Working lists it once, naming bob.
       await openWorking(j);
-      await j.see(/bench the new kernel[^\n]*fake T3/, 10_000);
+      await j.see(/bench the new kernel[^\n]*\[fake T3\]/, 10_000);
       await j.shot("move-continuation-working");
       await j.press("double_click", "double_click");
-      await j.see(/^\d\/3 +done/, 20_000);
+      // Back on Now when the continuation stops: three cards again, the moved one on bob.
+      await j.see(/^(3 waiting|\d\/3 )/, 30_000);
       await swipeTo(j, /fake T3[^\n]*\n[\s\S]*api: bench the new kernel/);
       await j.shot("move-after-on-bob");
       if ((await cardsMatching(j, BENCH)) !== 1) throw new Error("the moved thread is not exactly one card");
