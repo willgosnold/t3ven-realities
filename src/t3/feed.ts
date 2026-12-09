@@ -74,17 +74,24 @@ function withRequest(f: ThreadFeed, request: RequestRecord): ThreadFeed["records
   };
 }
 
-const toReply = (m: MessageRecord): FeedReply => ({ messageId: m.id, text: m.text, streaming: m.streaming, createdAt: m.createdAt });
+const toReply = (m: MessageRecord): FeedReply => ({ messageId: m.id, text: m.text, streaming: m.streaming, createdAt: m.createdAt, ...(m.imported && { imported: true as const }) });
+
+/**
+ * Whether `a` is older than `b`. History imported with a moved thread is older than any reply a run
+ * here wrote: its times come from another machine's clock, which may run ahead of this one's.
+ */
+const older = (a: { createdAt: string; imported?: boolean }, b: { createdAt: string; imported?: boolean }): boolean =>
+  !!a.imported !== !!b.imported ? !!a.imported : a.createdAt < b.createdAt;
 
 function latestAssistant(messages: MessageRecord[]): FeedReply | null {
   let best: MessageRecord | null = null;
-  for (const m of messages) if (m.role === "assistant" && (!best || m.createdAt >= best.createdAt)) best = m;
+  for (const m of messages) if (m.role === "assistant" && (!best || !older(m, best))) best = m;
   return best && toReply(best);
 }
 
 function withMessage(reply: FeedReply | null, m: MessageRecord): FeedReply | null {
   if (m.role !== "assistant") return reply;
-  if (reply && reply.messageId !== m.id && m.createdAt < reply.createdAt) return reply;
+  if (reply && reply.messageId !== m.id && older(m, reply)) return reply;
   return toReply(m);
 }
 
