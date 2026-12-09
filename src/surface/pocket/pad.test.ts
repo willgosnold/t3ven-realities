@@ -47,9 +47,31 @@ test("a hold that loses its pointer still ends", () => {
   expect(gestures([down(0), { kind: "cancel", t: 900 }])).toEqual(["hold.start", "hold.end"]);
 });
 
-test("a finger moving up is next, down is previous, and one swipe is one step", () => {
-  expect(gestures([down(0, 200), move(40, 170), move(60, 60), up(90)])).toEqual(["next"]);
+test("a finger moving up is next, down is previous, and a short swipe is one step", () => {
+  expect(gestures([down(0, 200), move(40, 170), move(60, 120), up(90)])).toEqual(["next"]);
   expect(gestures([down(0, 100), move(40, 140), up(70)])).toEqual(["previous"]);
+});
+
+test("a longer drag steps again for every stepPx of travel, however the moves arrive", () => {
+  const { swipePx, stepPx } = PAD_TIMING;
+  const far = 400 - swipePx - 3 * stepPx;
+  expect(gestures([down(0, 400), move(20, 400 - swipePx), move(40, far + 1), up(90)])).toEqual(["next", "next", "next"]);
+  expect(gestures([down(0, 400), move(20, 400 - swipePx), move(40, far), up(90)])).toEqual(["next", "next", "next", "next"]);
+  expect(gestures([down(0, 400), move(20, far), up(90)])).toEqual(["next", "next", "next", "next"]);
+  const crept = Array.from({ length: 400 - far }, (_, i) => move(20 + i, 399 - i));
+  expect(gestures([down(0, 400), ...crept, up(900)])).toEqual(["next", "next", "next", "next"]);
+});
+
+test("dragging back in the same press steps back, a full step from the last one", () => {
+  const { swipePx, stepPx } = PAD_TIMING;
+  const second = 400 - swipePx - stepPx;
+  expect(gestures([down(0, 400), move(20, second), move(40, second + stepPx - 1), up(90)])).toEqual(["next", "next"]);
+  expect(gestures([down(0, 400), move(20, second), move(40, second + stepPx), up(90)])).toEqual(["next", "next", "previous"]);
+  expect(gestures([down(0, 400), move(20, second), move(40, second + stepPx), move(60, second), up(90)])).toEqual(["next", "next", "previous", "next"]);
+});
+
+test("a drag that has become a swipe never turns into a hold or a tap", () => {
+  expect(gestures([down(0, 400), move(20, 360), move(3000, 358), up(4000)])).toEqual(["next"]);
 });
 
 test("a sideways drag is not a swipe", () => {

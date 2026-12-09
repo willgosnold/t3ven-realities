@@ -177,6 +177,9 @@ function pocketRig(): Rig {
     async type(text) {
       pocket("input", `type=${text}`);
     },
+    async drag(legs) {
+      pocket("input", `drag=${legs.join(",")}`);
+    },
   };
 }
 

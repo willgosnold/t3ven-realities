@@ -52,6 +52,8 @@ export interface Rig {
   evaluate?(js: string): Promise<string>;
   /** Pocket only: types `text` into the words field and taps Send, as the operator types. */
   type?(text: string): Promise<void>;
+  /** Pocket only: one press on the pad dragged through `legs`, each a travel in px, up negative. */
+  drag?(legs: number[]): Promise<void>;
 }
 
 /**
@@ -312,6 +314,15 @@ export class Driver {
     this.note(`> type "${text}", Send`);
     this.pressedAt = this.glasses.history.length;
     await this.rig.type(text);
+  }
+
+  /** One press on pocket's pad, dragged through `legs` px (up negative, which is next) before it lets go. */
+  async drag(...legs: number[]): Promise<void> {
+    if (!this.rig.drag) throw new Error("a drag needs a pocket journey");
+    this.note(`> drag ${legs.join(", ")} px`);
+    this.pressedAt = this.glasses.history.length;
+    await this.rig.drag(legs);
+    await sleep(600);
   }
 
   /** Loads the app's page again, as a wake after the phone killed it does: a cold start. */

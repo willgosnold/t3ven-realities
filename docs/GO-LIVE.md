@@ -13,7 +13,7 @@ menu > Add to home screen makes it an app without the browser bar. Settings, on 
 phone page; it reads `Connected over your tailnet as <your login>`. Its Hardware card holds
 pocket's own answers, all true, since a browser is no guess; the glasses keep theirs apart. Its
 Simulate group makes pocket behave like the bad case of a guess, to feel a fallback before the
-glasses arrive. The pad takes tap, double tap, swipe and hold; a laptop's arrows, Enter, Escape and a held Space do the same. Words typed or
+glasses arrive. The pad takes tap, double tap, swipe and hold, and a swipe dragged on steps again every 80 px, back as well as on; a laptop's arrows, Enter, Escape and a held Space do the same. Words typed or
 dictated into the field (Wispr Flow works there) wait on the confirm page like spoken ones.
 
 T-3PO for Android is the other way in before the glasses: notifications for every waiting card

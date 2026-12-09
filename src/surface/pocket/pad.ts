@@ -10,9 +10,11 @@ export interface PadTiming {
   holdMs: number;
   /** Vertical travel that makes a swipe. */
   swipePx: number;
+  /** Further travel in the same drag that makes each step after the first. */
+  stepPx: number;
 }
 
-export const PAD_TIMING: PadTiming = { doubleMs: 250, holdMs: 450, swipePx: 28 };
+export const PAD_TIMING: PadTiming = { doubleMs: 250, holdMs: 450, swipePx: 28, stepPx: 80 };
 
 export type PadEvent =
   | { kind: "down"; x: number; y: number; t: number }
@@ -27,8 +29,8 @@ export type Pad =
   /** A finger is down and nothing is decided yet. `afterTap`: a tap waits for this press to make it a double. */
   | { kind: "pressed"; x: number; y: number; t: number; afterTap: boolean }
   | { kind: "holding" }
-  /** The press became a swipe. The rest of it does nothing. */
-  | { kind: "swiped" }
+  /** The press became a swipe. The drag goes on stepping; `y` is where the next step counts from. */
+  | { kind: "swiped"; y: number }
   /** One tap, waiting to see whether a second comes. */
   | { kind: "tapped"; t: number };
 
@@ -42,6 +44,16 @@ export interface PadStep {
 export const idlePad: Pad = { kind: "idle" };
 
 const at = (pad: Pad, out: PadGesture[] = [], wakeAt: number | null = null): PadStep => ({ pad, out, wakeAt });
+
+/**
+ * A swipe that has travelled on from `from` to `y`: a step for every `stepPx`, either way, so a
+ * short swipe is one step, a long drag is several, and dragging back steps back.
+ */
+function dragged(from: number, y: number, stepPx: number, before: PadGesture[] = []): PadStep {
+  const n = Math.trunc((y - from) / stepPx);
+  const more = Array<PadGesture>(Math.abs(n)).fill(n < 0 ? "next" : "previous");
+  return at({ kind: "swiped", y: from + n * stepPx }, [...before, ...more]);
+}
 
 export function padStep(pad: Pad, e: PadEvent, timing: PadTiming = PAD_TIMING): PadStep {
   switch (pad.kind) {
@@ -57,7 +69,7 @@ export function padStep(pad: Pad, e: PadEvent, timing: PadTiming = PAD_TIMING): 
       if (e.kind === "move") {
         const dy = e.y - pad.y;
         if (Math.abs(dy) >= timing.swipePx && Math.abs(dy) > Math.abs(e.x - pad.x)) {
-          return at({ kind: "swiped" }, [...pending, dy < 0 ? "next" : "previous"]);
+          return dragged(pad.y + Math.sign(dy) * timing.swipePx, e.y, timing.stepPx, [...pending, dy < 0 ? "next" : "previous"]);
         }
         return at(pad, [], pad.t + timing.holdMs);
       }
@@ -71,7 +83,8 @@ export function padStep(pad: Pad, e: PadEvent, timing: PadTiming = PAD_TIMING): 
     case "holding":
       return e.kind === "up" || e.kind === "cancel" ? at(idlePad, ["hold.end"]) : at(pad);
     case "swiped":
-      return e.kind === "up" || e.kind === "cancel" ? at(idlePad) : at(pad);
+      if (e.kind === "up" || e.kind === "cancel") return at(idlePad);
+      return e.kind === "move" ? dragged(pad.y, e.y, timing.stepPx) : at(pad);
   }
 }
 

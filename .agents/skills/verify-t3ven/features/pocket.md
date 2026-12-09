@@ -13,6 +13,8 @@ deck, menus, the ticker, typed words and speech, with the HUD drawn at phone siz
   screen however far the sheet scrolls.
 - `pocket-parity`: the same three screens on the simulator and in pocket.
 - `pocket-unpaired`: the unpaired screen points at pocket's own Settings.
+- `pocket-drag`: a swipe dragged on steps again every 80 px, and dragging back steps back. Journey
+  `pocket-drag`: one drag moves the deck three cards and a menu's highlight two rows.
 
 ## How to get to it (user POV)
 

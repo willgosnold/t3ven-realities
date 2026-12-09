@@ -21,6 +21,7 @@ import { openEarPocket } from "./open-ear-pocket.ts";
 import { pairing } from "./pairing.ts";
 import { pairingTailnet, pairingTailnetGlasses } from "./pairing-tailnet.ts";
 import { pocket } from "./pocket.ts";
+import { pocketDrag } from "./pocket-drag.ts";
 import { recorder } from "./recorder.ts";
 import { refused } from "./refused.ts";
 import { rest } from "./rest.ts";
@@ -71,6 +72,7 @@ export const JOURNEYS: Record<string, Journey> = {
   "pairing-tailnet": pairingTailnet,
   "pairing-tailnet-glasses": pairingTailnetGlasses,
   pocket,
+  "pocket-drag": pocketDrag,
   recorder,
   refused,
   reply,

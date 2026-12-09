@@ -4,7 +4,7 @@
 // (gitignored). Chromium's headless shell comes from Playwright's cache (~/.cache/ms-playwright) or $CHROME.
 //
 //   bun scripts/pocket.ts up [--fake <scenario> [--tailnet <login>] [--digest stub]] [--ear [--lexicon <file>]] [--wav <file>] [--size 412x915] [--path /pocket.html | @ear/record]
-//   bun scripts/pocket.ts input tap double next previous hold=1500 talk=3000 type="words" key=Enter sleep=500
+//   bun scripts/pocket.ts input tap double next previous drag=-190 drag=-110,82 hold=1500 talk=3000 type="words" key=Enter sleep=500
 //   bun scripts/pocket.ts shot docs/shots/pocket/01-now.png [--hud]
 //   bun scripts/pocket.ts console | eval '<js>' | status | down
 //   bun scripts/pocket.ts icons            # public/pocket/icon.svg -> icon-192.png, icon-512.png
@@ -223,6 +223,9 @@ function down() {
   rmSync(join(dir, "profile"), { recursive: true, force: true });
 }
 
+/** A short swipe: past the pad's `swipePx`, short of its first `stepPx`, so it is one step. */
+const SWIPE_PX = 72;
+
 function need(): State {
   const s = readState();
   if (!s) throw new Error("pocket is not up; run: bun scripts/pocket.ts up");
@@ -249,13 +252,26 @@ async function input() {
         for (let i = 1; i <= 6; i++) await p.mouse("mouseMoved", pad.x, pad.y - dy / 2 + (dy * i) / 6);
         await p.mouse("mouseReleased", pad.x, pad.y + dy / 2);
       };
+      /** One press from the pad's middle through `legs`, each a travel in px, up negative: a drag that steps as it goes. */
+      const drag = async (legs: number[]) => {
+        let y = pad.y;
+        await p.mouse("mousePressed", pad.x, y);
+        for (const leg of legs) {
+          const moves = Math.ceil(Math.abs(leg) / 12);
+          for (let i = 1; i <= moves; i++) await p.mouse("mouseMoved", pad.x, y + (leg * i) / moves);
+          y += leg;
+          await sleep(120);
+        }
+        await p.mouse("mouseReleased", pad.x, y);
+      };
       if (name === "tap") await press(pad, 60);
       else if (name === "double") {
         await press(pad, 50);
         await sleep(80);
         await press(pad, 50);
-      } else if (name === "next") await swipe(-120);
-      else if (name === "previous") await swipe(120);
+      } else if (name === "next") await swipe(-SWIPE_PX);
+      else if (name === "previous") await swipe(SWIPE_PX);
+      else if (name === "drag") await drag(arg.split(",").map(Number));
       else if (name === "hold") await press(pad, Number(arg || 1500));
       else if (name === "talk") await press(await p.center("#talk"), Number(arg || 3000));
       else if (name === "key") {
