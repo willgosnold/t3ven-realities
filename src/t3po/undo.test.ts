@@ -5,16 +5,24 @@ import { stoppedAt } from "../hud/shell.ts";
 import { top, type Msg } from "../hud/state.ts";
 import type { T3Request } from "../t3/commands.ts";
 import type { ThreadShell } from "../t3/types.ts";
-import { launchCandidates, launcherOf, undoLaunches, type UndoClient } from "./undo.ts";
+import { launchCandidates, launchedBy, launcherOf, undoLaunches, type UndoClient } from "./undo.ts";
 
 const MIN = 60_000;
 /** T-3PO's latest run ran from T0-5m to T0-4m. */
-const t3po = finished("t3po", { title: "T-3PO", tags: ["T-3PO"], latestRunStartedAt: iso(T0 - 5 * MIN), latestRunCompletedAt: iso(T0 - 4 * MIN) });
+const t3po = finished("t3po", { title: "T-3PO", tags: ["T-3PO"], latestRunStartedAt: iso(T0 - 5 * MIN), latestRunCompletedAt: iso(T0 - 4 * MIN), latestRunId: "run-t3po" });
 const madeAt = (id: string, ms: number, over: Partial<ThreadShell> = {}) => working(id, 4, { createdAt: iso(ms), ...over });
 const launched = madeAt("child", T0 - 4.5 * MIN);
 const transcript = (sender?: string) => ({ items: [{ item: { type: "user_message", text: "do it", ...(sender ? { senderThreadId: sender } : {}) } }] });
-/** A thread T-3PO launched on another machine, over the link: T3 stamps the sender there as `linkedSender`. */
-const linkedTranscript = (sender: string) => ({ items: [{ item: { type: "user_message", text: "do it", linkedSender: { environmentId: "env-bob", threadId: sender, title: "T-3PO" } } }] });
+/** T-3PO's own transcript: its t3_thread_launch calls in a run, each with the result T3 gave, as Claude's tool output text. */
+const t3poTranscript = (launches: { runId: string; threadId: string; environmentId?: string }[]) => ({
+  items: launches.map(({ runId, threadId, environmentId }) => ({
+    item: {
+      type: "dynamic_tool", runId, toolName: "mcp__t3__t3_thread_launch",
+      input: { projectId: "p", title: "x", ...(environmentId ? { environmentId } : {}) },
+      output: { content: [{ type: "text", text: JSON.stringify({ threadId, resumed: false }) }] },
+    },
+  })),
+});
 
 describe("launchCandidates", () => {
   test("live top-level threads created while T-3PO's latest run ran", () => {
@@ -42,19 +50,24 @@ describe("launcherOf", () => {
     expect(launcherOf(null)).toBeNull();
   });
 
-  test("the linked sender of a thread launched over a link from another machine", () => {
-    expect(launcherOf(linkedTranscript("t3po"))).toBe("t3po");
+});
+
+describe("launchedBy", () => {
+  test("the threads T-3PO's own t3_thread_launch calls returned in that run, on any machine", () => {
+    const body = t3poTranscript([{ runId: "r2", threadId: "thread:far", environmentId: "env-laptop" }, { runId: "r1", threadId: "thread:old" }]);
+    expect([...launchedBy(body, "r2")]).toEqual(["thread:far"]);
+    expect(launchedBy({ items: [{ item: { type: "dynamic_tool", runId: "r2", toolName: "mcp__t3__t3_thread_list", output: { threadId: "no" } } }] }, "r2").size).toBe(0);
+    expect(launchedBy(null, "r2").size).toBe(0);
   });
 });
 
 describe("undoLaunches", () => {
-  function client(senders: Record<string, string | undefined>, linked = false) {
+  function client(senders: Record<string, string | undefined>, own: ReturnType<typeof t3poTranscript> = { items: [] }) {
     const runs: T3Request[] = [];
     const c: UndoClient = {
       async get(path) {
         const id = decodeURIComponent(path.split("/")[4]!);
-        const sender = senders[id];
-        return linked && sender ? linkedTranscript(sender) : transcript(sender);
+        return id === "t3po" ? own : transcript(senders[id]);
       },
       async run(req) {
         runs.push(req);
@@ -83,9 +96,9 @@ describe("undoLaunches", () => {
     expect(runs).toEqual([]);
   });
 
-  test("undoes a launch on another machine on that machine's client, and nothing on home's", async () => {
-    const home = client({});
-    const laptop = client({ child: "t3po" }, true);
+  test("undoes a launch on another machine, proven by T-3PO's own launch call, on that machine's client", async () => {
+    const home = client({}, t3poTranscript([{ runId: "run-t3po", threadId: "child", environmentId: "env-laptop" }]));
+    const laptop = client({});
     const onLaptop = { ...launched, machine: { id: "env-laptop", label: "laptop" } };
     const undone = await undoLaunches((t) => (t.machine?.id === "env-laptop" ? laptop.c : home.c), t3po, [t3po, onLaptop]);
     expect(undone.map((t) => [t.id, t.machine?.label])).toEqual([["child", "laptop"]]);

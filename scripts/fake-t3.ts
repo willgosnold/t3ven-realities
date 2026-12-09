@@ -108,8 +108,6 @@ interface Thread {
   createdAt: string;
   /** The thread whose agent launched this one: T3's `senderThreadId` on its first message. */
   launchedBy: string | null;
-  /** The thread on another machine whose agent launched this one over a link: T3's `linkedSender`. */
-  linkedSender: Json | null;
   /** Its move to another machine, as the shell sends it. */
   handoff: Json | null;
   /** The model its next turn runs on, as the shell sends it. */
@@ -408,7 +406,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
     const t: Thread = {
       id, projectId, title, runs: [], messages: [], requests: [], items: [], lastVisitedAt: null, settledAt: null,
       snoozedUntil: null, snoozedAt: null, archivedAt: null, lastError: null, updatedAt: now(), tags: [], pinned: false, subs: new Set(), suggestion: null, suggestionSubs: new Set(), generation: 0, steer: null, replies: new Map(), pullRequests: [],
-      createdAt: now(), launchedBy: null, linkedSender: null, handoff: null, modelSelection: { instanceId: "claudeAgent", model: "claude-haiku-5-5" },
+      createdAt: now(), launchedBy: null, handoff: null, modelSelection: { instanceId: "claudeAgent", model: "claude-haiku-5-5" },
     };
     threads.set(id, t);
     return t;
@@ -462,12 +460,14 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
     const squashed = text.toLowerCase().replace(/[^a-z0-9]/g, "");
     const there = linked().find((m) => squashed.includes(m.label.toLowerCase().replace(/[^a-z0-9]/g, "")));
     if (there) {
-      const sender = { environmentId, threadId: t3po.id, title: t3po.title };
+      const sender = { environmentId, label };
       const res = await fetch(`${there.urls[0]}/fake/launch`, { method: "POST", body: JSON.stringify({ title: "fix the oauth redirect", sender, createdAt: now() }), signal: AbortSignal.timeout(3000) }).then(
-        (r) => r.json() as Promise<{ project?: string }>,
+        (r) => r.json() as Promise<{ project?: string; threadId?: string }>,
         () => null,
       );
       if (!res?.project) return turn.say(`${there.label} is asleep.\nNothing started.`);
+      // T3's record of the call and its result in T-3PO's own transcript: what Undo proves a launch over a link by.
+      await turn.tool("dynamic_tool", { toolName: "mcp__t3__t3_thread_launch", input: { environmentId: there.id, title: "fix the oauth redirect" }, output: { content: [{ type: "text", text: JSON.stringify({ threadId: res.threadId }) }] } }, 0);
       console.log(`[fake-t3] launch fix the oauth redirect on ${there.label} by T-3PO`);
       return turn.say(`Started: fix the oauth redirect\nin ${res.project} on ${there.label}`);
     }
@@ -791,17 +791,16 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
     return { threadId: t.id, resumed: false, sequence: seq };
   }
 
-  /** A thread an agent on another machine launched here over its link: T3 stamps it `linkedSender`. */
+  /** A thread an agent on another machine launched here over its link: T3 records only the link it came over. */
   function launchedHere(body: Json): Json {
     const sender = body.sender as Json;
     const project = projects[0]!;
     const t = newThread(`fake-linked-${threads.size + 1}`, "x", String(body.title));
     t.projectId = project.id;
-    t.linkedSender = sender;
     // Each fake keeps its own clock; real machines agree on the wall clock, so the launch is stamped with the sender's time.
     t.createdAt = String(body.createdAt);
     firstMessage(t);
-    console.log(`[fake-t3] launch ${t.title} in ${project.id} for ${String(sender.title)} on another machine`);
+    console.log(`[fake-t3] launch ${t.title} in ${project.id} over the link from ${String(sender.label)}`);
     shellChanged(t);
     // It stops on a question, so it is a card of its own while it still counts as working for Undo.
     void startRun(t, "Fix the OAuth redirect.", async (work) => {
@@ -1036,7 +1035,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
         const t = threads.get(decodeURIComponent(tr[1]!));
         if (!t) return json({ error: "unknown thread" }, 404);
         const stamp = (it: Json) =>
-          it.type !== "user_message" ? it : t.launchedBy ? { ...it, senderThreadId: t.launchedBy } : t.linkedSender ? { ...it, linkedSender: t.linkedSender } : it;
+          it.type === "user_message" && t.launchedBy ? { ...it, senderThreadId: t.launchedBy } : it;
         return json({ items: t.items.map((it) => ({ item: stamp(it) })) });
       }
       const m = /^\/api\/orchestration\/threads\/([^/]+)\/bounded$/.exec(url.pathname);

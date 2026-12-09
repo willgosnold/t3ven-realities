@@ -30,7 +30,7 @@ export const t3poMachines: Journey = {
     await j.shot("words-name-the-laptop");
     await j.press("click");
     await j.server(/launch fix the oauth redirect on elitebook by T-3PO/, 20_000);
-    await j.logged("laptop", /launch fix the oauth redirect in elitebook-proj-rig for [^\n]*T-3PO on another machine/);
+    await j.logged("laptop", /launch fix the oauth redirect in elitebook-proj-rig over the link from /);
     await j.never(/launch fix the oauth redirect in proj-/, 1000);
     await j.press("double_click");
 
