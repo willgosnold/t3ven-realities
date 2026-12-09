@@ -53,7 +53,8 @@ laptop, which links back to bob through a links file of its own):
   (bob has no `rig`), bob logs no `import`, and the card stays (`move-02`).
 - On bob's `api: fix the oauth redirect loop...` card, choose `Move to elitebook`: bob logs
   `moved fix the oauth redirect loop... to elitebook`, the laptop `import ... from fake T3 into
-  elitebook-proj-api`, the strip `Moved to elitebook`, and the card comes back naming `elitebook`
+  elitebook-proj-api`, the strip `Moved to elitebook`, the deck holds 3 again once the laptop's
+  thread picks it up, and the card comes back naming `elitebook`
   with `picked up on elitebook.` (`move-03`). No card on bob holds it.
 
 `bun scripts/machines-real.ts` proves the same path against two throwaway real T3 servers (the

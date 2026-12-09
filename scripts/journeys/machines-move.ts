@@ -46,10 +46,10 @@ export const machinesMove: Journey = {
     await j.choose(/^Move to fake T3$/);
     await j.saw(/Moving/);
     // T3's options say no project on bob has this repository, so nothing starts.
-    await j.saw(/No project on fake T3/, 10_000);
+    await j.see(/No project on fake T3/, 10_000);
+    await j.shot("refused-no-project-on-bob");
     await j.never(/import bench the new kernel/, 1000);
     await j.see(LAPTOP_CARD);
-    await j.shot("refused-no-project-on-bob");
 
     await swipeTo(j, BOB_CARD);
     await j.press("click");
@@ -58,6 +58,8 @@ export const machinesMove: Journey = {
     await j.server(/moved fix the oauth redirect loop[^\n]* to elitebook/, 10_000);
     await j.logged("laptop", /import fix the oauth redirect loop[^\n]* from fake T3 into elitebook-proj-api/);
     await j.saw(/Moved to elitebook/, 10_000);
+    // Its card comes back once the thread on the laptop has picked it up.
+    await j.see(/^\d\/3 /, 30_000);
     await swipeTo(j, /elitebook\n[\s\S]*api: fix the oauth redirect loop[\s\S]*picked up on elitebook/);
     await j.shot("moved-card-on-elitebook");
     for (let i = 0; i < 4; i++, await j.press("down")) if (BOB_CARD.test(j.screen())) throw new Error("bob still shows the card it moved away");
