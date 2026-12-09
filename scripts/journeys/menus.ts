@@ -4,7 +4,8 @@
 // rows; this one drives the cursor.
 import type { Driver, Journey } from "../lib/journey.ts";
 
-async function cursorOn(j: Driver, row: string) {
+/** Waits up to 2 s for the text menu's cursor to be on `row`. */
+export async function cursorOn(j: Driver, row: string) {
   for (let i = 0; i < 20 && j.cursorRow() !== row; i++) await j.wait(100);
   if (j.cursorRow() !== row) throw new Error(`the cursor is on ${j.cursorRow()}, not ${row}`);
   j.note(`= cursor on ${row}`);

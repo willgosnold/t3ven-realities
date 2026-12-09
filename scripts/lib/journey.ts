@@ -199,6 +199,24 @@ export class Driver {
     }
   }
 
+  /**
+   * One swipe as the glasses may send it: `count` scroll events `gapMs` apart, the burst other
+   * apps report from a long swipe (`SETTLE` in src/surface/profile.ts). `press` waits 600 ms
+   * between inputs, so it cannot.
+   */
+  async burst(action: "up" | "down", count: number, gapMs: number): Promise<void> {
+    this.note(`> ${action} x${count}, ${gapMs} ms apart`);
+    this.pressedAt = this.glasses.history.length;
+    const t0 = performance.now();
+    for (let i = 0; i < count; i++) {
+      await sleep(Math.max(0, t0 + i * gapMs - performance.now()));
+      this.trackCursor(action);
+      if (this.filming) this.filming.film.gestures.push({ ms: performance.now() - this.filming.t0, action });
+      await this.rig.input(action);
+    }
+    await sleep(600);
+  }
+
   /** Scrolls the menu on the glasses to the row matching `row` and taps it, as a list or as text. */
   async choose(row: RegExp): Promise<void> {
     if (!this.listShown()) return this.chooseText(row);

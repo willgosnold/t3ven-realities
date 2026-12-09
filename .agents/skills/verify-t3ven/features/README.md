@@ -42,6 +42,7 @@ server show), and `Gotchas`.
 - [The digest](digest.md): a card's first lines, then the digest service's four lines; and the card with the service down.
 - [Models](models.md): the phone page's Models section changes the ear's correction and the digest's model.
 - [Menus as text](menus.md): the cursor, rest over a menu, no rebuilds, and both paint paths.
+- [Swipes settle](settle.md): a burst of scroll events is one step or several by the hardware answer, the way round can turn, and pocket's Repeat swipes.
 - [Thread](thread.md): the live ticker, Interrupt, the reply outcome first and paged.
 - [Questions and approvals](decide.md): answer a question from its choices; allow a command.
 - [Actions and Quick reply](actions.md): the Actions list, Quick reply, learned phrases.

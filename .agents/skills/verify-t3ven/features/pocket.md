@@ -15,6 +15,8 @@ deck, menus, the ticker, typed words and speech, with the HUD drawn at phone siz
 - `pocket-unpaired`: the unpaired screen points at pocket's own Settings.
 - `pocket-drag`: a swipe dragged on steps again every 80 px, and dragging back steps back. Journey
   `pocket-drag`: one drag moves the deck three cards and a menu's highlight two rows.
+- `pocket-bursts`: Simulate's Repeat swipes sends every swipe step as three events and a scroll
+  after each page. Journey `settle-pocket` ([settle](settle.md)).
 
 ## How to get to it (user POV)
 
