@@ -34,7 +34,7 @@ function decodeRun(v: unknown): CheckRun | null {
   const found: Findings = {};
   for (const k of HARDWARE_KEYS) {
     const f = (raw as Record<string, unknown>)[k] as { value?: unknown; how?: unknown } | undefined;
-    if (typeof f?.value === "boolean") found[k] = { value: f.value, how: typeof f.how === "string" ? f.how : "" };
+    if (typeof f?.value === "boolean" || f?.value === null) found[k] = { value: f.value, how: typeof f.how === "string" ? f.how : "" };
   }
   return { at: r.at, surface: r.surface, found };
 }
@@ -61,9 +61,11 @@ const WHERE: Record<SurfaceKind, string> = { glasses: "the G2 glasses", pocket: 
 /** The switches in the order the check asks about them. */
 export const SWITCH_ORDER: readonly HardwareKey[] = CHECKED.map((c) => c.key);
 
+const said = (value: boolean | null) => (value === null ? "not answered" : value ? "yes" : "no");
+
 /** What the last check found, in one line: `Hold reaches the app: yes. Letting go arrives: no.` */
 export const summaryOf = (run: CheckRun): string =>
-  SWITCH_ORDER.filter((k) => run.found[k]).map((k) => `${SWITCHES[k].title}: ${run.found[k]!.value ? "yes" : "no"}.`).join(" ");
+  SWITCH_ORDER.filter((k) => run.found[k]).map((k) => `${SWITCHES[k].title}: ${said(run.found[k]!.value)}.`).join(" ");
 
 /**
  * The last check's table, to paste into an issue, with one row read live from the T3 machine: the
@@ -83,5 +85,13 @@ export const SWITCHES: Record<HardwareKey, { title: string; sub: string }> = {
   openMic: { title: "Mic can stay open", sub: "Audio keeps coming while the display is awake, so the app can listen for T-3PO's name. Off: the mic opens only when you talk." },
   rebuild: { title: "Page rebuilds are quick", sub: "Menus are the glasses' own lists, and a new list's highlight starts on its first row. Off: menus are text with a cursor, and a page that changes on its own redraws within 2 s." },
   release: { title: "Letting go arrives", sub: "The voice page says let go when done. Off: it says tap; a tap or 2 s of silence ends it." },
+  swipeNext: {
+    title: "Swipes go the way Even says",
+    sub: "The swipe Even calls down moves to the next row or card. Off: the app turns its swipes round. The glasses' own lists move their highlight themselves, and no switch turns them.",
+  },
+  swipeSteps: {
+    title: "A long swipe moves further",
+    sub: "A long swipe sends more events than a short one, so it moves several rows or cards. Off: one swipe moves one, however many events it sends.",
+  },
   update: { title: "Text updates are quick", sub: "Tickers and your words while you speak move every 0.3 s. Off: once a second." },
 };

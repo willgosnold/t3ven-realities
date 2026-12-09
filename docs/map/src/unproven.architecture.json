@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "What is unproven: 45 guesses, 4 more for Android",
+    "title": "What is unproven: 51 guesses, 4 more for Android",
     "output": "docs/map/unproven.html",
     "quality_profile": "showcase",
     "locale": "en",
@@ -37,7 +37,7 @@
     {
       "id": "gestures",
       "type": "security",
-      "label": "Gestures (4)",
+      "label": "Gestures (10)",
       "sublabel": "ring and temples",
       "row": 0,
       "col": 0,
@@ -45,22 +45,12 @@
         210,
         62
       ],
-      "explanation": "One swipe sends one scroll event: else Firmware lists move their own highlight. Plain hold reaches the app: else Talk rows on every screen (switch hold). Release event can go missing: else Silence or a tap ends the take (switch release). Ring and temples send the same gestures: else Each msg carries its source.",
+      "explanation": "A capture text body never overflows: else Firmware lists move their own highlight (switch rebuild). A hold's release can also arrive as a click: else Tap again. A lingering tap can arrive as a tap and a hold: else Double tap cancels the take. A page write can make the firmware send a scroll: else Swipe again (switch swipeSteps off). A swipe in a run can arrive as a tap: else Double tap backs out. One swipe can send several scroll events: else A burst is one step (switch swipeSteps). Swipe down sends SCROLL_BOTTOM_EVENT: else The app turns its swipes round (switch swipeNext). Plain hold reaches the app: else Talk rows on every screen (switch hold). Release event can go missing: else Silence or a tap ends the take (switch release). Ring and temples send the same gestures: else Each msg carries its source.",
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 45,
-          "end_line": 45
-        },
-        {
-          "path": "docs/ASSUMPTIONS.md",
-          "line": 47,
-          "end_line": 47
-        },
-        {
-          "path": "docs/ASSUMPTIONS.md",
-          "line": 50,
-          "end_line": 51
+          "line": 19,
+          "end_line": 57
         }
       ]
     },
@@ -79,18 +69,18 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 25,
-          "end_line": 25
+          "line": 30,
+          "end_line": 30
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 41,
-          "end_line": 41
+          "line": 46,
+          "end_line": 46
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 59,
-          "end_line": 60
+          "line": 65,
+          "end_line": 66
         }
       ]
     },
@@ -109,8 +99,8 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 29,
-          "end_line": 57
+          "line": 34,
+          "end_line": 63
         }
       ]
     },
@@ -129,8 +119,8 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 26,
-          "end_line": 46
+          "line": 31,
+          "end_line": 51
         }
       ]
     },
@@ -169,8 +159,8 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 27,
-          "end_line": 63
+          "line": 32,
+          "end_line": 69
         }
       ]
     },
@@ -189,8 +179,8 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 19,
-          "end_line": 62
+          "line": 22,
+          "end_line": 68
         }
       ]
     },
@@ -209,18 +199,18 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 40,
-          "end_line": 40
-        },
-        {
-          "path": "docs/ASSUMPTIONS.md",
-          "line": 43,
-          "end_line": 43
+          "line": 45,
+          "end_line": 45
         },
         {
           "path": "docs/ASSUMPTIONS.md",
           "line": 48,
           "end_line": 48
+        },
+        {
+          "path": "docs/ASSUMPTIONS.md",
+          "line": 53,
+          "end_line": 53
         }
       ]
     },
@@ -239,18 +229,18 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 31,
-          "end_line": 31
+          "line": 36,
+          "end_line": 36
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 33,
-          "end_line": 33
+          "line": 38,
+          "end_line": 38
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 44,
-          "end_line": 44
+          "line": 49,
+          "end_line": 49
         }
       ]
     },
@@ -270,18 +260,18 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 52,
-          "end_line": 52
+          "line": 58,
+          "end_line": 58
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 54,
-          "end_line": 54
+          "line": 60,
+          "end_line": 60
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 61,
-          "end_line": 61
+          "line": 67,
+          "end_line": 67
         }
       ]
     },
@@ -414,9 +404,15 @@
     },
     {
       "dot": "amber",
-      "title": "Gestures: 4",
+      "title": "Gestures: 10",
       "items": [
-        "One swipe sends one scroll event. Else: Firmware lists move their own highlight",
+        "A capture text body never overflows. Else: Firmware lists move their own highlight (switch rebuild)",
+        "A hold's release can also arrive as a click. Else: Tap again",
+        "A lingering tap can arrive as a tap and a hold. Else: Double tap cancels the take",
+        "A page write can make the firmware send a scroll. Else: Swipe again (switch swipeSteps off)",
+        "A swipe in a run can arrive as a tap. Else: Double tap backs out",
+        "One swipe can send several scroll events. Else: A burst is one step (switch swipeSteps)",
+        "Swipe down sends SCROLL_BOTTOM_EVENT. Else: The app turns its swipes round (switch swipeNext)",
         "Plain hold reaches the app. Else: Talk rows on every screen (switch hold)",
         "Release event can go missing. Else: Silence or a tap ends the take (switch release)",
         "Ring and temples send the same gestures. Else: Each msg carries its source"

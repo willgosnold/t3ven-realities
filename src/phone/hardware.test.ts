@@ -16,7 +16,7 @@ const run: CheckRun = {
 
 test("each surface starts with its own profile's answers: the G2 pessimistic where a wrong guess costs, pocket all true", async () => {
   expect(await loadHardware(memory(), "glasses", G2.hardware)).toEqual(unchecked(G2.hardware));
-  expect(G2.hardware).toEqual({ glyphs: false, hold: true, levels: false, openMic: false, rebuild: false, release: true, update: false });
+  expect(G2.hardware).toEqual({ glyphs: false, hold: true, levels: false, openMic: false, rebuild: false, release: true, swipeNext: true, swipeSteps: false, update: false });
   expect(await loadHardware(memory(), "pocket", POCKET.hardware)).toEqual(unchecked(POCKET.hardware));
 });
 

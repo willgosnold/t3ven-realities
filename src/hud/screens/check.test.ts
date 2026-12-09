@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { CHECK, CHECKED, report, verdict } from "../check.ts";
+import { CHECK, CHECKED, report, swipeFindings, verdict, type Heard } from "../check.ts";
 import { activeProfile, view } from "../loop.ts";
 import { layout, patch } from "../page.ts";
-import { G2, HARDWARE_KEYS, PROBE_HARDWARE } from "../../surface/profile.ts";
+import { G2, HARDWARE_KEYS, PROBE_HARDWARE, SETTLE } from "../../surface/profile.ts";
 import { top, type Effect, type Msg, type State } from "../state.ts";
 import { finished, items, live, run, textOf } from "./fixtures.ts";
 
@@ -11,7 +11,7 @@ const tap: Msg = { type: "tap", target: null };
 const hold: Msg = { type: "hold.start" };
 const release: Msg = { type: "hold.end" };
 const painted = (call: "rebuild" | "upgrade", ms: number): Msg => ({ type: "painted", call, ms });
-const due = (step: "release" | "rebuild" | "update" | "mic"): Msg => ({ type: "check.due", step });
+const due = (step: "release" | "rebuild" | "update" | "swipe" | "mic"): Msg => ({ type: "check.due", step });
 const pick = (state: State, label: RegExp): Msg => ({ type: "tap", target: items(view(state)).find((i) => label.test(i.label))?.target ?? null });
 const step = (state: State) => {
   const s = top(state);
@@ -90,11 +90,13 @@ describe("the first-day check", () => {
     expect(step(state)).toBe("levels");
     expect(view(state).hint).toBe("This bottom line is dim.");
     state = run(state, pick(state, /^No/)).state;
+    expect(step(state)).toBe("swipe");
+    state = run(state, due("swipe")).state;
     expect(step(state)).toBe("mic");
     const end = run(state, { type: "check.heard", frames: 597 }, due("mic"));
     expect(step(end.state)).toBe("done");
     const found = (saved(end.effects) as Extract<Effect, { type: "hardware.save" }>).found;
-    expect(verdict(found, G2.hardware)).toEqual({ glyphs: true, hold: true, levels: false, openMic: true, rebuild: false, release: true, update: false });
+    expect(verdict(found, G2.hardware)).toEqual({ glyphs: true, hold: true, levels: false, openMic: true, rebuild: false, release: true, swipeNext: true, swipeSteps: false, update: false });
     expect(textOf(view(end.state))).toContain("The switches are set.");
     expect(step(run(end.state, tap).state)).toBe("home");
   });
@@ -103,7 +105,7 @@ describe("the first-day check", () => {
     let { state } = toRebuild();
     state = run(state, due("rebuild"), due("update")).state;
     state = run(state, pick(state, /^Yes/)).state;
-    state = run(state, pick(state, /^No/)).state;
+    state = run(state, pick(state, /^No/), due("swipe")).state;
     expect([...state.issued.values()]).toContainEqual({ type: "check.mic", ms: CHECK.micMs });
     expect(textOf(view(run(state, { type: "check.heard", frames: 120 }).state))).toContain("120 of 600 frames");
     const short = top(run(state, { type: "check.heard", frames: 300 }, due("mic")).state);
@@ -137,8 +139,134 @@ describe("the first-day check", () => {
       "| Text update takes about 59 ms | Not checked |  | `update` unchanged |",
       "| Font has only ASCII | Not checked |  | `glyphs` unchanged |",
       "| Text brightness steps show | Not checked |  | `levels` unchanged |",
+      "| Swipe down sends SCROLL_BOTTOM_EVENT | Not checked |  | `swipeNext` unchanged |",
+      "| One swipe can send several scroll events | Not checked |  | `swipeSteps` unchanged |",
       "| The mic can stay open while the display is awake | Not checked |  | `openMic` unchanged |",
     ]);
+  });
+});
+
+/** Swipes `s` apart, each a burst of events `gap` ms apart: [edge, events, source?] per swipe. */
+function swipes(list: [("top" | "bottom"), number, ("ring" | "right" | "left")?][], gap = 80, s = 2_000): Heard[] {
+  return list.flatMap(([edge, n, source], i) => Array.from({ length: n }, (_, k): Heard => ({ kind: "scroll", edge, ...(source && { source }), at: i * s + k * gap })));
+}
+const SIX_SHORT_LONG: [("top" | "bottom"), number][] = [["bottom", 1], ["bottom", 1], ["bottom", 1], ["bottom", 3], ["bottom", 2], ["bottom", 4]];
+
+describe("the swipe step", () => {
+  /** From Now to the swipe step. */
+  const toSwipe = () => {
+    let { state } = toRebuild();
+    state = run(state, due("rebuild"), due("update")).state;
+    state = run(state, pick(state, /^Yes/)).state;
+    return run(state, pick(state, /^Yes/)).state;
+  };
+  const scroll = (edge: "top" | "bottom", at: number): Msg => ({ type: "scroll", edge, at });
+
+  test("asks for swipes towards the next line, never naming a direction, and counts them as they come", () => {
+    let state = toSwipe();
+    expect(step(state)).toBe("swipe");
+    expect(view(state).strip?.aside).toBe("7/8 Swipe");
+    expect(textOf(view(state))).toContain("Swipe towards the next line: three short swipes");
+    expect(textOf(view(state))).not.toMatch(/\b(up|down|forward|back)\b/i);
+    state = run(state, scroll("bottom", 0), scroll("bottom", 2000), scroll("bottom", 2080)).state;
+    expect(textOf(view(state))).toContain("Short swipes: 2 of 3.");
+    state = run(state, scroll("bottom", 4000), scroll("bottom", 6000)).state;
+    expect(textOf(view(state))).toContain("Now three long swipes the same way");
+    expect(textOf(view(state))).toContain("Long swipes: 1 of 3.");
+    expect([...state.issued.values()]).toContainEqual({ type: "check.timer", step: "swipe", ms: CHECK.swipeWaitMs });
+  });
+
+  test("waits a moment after the sixth swipe starts, then sets both answers from the raw events", () => {
+    let state = toSwipe();
+    for (const h of swipes(SIX_SHORT_LONG)) state = run(state, h.kind === "scroll" ? scroll(h.edge, h.at) : tap).state;
+    expect([...state.issued.values()]).toContainEqual({ type: "check.timer", step: "swipe", ms: CHECK.swipeSettleMs });
+    state = run(state, due("swipe")).state;
+    expect(step(state)).toBe("mic");
+    const s = top(state);
+    expect(s.kind === "check" && [s.found.swipeNext?.value, s.found.swipeSteps?.value]).toEqual([true, true]);
+  });
+
+  test("a tap while swiping is counted, not obeyed", () => {
+    let state = toSwipe();
+    state = run(state, scroll("bottom", 0), { type: "tap", target: null, at: 900 }).state;
+    expect(step(state)).toBe("swipe");
+    const s = top(run(state, due("swipe")).state);
+    expect(s.kind === "check" && s.found.swipeNext?.how).toContain("1 tap came while you only swiped");
+  });
+});
+
+describe("the swipe rule", () => {
+  const rule = (heard: Heard[]) => {
+    const f = swipeFindings(heard);
+    return { next: f.swipeNext?.value, steps: f.swipeSteps?.value, how: [f.swipeNext?.how, f.swipeSteps?.how] };
+  };
+
+  test("event 2 for the short swipes is next as Even says; event 1 turns swipes round", () => {
+    expect(rule(swipes(SIX_SHORT_LONG)).next).toBe(true);
+    const turned = rule(swipes(SIX_SHORT_LONG.map(([, n]) => ["top", n])));
+    expect(turned.next).toBe(false);
+    expect(turned.how[0]).toBe("the short swipes sent event 1 (Even's swipe up); 0 taps came while you only swiped");
+  });
+
+  test("yes on the count only when every short swipe sent one event and every long one more", () => {
+    expect(rule(swipes(SIX_SHORT_LONG))).toMatchObject({ steps: true });
+    expect(rule(swipes(SIX_SHORT_LONG)).how[1]).toBe("short swipes sent 1, 1, 1 events and long ones 3, 2, 4; yes is 1 for each short and 2 or more for each long; 0 taps came while you only swiped");
+  });
+
+  test("a short swipe that sent two events is no: a repeat cannot be told from a step", () => {
+    expect(rule(swipes([["bottom", 1], ["bottom", 2], ["bottom", 1], ["bottom", 3], ["bottom", 3], ["bottom", 3]])).steps).toBe(false);
+  });
+
+  test("a long swipe that sent one event is no: the count does not follow the length", () => {
+    expect(rule(swipes([["bottom", 1], ["bottom", 1], ["bottom", 1], ["bottom", 3], ["bottom", 1], ["bottom", 3]])).steps).toBe(false);
+  });
+
+  test("every swipe sending one event, or every swipe two, is no", () => {
+    expect(rule(swipes(SIX_SHORT_LONG.map(([e]) => [e, 1]))).steps).toBe(false);
+    expect(rule(swipes(SIX_SHORT_LONG.map(([e]) => [e, 2]))).steps).toBe(false);
+  });
+
+  test("too few swipes leave the count unanswered, and fewer than three the way round too", () => {
+    const five = rule(swipes(SIX_SHORT_LONG.slice(0, 5)));
+    expect([five.next, five.steps]).toEqual([true, null]);
+    expect(five.how[1]).toBe("5 swipes came, 6 are needed; 0 taps came while you only swiped");
+    const two = rule(swipes(SIX_SHORT_LONG.slice(0, 2)));
+    expect([two.next, two.steps]).toEqual([null, null]);
+    expect(two.how[0]).toBe("2 short swipes came, 3 are needed; 0 taps came while you only swiped");
+    expect(rule([])).toMatchObject({ next: null, steps: null });
+  });
+
+  test("a ring and a temple that disagree leave the way round unanswered and say what each sent", () => {
+    const mixed = rule(swipes([["bottom", 1, "ring"], ["top", 1, "right"], ["bottom", 1, "ring"], ["bottom", 2, "ring"], ["bottom", 2, "ring"], ["bottom", 2, "ring"]]));
+    expect(mixed.next).toBeNull();
+    expect(mixed.how[0]).toBe("the short swipes disagreed: the ring sent event 2 (Even's swipe down), the right temple sent event 1 (Even's swipe up); 0 taps came while you only swiped");
+    expect(mixed.steps).toBe(true);
+  });
+
+  test("a ring and a temple that agree answer it, and say where the swipes came from", () => {
+    const agreed = rule(swipes([["bottom", 1, "ring"], ["bottom", 1, "left"], ["bottom", 1, "ring"]]));
+    expect(agreed.next).toBe(true);
+    expect(agreed.how[0]).toBe("the short swipes sent event 2 (Even's swipe down) from the ring and the left temple; 0 taps came while you only swiped");
+  });
+
+  test("events further apart than the burst window are separate swipes; a swipe's way is its first event's", () => {
+    const apart = swipes([["bottom", 2]], SETTLE.burstMs + 1);
+    expect(rule(apart).how[0]).toContain("2 short swipes came");
+    const phantom: Heard[] = [{ kind: "scroll", edge: "bottom", at: 0 }, { kind: "scroll", edge: "top", at: 40 }, ...swipes([["bottom", 1], ["bottom", 1]], 80, 2000).map((h) => ({ ...h, at: h.at + 2000 }))];
+    expect(rule(phantom).next).toBe(true);
+  });
+
+  test("taps are counted in both answers and set neither", () => {
+    const tapped: Heard[] = [...swipes(SIX_SHORT_LONG), { kind: "tap", at: 900 }, { kind: "tap", at: 2900 }];
+    const r = rule(tapped);
+    expect([r.next, r.steps]).toEqual([true, true]);
+    expect(r.how.every((h) => h?.endsWith("; 2 taps came while you only swiped"))).toBe(true);
+  });
+
+  test("an unanswered finding keeps the switch and reads as such in the table", () => {
+    const found = swipeFindings([]);
+    expect(verdict(found, G2.hardware)).toEqual(G2.hardware);
+    expect(report(found, 0, "x")).toContain("| One swipe can send several scroll events | Not answered | 0 swipes came, 6 are needed; 0 taps came while you only swiped | `swipeSteps` unchanged |");
   });
 });
 

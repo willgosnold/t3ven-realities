@@ -17,7 +17,7 @@ import { HOME_MACHINE } from "../t3/types.ts";
 import { G2, type Hardware, type Profile } from "../surface/profile.ts";
 import type { Painted, SurfaceKind } from "../surface/surface.ts";
 import type { Digest } from "../digest/digest.ts";
-import type { CheckStep, Findings } from "./check.ts";
+import type { CheckStep, Findings, Heard } from "./check.ts";
 import type { Unpaired } from "../phone/state.ts";
 import type { VoiceProblem } from "../voice/problems.ts";
 import type { Page } from "./page.ts";
@@ -33,8 +33,11 @@ export type Screen =
   | { kind: "base" }
   /** The menu of a card on Now. */
   | { kind: "card"; threadId: ThreadId }
-  /** The first-day check. `samples`: the step's timings in ms so far. See ./check.ts. */
-  | { kind: "check"; step: CheckStep; found: Findings; samples: readonly number[] }
+  /**
+   * The first-day check. `samples`: the step's timings in ms so far. `heard`: the swipe step's
+   * gestures, as they arrived. See ./check.ts.
+   */
+  | { kind: "check"; step: CheckStep; found: Findings; samples: readonly number[]; heard: readonly Heard[] }
   /**
    * Now: one card of the deck. `at` is the card on screen, null for the base card after the last,
    * and the position it had when last shown, which a card that leaves hands to the one after it.
@@ -150,7 +153,8 @@ export type Msg =
   | { type: "rest.due"; id: number }
   /** The phone's rest settings, at launch and on every change. */
   | { type: "rest.settings"; settings: RestSettings }
-  | { type: "scroll"; edge: "top" | "bottom"; source?: Source }
+  /** `at`, on a scroll or a tap: when it arrived, in ms. Set only under the first-day check, which counts them raw. */
+  | { type: "scroll"; edge: "top" | "bottom"; source?: Source; at?: number }
   | { type: "t3.connection"; status: ConnectionStatus }
   /** The questions of a request, read when its card opened. Null: the request is no longer pending. */
   | { type: "t3.question"; requestId: RuntimeRequestId; questions: Question[] | null }
@@ -163,7 +167,7 @@ export type Msg =
   | { type: "t3.thread"; feed: ThreadFeed }
   /** T-3PO's Undo finished: the titles of the threads it stopped and archived, none when there was nothing to undo. */
   | { type: "t3po.undone"; threadId: ThreadId; titles: string[] }
-  | { type: "tap"; target: Target | null; source?: Source }
+  | { type: "tap"; target: Target | null; source?: Source; at?: number }
   /** Words the operator typed. They land on the voice screen's confirm page, bound where a hold would send them. */
   | { type: "typed"; text: string }
   /** The final text. `autoSend`: the operator asked on the phone to send without a tap. */

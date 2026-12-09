@@ -13,7 +13,8 @@ menu > Add to home screen makes it an app without the browser bar. Settings, on 
 phone page; it reads `Connected over your tailnet as <your login>`. Its Hardware card holds
 pocket's own answers, all true, since a browser is no guess; the glasses keep theirs apart. Its
 Simulate group makes pocket behave like the bad case of a guess, to feel a fallback before the
-glasses arrive. The pad takes tap, double tap, swipe and hold, and a swipe dragged on steps again every 80 px, back as well as on; a laptop's arrows, Enter, Escape and a held Space do the same. Words typed or
+glasses arrive: Repeat swipes sends each swipe as three events with a scroll after every page,
+as other apps report of the glasses; with A long swipe moves further off, a swipe still moves one row. The pad takes tap, double tap, swipe and hold, and a swipe dragged on steps again every 80 px, back as well as on; a laptop's arrows, Enter, Escape and a held Space do the same. Words typed or
 dictated into the field (Wispr Flow works there) wait on the confirm page like spoken ones.
 
 T-3PO for Android is the other way in before the glasses: notifications for every waiting card
@@ -207,8 +208,10 @@ and the gateway's path if you mounted it).
 ## Hardware checks
 
 First, the **first-day check**. On the phone page, Hardware > Run the check. The glasses walk
-six steps in about a minute: hold the ring and let go, watch two timings, and answer two
-questions by tap. It sets the Hardware switches itself, and the phone shows a table under Last
+eight steps in about two minutes: hold the ring and let go, watch two timings, answer two
+questions by tap, swipe three times short and three times long towards the next line, and talk
+for a minute. If the swipes find that a long swipe sends more events, a long swipe moves further
+from then on. It sets the Hardware switches itself, and the phone shows a table under Last
 check. Its last row says whether bob refused this app's requests over your tailnet, read from bob
 when the table is drawn. Tap Copy the table and paste it into an issue on this repo. Run it again with the temple
 instead of the ring if the two may differ.

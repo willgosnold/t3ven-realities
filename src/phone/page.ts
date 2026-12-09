@@ -343,7 +343,7 @@ function hardwareCard(h: HardwareSettings, refused: Refused[] | null): string {
       <h2>Hardware</h2>
       <p class="meta">Guesses about this device, each a switch, kept apart from any other device's. The first-day check finds the truth and sets them.</p>
       <div class="row" data-slot="check">
-        <div><div class="row-title">First-day check</div><div class="row-sub">About a minute on the glasses: one step per guess.</div></div>
+        <div><div class="row-title">First-day check</div><div class="row-sub">About two minutes on the glasses: one step per guess.</div></div>
         <button class="chip" data-action="check-run">Run the check</button>
       </div>
       ${last}

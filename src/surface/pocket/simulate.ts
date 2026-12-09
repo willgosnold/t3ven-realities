@@ -5,6 +5,11 @@ import type { Gesture } from "../profile.ts";
 import type { PadGesture } from "./pad.ts";
 
 export interface Simulate {
+  /**
+   * Each swipe step arrives as a burst of scroll events, and the firmware sends a scroll after
+   * each page lands, as other apps report of the glasses (`BURST`).
+   */
+  bursts: boolean;
   /** The pad and the keys send no holds, as when the glasses keep a plain hold for the system menu. */
   dropHolds: boolean;
   /** A hold starts but its release never arrives. */
@@ -15,7 +20,14 @@ export interface Simulate {
   updateMs: number;
 }
 
-export const NO_SIMULATE: Simulate = { dropHolds: false, dropReleases: false, rebuildMs: 0, updateMs: 0 };
+export const NO_SIMULATE: Simulate = { bursts: false, dropHolds: false, dropReleases: false, rebuildMs: 0, updateMs: 0 };
+
+/**
+ * The bad case of a swipe on the glasses: three events 80 ms apart, and a scroll the firmware
+ * sends 30 ms after a page lands. Which way that scroll goes is nobody's report; it is event 1
+ * here, so a swipe towards the next line meets it head on.
+ */
+export const BURST = { events: 3, gapMs: 80, phantomMs: 30, phantomEdge: "top" } as const;
 
 /** The delays the Settings sheet offers, in ms. */
 export const SIMULATE_CHOICES = { rebuildMs: [0, 500, 1000, 2000], updateMs: [0, 200, 500, 1000] } as const;
@@ -29,6 +41,7 @@ export function decodeSimulate(raw: string | null): Simulate {
   } catch {}
   const ms = (x: unknown, choices: readonly number[]) => (choices.includes(x as number) ? (x as number) : 0);
   return {
+    bursts: v.bursts === true,
     dropHolds: v.dropHolds === true,
     dropReleases: v.dropReleases === true,
     rebuildMs: ms(v.rebuildMs, SIMULATE_CHOICES.rebuildMs),
@@ -43,6 +56,13 @@ export function simulatedGestures(gestures: readonly Gesture[], sim: Simulate): 
 
 /** Whether a pad gesture survives the simulation, before the profile has its say. */
 export const survives = (g: PadGesture, sim: Simulate): boolean => !(g === "hold.end" && sim.dropReleases);
+
+/** When each event of a pad gesture arrives, in ms after the first: a swipe step's burst, or the gesture alone. */
+export const echoesOf = (g: PadGesture, sim: Simulate): number[] =>
+  sim.bursts && (g === "next" || g === "previous") ? Array.from({ length: BURST.events }, (_, i) => i * BURST.gapMs) : [0];
+
+/** The scroll the firmware sends after a page lands, or null when bursts are off. */
+export const phantomOf = (sim: Simulate): { ms: number; edge: "top" | "bottom" } | null => (sim.bursts ? { ms: BURST.phantomMs, edge: BURST.phantomEdge } : null);
 
 /** How late a paint shows: a rebuild by `rebuildMs`, a text update by `updateMs`. */
 export const delayOf = (call: "rebuild" | "upgrade", sim: Simulate): number => (call === "rebuild" ? sim.rebuildMs : sim.updateMs);

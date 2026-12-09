@@ -10,6 +10,7 @@ import type { VoiceProblem } from "../voice/problems.ts";
 import { TranscriberError, type OpenOptions, type Transcriber, type TranscriberErrorKind } from "../voice/transcriber.ts";
 import { createDrivers, run } from "./drivers.ts";
 import { createStreams } from "../surface/surface.ts";
+import { G2 } from "../surface/profile.ts";
 import { VOICE_LIMITS } from "./voice.ts";
 
 const FRAME = new Uint8Array(3200);
@@ -253,7 +254,7 @@ describe("what reaches the screen", () => {
 });
 
 describe("listening for the name while the display is awake", () => {
-  const on: Msg[] = [{ type: "hardware", hardware: { glyphs: false, hold: true, levels: false, openMic: true, rebuild: false, release: true, update: false } }, { type: "listen.name", on: true }];
+  const on: Msg[] = [{ type: "hardware", hardware: { ...G2.hardware, openMic: true } }, { type: "listen.name", on: true }];
 
   test("the mic opens for the ear's wake mode, and the frames go to it", async () => {
     const a = app();

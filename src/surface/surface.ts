@@ -59,6 +59,11 @@ export interface Surface {
    * at once; the surface sends the cheapest update it can.
    */
   paint(page: Page, profile: Profile): void;
+  /**
+   * Whether gestures arrive through the glasses' firmware, whose phantom scrolls and stray clicks
+   * `settle` drops. Pocket: only while its Simulate group sends them.
+   */
+  firmware(): boolean;
   /** Starts sending input. Call once. */
   listen(events: SurfaceEvents): void;
   /** Opens or closes the mic. Frames arrive on `streams.audio`. Resolves false when the device refuses. */

@@ -240,17 +240,26 @@ const ROWS: SheetState[] = [
   { name: "check-rebuild", label: "Check: timing rebuilds", state: () => checking(full(), TAP, { type: "hold.start" }, { type: "hold.end" }, { type: "painted", call: "rebuild", ms: 40 }) },
   { name: "check-update", label: "Check: timing updates", state: () => checking(full(), TAP, TAP, { type: "check.due", step: "rebuild" }, { type: "painted", call: "upgrade", ms: 40 }) },
   { name: "check-glyphs", label: "Check: glyphs", state: () => checking(full(), TAP, TAP, { type: "check.due", step: "rebuild" }, { type: "check.due", step: "update" }) },
+  { name: "check-swipe", label: "Check: short swipes", state: () => msgs(toSwipe(), ...swiped([1, 1])) },
+  { name: "check-swipe-long", label: "Check: long swipes", state: () => msgs(toSwipe(), ...swiped([1, 1, 1, 3])) },
   {
     name: "check-done",
     label: "Check: done",
-    state: () => {
-      const glyphs = checking(full(), TAP, { type: "hold.start" }, { type: "hold.end" }, { type: "check.due", step: "rebuild" }, { type: "check.due", step: "update" });
-      const yes = (state: State): Msg => ({ type: "tap", target: { kind: "check", step: (top(state) as { step: CheckStep }).step, answer: true } });
-      const levels = msgs(glyphs, yes(glyphs));
-      return msgs(levels, yes(levels));
-    },
+    state: () => msgs(toSwipe(), ...swiped([1, 1, 1, 3, 2, 3]), { type: "check.due", step: "swipe" }, { type: "check.heard", frames: 597 }, { type: "check.due", step: "mic" }),
   },
 ];
+
+/** The first-day check at its swipe step, every step before it answered yes. */
+function toSwipe(): State {
+  const glyphs = checking(full(), TAP, { type: "hold.start" }, { type: "hold.end" }, { type: "check.due", step: "rebuild" }, { type: "check.due", step: "update" });
+  const yes = (state: State): Msg => ({ type: "tap", target: { kind: "check", step: (top(state) as { step: CheckStep }).step, answer: true } });
+  const levels = msgs(glyphs, yes(glyphs));
+  return msgs(levels, yes(levels));
+}
+
+/** Swipes towards the next line, 2 s apart, each sending `events` scroll events 80 ms apart. */
+const swiped = (events: number[]): Msg[] =>
+  events.flatMap((n, i) => Array.from({ length: n }, (_, k): Msg => ({ type: "scroll", edge: "bottom", at: i * 2000 + k * 80 })));
 
 /** Every row on pocket's profile, except a row that names its own. */
 export const SHEET: SheetState[] = ROWS.map((row) => ({ ...row, state: () => ({ ...row.state(), profile: row.profile ?? POCKET }) }));

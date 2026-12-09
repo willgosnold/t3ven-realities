@@ -1,16 +1,17 @@
 // The first-day check: one step per hardware guess, each asking the operator to do one thing and
 // answering itself where it can. It sees whether a hold and its release arrive, times page
-// rebuilds and text updates as they land, and asks by tap what the operator reads in the glyph
-// and brightness samples. At the end the phone sets the switches. While it is on top the app
-// paints with every answer optimistic (`activeProfile`), so nothing it probes is filtered out.
-import { CHECK, CHECK_STEPS, heard, timed, verdict, type CheckStep, type Findings } from "../check.ts";
+// rebuilds and text updates as they land, asks by tap what the operator reads in the glyph
+// and brightness samples, and counts the scroll events of short and long swipes. At the end the
+// phone sets the switches. While it is on top the app paints with every answer optimistic
+// (`activeProfile`) and its gestures skip `settle`, so nothing it probes is filtered out.
+import { CHECK, CHECK_STEPS, heard, swipeFindings, swipesOf, timed, verdict, type CheckStep, type Findings } from "../check.ts";
 import type { Item, Page } from "../page.ts";
 import { pop, replace, type Effect, type Msg, type Screen, type ScreenModule, type State, type Step } from "../state.ts";
 import { MIC_DOT } from "../text.ts";
 
 type Check = Extract<Screen, { kind: "check" }>;
 
-export const startCheck = (): Check => ({ kind: "check", step: "intro", found: {}, samples: [] });
+export const startCheck = (): Check => ({ kind: "check", step: "intro", found: {}, samples: [], heard: [] });
 
 /** Steps that answer a guess, numbered for the strip. */
 const NUMBERED: readonly CheckStep[] = CHECK_STEPS.filter((s) => s !== "intro" && s !== "done");
@@ -31,7 +32,7 @@ function face(state: State, s: Check): Page {
   const f = verdict(s.found, state.profile.hardware);
   switch (s.step) {
     case "intro":
-      return text(s, "", "Seven steps, about two minutes. Each asks you to do one thing.\nAt the end the phone sets its Hardware switches.", "Tap to start. Double tap leaves.");
+      return text(s, "", "Eight steps, about two minutes. Each asks you to do one thing.\nAt the end the phone sets its Hardware switches.", "Tap to start. Double tap leaves.");
     case "hold":
       return text(s, "Hold", "Hold the ring for a second, then let go.\n\nIf the system menu opens instead, close it, then tap.", "Hold, or tap if a hold does nothing.");
     case "release":
@@ -54,6 +55,17 @@ function face(state: State, s: Check): Page {
         body: { kind: "menu", detail: "The top and bottom lines are dim.\nDo they look dimmer than this line?", items: answers(s, "Yes, dimmer", "No, the same") },
         hint: "This bottom line is dim.",
       };
+    case "swipe": {
+      // Never a physical direction: a temple and the ring may disagree about which way is down.
+      const n = swipesOf(s.heard).length;
+      const body =
+        n < CHECK.shortSwipes
+          ? `Swipe towards the next line: three short swipes, the same way each time.\n\nShort swipes: ${n} of ${CHECK.shortSwipes}.`
+          : n < CHECK.shortSwipes + CHECK.longSwipes
+            ? `Now three long swipes the same way, each as long as you can make it.\n\nLong swipes: ${n - CHECK.shortSwipes} of ${CHECK.longSwipes}.`
+            : "Six swipes. Counting their events.";
+      return text(s, "Swipe", body, "Double tap leaves.");
+    }
     case "mic":
       // Talk, so a device that sends nothing for silence still shows whether audio keeps coming.
       return text(s, "Mic", `The mic stays open for a minute. Keep talking, or read anything aloud.\n\n${s.samples[0] ?? 0} of ${CHECK.micMs / 100} frames so far.`, "Double tap leaves.");
@@ -62,7 +74,7 @@ function face(state: State, s: Check): Page {
       return text(
         s,
         "Done",
-        `Hold ${yes(f.hold)}   Release ${yes(f.release)}   Rebuild quick ${yes(f.rebuild)}\nUpdate quick ${yes(f.update)}   Accents ${yes(f.glyphs)}   Dim ${yes(f.levels)}\nOpen mic ${yes(f.openMic)}\n\nThe switches are set. The phone shows the table to paste.`,
+        `Hold ${yes(f.hold)}   Release ${yes(f.release)}   Rebuild quick ${yes(f.rebuild)}\nUpdate quick ${yes(f.update)}   Accents ${yes(f.glyphs)}   Dim ${yes(f.levels)}\nSwipe as Even ${yes(f.swipeNext)}   Long swipe further ${yes(f.swipeSteps)}\nOpen mic ${yes(f.openMic)}\n\nThe switches are set. The phone shows the table to paste.`,
         "Tap or double tap to leave.",
       );
     }
@@ -74,7 +86,7 @@ const next = (step: CheckStep): CheckStep => CHECK_STEPS[CHECK_STEPS.indexOf(ste
 /** Moves on with what this step found. Reaching the end saves the switches. */
 function advance(state: State, s: Check, found: Findings, to: CheckStep = next(s.step)): Step {
   const effects: Effect[] = to === "done" ? [{ type: "hardware.save", found }] : [];
-  return { state: replace(state, { kind: "check", step: to, found, samples: [] }), effects };
+  return { state: replace(state, { kind: "check", step: to, found, samples: [], heard: [] }), effects };
 }
 
 const nothing = (state: State): Step => ({ state, effects: [] });
@@ -120,6 +132,11 @@ export const check: ScreenModule<Check> = {
         const how = s.step === "glyphs" ? (t.answer ? "you read line 2 whole" : "you saw gaps in line 2") : t.answer ? "you saw the dim lines dimmer" : "you saw every line alike";
         return advance(state, s, { ...found, [s.step]: { value: t.answer, how } });
       }
+      case "swipe":
+        if (msg.type === "check.due" && msg.step === "swipe") return advance(state, s, { ...found, ...swipeFindings(s.heard) });
+        if (msg.type === "scroll") return { state: replace(state, { ...s, heard: [...s.heard, { kind: "scroll", edge: msg.edge, ...(msg.source && { source: msg.source }), at: msg.at ?? 0 }] }), effects: [] };
+        if (msg.type === "tap") return { state: replace(state, { ...s, heard: [...s.heard, { kind: "tap", at: msg.at ?? 0 }] }), effects: [] };
+        return nothing(state);
       case "mic":
         if (msg.type === "check.heard") return { state: replace(state, { ...s, samples: [msg.frames] }), effects: [] };
         if (msg.type === "check.due" && msg.step === "mic") return advance(state, s, { ...found, openMic: heard(s.samples[0] ?? 0) });
@@ -132,6 +149,10 @@ export const check: ScreenModule<Check> = {
   wants(_state, s) {
     if (s.step === "release") return [{ type: "check.timer", step: "release", ms: CHECK.releaseWaitMs }];
     if (s.step === "rebuild" || s.step === "update") return [{ type: "check.timer", step: s.step, ms: CHECK.timingWaitMs }];
+    if (s.step === "swipe") {
+      const all = swipesOf(s.heard).length >= CHECK.shortSwipes + CHECK.longSwipes;
+      return [{ type: "check.timer", step: "swipe", ms: all ? CHECK.swipeSettleMs : CHECK.swipeWaitMs }];
+    }
     if (s.step === "mic") return [{ type: "check.mic", ms: CHECK.micMs }];
     return [];
   },

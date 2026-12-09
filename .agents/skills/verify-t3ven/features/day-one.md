@@ -9,7 +9,7 @@ pocket behave like the bad case of a guess.
 
 ## Sub-features
 
-- `switches`: the seven Hardware switches on the phone page, each with one sentence.
+- `switches`: the nine Hardware switches on the phone page, each with one sentence.
 - `check-sim`: the check in the simulator, where holds and releases arrive and paints are quick.
 - `check-pocket`: the check in pocket with two bad cases simulated, which it finds.
 - `report`: the phone's Last check summary and the table to copy.
@@ -19,7 +19,7 @@ pocket behave like the bad case of a guess.
 ## How to get to it (user POV)
 
 - Phone page (or pocket's Settings) > Hardware > Run the check; then the glasses.
-- Pocket's Settings > Simulate: Drop holds, Drop releases, Delay rebuilds, Delay text updates.
+- Pocket's Settings > Simulate: Repeat swipes, Drop holds, Drop releases, Delay rebuilds, Delay text updates.
 
 ## Driving it with verify.ts
 
@@ -32,11 +32,12 @@ Preconditions:
 - The ear's models: `day-one` is an ear journey so the simulator's mic feeder runs during the hold.
 - Chromium's headless shell, for `day-one-pocket` (see `pocket.md`).
 
-- **Start.** Phone `Run the check`: the glasses show `First-day check` and `Seven steps, about two minutes`. Shot `check-intro`.
-- **Hold.** `click`: `1/7 Hold`. `long_press`: `2/7 Release`, `long_press_release`: `3/7 Rebuild`. Shots `check-hold`, `check-rebuild`.
-- **Timings.** No input: `4/7 Update`, then `5/7 Glyphs` within 15 s.
+- **Start.** Phone `Run the check`: the glasses show `First-day check` and `Eight steps, about two minutes`. Shot `check-intro`.
+- **Hold.** `click`: `1/8 Hold`. `long_press`: `2/8 Release`, `long_press_release`: `3/8 Rebuild`. Shots `check-hold`, `check-rebuild`.
+- **Timings.** No input: `4/8 Update`, then `5/8 Glyphs` within 15 s.
 - **Answers.** Choose `Yes, line 2 is whole`, then `Yes, dimmer`. Shots `check-glyphs`, `check-levels`.
-- **Mic.** `7/7 Mic`: the mic held open a minute while the operator talks, `N of 600 frames so far`. Shot `check-mic`. In the simulator the journey plays `run-tests-commit.wav` every 4.5 s, since the simulator sends no frames for silence (a minute of quiet counted 0). Even with speech it passed on 414 of 600 frames, about 70% of real time, so in the simulator Done says `Open mic no`. Pocket's fake mic sends a tone all along: `Open mic yes`.
+- **Swipe.** `7/8 Swipe`, `Swipe towards the next line`. Shot `check-swipe`. Three `down`s, one event each: `Now three long swipes`. Then three long swipes: in the simulator `j.burst("down", 3, 80)`, three events 80 ms apart; in pocket `j.drag(-190)`, three pad steps. Done says `Swipe as Even yes   Long swipe further yes`.
+- **Mic.** `8/8 Mic`: the mic held open a minute while the operator talks, `N of 600 frames so far`. Shot `check-mic`. In the simulator the journey plays `run-tests-commit.wav` every 4.5 s, since the simulator sends no frames for silence (a minute of quiet counted 0). Even with speech it passed on 414 of 600 frames, about 70% of real time, so in the simulator Done says `Open mic no`. Pocket's fake mic sends a tone all along: `Open mic yes`.
 - **Done.** `Hold yes   Release yes   Rebuild quick yes` in the simulator; `Release no ... Rebuild quick no` in pocket. Shot `check-done`.
 - **Phone.** `Last check` names each answer (`Letting go arrives: no.`). Shot `phone-switches-set`.
 
@@ -59,3 +60,6 @@ Preconditions:
 - The simulator draws accents and dims level 2, so its answers are yes. Real glasses may differ:
   that is the point of running it there.
 - The table says `on the G2 glasses` for the simulator too: both run the Even surface.
+- The simulator sends one event per `down`, so its long swipes are the rig's bursts. What the
+  glasses send for a long swipe is what the step is for. The check sees every event raw: its
+  gestures skip `settle` in `startApp`.

@@ -275,7 +275,7 @@ model and reasoning level are a setting there, kept on the T-3PO thread itself.
 
 ## First-day check
 
-    First-day check                         1/6 Hold
+    First-day check                         1/8 Hold
     ----------------------------------------------
     Hold the ring for a second, then let go.
 
@@ -288,9 +288,17 @@ model and reasoning level are a setting there, kept on the T-3PO thread itself.
   3 s without it is no), Rebuild (six rebuilds timed as they land, a list and a text page in
   turn; a median of 250 ms or less is quick), Update (eight text updates; 150 ms or less is
   quick), Glyphs (`Is line 2 whole, like line 1?`, by tap), Brightness (`Do they look dimmer
-  than this line?`, by tap) and Mic (the mic held open a minute; 540 of 600 frames or more is
-  yes). Then Done lists the answers.
-- It paints with every answer on, so a hold reaches it and line 2 keeps its accents.
+  than this line?`, by tap), Swipe (three short swipes towards the next line, then three long
+  ones; see below) and Mic (the mic held open a minute; 540 of 600 frames or more is yes). Then
+  Done lists the answers.
+- Swipe never names a direction, since a temple and the ring may disagree about which way is
+  down. It groups the raw scroll events into swipes by a 300 ms quiet gap. The event the short
+  swipes start with is next (`swipeNext`). Each short swipe sending one event and each long one
+  two or more is yes for `swipeSteps`, anything else no. Fewer than six swipes, or short swipes
+  that disagree, leave an answer unchanged, and the table says why. Taps while swiping are
+  counted in the table and set nothing. It waits 1.5 s after the sixth swipe starts, or 45 s in all.
+- It paints with every answer on, so a hold reaches it and line 2 keeps its accents. Its
+  gestures skip settling (`src/surface/settle.ts`), so the swipe step counts every event.
 - Done sends the answers to the phone, which sets the switches and shows `Last check`: a one-line
   summary and the table to paste into an issue. Double tap leaves at any step and saves nothing.
 

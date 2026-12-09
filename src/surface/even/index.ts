@@ -22,6 +22,7 @@ export async function evenSurface(log: (msg: string) => void): Promise<Surface> 
     store,
     streams,
     paint: (page, profile) => renderer.paint(page, profile),
+    firmware: () => true,
     listen(events) {
       painted = events.painted;
       bridge.onEvenHubEvent((e) => {

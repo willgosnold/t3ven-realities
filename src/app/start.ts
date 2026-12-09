@@ -4,8 +4,8 @@ import type { Ear } from "../config/ear.ts";
 import { ALLOWED_ORIGINS, parseOrigin, TAILNET_ORIGIN } from "../config/pairing.ts";
 import type { DevEnv } from "../config/session.ts";
 import { activeProfile, paintsAtOnce, update, view } from "../hud/loop.ts";
-import { layout, PACE, paintWait, type Container, type Page } from "../hud/page.ts";
-import type { Profile } from "../surface/profile.ts";
+import { layout, PACE, paintWait, patch, type Container, type Page } from "../hud/page.ts";
+import { SETTLE, SETTLE_DIRECT, type Profile } from "../surface/profile.ts";
 import { initialState, top, type Msg, type Screen, type State } from "../hud/state.ts";
 import { startPhone, type PhoneApp } from "../phone/app.ts";
 import { saveRest } from "../phone/rest.ts";
@@ -23,6 +23,7 @@ import { digestWatcher } from "../digest/client.ts";
 import { suggestionsOn } from "../t3/suggestion.ts";
 import { createLink, liveStatus, NAV_KEY, readNav, saveNav } from "./boot.ts";
 import type { Streams, Surface } from "../surface/surface.ts";
+import { settle, UNSETTLED } from "../surface/settle.ts";
 import { createDrivers, run } from "./drivers.ts";
 import { createMachines, type Machines } from "./machines.ts";
 import { listMachines, pairMachine } from "../config/machines.ts";
@@ -77,6 +78,9 @@ export async function startApp(surface: Surface): Promise<App> {
   let paintedAt = 0;
   /** The layout last sent, so a data paint knows whether it would rebuild. */
   let sent: Container[] | null = null;
+  /** What `settle` remembers, and when a page last went to the surface or landed there, in `performance.now()` ms. */
+  let settled = UNSETTLED;
+  let wroteAt = -Infinity;
 
   /**
    * Input paints at once. Data paints at the pace the hardware answers allow: every 0.3 s, once a
@@ -87,6 +91,7 @@ export async function startApp(surface: Surface): Promise<App> {
     clearTimeout(timer);
     timer = undefined;
     paintedAt = Date.now();
+    if (patch(sent, next).kind !== "none") wroteAt = performance.now();
     sent = next;
     surface.paint(page, profile);
   };
@@ -270,10 +275,20 @@ export async function startApp(surface: Surface): Promise<App> {
   };
   setInterval(() => void machines?.refresh(), MACHINES_EVERY_MS);
   surface.listen({
-    input: dispatch,
+    input(msg) {
+      const now = performance.now();
+      // The first-day check counts gestures as they arrived, so they skip settling and carry their time.
+      if (top(state).kind === "check") return dispatch(msg.type === "scroll" || msg.type === "tap" ? { ...msg, at: now } : msg);
+      const step = settle(settled, msg, { now, wroteAt }, state.profile.hardware, surface.firmware() ? SETTLE : SETTLE_DIRECT);
+      settled = step.settled;
+      if (step.msg) dispatch(step.msg);
+    },
     wake,
     // Only the first-day check times paints, so the loop hears of them only while it runs.
-    painted: (p) => top(state).kind === "check" && dispatch({ type: "painted", ...p }),
+    painted(p) {
+      wroteAt = performance.now();
+      if (top(state).kind === "check") dispatch({ type: "painted", ...p });
+    },
   });
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") wake("visible");
