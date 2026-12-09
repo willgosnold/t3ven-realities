@@ -337,6 +337,7 @@ export function startGateway(opts: GatewayOptions): Gateway {
     const to = known.find((m) => m.id.toLowerCase() === named || m.label.toLowerCase() === named);
     if (!to) throw new HttpError(404, `no machine ${body?.to as string} in the deck`);
     if (to.id === (t.machine?.id ?? HOME_MACHINE)) throw new HttpError(409, `it is on ${to.label} already`);
+    if (t.tags?.includes(opts.t3poName)) throw new HttpError(409, "T-3PO lives on the home machine");
     const out = await moveThread(clientFor(threadId), threadId, to.id === HOME_MACHINE ? { label: to.label } : { environmentId: to.id, label: to.label });
     if (out.kind === "refused") throw new HttpError(409, out.why);
     return out.kind === "moved" ? { result: "moved", to: out.to, movedThreadId: out.threadId } : { result: "moving", to: out.to };

@@ -25,6 +25,17 @@ describe("Move on a card's menu", () => {
     expect(seen.sort()).toEqual([["b1", ["Move to elitebook"]], ["l1", ["Move to bob"]]]);
   });
 
+  test("T-3PO's card offers none: T-3PO lives on the home machine", () => {
+    const withT3po = run(both(bobOnly()), shellOf(BOB, [snapshot(11, [finished("b1"), finished("t3po", { title: "T-3PO", tags: ["T-3PO"] })])])).state;
+    let state = withT3po;
+    for (let i = 0; i < 3; i++) {
+      const card = top(run(state, tap).state);
+      if (card.kind === "card" && card.threadId === "t3po") return expect(labels(view(run(state, tap).state)).filter((l) => l.startsWith("Move"))).toEqual([]);
+      state = run(state, prev).state;
+    }
+    throw new Error("never reached T-3PO's card");
+  });
+
   test("the menu never opens on it: a tap moves only what the operator moved the cursor onto", () => {
     const menu = view(run(both(bobOnly()), tap).state);
     expect(items(menu)[startRow(items(menu))]?.label).not.toMatch(/^Move/);

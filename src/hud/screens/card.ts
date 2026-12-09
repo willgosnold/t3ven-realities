@@ -18,9 +18,9 @@ const SEND = "Send ";
 /** Whether the thread still has a card on Now. Its menu, and the snooze choices under it, live only that long. */
 export const onDeck = (state: State, threadId: ThreadId): boolean => deck(state).some((t) => t.id === threadId);
 
-/** The other machines awake in the deck, where the thread could go. None while the deck has one machine. */
+/** The other machines awake in the deck, where the thread could go. None while the deck has one machine, and none for T-3PO, which lives on the home machine. */
 function movesFor(state: State, t: ThreadShell): Machine[] {
-  if (state.machines.size < 2) return [];
+  if (state.machines.size < 2 || isT3po(t)) return [];
   const here = t.machine?.id ?? HOME_MACHINE;
   return [...state.machines.values()].map((m) => m.machine).filter((m) => m.id !== here);
 }
