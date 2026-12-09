@@ -32,7 +32,7 @@ export interface Reviser {
 /** The CLI's name for each Claude model the operator can pick, here and in the digest service. */
 export const CLAUDE_MODEL_IDS = { haiku: "claude-haiku-5-5", sonnet: "claude-sonnet-5-5", opus: "claude-opus-5-5" } as const;
 
-export type On = Correction & { model: keyof typeof CLAUDE_MODEL_IDS };
+type On = Correction & { model: keyof typeof CLAUDE_MODEL_IDS };
 
 export const REVISION_SYSTEM = [
   "You clean up speech-to-text transcripts of a software developer talking to their coding agents.",
