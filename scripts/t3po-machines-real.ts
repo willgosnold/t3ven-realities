@@ -172,7 +172,7 @@ await idle(home, arrived.id);
 const landed = status(home, arrived.id).worktreePath;
 say(`on home it is ${arrived.id}, in ${landed ? "a worktree" : "no worktree"}`);
 check("move: the uncommitted MOVED.md came along", !!landed && readFileSync(join(landed, "MOVED.md"), "utf8").includes("made on the laptop"));
-check("move: the laptop's copy left the laptop's shell", await until("laptop copy gone", () => !threadsOn("laptop").some((t) => t.id === launched.threadId), 30_000).then(() => true, () => false));
+check("move: the laptop's copy reads departed, continuing as the thread on home", await until("laptop copy departed", () => threadsOn("laptop").find((t) => t.id === launched.threadId)?.continuesAs === arrived.id, 30_000).then(() => true, () => false));
 
 // 3. The laptop asleep.
 onLaptop.close();
