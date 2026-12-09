@@ -123,7 +123,7 @@ export async function startApp(surface: Surface): Promise<App> {
     if (state.shell.sequence >= 0) {
       const t3po = findT3po(homeThreads(), t3poName);
       phone?.t3poModel(t3po?.model ?? null);
-      phone?.t3poLaunched(t3po ? launchCandidates(t3po, homeThreads()).map((t) => t.title) : []);
+      phone?.t3poLaunched(t3po ? launchCandidates(t3po, homeThreads()).map((t) => (t.machine?.label ? `${t.title}  [${t.machine.label}]` : t.title)) : []);
     }
     keepNav();
   }
