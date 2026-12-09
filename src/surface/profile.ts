@@ -31,6 +31,17 @@ export interface Hardware {
   readonly rebuild: boolean;
   /** The release after a hold arrives. Read for the hint: `Let go when done`, else `Tap when done`. */
   readonly release: boolean;
+  /**
+   * `SCROLL_BOTTOM_EVENT` is the swipe towards the next row or card, as Even's docs say. False:
+   * the app turns the two round before the loop sees them. A firmware list moves its own
+   * highlight, and no answer turns that round.
+   */
+  readonly swipeNext: boolean;
+  /**
+   * A long swipe sends more scroll events than a short one, so every event of a burst is a step
+   * and a long swipe moves several rows or cards. False: a burst is one step (`settle`).
+   */
+  readonly swipeSteps: boolean;
   /** An in-place text update is quick. False: tickers and words while speaking repaint less often. */
   readonly update: boolean;
 }
@@ -38,10 +49,13 @@ export interface Hardware {
 export type HardwareKey = keyof Hardware;
 
 /** Alphabetical, the order the phone lists them in. */
-export const HARDWARE_KEYS: readonly HardwareKey[] = ["glyphs", "hold", "levels", "openMic", "rebuild", "release", "update"];
+export const HARDWARE_KEYS: readonly HardwareKey[] = ["glyphs", "hold", "levels", "openMic", "rebuild", "release", "swipeNext", "swipeSteps", "update"];
 
-/** Everything optimistic: the first-day check paints with it, so it can see what really arrives. */
-export const PROBE_HARDWARE: Hardware = { glyphs: true, hold: true, levels: true, openMic: true, rebuild: true, release: true, update: true };
+/**
+ * Everything optimistic: the first-day check paints with it, so it can see what really arrives.
+ * Its gestures skip `settle` as well, so the swipe step counts every event the glasses send.
+ */
+export const PROBE_HARDWARE: Hardware = { glyphs: true, hold: true, levels: true, openMic: true, rebuild: true, release: true, swipeNext: true, swipeSteps: true, update: true };
 
 /**
  * How a menu's rows paint. `list`: a firmware list, which moves its own highlight but costs a
@@ -77,8 +91,8 @@ export interface Profile {
   /** Advance width in px of each ASCII char from 32 to 126, in order. */
   readonly advance: readonly number[];
   /**
-   * The gestures the device can send. A description, not a filter: the Even surface passes on
-   * whatever the glasses send, and only pocket's Simulate drops one from this list.
+   * The gestures the device can send. A description, not a filter: `settle` drops only repeats,
+   * and only pocket's Simulate drops one from this list.
    */
   readonly gestures: readonly Gesture[];
   /** The answers the device starts with, before the operator or the first-day check sets any. */
@@ -92,7 +106,10 @@ export const withHardware = (profile: Profile, hardware: Hardware): Profile => (
 export function decodeHardware(raw: unknown, fallback: Hardware): Hardware {
   const v = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
   const pick = (k: HardwareKey) => (typeof v[k] === "boolean" ? (v[k] as boolean) : fallback[k]);
-  return { glyphs: pick("glyphs"), hold: pick("hold"), levels: pick("levels"), openMic: pick("openMic"), rebuild: pick("rebuild"), release: pick("release"), update: pick("update") };
+  return {
+    glyphs: pick("glyphs"), hold: pick("hold"), levels: pick("levels"), openMic: pick("openMic"), rebuild: pick("rebuild"),
+    release: pick("release"), swipeNext: pick("swipeNext"), swipeSteps: pick("swipeSteps"), update: pick("update"),
+  };
 }
 
 /**
@@ -102,7 +119,9 @@ export function decodeHardware(raw: unknown, fallback: Hardware): Hardware {
  * bound. The answers start pessimistic only where a wrong optimistic guess costs something: slow
  * rebuilds and text updates would stutter at full pace (so menus paint as text, `menusOf`), dim
  * text may wash out, and a missing glyph leaves a gap. A hold or a release that never comes costs
- * nothing, so those start true.
+ * nothing, so those start true. A burst of scroll events is one step until the check finds that a
+ * long swipe sends more than a short one: four apps built on the glasses collapse bursts as noise.
+ * The swipe Even calls down is next until the check finds otherwise.
  */
 export const G2: Profile = {
   name: "g2",
@@ -116,7 +135,7 @@ export const G2: Profile = {
     9, 16,
   ],
   gestures: ["double", "hold", "scroll", "tap"],
-  hardware: { glyphs: false, hold: true, levels: false, openMic: false, rebuild: false, release: true, update: false },
+  hardware: { glyphs: false, hold: true, levels: false, openMic: false, rebuild: false, release: true, swipeNext: true, swipeSteps: false, update: false },
 };
 
 /**
@@ -128,13 +147,33 @@ export const G2: Profile = {
 export const MIC_SETTLE_MS = 300;
 
 /**
+ * How the glasses' gestures settle (`src/surface/settle.ts`). Each is another app's, read in its
+ * code and unverified by us (docs/research/g2-gotchas.md, What other apps guard against).
+ */
+export const SETTLE = {
+  /**
+   * A scroll this soon after our own page write, that does not carry on a swipe, is the firmware
+   * reporting a boundary, not the operator: greenfield-inc/Pane and sousyllc/glancecode, 120 ms.
+   */
+  phantomMs: 120,
+  /**
+   * Scrolls the same way, each this soon after the one before, are one swipe: greenfield-inc/Pane
+   * and steventsvik/Tellurion, 300 ms. The first-day check groups raw events by the same gap.
+   */
+  burstMs: 300,
+  /** The release of a hold can also arrive as a click this soon after it: greenfield-inc/Pane, 500 ms. */
+  releaseClickMs: 500,
+} as const;
+
+/**
  * Pocket: the G2's screen and font in a browser we control, so its answers are facts. Holds and
  * releases arrive, the painter draws every brightness level and every glyph the system font has,
  * and a canvas paint is quick, so menus are lists: a boxed highlight is the clearer pointer on a
- * phone, and a rebuild costs nothing there. Its Simulate group makes it worse on purpose.
+ * phone, and a rebuild costs nothing there. Its pad steps again as a swipe drags on, so a long
+ * swipe moves further. Its Simulate group makes it worse on purpose.
  */
 export const POCKET: Profile = {
   ...G2,
   name: "pocket",
-  hardware: { glyphs: true, hold: true, levels: true, openMic: true, rebuild: true, release: true, update: true },
+  hardware: { glyphs: true, hold: true, levels: true, openMic: true, rebuild: true, release: true, swipeNext: true, swipeSteps: true, update: true },
 };
