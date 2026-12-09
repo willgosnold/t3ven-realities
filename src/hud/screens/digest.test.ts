@@ -1,6 +1,6 @@
 // A digest replaces a card's first lines when it comes, and leads the thread's reply. Nothing waits on it.
 import { expect, test } from "bun:test";
-import type { Digest } from "../../digest/digest.ts";
+import { digestLines, type Digest } from "../../digest/digest.ts";
 import type { ThreadShell } from "../../t3/types.ts";
 import { update, view } from "../loop.ts";
 import type { Msg } from "../state.ts";
@@ -27,9 +27,16 @@ test("a digest of an older run, or one that only repeats a reply that fits, chan
 
 test("Now and the thread screen want the card's digest, and the thread leads its reply with it", () => {
   const now = run(live([t]), read(t)).state;
-  expect(update(now, { type: "clock", now: now.now + 1 }).state.issued.has(JSON.stringify({ type: "digest.watch", threadId: "a" }))).toBe(true);
+  expect(update(now, { type: "clock", now: now.now + 1 }).state.issued.has(JSON.stringify({ type: "digest.watch", threadId: "a", machine: "home" }))).toBe(true);
   const opened = run(now, digest(), ...openFromNow(now, "a")).state;
-  expect(opened.issued.has(JSON.stringify({ type: "digest.watch", threadId: "a" }))).toBe(true);
+  expect(opened.issued.has(JSON.stringify({ type: "digest.watch", threadId: "a", machine: "home" }))).toBe(true);
   const text = textOf(view(opened));
   expect(text.indexOf("Rate limit added")).toBeLessThan(text.indexOf("I put a token bucket"));
+});
+
+test("machines: a digest of the same thread id on another machine never leads the card", () => {
+  const t = { ...finished("a", { latestRunId: "r1" }), machine: { id: "env-laptop", label: "elitebook" } };
+  const lines = ["Rate limit added"];
+  expect(digestLines(t, { threadId: "a", runId: "r1", lines, source: "model" })).toBeNull();
+  expect(digestLines(t, { threadId: "a", machine: "env-laptop", runId: "r1", lines, source: "model" })).toEqual(lines);
 });

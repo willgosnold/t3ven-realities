@@ -25,6 +25,7 @@ import { createLink, liveStatus, NAV_KEY, readNav, saveNav } from "./boot.ts";
 import type { Streams, Surface } from "../surface/surface.ts";
 import { createDrivers, run } from "./drivers.ts";
 import { createMachines, type Machines } from "./machines.ts";
+import { listMachines, pairMachine } from "../config/machines.ts";
 
 /** How often the app asks the home server which machines it links to, beside every wake. */
 const MACHINES_EVERY_MS = 5 * 60_000;
@@ -166,14 +167,19 @@ export async function startApp(surface: Surface): Promise<App> {
           dispatch({ type: "t3.connection", status });
           if (status !== "live") return;
           void suggestionsOn(client).then((on) => phone?.suggestions(on));
+          const pocket = { fetch: (input: string, init?: RequestInit) => fetch(input, init) };
           machines ??= createMachines({
-            hub: tailnetOrigin,
+            list: () => listMachines(tailnetOrigin, pocket),
+            pair: (id) =>
+              pairMachine(tailnetOrigin, id, {
+                ...pocket,
+                now: Date.now,
+                // A packaged build reaches only the origins in app.json; pocket and development reach any.
+                allowed: (origin) => import.meta.env.DEV || surface.kind !== "glasses" || ALLOWED_ORIGINS.includes(origin),
+                clientLabel: `T3ven ${surface.kind}`,
+              }),
             store,
-            fetch: (input, init) => fetch(input, init),
             now: Date.now,
-            // A packaged build reaches only the origins in app.json; pocket and development reach any.
-            allowed: (origin) => import.meta.env.DEV || surface.kind !== "glasses" || ALLOWED_ORIGINS.includes(origin),
-            clientLabel: `T3ven ${surface.kind}`,
             connect: (s, on) => connectT3({ origin: s.origin, token: s.token, onStatus: on.status, onShellItems: on.items, onRefused: on.refused }),
             dispatch: (msg) => (msg.type === "t3.shell" && msg.machine ? shell(msg.machine, msg.items) : dispatch(msg)),
             changed: showLive,

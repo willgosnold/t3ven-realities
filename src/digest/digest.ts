@@ -2,7 +2,7 @@
 // The digest service (../../digest/) writes them, one model call per turn whose reply is too long
 // to be its own; no working agent is asked for one. Pure, no network.
 import { asciiLine, stripMarkdown } from "../hud/text.ts";
-import type { RunId, ThreadId, ThreadShell } from "../t3/types.ts";
+import { HOME_MACHINE, type MachineId, type RunId, type ThreadId, type ThreadShell } from "../t3/types.ts";
 import { extractHud, HUD_MAX_LINES } from "../t3/old-hud.ts";
 
 export const DIGEST_LINES = HUD_MAX_LINES;
@@ -16,6 +16,8 @@ export type DigestSource = "model" | "fits" | "block";
 
 export interface Digest {
   threadId: ThreadId;
+  /** The machine the thread runs on, as the app names it: a linked T3's environment id. Absent: the service's own T3. */
+  machine?: MachineId;
   /** The run whose reply it digests. It stands only while that run is the thread's latest. */
   runId: RunId;
   lines: readonly string[];
@@ -64,10 +66,11 @@ export function freeDigest(reply: string): { lines: string[]; source: DigestSour
 /** A digest as the service sends it, or null when it is not one. */
 export function decodeDigest(v: unknown): Digest | null {
   if (typeof v !== "object" || v === null) return null;
-  const { threadId, runId, lines, source } = v as Record<string, unknown>;
+  const { threadId, runId, lines, source, machine } = v as Record<string, unknown>;
   if (typeof threadId !== "string" || typeof runId !== "string" || !SOURCES.includes(source as DigestSource)) return null;
   if (!Array.isArray(lines) || !lines.every((l) => typeof l === "string") || !lawful(lines)) return null;
-  return { threadId, runId, lines, source: source as DigestSource };
+  if (machine !== undefined && (typeof machine !== "string" || !machine)) return null;
+  return { threadId, ...(machine && machine !== HOME_MACHINE ? { machine } : {}), runId, lines, source: source as DigestSource };
 }
 
 /**
@@ -76,4 +79,7 @@ export function decodeDigest(v: unknown): Digest | null {
  * the screens read an old block themselves.
  */
 export const digestLines = (t: ThreadShell, d: Digest | null | undefined): readonly string[] | null =>
-  d && d.source === "model" && d.runId === t.latestRunId ? d.lines : null;
+  d && d.source === "model" && d.runId === t.latestRunId && digestMachine(d) === (t.machine?.id ?? HOME_MACHINE) ? d.lines : null;
+
+/** The machine a digest is of, as the app names machines. */
+export const digestMachine = (d: Pick<Digest, "machine">): MachineId => d.machine ?? HOME_MACHINE;

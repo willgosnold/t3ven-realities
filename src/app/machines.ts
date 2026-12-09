@@ -1,9 +1,10 @@
 // The other machines' connections: one T3 client per machine the home server links to, each on a
-// session of its own, which the home server's pocket service gets a credential for. Their shells
-// go to the kernel tagged with the machine. A machine out of reach for a while is asleep: its
-// cards leave until it answers again. The phone page shows each one's state.
-import { listMachines, pairMachine, type LinkedMachine, type MachineState, type MachineView } from "../config/machines.ts";
-import type { Origin, Session, Store } from "../config/session.ts";
+// session of its own, made from a one-time credential the home T3 gets over its link. Their shells
+// go out tagged with the machine. A machine out of reach for a while is asleep: its cards leave
+// until it answers again. The app runs one of these, and so does each service on the home machine
+// that watches threads (tailnet/fleet.ts); each says where its links and credentials come from.
+import type { LinkedMachine, MachinePairing, MachineState, MachineView } from "../config/machines.ts";
+import type { Session, Store } from "../config/session.ts";
 import type { Msg } from "../hud/state.ts";
 import type { T3Client } from "../t3/client.ts";
 import type { ConnectionStatus, Machine, MachineId, ShellItem } from "../t3/types.ts";
@@ -13,18 +14,13 @@ export const MACHINES_KEY = "t3ven.machines.v1";
 /** How long a machine may be out of reach before its cards leave: a blip keeps them. */
 export const ASLEEP_AFTER_MS = 20_000;
 
-type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
-
 export interface MachinesDeps {
-  /** Where the home server's pocket service answers. */
-  hub: Origin;
+  /** The machines the home server links to now, or null when it cannot say: the ones known stay. */
+  list(): Promise<LinkedMachine[] | null>;
+  /** A fresh session on machine `id`, from a one-time credential the home T3 gets over its link. */
+  pair(id: MachineId): Promise<MachinePairing>;
   store: Store;
-  fetch: Fetch;
   now(): number;
-  /** Whether this build may reach an origin: the glasses' network list, anything in pocket. */
-  allowed(origin: Origin): boolean;
-  /** How the session is named in the machine's Connections list. */
-  clientLabel: string;
   connect(session: Session, on: { status(s: ConnectionStatus): void; items(items: ShellItem[]): void; refused(): void }): T3Client;
   dispatch(msg: Msg): void;
   /** A machine's state changed, for the phone page. */
@@ -147,7 +143,7 @@ export function createMachines(deps: MachinesDeps): Machines {
   }
 
   async function pairOne(e: Entry): Promise<Session | null> {
-    const got = await pairMachine(deps.hub, e.link.id, { fetch: deps.fetch, now: deps.now, allowed: deps.allowed, clientLabel: deps.clientLabel });
+    const got = await deps.pair(e.link.id).catch((): MachinePairing => ({ ok: false, unreachable: true }));
     if (got.ok) {
       deps.log(`paired with ${e.link.label}`);
       await keep(e.link.id, got.session);
@@ -161,7 +157,7 @@ export function createMachines(deps: MachinesDeps): Machines {
   return {
     async refresh() {
       if (closed) return;
-      const links = await listMachines(deps.hub, { fetch: deps.fetch });
+      const links = await deps.list().catch(() => null);
       if (!links || closed) return;
       const ids = new Set(links.map((l) => l.id));
       for (const [id, e] of entries) {

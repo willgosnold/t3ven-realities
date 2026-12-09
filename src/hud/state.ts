@@ -11,7 +11,9 @@ import type {
   Suggestion,
   ThreadFeed,
   ThreadId,
+  ThreadShell,
 } from "../t3/types.ts";
+import { HOME_MACHINE } from "../t3/types.ts";
 import { G2, type Hardware, type Profile } from "../surface/profile.ts";
 import type { Painted, SurfaceKind } from "../surface/surface.ts";
 import type { Digest } from "../digest/digest.ts";
@@ -190,7 +192,8 @@ export type Effect =
   /** A `clock` msg now and then while wanted. */
   | { type: "clock" }
   /** A `digest` msg with the thread's digest now, if the service has one, and with each new one while wanted. */
-  | { type: "digest.watch"; threadId: ThreadId }
+  /** The digest service's digests of a thread on `machine`, which keys them with the thread. */
+  | { type: "digest.watch"; threadId: ThreadId; machine: MachineId }
   /** The first-day check finished: the phone sets the switches and keeps the table. */
   | { type: "hardware.save"; found: Findings }
   | { type: "notice.expire"; id: number; ms: number }
@@ -227,7 +230,7 @@ export type Effect =
 export const effectKey = (e: Effect): string => JSON.stringify(e);
 
 /** What a screen that shows a thread's outcome wants while on top. */
-export const wantDigest = (threadId: ThreadId): Effect => ({ type: "digest.watch", threadId });
+export const wantDigest = (t: ThreadShell): Effect => ({ type: "digest.watch", threadId: t.id, machine: t.machine?.id ?? HOME_MACHINE });
 
 export type Nav = readonly [Screen, ...Screen[]];
 

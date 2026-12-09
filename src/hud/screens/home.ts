@@ -154,6 +154,6 @@ export const home: ScreenModule<Home> = {
     const read = [...unread(t), ...unread(cards[index + 1])];
     // The card's suggestion is in hand before its menu opens, so the menu never grows a row late.
     // Its digest replaces the reply's first lines when it comes; nothing waits for it.
-    return [{ type: "clock" }, ...read, ...(t ? [wantSuggestion(t.id), wantDigest(t.id)] : [])];
+    return [{ type: "clock" }, ...read, ...(t ? [wantSuggestion(t.id), wantDigest(t)] : [])];
   },
 };

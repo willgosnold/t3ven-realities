@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { listMachines, pairMachine } from "../config/machines.ts";
 import type { Origin, Session } from "../config/session.ts";
 import type { Msg } from "../hud/state.ts";
 import type { T3Client } from "../t3/client.ts";
@@ -32,12 +33,10 @@ function rig(opts: { links?: object[]; credential?: object; accepts?: string; st
     throw new TypeError("fetch failed");
   };
   const machines = createMachines({
-    hub: BOB,
+    list: () => listMachines(BOB, { fetch }),
+    pair: (id) => pairMachine(BOB, id, { fetch, now: () => now, allowed: () => true, clientLabel: "T3ven glasses" }),
     store: { get: async (k) => store.get(k) ?? null, set: async (k, v) => void store.set(k, v) },
-    fetch,
     now: () => now,
-    allowed: () => true,
-    clientLabel: "T3ven glasses",
     connect(session, on) {
       const s = { session, on, closed: false };
       sockets.push(s);

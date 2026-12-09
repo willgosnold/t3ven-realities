@@ -110,7 +110,7 @@ export const thread: ScreenModule<Thread> = {
   wants(state, s) {
     const t = state.shell.threads.get(s.threadId)!;
     const watch: Effect = { type: "t3.subscribeThread", threadId: s.threadId };
-    return [watch, ...(isWorking(t) ? [{ type: "clock" } as const] : [wantDigest(t.id)]), ...seeing(t)];
+    return [watch, ...(isWorking(t) ? [{ type: "clock" } as const] : [wantDigest(t)]), ...seeing(t)];
   },
 };
 
