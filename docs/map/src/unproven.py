@@ -71,6 +71,7 @@ ROWS = {
         ("The mic can stay open while the display is awake", "Hold or tap Talk (switch openMic)"),
         ("Audio keeps coming while the display is awake", "Hold or tap Talk (switch openMic)"),
         ("Listening while awake costs little battery", "Listen for T-3PO off on the phone page"),
+        ("The mic can be turned back on right after an off", "Hold or tap Talk; the app waits 300 ms anyway"),
     ],
 }
 
