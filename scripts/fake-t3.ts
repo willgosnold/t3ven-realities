@@ -3,7 +3,7 @@
 // reads the app makes, playing scripted threads. Same script, same events in the same order.
 // Every thread is made up here; nothing comes from a real server.
 //
-//   bun scripts/fake-t3.ts [scenario] [--port 4999] [--speed 1] [--tailnet <login>] [--links <file>] [--machine <label>] [--digest <file>] [--skew <seconds>]
+//   bun scripts/fake-t3.ts [scenario] [--port 4999] [--speed 1] [--tailnet <login>] [--links <file>] [--machine <label>] [--digest <file>] [--serve <file>] [--skew <seconds>]
 //
 // It also serves pocket's POST /t3ven/v1/session (tailnet/session.ts) and the gateway's wake phrases at
 // /t3po/v1/wake (gateway/wake.ts), as bob does beside T3.
@@ -16,7 +16,10 @@
 // --skew sets this fake's clock that many seconds off the wall clock, as a machine's clock can be.
 // --digest names a file holding the digest service's address, once it runs: /digest/* goes there, as
 // on bob. POST /fake/move?thread=&to=&env= moves a thread to the fake at `to`, as T3's handoff does.
-// Its scenario `laptop` holds one finished thread. Its pairing takes FAKE-LINK as well as FAKE-PAIR.
+// Its scenario `laptop` holds one finished thread.
+// --serve names a JSON file of other Tailscale Serve mounts beside T3, `{"/even": "http://127.0.0.1:port"}`,
+// read at every request: a path under a mount goes to the address behind it, whole, before the fake
+// looks at it. A missing file mounts nothing. Its pairing takes FAKE-LINK as well as FAKE-PAIR.
 //
 // Scenarios: question, finished, failure, streaming, approval, working, suggestion, late, facts, phrases, next, demo, laptop, all (default).
 // The token is not checked; pairing takes the code FAKE-PAIR. Commands from the client drive the
@@ -168,7 +171,7 @@ export interface FakeT3 {
   stop(): void;
 }
 
-export function startFakeT3(scenario = "all", opts: { port?: number; speed?: number; epoch?: number; tailnet?: string; links?: string; machine?: string; digest?: string; skew?: number } = {}): FakeT3 {
+export function startFakeT3(scenario = "all", opts: { port?: number; speed?: number; epoch?: number; tailnet?: string; links?: string; machine?: string; digest?: string; serve?: string; skew?: number } = {}): FakeT3 {
   /** Ids this fake makes are its machine's, so two fakes in one deck never share one. */
   const own = (id: string) => (opts.machine ? `${opts.machine}-${id}` : id);
   const speed = opts.speed ?? 1;
@@ -1030,11 +1033,27 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
     return new Request(req, { headers });
   };
 
+  /** The address behind the Serve mount this path is under, from the --serve file, or null. */
+  const mounted = (path: string): string | null => {
+    if (!opts.serve || !existsSync(opts.serve)) return null;
+    const mounts = JSON.parse(readFileSync(opts.serve, "utf8")) as Record<string, string>;
+    const at = Object.keys(mounts).find((m) => path === m || path.startsWith(`${m}/`));
+    return at ? mounts[at]! : null;
+  };
+
   const server = Bun.serve<{ voice?: VoiceTake }>({
     port: opts.port ?? 0,
     hostname: "127.0.0.1",
     fetch(req, srv) {
       const url = new URL(req.url);
+      const behind = mounted(url.pathname);
+      if (behind) {
+        const to = `${behind}${url.pathname}${url.search}`;
+        return fetch(to, { method: req.method, headers: viaServe(req).headers, ...(["PUT", "POST"].includes(req.method) ? { body: req.body } : {}) }).then(
+          (res) => new Response(res.body, { status: res.status, headers: res.headers }),
+          () => new Response("502 Bad Gateway", { status: 502 }),
+        );
+      }
       if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
       if (url.pathname === "/t3ven/v1/session") return claim(viaServe(req));
       if (url.pathname === "/t3ven/v1/refused") return refused.route(viaServe(req));
@@ -1141,7 +1160,7 @@ if (import.meta.main) {
     return i >= 0 ? args[i + 1] : undefined;
   };
   const scenario = args.find((a, i) => !a.startsWith("--") && !args[i - 1]?.startsWith("--")) ?? "all";
-  const fake = startFakeT3(scenario, { port: Number(flag("port") ?? 0), speed: Number(flag("speed") ?? 1), epoch: Date.now(), tailnet: flag("tailnet"), links: flag("links"), machine: flag("machine"), digest: flag("digest"), skew: Number(flag("skew") ?? 0) });
+  const fake = startFakeT3(scenario, { port: Number(flag("port") ?? 0), speed: Number(flag("speed") ?? 1), epoch: Date.now(), tailnet: flag("tailnet"), links: flag("links"), machine: flag("machine"), digest: flag("digest"), serve: flag("serve"), skew: Number(flag("skew") ?? 0) });
   await fake.ready;
   console.log(`fake T3 (${scenario}) on ${fake.origin}`);
 }

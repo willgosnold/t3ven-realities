@@ -54,6 +54,7 @@ server show), and `Gotchas`.
 - [Machines](machines.md): one deck from every T3 server bob links to; a send lands on the card's machine; a machine asleep and back.
 - [Pairing and the phone page](pairing.md): over the tailnet, nothing to pair; else a code; the phone page's settings.
 - [Notifications](notify.md): the notifier's card for the Even app's poll, and its widget.
+- [Services follow T3](services.md): the notifier, the digest and the gateway follow T3 to a new port; the phone page names one that lost T3.
 - [Pocket](pocket.md): the same HUD in a phone browser, with typed words.
 - [First-day check](day-one.md): the Hardware switches, the check that sets them, pocket's Simulate.
 - [T-3PO for Android](android.md): the phone app's cards and talk sheet, and the gateway; on an emulator, not `verify.ts`.

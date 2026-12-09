@@ -1,7 +1,8 @@
 // The notifier's HTTP side: the Even app's poll and its widget, over the notifier's own state.
 import { admit, caller, funnelRefused, LOGIN_HEADER, trustFile, type Trust } from "../tailnet/trust.ts";
 import type { RefusalLog } from "../tailnet/refused.ts";
-import type { MachineId } from "../src/t3/types.ts";
+import type { MachineId, T3Health } from "../src/t3/types.ts";
+import { t3Status } from "../src/config/services.ts";
 import { poll, still, widget, type Outbox, type Watch } from "./core.ts";
 
 /** What the notifier knows: the alerts waiting for the glasses, and each machine's shell they came from. */
@@ -17,6 +18,8 @@ export interface NotifyHttpOptions {
   now?(): number;
   /** Where a poll refused for its page's origin is remembered, for the phone page to allow. */
   refused?: RefusalLog;
+  /** The notifier's hold on T3, for GET .../v1/status. */
+  health?(): T3Health;
 }
 
 const noStore = { "cache-control": "no-store" };
@@ -43,6 +46,10 @@ export function notifyRoutes(box: Mailbox, opts: NotifyHttpOptions): (req: Reque
       return Response.json({ status: widget(box.outbox) }, { headers: noStore });
     }
     if (opts.refused && url.pathname.endsWith("/v1/refused")) return opts.refused.route(req);
+    // Its hold on T3 and nothing else, so the phone page and scripts/services.sh can say when it lost T3.
+    if (req.method === "GET" && opts.health && url.pathname.endsWith("/v1/status")) {
+      return Response.json({ version: 1, ...t3Status(opts.health()) }, { headers: { ...noStore, "access-control-allow-origin": "*" } });
+    }
     if (req.method !== "POST" || !url.pathname.endsWith("/notify")) return new Response("not found", { status: 404 });
     // A poll acknowledges and offers alerts, so a stray one would take them from the glasses.
     // The notifier has no secret, as the Even app sends none: the operator's login is the only key.

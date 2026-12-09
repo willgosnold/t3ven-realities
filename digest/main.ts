@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// Runs the digest service against the T3 server in VITE_T3_ORIGIN, with the read-only session in
+// Runs the digest service against T3, found as tailnet/origin.ts says, with the read-only session in
 // VITE_T3_TOKEN. With T3VEN_HUB_TOKEN, a session on that T3 that may list its links and ask for a
 // credential (tailnet/fleet.ts), it digests every linked machine's threads too, on read-only
 // sessions it keeps in digest-machines.json beside the settings. A dev checkout digests only its
@@ -20,6 +20,7 @@ import { claudeSummarize, stubSummarize, type Summarize } from "./model.ts";
 import { startDigest } from "./service.ts";
 import { loadTrust } from "../tailnet/trust.ts";
 import { tokenHub } from "../tailnet/fleet.ts";
+import { t3Origin } from "../tailnet/origin.ts";
 
 const { values } = parseArgs({
   options: {
@@ -29,9 +30,9 @@ const { values } = parseArgs({
   },
 });
 
-const origin = process.env.VITE_T3_ORIGIN;
+const t3 = t3Origin();
 const token = process.env.VITE_T3_TOKEN;
-if (!origin || !token) throw new Error("Need VITE_T3_ORIGIN and VITE_T3_TOKEN.");
+if (!token) throw new Error("Need VITE_T3_TOKEN.");
 const all = process.env.T3VEN_DIGEST_ALL === "1";
 const only = all ? "" : demoTag();
 const config = process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config");
@@ -55,10 +56,10 @@ const settingsFile = process.env.DIGEST_SETTINGS ?? join(config, "t3ven", "diges
 const hubToken = process.env.T3VEN_HUB_TOKEN;
 if (!hubToken) console.error("digest: no T3VEN_HUB_TOKEN, so only this T3's threads are digested; scripts/services.sh install issues one");
 const service = startDigest({
-  t3: { origin, token },
+  t3: { origin: t3.origin, token },
   ...(hubToken && {
     machines: {
-      hub: tokenHub(origin, hubToken, console.error),
+      hub: tokenHub(t3.origin, hubToken, console.error),
       file: join(dirname(settingsFile), "digest-machines.json"),
       ...(process.env.T3VEN_MACHINES_REFRESH_MS && { refreshMs: Number(process.env.T3VEN_MACHINES_REFRESH_MS) }),
     },
@@ -73,5 +74,5 @@ const service = startDigest({
   defaultModel: DIGEST_DEFAULT_MODEL,
   trust: loadTrust(console.error),
 });
-console.error(`digest on ${service.url}: ${only ? `threads titled "${only}..."` : "all threads"}; model ${service.status().model} through ${how}`);
+console.error(`digest on ${service.url}: T3 from ${t3.from}; ${only ? `threads titled "${only}..."` : "all threads"}; model ${service.status().model} through ${how}`);
 for (const sig of ["SIGINT", "SIGTERM"] as const) process.on(sig, () => (service.stop(), process.exit(0)));

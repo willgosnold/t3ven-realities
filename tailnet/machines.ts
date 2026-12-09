@@ -5,7 +5,7 @@
 // Only the operator over the tailnet gets an answer, as for a session (./session.ts).
 import { SESSION_SCOPES } from "../src/config/pairing.ts";
 import { decodeCredential, type Credential, type LinkedMachine } from "../src/config/machines.ts";
-import { connectT3, type T3Client } from "../src/t3/client.ts";
+import { connectT3, type OriginSource, type T3Client } from "../src/t3/client.ts";
 import type { Issue } from "./session.ts";
 import { caller, type Trust } from "./trust.ts";
 
@@ -67,7 +67,7 @@ function decodeLinks(value: unknown): LinkedMachine[] {
  * The home T3, asked over its own socket with a session of the service's own (`HUB_SCOPES`), made
  * on first use and made again when T3 turns it away.
  */
-export function t3Hub(opts: { origin: string; issue: Issue; log?: (line: string) => void }): Hub {
+export function t3Hub(opts: { origin: OriginSource; issue: Issue; log?: (line: string) => void }): Hub {
   let client: T3Client | null = null;
   let live: Promise<void> | null = null;
 

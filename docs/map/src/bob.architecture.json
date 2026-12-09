@@ -98,9 +98,9 @@
       "id": "t3",
       "type": "backend",
       "label": "T3 Code server",
-      "sublabel": "100.81.1.81:3773",
+      "sublabel": "127.0.0.1:3773, says its runtime file",
       "emphasis": true,
-      "explanation": "Not ours and never restarted by us. Holds the service sessions below and each paired device's session.",
+      "explanation": "Not ours and never restarted by us. Holds the service sessions below and each paired device's session. It writes where it listens to ~/.t3/userdata/server-runtime.json; every unit below that talks to it names that file (T3_RUNTIME_FILE), and the service reads it before every connect, so a move costs a few seconds. On 2026-12-09 it moved from 100.81.1.81 to 127.0.0.1, and the services, which then held a frozen copy, were off it for 74 minutes.",
       "sources": [
         {
           "path": "scripts/services.sh",
@@ -145,7 +145,7 @@
       "type": "backend",
       "label": "t3ven-notify",
       "sublabel": ":8791, notify-watch.ts",
-      "explanation": "GET /widget, a count, open to the tailnet. POST /notify takes alerts off the queue, so only the operator's tailnet login may poll; a refusal is logged as even-poll-refused with why. No secret, Funnel refused. Would also post to ntfy if NTFY_TOPIC were set; install sets none.",
+      "explanation": "GET /widget, a count, and GET /v1/status, its hold on T3, open to the tailnet. POST /notify takes alerts off the queue, so only the operator's tailnet login may poll; a refusal is logged as even-poll-refused with why. No secret, Funnel refused. Would also post to ntfy if NTFY_TOPIC were set; install sets none.",
       "sources": [
         {
           "path": "deploy/systemd/t3ven-notify.service",
@@ -200,7 +200,7 @@
       "type": "backend",
       "label": "t3ven-gateway",
       "sublabel": ":8793, gateway/main.ts",
-      "explanation": "T3VEN_GATEWAY_ALL=1 lifts the demo fence. Admits the operator's tailnet login, else the gateway secret, compared in constant time. Keeps the wake phrases in ~/.config/t3ven/wake.json and routes dictated text at POST /v1/say.",
+      "explanation": "T3VEN_GATEWAY_ALL=1 lifts the demo fence. GET /v1/status, its hold on T3, is open to the tailnet; the rest admits the operator's tailnet login, else the gateway secret, compared in constant time. Keeps the wake phrases in ~/.config/t3ven/wake.json and routes dictated text at POST /v1/say.",
       "sources": [
         {
           "path": "deploy/systemd/t3ven-gateway.service",
@@ -225,7 +225,7 @@
       "type": "backend",
       "label": "t3ven-digest",
       "sublabel": ":8794, bash -lc",
-      "explanation": "At most two model calls at once, newest card first. Memory cache only. /v1/status open; the rest admits the operator's login, or a T3 token it checks at T3.",
+      "explanation": "At most two model calls at once, newest card first. Memory cache only. /v1/status, counts and its hold on T3, open; the rest admits the operator's login, or a T3 token it checks at T3.",
       "sources": [
         {
           "path": "deploy/systemd/t3ven-digest.service",

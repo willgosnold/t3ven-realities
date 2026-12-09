@@ -6,6 +6,8 @@ After=network-online.target
 WorkingDirectory=@REPO@
 # The t3 CLI issues the operator's sessions over the tailnet (tailnet/session.ts).
 Environment=T3_BIN=@T3@
+# T3 writes where it listens to this file; the service reads it again before every connect (tailnet/origin.ts).
+Environment=T3_RUNTIME_FILE=@RUNTIME@
 ExecStartPre=@BUN@ run build
 ExecStart=@BUN@ scripts/serve-dist.ts --host 127.0.0.1 --port 8792 --mount /t3ven
 Restart=on-failure
