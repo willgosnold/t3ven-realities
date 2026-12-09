@@ -11,9 +11,10 @@ T-3PO is one long-lived T3 thread that the glasses talk to from the home screen.
 | `ensureT3po(client, { threads, name? })` | Finds T-3PO, or creates, tags and pins it with the standing instructions. Returns `{ threadId, created }`. |
 | `resetT3po(client, { threads, name? })` | Launches a fresh T-3PO on the old one's model, then archives every older one. The phone page's Reset T-3PO. |
 | `setT3poModel(client, { threads, name? }, model)` | Puts the live T-3PO on `model` from its next turn, keeping its context; starts T-3PO on it if there is none. The phone page's T-3PO model. |
-| `launchCandidates(t3po, threads)` | Live top-level threads created while T-3PO's latest run ran that still work. Shows the card's `Undo` row; proves nothing. |
-| `launcherOf(transcript)` | The `senderThreadId` of a thread's first user message: the thread whose agent launched it. |
-| `undoLaunches(client, t3po, threads)` | Stops and archives each candidate whose `launcherOf` is T-3PO. Returns what it undid. |
+| `launchCandidates(t3po, threads)` | Live top-level threads, on any machine, created while T-3PO's latest run ran that still work. Shows the card's `Undo` row; proves nothing. |
+| `launcherOf(transcript)` | The `senderThreadId` of a thread's first user message: the thread on the same machine whose agent launched it. |
+| `launchedBy(transcript, runId)` | From T-3PO's own transcript: the thread ids its `t3_thread_launch` calls in that run returned, on any machine. |
+| `undoLaunches(clientFor, t3po, threads)` | Stops and archives each candidate T-3PO launched, proven by `launchedBy` or `launcherOf`, on its own machine's client. Returns the threads it undid. |
 
 Words reach T-3PO from any screen when they start with a wake phrase (`docs/WAKE.md`), and from desk tools through the gateway's `POST /v1/say`, which routes them with the same `addressOf` in `src/voice/address.ts`.
 
@@ -40,7 +41,8 @@ T-3PO's card stays after an undo, still saying what it started, because settling
 - It acts on concrete evidence and names its pick: a project's name in the operator's words, or the page, file or feature they name found in a folder (it may search them). Two plausible projects is no reason to ask, since undo is one tap. It asks only when nothing named is in any project. Without "concrete", Sonnet launched "rename the payments module" in a project with no payments code.
 - Worktree launch shape: `origin/<default>` when the project's `repositoryIdentity` names a remote, the local branch when it is null (no remote, still git), the root only for a folder that is not git. Sonnet read a null identity as "not a repo" and launched on the root until the prompt said otherwise.
 - "When it's done, have it..." is `t3_thread_send` mode `queue`, phrased as from the operator and opening "Now that you are done," (v6); "tell it to..." is mode `auto`, which steers a running turn. A queued message that did not name the operator was refused by its target, and one that did not say the turn was over was done 2 of 5 times on v5.
-- The version is the instructions' last line, `(T-3PO instructions, version 6.)`. A T-3PO keeps the instructions it started with, so after an update the phone page's Reset T-3PO gives it the new ones.
+- Machines (v7): it names none. It calls T3's `t3_environment_links` afresh whenever a request involves a machine, launches with that machine's `environmentId`, and says the machine of every thread it names. An asleep machine starts nothing. Moving a thread is the card's `Move to` row; no T3 tool lets T-3PO move another thread. `docs/MACHINES.md` has the rule and `scripts/t3po-machines-real.ts` its proof on real T3, on Haiku; the eight scenarios below ran on v6.
+- The version is the instructions' last line, `(T-3PO instructions, version 7.)`. A T-3PO keeps the instructions it started with, so after an update the phone page's Reset T-3PO gives it the new ones.
 - Status is one `t3_thread_list` call with `statuses` and `settled: false`, never a read of each thread.
 
 ## Default model: Opus 5.5, effort medium

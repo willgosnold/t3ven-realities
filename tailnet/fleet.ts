@@ -35,6 +35,11 @@ export interface FleetOptions {
   file: string;
   /** How each machine's Connections list names the service's session, such as `t3ven-digest`. */
   label: string;
+  /**
+   * What the session on each machine may do. Absent: read only (`FLEET_SCOPES`). The gateway acts
+   * on threads, so it asks for more, and its hub session must hold it too.
+   */
+  scopes?: readonly string[];
   /** A machine's shell items, as its server streams them. */
   shell(machine: Machine, items: ShellItem[]): void;
   /** A machine went to sleep or was unlinked: forget its threads until its next shell. */
@@ -89,7 +94,7 @@ export function startFleet(opts: FleetOptions): Fleet {
     list: () => opts.hub.list().catch((e) => (opts.log(`machines: the home T3 did not list its links: ${String(e)}`), null)),
     async pair(id) {
       const credential = await opts.hub.pair(id).catch((e): Credential | null => (opts.log(`machines: no credential for ${id}: ${String(e)}`), null));
-      return redeemCredential(credential, { fetch: fetchFn, now, allowed: () => true, clientLabel: opts.label, scopes: FLEET_SCOPES });
+      return redeemCredential(credential, { fetch: fetchFn, now, allowed: () => true, clientLabel: opts.label, scopes: opts.scopes ?? FLEET_SCOPES });
     },
     store: fileStore(opts.file),
     now,

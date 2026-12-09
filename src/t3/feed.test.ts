@@ -143,6 +143,33 @@ describe("reply", () => {
     expect(f.reply?.text).toBe("abc");
   });
 
+  describe("a thread moved here from another machine", () => {
+    // T3 imports the conversation as run-less history stamped with the other machine's clock, which
+    // may run ahead of this one's; the continuation's reply is this machine's, from a run.
+    const history = [message("h0", "user", "fix it", "2026-12-07T10:10:00Z"), { ...message("h1", "assistant", "old reply from there", "2026-12-07T10:10:05Z"), runId: null }];
+    const continuation = { ...message("a1", "assistant", "picked up here", "2026-12-07T10:00:30Z"), runId: "run-1" };
+
+    test("the continuation's reply beats the imported history in one snapshot, whatever the clocks", () => {
+      const f = feedOf([snapshot({ runs: [run("run-1", 1, "completed")], messages: [...history, continuation] })]);
+      expect(f.reply?.text).toBe("picked up here");
+    });
+
+    test("and when the history arrives first and the reply after it", () => {
+      let f = feedOf([snapshot({ messages: history })]);
+      expect(f.reply?.text).toBe("old reply from there");
+      f = feedOf([event("message.updated", { ...continuation, text: "pick", streaming: true })], f);
+      expect(f.reply).toMatchObject({ messageId: "a1", streaming: true });
+      f = feedOf([event("message.updated", continuation)], f);
+      expect(f.reply?.text).toBe("picked up here");
+    });
+
+    test("and a late copy of the history never takes the reply back", () => {
+      let f = feedOf([snapshot({ runs: [run("run-1", 1, "completed")], messages: [continuation] })]);
+      f = feedOf([event("message.updated", history[1]!)], f);
+      expect(f.reply?.text).toBe("picked up here");
+    });
+  });
+
   test("an update to an older message does not replace the newest one", () => {
     let f = feedOf([event("message.updated", message("a2", "assistant", "new", "2026-12-07T10:00:02Z"))]);
     f = feedOf([event("message.updated", message("a1", "assistant", "edited old", "2026-12-07T10:00:01Z"))], f);

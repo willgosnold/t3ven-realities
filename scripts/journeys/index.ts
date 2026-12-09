@@ -8,6 +8,7 @@ import { demo } from "./demo.ts";
 import { digest, digestDown } from "./digest.ts";
 import { holdOffList, holdOffText } from "./hold-off.ts";
 import { machinesMovePocket, machinesMoveSim, machinesPocket, machinesSim } from "./machines.ts";
+import { machinesMoveRow } from "./machines-move-row.ts";
 import { menus } from "./menus.ts";
 import { menusSends, menusSendsList } from "./menus-sends.ts";
 import { models } from "./models.ts";
@@ -27,6 +28,7 @@ import { t3po } from "./t3po.ts";
 import { t3poModel } from "./t3po-model.ts";
 import { t3poReset } from "./t3po-reset.ts";
 import { t3poUndo } from "./t3po-undo.ts";
+import { t3poMachines } from "./t3po-machines.ts";
 import { reply, thread } from "./thread.ts";
 import { voice } from "./voice.ts";
 import { voicePick } from "./voice-pick.ts";
@@ -53,6 +55,7 @@ export const JOURNEYS: Record<string, Journey> = {
   "machines-pocket": machinesPocket,
   "machines-move": machinesMoveSim,
   "machines-move-pocket": machinesMovePocket,
+  "machines-move-row": machinesMoveRow,
   menus,
   "menus-sends": menusSends,
   "menus-sends-list": menusSendsList,
@@ -75,6 +78,7 @@ export const JOURNEYS: Record<string, Journey> = {
   "t3po-model": t3poModel,
   "t3po-reset": t3poReset,
   "t3po-undo": t3poUndo,
+  "t3po-machines": t3poMachines,
   thread,
   voice,
   "voice-pick": voicePick,

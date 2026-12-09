@@ -217,6 +217,11 @@ export interface FeedReply {
   text: string;
   streaming: boolean;
   createdAt: string;
+  /**
+   * History another machine's T3 handed over with a moved thread: no run here wrote it, and its
+   * time is that machine's clock. Any reply from a run here is newer, whatever the times say.
+   */
+  imported?: true;
 }
 
 // Decoded stream records. The reducer keeps these; screens read the ThreadFeed fields above them.
@@ -235,6 +240,8 @@ export interface MessageRecord {
   text: string;
   streaming: boolean;
   createdAt: string;
+  /** Run-less history from a moved thread (`runId: null`), stamped with the other machine's clock. */
+  imported: boolean;
 }
 
 export interface RequestRecord {

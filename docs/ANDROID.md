@@ -93,13 +93,14 @@ Every request comes from the operator's login through Tailscale Serve, or carrie
 
 | Call | Does |
 |---|---|
-| `GET /v1/deck` | `{version: 1, cards, working, t3}`. Cards in the glasses' deck order. Each has `id, project, title, kind, glyph, lines, suggestion, stoppedAt`. `lines` are the question, the error, or the digest service's lines for the turn (`docs/DIGEST.md`), else the reply's first lines until the digest comes or when the service is down; a change sends a new `deck` event. `suggestion` is T3 Code's suggested reply, the only suggested reply there is. `kind` is `asking`, `approval`, `failed`, `finished` or `seen`. |
+| `GET /v1/deck` | `{version: 1, cards, working, t3}`. Cards in the glasses' deck order. Each has `id, project, machine, title, kind, glyph, lines, suggestion, stoppedAt`. `machine` names the T3 server the thread lives on, as every card on the glasses does; the app shows `project: title on machine`. `lines` are the question, the error, or the digest service's lines for the turn (`docs/DIGEST.md`), else the reply's first lines until the digest comes or when the service is down; a change sends a new `deck` event. `suggestion` is T3 Code's suggested reply, the only suggested reply there is. `kind` is `asking`, `approval`, `failed`, `finished` or `seen`. |
 | `GET /v1/events` | Server-sent events: a `deck` event at once and on every change, and a keep-alive comment every 15 s |
 | `POST /v1/threads/:id/say` | Sends the words as said, with nothing added. `result`: `steered`, `started`, `queued`, or `sent` when T3 did not say in time |
 | `POST /v1/threads/:id/answer` | Answers the thread's question. `409` when none waits or the words fit no option |
 | `POST /v1/threads/:id/snooze`, `/settle` | `result`: `snoozed` (with `until`) or `settled` |
 | `POST /v1/t3po/say` | Finds or makes T-3PO, then sends. Adds `created`. A T-3PO made just now gets the words queued behind its first turn |
-| `POST /v1/t3po/undo` | T-3PO's own Undo: stops and archives what its latest run launched. `{undone: [{threadId, title}]}` |
+| `POST /v1/threads/:id/move` | Takes `{"to": "<machine>"}`, a label or id from the deck, and moves the thread there as T3 Code's Move does (`docs/MACHINES.md`). `result`: `moved` (with `to` and `movedThreadId`) or `moving`; `409` with T3's reason when it refuses |
+| `POST /v1/t3po/undo` | T-3PO's own Undo: stops and archives what its latest run launched, on whichever machine. `{undone: [{threadId, title, machine}]}` |
 | `GET /v1/wake`, `PUT /v1/wake` | The wake phrases, `{phrases}` (`docs/WAKE.md`) |
 | `POST /v1/say` | The door for desk tools: routes dictated text by the wake phrases. `{routed, text, sent}`; with `none` it sends nothing. Takes `text/plain` too |
 

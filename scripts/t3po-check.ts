@@ -197,7 +197,7 @@ let clear: ThreadInfo | undefined;
   const child = made[0];
   await sleep(1500); // the shell catches up with T-3PO's finished run
   const me = shell.get(t3po);
-  const undone = me ? await undoLaunches(client, me, shell.values()) : [];
+  const undone = me ? (await undoLaunches(() => client, me, shell.values())).map((t) => t.id) : [];
   const after = child ? await show(child.threadId) : null;
   verdict("two plausible projects", [
     [r.status === "completed", `run ${r.status}`],

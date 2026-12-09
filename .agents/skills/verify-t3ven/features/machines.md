@@ -20,6 +20,9 @@ says since when. When it answers again its cards come back. A thread T3 moves ke
 - `machines-back`: the laptop answers again; its card returns with no input; the phone reads `Connected`.
 - `machines-move`: T3 moves the laptop's thread to bob; one card throughout, Working naming bob,
   then the card on bob.
+- `machines-move-row`: `Move to <machine>` on a card. Refused with T3's reason in a few words
+  (`No project on fake T3`); a move from bob to the laptop takes the card off bob and it returns
+  from the laptop with the laptop's reply, though the laptop's clock runs behind bob's.
 - `machines-refused`: a link below full access, a T3 too old, or an address outside `app.json`
   shows `Refused` with what to do (unit tests, `src/app/machines.test.ts`, `src/config/machines.test.ts`).
 - `machines-services`: the services' sessions (first credential, refusal and one retry, asleep and
@@ -59,6 +62,20 @@ second fake as `elitebook` on a free port, and writes the fake bob's links file 
   glasses never show `n/4`. Working lists `api: bench the new kernel  [fake T3]` (`02`). When the
   continuation stops, the card is on bob (`03-move-after-on-bob`) and the deck holds it once.
 
+**Move row** (`bun scripts/verify.ts run machines-move-row`, scenario `finished` on bob, `laptop`
+on the laptop with `--skew -600`, its clock ten minutes behind bob's, which links back to bob
+through a links file of its own):
+
+- On the laptop's `rig: bench the new kernel` card, tap: the menu holds `Move to fake T3`, the
+  cursor not on it (`move-01`). Choose it: the strip says `Moving`, then `No project on fake T3`
+  (bob has no `rig`), bob logs no `import`, and the card stays (`move-02`).
+- On bob's `api: fix the oauth redirect loop...` card, choose `Move to elitebook`: bob logs
+  `move fix the oauth redirect loop...: departed as thread:import:...`, the laptop `import ... as
+  thread:import:... from fake T3 into elitebook-proj-api`, the strip `Moved to elitebook`, the deck holds 3 again once the laptop's
+  thread picks it up, and the card comes back naming `elitebook`
+  with the laptop's reply, `picked up on elitebook.`, not the imported one (`move-03`). No card on
+  bob holds it.
+
 `bun scripts/machines-real.ts` proves the path against two throwaway real T3 servers (the nightly
 under `~/.t3/runtime/versions`, temporary homes and ports): link at full access, the hub's list
 and credential, the redeem, a live shell on the second; then the services' read-only sessions
@@ -77,5 +94,10 @@ there, one Claude Haiku turn, its digest and its notification. Its last run is i
 - A cold start restores the screen and the card the operator was on, so a journey finds a card by
   swiping from the first one, not by its index.
 - Pocket's strip aside ends `ear` while the open ear listens: match the label, not the line's end.
+- The fake answers `threadHandoff.options` from its links file and each linked fake's `/api/projects`
+  (a project matches by title). `threadHandoff.start` and `POST /fake/move` are one move: the copy
+  goes `departing`, the other fake's `/fake/import` takes the conversation with this fake's times,
+  as T3's import does, and the copy goes `departed`. Real T3 matches by repository and moves the git work too:
+  `scripts/t3po-machines-real.ts` proves that on two throwaway servers.
 - The app asks bob for its machines when the home socket goes live, on every wake, and every
   5 minutes; the services every 2 minutes (3 s in journeys, `T3VEN_MACHINES_REFRESH_MS`).

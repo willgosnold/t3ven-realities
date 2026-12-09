@@ -53,14 +53,16 @@ case "${1:-}" in
     fi
     # The notifier and the digest watch every machine this T3 links to: each gets a second session
     # here that may list the links and ask a machine for a one-time credential, which it redeems
-    # there for a read-only session (tailnet/fleet.ts, docs/MACHINES.md). Added once, to an env file
-    # written before machines.
-    for f in "$env_file" "$digest_env"; do
+    # there for a read-only session (tailnet/fleet.ts, docs/MACHINES.md). The gateway acts on
+    # threads there, so its session also holds orchestration:operate, which the credential carries.
+    # Added once, to an env file written before machines.
+    for f in "$env_file" "$digest_env" "$gateway_env"; do
       if ! grep -q '^T3VEN_HUB_TOKEN=' "$f"; then
         label="t3ven-$(basename "$f" .env)-machines"
-        token=$(t3 auth session issue --scope orchestration:read --scope access:read --scope access:write --ttl "${T3VEN_HUB_TTL:-365d}" --label "$label" --token-only)
+        operate=(); [ "$f" = "$gateway_env" ] && operate=(--scope orchestration:operate)
+        token=$(t3 auth session issue --scope orchestration:read "${operate[@]}" --scope access:read --scope access:write --ttl "${T3VEN_HUB_TTL:-365d}" --label "$label" --token-only)
         (umask 077 && printf 'T3VEN_HUB_TOKEN=%s\n' "$token" >> "$f")
-        echo "added to $f: a session that lists this T3's links and asks them for read-only sessions ($label)"
+        echo "added to $f: a session that lists this T3's links and asks them for sessions there ($label)"
       fi
     done
     mkdir -p "$units"

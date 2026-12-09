@@ -151,3 +151,21 @@ test("T-3PO's instructions ask no thread, its own replies included, for a HUD or
   expect(T3PO_INSTRUCTIONS).toMatch(/at most four lines, plain ASCII, each under 40 characters/);
   expect(T3PO_INSTRUCTIONS).toMatch(/^[\x00-\x7f]*$/);
 });
+
+describe("what T-3PO knows of the machines", () => {
+  test("it asks T3 afresh each time, so a link added, removed or asleep since the last turn is what it acts on", () => {
+    expect(T3PO_INSTRUCTIONS).toContain("call t3_environment_links afresh");
+    expect(T3PO_INSTRUCTIONS).toContain("Never answer from an earlier call");
+    expect(T3PO_INSTRUCTIONS).toContain("unreachable: asleep");
+  });
+
+  test("no machine is written into its instructions, so nothing there goes stale", () => {
+    for (const name of ["bob", "elitebook", "macbook", "laptop"]) expect(T3PO_INSTRUCTIONS.toLowerCase()).not.toContain(name);
+  });
+
+  test("every launch reply names the machine, and Undo and queued follow-ups say where", () => {
+    expect(T3PO_INSTRUCTIONS).toContain("Started: <title>\nin <project> on <machine>");
+    expect(T3PO_INSTRUCTIONS).toContain("Undone: <title> on <machine>");
+    expect(T3PO_INSTRUCTIONS).toContain("Queued for <title> on <machine>");
+  });
+});

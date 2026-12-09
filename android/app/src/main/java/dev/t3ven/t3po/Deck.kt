@@ -26,9 +26,11 @@ data class Card(
     val lines: List<String>,
     val suggestion: String?,
     val stoppedAt: String,
+    /** The machine the thread lives on. Null from a gateway older than machines. */
+    val machine: String? = null,
 ) {
-    /** `project: title`, or the title alone for T-3PO. */
-    val name: String get() = if (project.isNullOrEmpty()) title else "$project: $title"
+    /** `project: title on machine`, or the title alone for T-3PO, and the machine when the gateway names one. */
+    val name: String get() = (if (project.isNullOrEmpty()) title else "$project: $title") + (machine?.let { " on $it" } ?: "")
 
     /** `+ project: title`, as the glasses head a card. */
     val heading: String get() = if (glyph.isEmpty()) name else "$glyph $name"
@@ -62,6 +64,7 @@ data class Deck(val cards: List<Card>, val working: Int, val t3: String) {
                 lines = (0 until lines.length()).map { lines.optString(it) }.filter { it.isNotBlank() },
                 suggestion = o.stringOrNull("suggestion"),
                 stoppedAt = o.optString("stoppedAt"),
+                machine = o.stringOrNull("machine"),
             )
         }
 

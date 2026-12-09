@@ -57,6 +57,8 @@ export type Target =
   | { kind: "action"; threadId: ThreadId; action: "interrupt" | "quick" | "settle" }
   | { kind: "answer"; threadId: ThreadId; requestId: RuntimeRequestId; step: number; value: string }
   | { kind: "card"; threadId: ThreadId; action: "open" | "settle" | "snooze" | "undo" }
+  /** Move the thread to another machine in the deck. */
+  | { kind: "move"; threadId: ThreadId; to: Machine }
   /** The operator's answer to a first-day check step that asks what they see. */
   | { kind: "check"; step: CheckStep; answer: boolean }
   | { kind: "decide"; threadId: ThreadId; requestId: RuntimeRequestId; decision: ApprovalDecision }
@@ -214,6 +216,8 @@ export type Effect =
   /** A `t3.thread` msg with the thread's feed on every change while wanted. */
   | { type: "t3.subscribeThread"; threadId: ThreadId }
   | { type: "t3.visit"; threadId: ThreadId; at: string }
+  /** Move the thread to another machine, as T3 Code's Move does. The driver says how it went in the strip. */
+  | { type: "t3.move"; threadId: ThreadId; to: Machine }
   /** Stop and archive what T-3PO's latest run launched, each proven by T3's data. */
   | { type: "t3po.undo"; threadId: ThreadId }
   /** A `voice.tick` msg each second while wanted. `text`: the words it counts down to, so new words start a new countdown. */

@@ -1,6 +1,7 @@
 // A card's menu on Now: undo what T-3PO just launched, send T3 Code's suggested next message or
-// what its PR calls for, answer or open it, talk to it, snooze it, or settle it.
-import type { ThreadId } from "../../t3/types.ts";
+// what its PR calls for, answer or open it, talk to it, move it to another machine, snooze it, or
+// settle it.
+import { HOME_MACHINE, type Machine, type ThreadId, type ThreadShell } from "../../t3/types.ts";
 import { factRows } from "../facts.ts";
 import { openThread, putAway, talk, talkTo } from "../open.ts";
 import type { Item } from "../page.ts";
@@ -17,6 +18,13 @@ const SEND = "Send ";
 /** Whether the thread still has a card on Now. Its menu, and the snooze choices under it, live only that long. */
 export const onDeck = (state: State, threadId: ThreadId): boolean => deck(state).some((t) => t.id === threadId);
 
+/** The other machines awake in the deck, where the thread could go. None while the deck has one machine, and none for T-3PO, which lives on the home machine. */
+function movesFor(state: State, t: ThreadShell): Machine[] {
+  if (state.machines.size < 2 || isT3po(t)) return [];
+  const here = t.machine?.id ?? HOME_MACHINE;
+  return [...state.machines.values()].map((m) => m.machine).filter((m) => m.id !== here);
+}
+
 export const card: ScreenModule<Card> = {
   view(state, s) {
     const t = state.shell.threads.get(s.threadId)!;
@@ -28,6 +36,7 @@ export const card: ScreenModule<Card> = {
       ...replyRows(state, threadId, factRows(t)).map(({ text, quoted }) => ({ label: quoted ? suggestionLabel(text, SEND) : text, target: { kind: "quick", threadId, text } }) as const),
       { label: glyph === "?" ? "Answer" : "Open", target: { kind: "card", threadId, action: "open" } },
       { label: "Talk", target: { kind: "talk", to: talkTo(state, threadId) } },
+      ...movesFor(state, t).map((to) => ({ label: `Move to ${to.label}`, target: { kind: "move", threadId, to } }) as const),
       // T3 Code does not snooze a thread that waits on an approval: it would wake at once.
       ...(pendingApproval(t) ? [] : [{ label: "Snooze", target: { kind: "card", threadId, action: "snooze" } } as const]),
       { label: "Settle", target: { kind: "card", threadId, action: "settle" } },
@@ -39,6 +48,9 @@ export const card: ScreenModule<Card> = {
     if (msg.type !== "tap") return;
     const target = msg.target;
     if (target?.kind === "talk") return talk(state, target.to);
+    if (target?.kind === "move" && target.threadId === s.threadId) {
+      return notify({ state: pop(state), effects: [{ type: "t3.move", threadId: s.threadId, to: target.to }] }, "Moving");
+    }
     if (target?.kind === "quick" && target.threadId === s.threadId) {
       return sendRow(state, s.threadId, target.text, SEND, pop);
     }

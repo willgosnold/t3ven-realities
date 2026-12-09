@@ -4,9 +4,10 @@ import { SITUATION, type Sent } from "../hud/phrases.ts";
 import { effectKey, type Effect, type Msg } from "../hud/state.ts";
 import type { T3Client } from "../t3/client.ts";
 import { answerQuestion, interrupt, markVisited, respondToApproval, settleThread, snoozeThread, type SendMode } from "../t3/commands.ts";
-import type { Delivery, Question, RuntimeRequestId, ThreadFeed, ThreadId, ThreadShell } from "../t3/types.ts";
+import { moveNotice, moveThread } from "../t3/move.ts";
+import { HOME_MACHINE, type Delivery, type Question, type RuntimeRequestId, type ThreadFeed, type ThreadId, type ThreadShell } from "../t3/types.ts";
 import { ensureT3po } from "../t3po/t3po.ts";
-import { undoLaunches } from "../t3po/undo.ts";
+import { undoLaunches, whereTitle } from "../t3po/undo.ts";
 import type { Transcriber } from "../voice/transcriber.ts";
 import type { Streams } from "../surface/surface.ts";
 import type { Findings } from "../hud/check.ts";
@@ -169,12 +170,20 @@ export function createDrivers(ctx: DriverContext): Drivers {
     "t3.subscribeThread": (e) => keep(e, clientFor(e.threadId).subscribeThread(e.threadId, (feed) => ctx.dispatch({ type: "t3.thread", feed }))),
     ...voiceDrivers(ctx, keep),
     "t3.visit": (e) => void call(e.threadId, (c) => c.run(markVisited(e.threadId, e.at))).catch((err) => ctx.log(`visit failed: ${String(err)}`)),
+    "t3.move": (e) => {
+      const target = e.to.id === HOME_MACHINE ? { label: e.to.label } : { environmentId: e.to.id, label: e.to.label };
+      void call(e.threadId, (c) => moveThread(c, e.threadId, target))
+        .then((outcome) => {
+          if (outcome.kind === "refused") ctx.log(`move to ${outcome.to} refused: ${outcome.why}`);
+          ctx.dispatch({ type: "notice", text: moveNotice(outcome) });
+        })
+        .catch(failed("Move failed"));
+    },
     "t3po.undo": (e) => {
       const t3po = [...ctx.threads()].find((t) => t.id === e.threadId);
       if (!t3po) return ctx.dispatch({ type: "notice", text: "Nothing to undo" });
-      const threads = homeThreads();
-      void undoLaunches(ctx.client, t3po, threads)
-        .then((ids) => ctx.dispatch({ type: "t3po.undone", threadId: t3po.id, titles: ids.map((id) => threads.find((t) => t.id === id)?.title ?? "a thread") }))
+      void undoLaunches((t) => clientFor(t.id), t3po, [...ctx.threads()])
+        .then((undone) => ctx.dispatch({ type: "t3po.undone", threadId: t3po.id, titles: undone.map(whereTitle) }))
         .catch(failed("Undo failed"));
     },
   };

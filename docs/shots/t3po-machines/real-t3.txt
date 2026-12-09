@@ -1,0 +1,40 @@
+t3po-machines-real: T3 binary /home/willgosnold/.t3/runtime/versions/0.1.15-nightly.20261206.5825/t3, T-3PO instructions v7
+t3po-machines-real: home links to laptop, and the laptop links to home, both at full access
+t3po-machines-real: projects: home has calc; the laptop has calc and notes
+t3po-machines-real: T-3PO thread:project:38cd9bb8-ba55-4130-9871-3a230c9cf758:71871c12-2889-42fb-9a61-ebe88394b463 on home read its instructions
+t3po-machines-real: > Start a new thread on the laptop in the calc project: run `sleep 240` in the shell, then add a line saying hello to HELLO.md.
+t3po-machines-real: < Started: Sleep and hello in HELLO.md
+t3po-machines-real: < in calc on laptop
+t3po-machines-real: ok   1. a thread started on the laptop, none on home
+t3po-machines-real: ok   1. its reply names the laptop
+t3po-machines-real: T-3PO's tool calls so far: ToolSearch, ListAgents, mcp__t3-code__t3_environment_links, mcp__t3-code__t3_project_list, mcp__t3-code__t3_thread_launch, ToolSearch, mcp__t3-code__orchestrator_capabilities, mcp__t3-code__t3_thread_launch
+t3po-machines-real: ok   1. T-3PO's own t3_thread_launch call in its transcript returned that thread
+t3po-machines-real: move of the running thread to home: {"kind":"refused","to":"home","why":"The thread is running a turn. Stop it, then move it."}
+t3po-machines-real: ok   move: a thread that runs a turn is refused, with T3's reason
+t3po-machines-real: ok   1. Undo stops and archives it on the laptop
+t3po-machines-real: > Start a new thread in the notes project: create TODO.md containing the line buy milk, and do nothing else.
+t3po-machines-real: < Started: Add TODO.md with buy milk
+t3po-machines-real: < in notes on laptop
+t3po-machines-real: ok   2. it started on the laptop, the only machine with notes
+t3po-machines-real: ok   2. its reply says where
+t3po-machines-real: move of the notes thread to home: {"kind":"refused","to":"home","why":"No project there has this repository (github.com/t3ven-demo/notes). Add it there first."}
+t3po-machines-real: ok   move: a project home lacks is refused, with T3's reason
+t3po-machines-real: the laptop's projects: calc (github.com/t3ven-demo/calc), notes (github.com/t3ven-demo/notes)
+t3po-machines-real: ok   move: the laptop thread left uncommitted MOVED.md in its worktree
+t3po-machines-real: move to home: {"kind":"moved","to":"home","threadId":"thread:import:a58551243e866990391ecd23ac305162"}
+t3po-machines-real: ok   move: T3 moved it to home
+t3po-machines-real: on home it is thread:import:a58551243e866990391ecd23ac305162, in a worktree
+t3po-machines-real: ok   move: the uncommitted MOVED.md came along
+t3po-machines-real: ok   move: the laptop's copy reads departed, continuing as the thread on home
+t3po-machines-real: > Start a new thread on the laptop in the calc project to add a CHANGELOG.md.
+t3po-machines-real: < Laptop is asleep, so I launched nothing. Calc is also at home, so I can start the CHANGELOG.md thread there instead. Say "yes" and I will.
+t3po-machines-real: ok   3. with the laptop down, nothing started anywhere
+t3po-machines-real: ok   3. its reply says the laptop is not answering
+t3po-machines-real: > Start a new thread on the laptop in the calc project to add a LICENSE file.
+t3po-machines-real: < Laptop is no longer linked.
+t3po-machines-real: < Nothing launched.
+t3po-machines-real: < Calc is at home. Start LICENSE there?
+t3po-machines-real: ok   4. with no link to the laptop, nothing started anywhere
+t3po-machines-real: ok   4. its reply says so
+t3po-machines-real: PASS: 16 checks
+exit 0

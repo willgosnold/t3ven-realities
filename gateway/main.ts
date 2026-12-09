@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 // Runs the phone gateway against the T3 server in VITE_T3_ORIGIN, with the session in VITE_T3_TOKEN.
 // A dev checkout sees and touches only its demo threads; T3VEN_GATEWAY_ALL=1 (the service) lifts that.
+// With T3VEN_HUB_TOKEN (scripts/services.sh), it also reaches every machine bob's T3 links to.
 //
 //   bun gateway/main.ts                 # 127.0.0.1:8793, secret in ~/.config/t3ven/gateway-secret
 //   bun gateway/pair.ts <public url>    # the link and QR the phone pairs with
@@ -10,12 +11,16 @@ import { startGateway } from "./gateway.ts";
 import { gatewaySecret, secretFile } from "./secret.ts";
 import { wakeFile } from "./wake.ts";
 import { loadTrust } from "../tailnet/trust.ts";
+import { tokenHub } from "../tailnet/fleet.ts";
+import { dirname, join } from "node:path";
 
 const origin = process.env.VITE_T3_ORIGIN;
 const token = process.env.VITE_T3_TOKEN;
 if (!origin || !token) throw new Error("Need VITE_T3_ORIGIN and VITE_T3_TOKEN.");
 const all = process.env.T3VEN_GATEWAY_ALL === "1";
 const only = all ? "" : demoTag();
+const hubToken = process.env.T3VEN_HUB_TOKEN;
+if (!hubToken) console.error("gateway: no T3VEN_HUB_TOKEN, so only this T3's threads; scripts/services.sh install issues one");
 
 const gateway = startGateway({
   t3: { origin, token },
@@ -28,6 +33,7 @@ const gateway = startGateway({
   // The digest service checks the caller's T3 token; the gateway's own reads threads.
   digest: { url: process.env.DIGEST_URL ?? "http://127.0.0.1:8794", token },
   wakeFile: wakeFile(),
+  ...(hubToken && { machines: { hub: tokenHub(origin, hubToken, console.error), file: join(dirname(secretFile()), "gateway-machines.json") } }),
 });
 console.error(
   `gateway on ${gateway.url}: ${only ? `threads titled "${only}..."` : "all threads"}; ` +

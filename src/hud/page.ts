@@ -33,12 +33,12 @@ export interface Page {
 }
 
 /**
- * Whether a tap on the row sends words to an agent or takes back its work: a reply, a suggestion,
- * a facts row, a phrase, or T-3PO's Undo. The app never puts the cursor on such a row by itself;
- * a tap sends only what the operator moved the cursor onto.
+ * Whether a tap on the row sends words to an agent, takes back its work or moves it: a reply, a
+ * suggestion, a facts row, a phrase, T-3PO's Undo, or Move. The app never puts the cursor on such
+ * a row by itself; a tap sends only what the operator moved the cursor onto.
  */
 export const sends = (item: Item): boolean =>
-  item.target?.kind === "quick" || (item.target?.kind === "card" && item.target.action === "undo");
+  item.target?.kind === "quick" || item.target?.kind === "move" || (item.target?.kind === "card" && item.target.action === "undo");
 
 /** The row a menu starts on, and lands on when the row under the cursor leaves: its first that does not send, else its first, as on Quick reply, which the operator opened to send. */
 export const startRow = (items: readonly Item[]): number => Math.max(0, items.findIndex((i) => !sends(i)));

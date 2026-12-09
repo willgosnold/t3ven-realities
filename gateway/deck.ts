@@ -15,6 +15,8 @@ export interface Card {
   id: ThreadId;
   /** The project as the glasses name it, or null for T-3PO and unknown projects. */
   project: string | null;
+  /** The machine the thread lives on, as every card on the glasses names it; null only for a shell no machine was merged into. */
+  machine: string | null;
   title: string;
   kind: CardKind;
   /** The HUD glyph: `?`, `!`, `x`, `+`, or empty for a seen finish. */
@@ -95,6 +97,7 @@ export function deckOf(view: View, now: number): Deck {
       {
         id: t.id,
         project: shortProject(view.shell, t),
+        machine: t.machine?.label ?? null,
         title: asciiLine(t.title),
         kind,
         glyph: attention(t).glyph.trim(),

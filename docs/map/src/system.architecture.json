@@ -304,7 +304,7 @@
       "type": "backend",
       "label": "gateway :8793",
       "sublabel": "deck, actions, the door, /t3po",
-      "explanation": "Holds the T3 protocol for Android: deck, events, say, answer, snooze, settle, T-3PO. Keeps the wake phrases (~/.config/t3ven/wake.json) and is the door for desk tools: POST /v1/say routes dictated text, POST /v1/t3po/undo is T-3PO's own Undo. Admits the operator's tailnet login, else the gateway secret.",
+      "explanation": "Holds the T3 protocol for Android: deck, events, say, answer, snooze, settle, move, T-3PO. Like the glasses, it holds a client on every machine bob links to, so the deck mixes machines and Undo reaches each. Keeps the wake phrases (~/.config/t3ven/wake.json) and is the door for desk tools: POST /v1/say routes dictated text, POST /v1/t3po/undo is T-3PO's own Undo. Admits the operator's tailnet login, else the gateway secret.",
       "sources": [
         {
           "path": "gateway/gateway.ts",

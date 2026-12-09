@@ -173,7 +173,7 @@ function decodeMessage(v: unknown): MessageRecord | null {
   if (!isObj(v) || typeof v.id !== "string") return null;
   const role = v.role === "assistant" || v.role === "user" || v.role === "system" ? v.role : null;
   if (!role) return null;
-  return { id: v.id, role, text: str(v.text), streaming: v.streaming === true, createdAt: str(v.createdAt) };
+  return { id: v.id, role, text: str(v.text), streaming: v.streaming === true, createdAt: str(v.createdAt), imported: v.runId === null };
 }
 
 function decodeRequest(v: unknown): RequestRecord | null {

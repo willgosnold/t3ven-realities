@@ -15,7 +15,9 @@ async function aDay(late: number, yours: number) {
   rmSync(DIR, { recursive: true, force: true });
   const clock = { t: 0 };
   const log = timingLog(join(DIR, "probe.json"), { using: () => ({ model: "haiku", effort: "low" }), now: () => clock.t });
-  const start = Date.now() - 24 * 3_600_000 + 60_000;
+  // Five minutes inside the day: times are kept by the minute, so a first sample one minute inside
+  // falls out of the window whenever the page reads a few seconds later.
+  const start = Date.now() - 24 * 3_600_000 + 5 * 60_000;
   for (let i = 0; i < 72; i++) {
     clock.t = start + i * 20 * 60_000;
     const ms = i < late ? 1600 + (i % 9) * 150 : 950 + (i % 7) * 60;

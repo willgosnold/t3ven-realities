@@ -1,18 +1,24 @@
 // The phone's gateway to T3: the deck as JSON and server-sent events, and the few things the
 // phone can do to a thread. Holds the T3 protocol so the Android app holds none. See docs/ANDROID.md.
+// Like the glasses app, it holds a client on every machine the home T3 links to, so the deck
+// holds every machine's threads and each action runs on the thread's own machine (docs/MACHINES.md).
 import { timingSafeEqual } from "node:crypto";
 import { digestWatcher } from "../src/digest/client.ts";
 import type { Digest } from "../src/digest/digest.ts";
-import { applyShellItems, emptyShell, stoppedAt, type Shell } from "../src/hud/shell.ts";
+import { SESSION_SCOPES } from "../src/config/pairing.ts";
+import { applyShellItems, emptyShell, mergeMachines, stoppedAt, type Shell } from "../src/hud/shell.ts";
 import { connectT3, type T3Client } from "../src/t3/client.ts";
 import { answerQuestion, settleThread, snoozeThread } from "../src/t3/commands.ts";
 import { onlyTitled } from "../src/t3/filter.ts";
-import type { ConnectionStatus, Suggestion, ThreadFeed, ThreadId } from "../src/t3/types.ts";
+import { moveThread } from "../src/t3/move.ts";
+import { HOME_MACHINE, type ConnectionStatus, type Machine, type MachineId, type ShellItem, type Suggestion, type ThreadFeed, type ThreadId, type ThreadShell } from "../src/t3/types.ts";
 import { ensureT3po, findT3po } from "../src/t3po/t3po.ts";
 import { undoLaunches } from "../src/t3po/undo.ts";
 import { addressOf } from "../src/voice/address.ts";
 import { wakeStore } from "./wake.ts";
 import { deckOf, resolveAnswer, waiting, type Deck, type Read } from "./deck.ts";
+import { startFleet, type Fleet } from "../tailnet/fleet.ts";
+import type { Hub } from "../tailnet/machines.ts";
 import { admit, type Trust } from "../tailnet/trust.ts";
 
 export interface GatewayOptions {
@@ -34,6 +40,12 @@ export interface GatewayOptions {
   digest?: { url: string; token: string };
   /** Where the wake phrases live. Absent: the defaults, kept in memory only. */
   wakeFile?: string;
+  /**
+   * Every other machine's threads: the home T3 asked for its links on a session that may also act
+   * on threads (`scripts/services.sh`), and the file the sessions on those machines live in.
+   * Absent: the home machine alone.
+   */
+  machines?: { hub: Hub; file: string };
   log?(entry: object): void;
 }
 
@@ -45,7 +57,7 @@ export interface Gateway {
 }
 
 /** What an action did. `steered`, `started` and `queued` are T3's own words for a sent message. */
-export type Result = "steered" | "started" | "queued" | "sent" | "answered" | "snoozed" | "settled";
+export type Result = "steered" | "started" | "queued" | "sent" | "answered" | "snoozed" | "settled" | "moved" | "moving";
 
 const KEEPALIVE_MS = 15_000;
 const CLOCK_MS = 30_000;
@@ -94,6 +106,9 @@ async function snoozeUntil(req: Request, now: number): Promise<string> {
 
 export function startGateway(opts: GatewayOptions): Gateway {
   const log = opts.log ?? ((entry: object) => console.log(JSON.stringify({ at: new Date().toISOString(), ...entry })));
+  /** Each machine's own shell; `shell` is their merge, as the glasses' kernel keeps it. */
+  const shells = new Map<MachineId, { machine: Machine; shell: Shell }>();
+  let home: Machine = { id: HOME_MACHINE, label: "home" };
   let shell: Shell = emptyShell();
   let status: ConnectionStatus = "connecting";
   const reads = new Map<ThreadId, Read>();
@@ -109,6 +124,28 @@ export function startGateway(opts: GatewayOptions): Gateway {
   const wake = wakeStore(opts.wakeFile, (line) => log({ event: "wake", detail: line }));
 
   const current = () => deckOf({ shell, reads, suggestions, digests, status }, Date.now());
+
+  /** A machine's shell items, under the fence, merged into the one shell. */
+  function shellItems(machine: Machine, items: ShellItem[]) {
+    const prev = shells.get(machine.id)?.shell ?? emptyShell();
+    shells.set(machine.id, { machine, shell: applyShellItems(prev, onlyTitled(items, opts.only)) });
+    remerge();
+  }
+  function remerge() {
+    shell = mergeMachines(shells);
+    follow();
+    changed();
+  }
+  const machineOf = (threadId: ThreadId): MachineId => shell.threads.get(threadId)?.machine?.id ?? HOME_MACHINE;
+  const atHome = (t: ThreadShell) => (t.machine?.id ?? HOME_MACHINE) === HOME_MACHINE;
+  /** The client of the machine the thread lives on. */
+  function clientFor(threadId: ThreadId): T3Client {
+    const id = machineOf(threadId);
+    if (id === HOME_MACHINE) return client;
+    const there = links?.client(id);
+    if (!there) throw new HttpError(503, `${shell.threads.get(threadId)?.machine?.label ?? "that machine"} is not connected`);
+    return there;
+  }
 
   /** Tells every listener when the deck changed. */
   function changed() {
@@ -127,7 +164,7 @@ export function startGateway(opts: GatewayOptions): Gateway {
       const key = `${t.id}@${at}`;
       if (reads.get(t.id)?.at !== at && !reading.has(key)) {
         reading.add(key);
-        timeout(client.readThread(t.id), READ_MS)
+        timeout(Promise.resolve().then(() => clientFor(t.id).readThread(t.id)), READ_MS)
           .then((feed: ThreadFeed) => feed, (err) => (log({ event: "read-failed", threadId: t.id, error: String(err) }), null))
           .then((feed) => {
             reading.delete(key);
@@ -136,17 +173,24 @@ export function startGateway(opts: GatewayOptions): Gateway {
           });
       }
       if (!suggestionSubs.has(t.id)) {
+        let there: T3Client;
+        try {
+          there = clientFor(t.id);
+        } catch {
+          continue;
+        }
         suggestionSubs.set(
           t.id,
-          client.subscribeSuggestion(t.id, (s) => {
+          there.subscribeSuggestion(t.id, (s) => {
             suggestions.set(t.id, s);
             changed();
           }),
         );
       }
     }
+    // The digest service reads the home machine's threads only.
     for (const t of waits) {
-      if (!digestLink || digestSubs.has(t.id)) continue;
+      if (!digestLink || digestSubs.has(t.id) || !atHome(t)) continue;
       digestSubs.set(t.id, digester.watch(t.id, (d) => (digests.set(t.id, d), changed())));
     }
     const ids = new Set(waits.map((t) => t.id));
@@ -172,14 +216,35 @@ export function startGateway(opts: GatewayOptions): Gateway {
       status = s;
       log({ event: "t3", status: s });
       changed();
+      if (s === "live") void links?.refresh();
     },
     onRefused: () => log({ event: "t3-refused", hint: "the gateway's T3 token was turned away" }),
-    onShellItems(items) {
-      shell = applyShellItems(shell, onlyTitled(items, opts.only));
-      follow();
-      changed();
-    },
+    onShellItems: (items) => shellItems(home, items),
   });
+  // The home machine's name, as T3 calls it, for its cards while the deck mixes machines.
+  void fetch(`${opts.t3.origin}/.well-known/t3/environment`)
+    .then((res) => res.json() as Promise<{ label?: unknown }>)
+    .then((d) => {
+      if (typeof d.label !== "string" || !d.label) return;
+      home = { id: HOME_MACHINE, label: d.label };
+      const mine = shells.get(HOME_MACHINE);
+      if (mine) (shells.set(HOME_MACHINE, { ...mine, machine: home }), remerge());
+    })
+    .catch(() => {});
+
+  /** The other machines, each on a session of the gateway's own that may act on threads there. */
+  const links: Fleet | null = opts.machines
+    ? startFleet({
+        ...opts.machines,
+        label: "t3ven-gateway",
+        scopes: SESSION_SCOPES,
+        shell: shellItems,
+        gone(id) {
+          if (shells.delete(id)) remerge();
+        },
+        log: (line) => log({ event: "machines", detail: line }),
+      })
+    : null;
   // Snoozes end on the clock, not on an event.
   const clock = setInterval(() => (follow(), changed()), CLOCK_MS);
 
@@ -191,7 +256,7 @@ export function startGateway(opts: GatewayOptions): Gateway {
   }
 
   async function say(threadId: ThreadId, text: string, mode: "auto" | "queue" = "auto"): Promise<Result> {
-    const { delivery } = await client.sendMessage({ threadId, text, mode });
+    const { delivery } = await clientFor(threadId).sendMessage({ threadId, text, mode });
     return delivery === "unknown" ? "sent" : delivery;
   }
 
@@ -199,7 +264,7 @@ export function startGateway(opts: GatewayOptions): Gateway {
   let t3poQueue: Promise<unknown> = Promise.resolve();
   function sayT3po(text: string): Promise<{ result: Result; threadId: ThreadId; created: boolean }> {
     const job = t3poQueue.then(async () => {
-      const { threadId, created } = await ensureT3po(client, { threads: shell.threads.values(), name: opts.t3poName });
+      const { threadId, created } = await ensureT3po(client, { threads: [...shell.threads.values()].filter(atHome), name: opts.t3poName });
       if (created) {
         const until = Date.now() + T3PO_SHOW_MS;
         while (findT3po(shell.threads.values(), opts.t3poName)?.id !== threadId && Date.now() < until) await Bun.sleep(100);
@@ -223,26 +288,44 @@ export function startGateway(opts: GatewayOptions): Gateway {
     return { routed: "t3po", text: addressed.text, sent: true };
   }
 
-  /** T-3PO's own Undo: stops and archives what its latest run launched, each proven by its first message. */
-  async function undo(): Promise<{ undone: { threadId: ThreadId; title: string }[] }> {
-    const t3po = findT3po(shell.threads.values(), opts.t3poName);
+  /**
+   * T-3PO's own Undo: stops and archives what its latest run launched, on whichever machine each
+   * one is, each proven by its first message.
+   */
+  async function undo(): Promise<{ undone: { threadId: ThreadId; title: string; machine: string }[] }> {
+    const t3po = findT3po([...shell.threads.values()].filter(atHome), opts.t3poName);
     if (!t3po) return { undone: [] };
-    // Titles first: an archived thread leaves the shell.
-    const threads = [...shell.threads.values()];
-    const ids = await undoLaunches(client, t3po, threads);
-    return { undone: ids.map((id) => ({ threadId: id, title: threads.find((t) => t.id === id)?.title ?? "" })) };
+    const undone = await undoLaunches((t) => clientFor(t.id), t3po, [...shell.threads.values()]);
+    return { undone: undone.map((t) => ({ threadId: t.id, title: t.title, machine: (t.machine ?? home).label })) };
+  }
+
+  /** Moves a thread to another machine in the deck, named by its label or id, as T3 Code's Move does. */
+  async function move(req: Request, threadId: ThreadId): Promise<{ result: Result; to: string; movedThreadId?: ThreadId }> {
+    const t = reachable(threadId);
+    const body = (await req.json().catch(() => null)) as { to?: unknown } | null;
+    const named = typeof body?.to === "string" ? body.to.trim().toLowerCase() : "";
+    if (!named) throw new HttpError(400, 'move where? send {"to": "<machine>"}');
+    const known = [home, ...[...shells.values()].map((m) => m.machine)];
+    const to = known.find((m) => m.id.toLowerCase() === named || m.label.toLowerCase() === named);
+    if (!to) throw new HttpError(404, `no machine ${body?.to as string} in the deck`);
+    if (to.id === (t.machine?.id ?? HOME_MACHINE)) throw new HttpError(409, `it is on ${to.label} already`);
+    if (t.tags?.includes(opts.t3poName)) throw new HttpError(409, "T-3PO lives on the home machine");
+    const out = await moveThread(clientFor(threadId), threadId, to.id === HOME_MACHINE ? { label: to.label } : { environmentId: to.id, label: to.label });
+    if (out.kind === "refused") throw new HttpError(409, out.why);
+    return out.kind === "moved" ? { result: "moved", to: out.to, movedThreadId: out.threadId } : { result: "moving", to: out.to };
   }
 
   async function answer(threadId: ThreadId, text: string): Promise<Result> {
     const t = reachable(threadId);
     const request = t.pendingRuntimeRequest;
     if (request?.kind !== "user_input") throw new HttpError(409, "no question is waiting on this thread");
-    const feed = await timeout(client.readThread(threadId), READ_MS);
+    const there = clientFor(threadId);
+    const feed = await timeout(there.readThread(threadId), READ_MS);
     const pending = feed.pending;
     if (pending?.kind !== "question" || pending.id !== request.id) throw new HttpError(409, "the question changed; look again");
     const resolved = resolveAnswer(pending.questions, text);
     if ("error" in resolved) throw new HttpError(409, resolved.error);
-    await client.run(answerQuestion(threadId, pending.id, resolved.answers));
+    await there.run(answerQuestion(threadId, pending.id, resolved.answers));
     return "answered";
   }
 
@@ -253,10 +336,11 @@ export function startGateway(opts: GatewayOptions): Gateway {
     snooze: async (req, id) => {
       reachable(id);
       const until = await snoozeUntil(req, Date.now());
-      await client.run(snoozeThread(id, until));
+      await clientFor(id).run(snoozeThread(id, until));
       return { result: "snoozed", until };
     },
-    settle: async (_req, id) => (reachable(id), await client.run(settleThread(id)), { result: "settled" }),
+    settle: async (_req, id) => (reachable(id), await clientFor(id).run(settleThread(id)), { result: "settled" }),
+    move,
   };
 
   function events(): Response {
@@ -343,6 +427,7 @@ export function startGateway(opts: GatewayOptions): Gateway {
     deck: current,
     stop() {
       clearInterval(clock);
+      links?.close();
       for (const stop of suggestionSubs.values()) stop();
       for (const stop of digestSubs.values()) stop();
       listeners.clear();
