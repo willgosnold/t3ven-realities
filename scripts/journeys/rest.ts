@@ -10,7 +10,8 @@ export const rest: Journey = {
     await j.fillPhone("Rest after", "10000");
     await j.see(/^\s*$/, 20_000);
     await j.shot("rest-dark");
-    await j.see(/^(\+ )?web: refactor billing *$/m, 70_000);
+    // The peek names the thread and, at the right, its machine.
+    await j.see(/^(\+ )?web: refactor billing +127\.0\.0\.1$/m, 70_000);
     await j.shot("peek");
     await j.press("click");
     await j.see(/^1\/1 +done[\s\S]*web: refactor billing[\s\S]*billing refactored/);

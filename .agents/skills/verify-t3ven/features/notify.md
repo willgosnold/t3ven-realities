@@ -6,7 +6,7 @@ app polls about every 60 s and shows the card on the glasses under this app's na
 
 ## Sub-features
 
-- `notify-card`: `POST /even/notify` offers `+ <project>: <title>` once a thread stops; with
+- `notify-card`: `POST /even/notify` offers `+ <project>: <title>  <machine>` once a thread stops; with
   several waiting, one card `N threads need a look`.
 - `notify-ack`: a poll that sends back the card's id clears it.
 - `notify-trust`: only the operator's login, as Tailscale Serve adds it, may poll, since a poll
@@ -35,7 +35,7 @@ Preconditions:
 - **Quiet.** A poll before anything stops answers `{"notification":{"available":false}}`.
 - **Stop a thread.** On the glasses: the approval card, `Open`, `click`, choose `Allow`. The server logs `runtime-request.respond on migrate staging`.
 - **Stray poll.** A poll with no login answers 401, and the notifier logs `even-poll-refused ... no tailnet login ... "waiting":1`.
-- **Card.** The notifier logs `even-outbox`; a poll answers `available: true`, title `+ api: migrate staging`. It is the `finished` alert: the approval was pending before the notifier started.
+- **Card.** The notifier logs `even-outbox`; a poll answers `available: true`, title `+ api: migrate staging  fake T3` (every push ends with its machine). It is the `finished` alert: the approval was pending before the notifier started.
 - **Widget.** `GET /even/widget` answers `1 to look at`.
 - **Acknowledged.** A poll with that card's id answers `available: false`.
 - **Proof.** `transcript.txt` holds each poll and its answer; `01-glasses-after-allow`; `.sim/notify.log`.
