@@ -32,9 +32,9 @@ export interface Reviser {
 /** The CLI's name for each Claude model the operator can pick, here and in the digest service. */
 export const CLAUDE_MODEL_IDS = { haiku: "claude-haiku-5-5", sonnet: "claude-sonnet-5-5", opus: "claude-opus-5-5" } as const;
 
-type On = Correction & { model: keyof typeof CLAUDE_MODEL_IDS };
+export type On = Correction & { model: keyof typeof CLAUDE_MODEL_IDS };
 
-const SYSTEM = [
+export const REVISION_SYSTEM = [
   "You clean up speech-to-text transcripts of a software developer talking to their coding agents.",
   "The user message holds <vocabulary> (names in this session), <recent> (the thread's last lines) and <transcript>.",
   "Rewrite only the transcript: fix mis-heard names, file names and jargon using the vocabulary and recent lines,",
@@ -71,11 +71,12 @@ interface Warm {
   kill(): void;
 }
 
-function startClaude(bin: string, { model, effort }: On): Promise<Warm> {
-  const p = Bun.spawn(
-    [bin, "-p", "--model", CLAUDE_MODEL_IDS[model], "--effort", effort, "--tools", "", "--strict-mcp-config", "--no-session-persistence", "--disable-slash-commands", "--setting-sources", "", "--system-prompt", SYSTEM, "--input-format", "stream-json", "--output-format", "stream-json", "--verbose"],
-    { stdin: "pipe", stdout: "pipe", stderr: "ignore", cwd: "/tmp" },
-  );
+/** The command a waiting process runs. scripts/correction-timing.ts times it. */
+export const claudeCommand = (bin: string, { model, effort }: On) =>
+  [bin, "-p", "--model", CLAUDE_MODEL_IDS[model], "--effort", effort, "--tools", "", "--strict-mcp-config", "--no-session-persistence", "--disable-slash-commands", "--setting-sources", "", "--system-prompt", REVISION_SYSTEM, "--input-format", "stream-json", "--output-format", "stream-json", "--verbose"];
+
+function startClaude(bin: string, correction: On): Promise<Warm> {
+  const p = Bun.spawn(claudeCommand(bin, correction), { stdin: "pipe", stdout: "pipe", stderr: "ignore", cwd: "/tmp" });
   const reader = p.stdout.getReader();
   const decoder = new TextDecoder();
   let buf = "";
