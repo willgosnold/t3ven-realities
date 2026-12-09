@@ -245,7 +245,7 @@ export function listenRow(on: boolean, openMic: boolean): string {
   const gate = openMic ? "" : " Off on this surface until the first-day check finds the mic can stay open (Hardware).";
   return `
       <label class="row toggle" data-slot="listen">
-        <div><div class="row-title">Listen for T-3PO while the display is awake</div><div class="row-sub">Say &quot;Hey T-3PO, ...&quot; with no hold, and a take for T-3PO opens; anything else is thrown away. The strip shows <b>ear</b> while the mic is open, and resting closes it. With this on, other people&#39;s speech near you streams to bob and is discarded there. It always uses the ear, even when T3 Code&#39;s speech writes your words: T3&#39;s serves one take at a time and shows first words in about 2 s.${gate}</div></div>
+        <div><div class="row-title">Listen for T-3PO while the display is awake</div><div class="row-sub">Say &quot;Hey T-3PO, ...&quot; with no hold, and a take for T-3PO opens; anything else is thrown away. The strip shows a dot (<b>&#9679;</b>) while the mic is open, or the word <b>mic</b> until the first-day check has seen the font draw the dot, and resting closes it. With this on, other people&#39;s speech near you streams to bob and is discarded there. It always uses the ear, even when T3 Code&#39;s speech writes your words: T3&#39;s serves one take at a time and shows first words in about 2 s.${gate}</div></div>
         <input type="checkbox" data-action="listen"${on ? " checked" : ""} />
       </label>`;
 }

@@ -8,6 +8,7 @@ import { screens } from "./screens/index.ts";
 import { trackRunStarts } from "./screens/thread.ts";
 import { menusOf, PROBE_HARDWARE, withHardware, type Profile } from "../surface/profile.ts";
 import { startCheck } from "./screens/check.ts";
+import { MIC_DOT } from "./text.ts";
 import { applyShellItems, emptyShell, mergeMachines, moves, stoppedAt, waits, type Machines } from "./shell.ts";
 import { HOME_MACHINE, type ThreadId } from "../t3/types.ts";
 import { effectKey, INPUT_MSGS, pop, push, top, type Destination, type Effect, type Msg, type Nav, type Screen, type ScreenModule, type State, type Step } from "./state.ts";
@@ -78,11 +79,16 @@ function woke(state: State): Step {
   return issue(follow(state, prune(step.state)), step.effects);
 }
 
-/** The strip's mark while the mic is open for the name: plain, at the end of the aside. */
-const MIC_MARK = "ear";
+/**
+ * The strip's mark while the mic is open for the name, at the end of the aside: the dot a phone
+ * shows for a mic in use. The G2 font has no microphone (`MIC_DOT` in text.ts), and a dot the font
+ * skipped would hide an open mic, so it is the word until the glyphs answer says the font draws it.
+ */
+export const micMark = (glyphs: boolean): string => (glyphs ? MIC_DOT : "mic");
 function marked(state: State, page: Page): Page {
   if (!earWants(state).length || !page.strip) return page;
-  const aside = page.strip.aside ? `${page.strip.aside}  ${MIC_MARK}` : MIC_MARK;
+  const mark = micMark(state.profile.hardware.glyphs);
+  const aside = page.strip.aside ? `${page.strip.aside}  ${mark}` : mark;
   return { ...page, strip: { ...page.strip, aside } };
 }
 

@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { G2 } from "../surface/profile.ts";
-import { view } from "./loop.ts";
+import { layout } from "./page.ts";
+import { micMark, view } from "./loop.ts";
 import { finished, live, openFromNow, run, working } from "./screens/fixtures.ts";
 import { top, type Msg, type State } from "./state.ts";
 
@@ -12,13 +13,24 @@ const woke: Msg = { type: "voice.woke" };
 test("with the setting on where the mic can stay open, the awake display listens for the name and says so on the strip", () => {
   const state = run(live([finished("a")]), ...on).state;
   expect(listening(state)).toEqual([{ type: "voice.wake", phrases: ["Hey T-3PO", "T-3PO"] }]);
-  expect(aside(state)).toMatch(/ear$/);
+  expect(aside(state)).toBe("mic");
+});
+
+test("the mark is a dot once the glyphs answer says the font draws it, and the word until then, so a font that skips the dot never hides an open mic", () => {
+  const word = run(live([finished("a")]), ...on).state;
+  const dot = run(word, { type: "hardware", hardware: { ...G2.hardware, openMic: true, glyphs: true } }).state;
+  expect([micMark(false), micMark(true)]).toEqual(["mic", "\u25cf"]);
+  expect(aside(dot)).toBe("\u25cf");
+  const strip = (state: State) => JSON.stringify(layout(view(state), state.profile));
+  expect(strip(dot)).toContain("\u25cf");
+  expect(strip(word)).not.toContain("\u25cf");
+  expect(strip(word)).toMatch(/  mic"/);
 });
 
 test("where the mic cannot stay open, or with the setting off, nothing listens and there is no mark", () => {
   for (const state of [run(live([finished("a")]), { type: "listen.name", on: true }).state, run(live([finished("a")]), on[0]!).state]) {
     expect(listening(state)).toEqual([]);
-    expect(aside(state)).not.toMatch(/ear/);
+    expect(aside(state)).not.toMatch(/mic|\u25cf/);
   }
 });
 

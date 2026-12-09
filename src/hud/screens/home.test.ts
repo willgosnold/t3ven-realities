@@ -24,7 +24,8 @@ const firstLine = (s: State) => plain(s).split("\n")[0]!;
 /** The first line of every card from the one on screen to the base card. */
 function walk(state: State): string[] {
   const out = [firstLine(state)];
-  for (let s = run(state, next).state; strip(s) !== strip(state); state = s, s = run(s, next).state) out.push(firstLine(s));
+  // A card's strip leads with its place (`2/3`); the base card's does not, and the deck goes round after it.
+  for (let s = state; /^\d+\//.test(strip(s) ?? ""); ) out.push(firstLine((s = run(s, next).state)));
   return out;
 }
 const titles = (state: State) => walk(state).map((l) => l.replace(/\s{2,}\S+$/, ""));
@@ -209,14 +210,34 @@ describe("Now: the strip", () => {
 });
 
 describe("Now: swiping", () => {
-  test("down for the next card, up for the previous, holding at the first card and at the base card", () => {
+  test("down for the next card, up for the previous, and the deck goes round: on from the base card is the first card, back from the first card is the base card", () => {
     const state = live([finished("a"), finished("b")]);
     expect(titles(state)).toEqual(["+ web: b", "+ web: a", "End of the deck"]);
-    expect(firstLine(run(state, back).state)).toBe(firstLine(state));
     const end = run(state, next, next).state;
     expect(firstLine(end)).toBe("End of the deck");
-    expect(firstLine(run(end, next).state)).toBe("End of the deck");
     expect(firstLine(run(end, back).state)).toMatch(/^\+ web: a/);
+    const round = run(end, next).state;
+    expect(firstLine(round)).toBe(firstLine(state));
+    expect(strip(round)).toBe("1/2");
+    expect(firstLine(run(state, back).state)).toBe("End of the deck");
+    expect(firstLine(run(state, back, back).state)).toMatch(/^\+ web: a/);
+    expect(firstLine(run(state, next, next, next, next).state)).toMatch(/^\+ web: a/);
+  });
+
+  test("a deck of one goes round too, and an empty deck has nowhere to go", () => {
+    const one = live([finished("a")]);
+    expect(firstLine(run(one, next).state)).toBe("End of the deck");
+    expect(firstLine(run(one, next, next).state)).toMatch(/^\+ web: a/);
+    expect(firstLine(run(one, back).state)).toBe("End of the deck");
+    const none = live([]);
+    expect(firstLine(run(none, next).state)).toBe("All clear");
+    expect(firstLine(run(none, back).state)).toBe("All clear");
+  });
+
+  test("on the base card the first card's reply is read, so the swipe round lands on a reply", () => {
+    const end = run(live([finished("a"), finished("b")]), next, next).state;
+    const reads = [...end.issued.values()].filter((e) => e.type === "t3.read").map((e) => e.type === "t3.read" && e.threadId);
+    expect(reads).toContain("b");
   });
 
   test("a swipe and a new card are text updates in place, never a rebuild", () => {

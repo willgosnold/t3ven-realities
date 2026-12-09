@@ -16,8 +16,16 @@ export function asciiOnly(s: string): string {
     .replace(/[^\n\x20-\x7e]/g, "?");
 }
 
-/** Beyond ASCII, what a font with the glyphs answer draws: Latin-1 letters and typographic punctuation. */
-const EXTRA = /[\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u00ff\u2013\u2014\u2018\u2019\u201c\u201d\u2022\u2026]/;
+/**
+ * The open mic's mark, U+25CF. The G2 font chain (@evenrealities/pretext 0.1.4: evenroster, its
+ * Cyrillic and Greek, the CJK font, 102 emoji) has no microphone and no ear; this dot is in the
+ * CJK font, 20 px wide.
+ */
+export const MIC_DOT = "\u25cf";
+const MIC_DOT_PX = 20;
+
+/** Beyond ASCII, what a font with the glyphs answer draws: Latin-1 letters, typographic punctuation and the mic's dot. */
+const EXTRA = /[\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u00ff\u2013\u2014\u2018\u2019\u201c\u201d\u2022\u2026\u25cf]/;
 
 /** Text the font can draw: ASCII, plus `EXTRA` when `glyphs` says the font has it. */
 export function fold(s: string, glyphs: boolean): string {
@@ -100,7 +108,7 @@ export function textWidth(s: string): number {
   let px = 0;
   for (let i = 0; i < s.length; i++) {
     const code = s.charCodeAt(i);
-    px += code < 32 ? 0 : (ADVANCE[code - 32] ?? WIDE);
+    px += code < 32 ? 0 : code === 0x25cf ? MIC_DOT_PX : (ADVANCE[code - 32] ?? WIDE);
   }
   return px;
 }

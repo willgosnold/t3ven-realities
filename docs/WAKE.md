@@ -189,7 +189,8 @@ is thrown away in the ear.
 - **It follows the display.** While the HUD is awake, a peek included, no take runs, and the
   screen is not the pair screen or the first-day check, the mic streams to the ear in wake mode.
   Rest closes it. A hold works as before, and takes the mic over while it runs.
-- **It says so.** The strip ends with `ear` while the mic is open for the name.
+- **It says so.** The strip ends with `●` while the mic is open for the name, or with the word
+  `mic` where the glyphs answer has not yet said the font draws the dot.
 - **The ear spots, with what it already has** (`ear/wake.ts`). Silero splits the audio into
   stretches of speech. Moonshine reads each stretch's first words every 300 ms. If they never
   name T-3PO, Parakeet reads the stretch's first 3 s once, since Moonshine writes "Hey T-3PO" as
@@ -273,7 +274,7 @@ its Piper phrases.
   in a minute of speech), so its first-day check answers no. Real glasses are unmeasured.
 - In the simulator, a mic turned back on within about 100 ms of an off leaves the old capture
   running, and the ear hears two streams interleaved: the name is missed while the strip shows
-  `ear`. The app waits 300 ms between them (`MIC_SETTLE_MS`). Whether the glasses need it is unproven.
+  the mic's mark. The app waits 300 ms between them (`MIC_SETTLE_MS`). Whether the glasses need it is unproven.
 - Unproven after other speech: a gap under 3 s (the detector needs 2 s of quiet to end the stretch
   before, so sooner is expected to miss); a room's noise between the stretches, where the clips
   here have digital silence; and the operator's own voice, which these runs did not play.

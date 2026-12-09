@@ -25,6 +25,8 @@ async function check(j: Driver, found: { release: boolean; rebuildQuick: boolean
   await j.shot("check-rebuild");
   await j.see(/4\/7 Update[\s\S]*Timing text updates/, 15_000);
   await j.see(/5\/7 Glyphs[\s\S]*Is line 2 whole/, 15_000);
+  // The page is the bridge's before the simulator has drawn it: the shot is the evidence that the font draws line 2.
+  await j.wait(800);
   await j.shot("check-glyphs");
   await j.choose(/^Yes, line 2 is whole$/);
   await j.see(/6\/7 Brightness[\s\S]*Yes, dimmer/);

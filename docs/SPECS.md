@@ -83,8 +83,9 @@ a time. Working threads are not here.
 - Strip: the position and the count, then what the card did and how long ago, in words that
   explain its glyph: `asked`, `asked for OK`, `failed`, `done` (`1/4  done 12m ago`). The
   connection shows at the right only when it is not live (`offline`, `connecting`).
-- Swipe: the next or previous card. The body is one text container, so moving between cards is
-  a text update, never a page rebuild.
+- Swipe: the next or previous card. The deck goes round: on from the base card is the first
+  card, and back from the first card is the base card. The body is one text container, so
+  moving between cards is a text update, never a page rebuild.
 - The card under the operator's eyes does not move when another thread stops. The count
   changes, and the new card is where the order puts it.
 - Tap: the card's menu, its cursor on `Answer` or `Open`. Reply rows sit above it, one swipe up,
@@ -187,7 +188,10 @@ a time. Working threads are not here.
   its right while the mic is open (`...` while the ear writes the final text).
 - The name starts it too, with no hold, where the mic can stay open (`openMic`) and the phone's
   `Listen for T-3PO while the display is awake` is on. While the display is awake, a peek
-  included, and no take runs, the strip ends with `ear`: the mic is open for the ear's wake mode.
+  included, and no take runs, the strip ends with a dot (`●`, as a phone marks a mic in use): the
+  mic is open for the ear's wake mode. The G2 font has no microphone, and a dot the font skipped
+  would hide an open mic, so the mark is the word `mic` until the first-day check's Glyphs answer
+  says line 2, which ends with the dot, is whole.
   Speech that starts with a wake phrase opens the voice page for T-3PO with the speech already
   heard, the phrase taken off; it ends on a tap or silence and waits for a tap to send. Speech
   without the name changes nothing. Rest closes the mic and the mark goes. Never on the pair

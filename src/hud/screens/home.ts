@@ -1,5 +1,6 @@
 // Now: the threads waiting for the operator, one card at a time, like T3 Code's sidebar. Swipe
-// for the next card. The body is one text container, so a swipe is a text update in place.
+// for the next card; the deck goes round, past the base card to the first card again. The body is
+// one text container, so a swipe is a text update in place.
 import type { ConnectionStatus, ThreadShell } from "../../t3/types.ts";
 import { grid, type Grid, type Page } from "../page.ts";
 import { attention, deck, stoppedAt, threadName, workingThreads } from "../shell.ts";
@@ -108,10 +109,13 @@ function hold(state: State, s: Home): Step {
   return { state: same ? state : replace(state, { kind: "home", ...(at && { at }) }), effects: [] };
 }
 
+/** The stop `by` swipes on, round the deck: the cards, then the base card, then the first card again. */
+const round = (cards: ThreadShell[], index: number, by: number): number => (index + by + cards.length + 1) % (cards.length + 1);
+
 function swipe(state: State, s: Home, by: number): Step {
   const { cards, index } = shown(state, s);
   if (!cards.length) return { state, effects: [] };
-  const next = Math.max(0, Math.min(cards.length, index + by));
+  const next = round(cards, index, by);
   return { state: replace(state, { kind: "home", at: { threadId: cards[next]?.id ?? null, index: next } }), effects: [] };
 }
 
@@ -151,7 +155,7 @@ export const home: ScreenModule<Home> = {
     const t = cards[index];
     const unread = (c: ThreadShell | undefined): Effect[] =>
       c && state.connection === "live" && state.reads.get(c.id) !== stoppedAt(c) ? [{ type: "t3.read", threadId: c.id, stop: stoppedAt(c) }] : [];
-    const read = [...unread(t), ...unread(cards[index + 1])];
+    const read = [...unread(t), ...unread(cards[round(cards, index, 1)])];
     // The card's suggestion is in hand before its menu opens, so the menu never grows a row late.
     // Its digest replaces the reply's first lines when it comes; nothing waits for it.
     return [{ type: "clock" }, ...read, ...(t ? [wantSuggestion(t.id), wantDigest(t)] : [])];

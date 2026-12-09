@@ -6,6 +6,7 @@
 import { CHECK, CHECK_STEPS, heard, timed, verdict, type CheckStep, type Findings } from "../check.ts";
 import type { Item, Page } from "../page.ts";
 import { pop, replace, type Effect, type Msg, type Screen, type ScreenModule, type State, type Step } from "../state.ts";
+import { MIC_DOT } from "../text.ts";
 
 type Check = Extract<Screen, { kind: "check" }>;
 
@@ -24,7 +25,7 @@ const answers = (s: Check, yes: string, no: string): Item[] => [
 ];
 
 /** Line 2 holds what a font with the glyphs answer draws; line 1 is the same in ASCII. */
-const GLYPHS = "1  Resume, naive cafe - \"ok\" ...\n2  Résumé, naïve café – “ok” …\nIs line 2 whole, like line 1?";
+const GLYPHS = `1  Resume, naive cafe - "ok" ... o\n2  Résumé, naïve café – “ok” … ${MIC_DOT}\nIs line 2 whole, like line 1?`;
 
 function face(state: State, s: Check): Page {
   const f = verdict(s.found, state.profile.hardware);
