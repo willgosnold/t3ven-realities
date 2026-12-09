@@ -63,6 +63,12 @@ for good.
   and do not spend effort hiding a secret from the tailnet. This repo is public and GitHub is not
   the tailnet, so the line above still holds for git, PR text, screenshots and anything else that
   leaves the tailnet. Never put one of these services on Tailscale Funnel or a public address.
+- **Every machine gets everything** (the operator's standing rule, 2026-12-09). The operator runs
+  T3 on several machines and moves threads between them. Where a thread runs never changes what
+  they get for it: summaries, notifications, actions and voice work for a thread on any linked
+  machine as they do for one on bob. The one difference is that T-3PO lives on bob. Every card
+  names its machine, always, with one machine or with five. A feature that works only for bob's
+  threads is not finished.
 - Install npm packages with `--ignore-scripts`. Add a dependency only when it earns its place.
 - Never `pkill -f` a pattern your own command line contains. Use `sim.ts down`.
 - Stay inside the files your brief names. If you must touch another area, keep it to a few
