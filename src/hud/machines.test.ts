@@ -144,3 +144,13 @@ describe("machines: a thread T3 moves to another machine", () => {
     expect(ids(state).filter((id) => id.startsWith("l1") || id.startsWith(MOVED))).toEqual([`${MOVED}@bob`]);
   });
 });
+
+describe("machines: a copy a move left behind", () => {
+  test("leaves the screen stack as it was when no screen is on it", () => {
+    const copy = { ...finished("l9"), continuesAs: "b1" };
+    let state = run(laptopJoins(home(BOB)), shellOf(LAPTOP, [{ kind: "thread.updated", sequence: 4, location: "active", thread: copy }]), tap).state;
+    const before = state.nav;
+    state = run(state, shellOf(LAPTOP, [{ kind: "thread.updated", sequence: 5, location: "active", thread: { ...copy, title: "renamed" } }])).state;
+    expect(state.nav).toBe(before);
+  });
+});

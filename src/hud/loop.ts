@@ -187,7 +187,9 @@ function withMachines(state: State, machines: Machines): State {
   // A card put away here stays away until T3 agrees it no longer waits.
   const away = new Set([...state.away].filter((id) => { const t = shell.threads.get(id); return t && waits(t, state.now); }));
   const moved = moves(shell);
-  const nav = moved.size ? (state.nav.map((s) => follows(s, moved)) as unknown as Nav) : state.nav;
+  const followed = moved.size ? state.nav.map((s) => follows(s, moved)) : state.nav;
+  // The stack stays the same object unless a screen is on a moved thread.
+  const nav = followed.every((s, i) => s === state.nav[i]) ? state.nav : (followed as unknown as Nav);
   return { ...state, machines, away, shell, nav, runStarts: trackRunStarts(state.shell, shell, state.runStarts) };
 }
 
