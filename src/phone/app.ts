@@ -27,6 +27,7 @@ import type { SurfaceKind } from "../surface/surface.ts";
 import { loadVoice, saveVoice, type VoiceSettings } from "./voice.ts";
 import { mountPhonePage, type EarNote, type RefusedView, type T3poView } from "./page.ts";
 import { allowRefused, readRefused, type Refused } from "../config/refused.ts";
+import { observe, readServices, statusUrls, type ServiceView } from "../config/services.ts";
 import { mountWords } from "./words.ts";
 import type { ModelChoice } from "../t3/models.ts";
 import type { ModelSelection } from "../t3/types.ts";
@@ -113,6 +114,8 @@ export interface PhoneApp {
 }
 
 const CONNECTING: Live = { connection: "connecting", needsYou: null };
+/** How often a paired page asks the services on the T3 machine whether they hold T3. */
+const SERVICES_EVERY_MS = 15_000;
 const MAX_TIMER_MS = 2 ** 31 - 1;
 
 export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
@@ -143,6 +146,8 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
   let wake: WakeView = NO_WAKE;
   let wakeRead = 0;
   let refused: RefusedView = { list: null, failed: null };
+  let services: ServiceView[] = [];
+  let servicesTimer: ReturnType<typeof setInterval> | undefined;
   const currentEar = () => {
     const session = activeSession(state);
     return earFor(ear, session?.origin ?? null, session?.source === "tailnet") ?? opts.dev?.ear ?? null;
@@ -221,7 +226,17 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
   });
 
   mountWords(opts.root, currentEar, fetchFn);
-  const draw = () => page.render(state, now(), ear, { ...voice, note }, rest, phrases, t3po, hardware, models, refused, wake);
+  const draw = () => page.render(state, now(), ear, { ...voice, note }, rest, phrases, t3po, hardware, models, refused, wake, services);
+
+  /** Asks each service on the T3 machine whether it holds T3, so the page can name one that lost it. */
+  async function readServiceHealth() {
+    const session = activeSession(state);
+    if (!session) return;
+    const reads = await readServices(statusUrls(session.origin, { digest: digestAddress ?? opts.dev?.digest ?? null, gateway: gateway() }), fetchFn);
+    if (activeSession(state) !== session) return;
+    services = observe(services, reads, now());
+    draw();
+  }
 
   /** Reads the pages the T3 machine refused with the operator's login. */
   async function readRefusals() {
@@ -397,6 +412,12 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
       watchExpiry(session);
       void readModels();
       void readRefusals();
+      services = [];
+      clearInterval(servicesTimer);
+      if (session) {
+        void readServiceHealth();
+        servicesTimer = setInterval(() => void readServiceHealth(), SERVICES_EVERY_MS);
+      }
     }
   }
 
@@ -453,6 +474,7 @@ export async function startPhone(opts: PhoneOptions): Promise<PhoneApp> {
     const session = activeSession(state);
     if (!session) return;
     void readRefusals();
+    void readServiceHealth();
     const check = await checkSession(session, { fetch: fetchFn, now });
     if (activeSession(state) !== session) return;
     if (check.kind === "dead") {
