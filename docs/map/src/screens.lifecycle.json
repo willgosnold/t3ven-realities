@@ -56,7 +56,7 @@
       "id": "thread",
       "type": "active",
       "label": "Thread",
-      "sublabel": "ticker or reply, then back through the conversation",
+      "sublabel": "ticker, reply, earlier turns",
       "explanation": "Wants the thread's feed, its digest and a visit that keeps T3 Code's unseen mark in step. Swiping back steps through earlier messages (reader.ts); it wants one older history page, read on the thread's own machine, only once the reader nears the oldest entry held.",
       "sources": [
         {
