@@ -3,6 +3,7 @@
 import type {
   ApprovalDecision,
   ConnectionStatus,
+  HistoryPage,
   Machine,
   MachineId,
   Question,
@@ -21,6 +22,8 @@ import type { CheckStep, Findings, Heard } from "./check.ts";
 import type { Unpaired } from "../phone/state.ts";
 import type { VoiceProblem } from "../voice/problems.ts";
 import type { Page } from "./page.ts";
+import type { Spot } from "./reader.ts";
+import type { Earlier } from "../t3/conversation.ts";
 import { NO_PHRASES, type Phrases } from "./phrases.ts";
 import { emptyShell, type Machines, type Shell } from "./shell.ts";
 import { WAKE_DEFAULTS } from "../voice/address.ts";
@@ -49,8 +52,8 @@ export type Screen =
   | { kind: "question"; threadId: ThreadId; requestId: RuntimeRequestId; picked: readonly string[]; full: boolean }
   | { kind: "quick"; threadId: ThreadId }
   | { kind: "snooze"; threadId: ThreadId }
-  /** `page` is the page of the reply `replyId` on screen. Another reply starts at its first page. */
-  | { kind: "thread"; threadId: ThreadId; page?: { replyId: string; index: number } }
+  /** `spot`: where the reader stands in the conversation (./reader.ts). Absent: the latest, on its first page. */
+  | { kind: "thread"; threadId: ThreadId; spot?: Spot }
   /** Listening, then the words heard. `take` is `State.voice.id`; the utterance itself lives in `State.voice`. */
   | { kind: "voice"; take: number }
   | { kind: "working" };
@@ -65,6 +68,8 @@ export type Target =
   /** The operator's answer to a first-day check step that asks what they see. */
   | { kind: "check"; step: CheckStep; answer: boolean }
   | { kind: "decide"; threadId: ThreadId; requestId: RuntimeRequestId; decision: ApprovalDecision }
+  /** Back to the newest of the thread: its newest reply, or its ticker while it works. */
+  | { kind: "latest"; threadId: ThreadId }
   | { kind: "quick"; threadId: ThreadId; text: string }
   | { kind: "showAll"; requestId: RuntimeRequestId }
   | { kind: "snooze"; threadId: ThreadId; until: SnoozeFor }
@@ -160,6 +165,8 @@ export type Msg =
   | { type: "t3.question"; requestId: RuntimeRequestId; questions: Question[] | null }
   /** One bounded read of a card's thread, made for the stop `stop` (see `stoppedAt`). */
   | { type: "t3.read"; threadId: ThreadId; stop: string; feed: ThreadFeed }
+  /** The history read of `cursor` for the thread's reader: one older page, or null when the read failed. */
+  | { type: "t3.history"; threadId: ThreadId; cursor: string; page: HistoryPage | null }
   /** Shell items from one machine's server. Absent `machine`: the home machine. */
   | { type: "t3.shell"; items: ShellItem[]; machine?: Machine }
   /** A thread's prompt suggestion, now and on every change while wanted. */
@@ -209,6 +216,8 @@ export type Effect =
   | { type: "say"; to: Destination; text: string; offered?: true }
   | { type: "t3.answer"; threadId: ThreadId; requestId: RuntimeRequestId; answers: Record<string, string | string[]> }
   | { type: "t3.fetchQuestion"; threadId: ThreadId; requestId: RuntimeRequestId }
+  /** A `t3.history` msg with the page of the thread's conversation before `cursor`, read on the thread's own machine. */
+  | { type: "t3.history"; threadId: ThreadId; cursor: string }
   | { type: "t3.interrupt"; threadId: ThreadId }
   /** A `t3.read` msg with one bounded read of the thread. */
   | { type: "t3.read"; threadId: ThreadId; stop: string }
@@ -272,6 +281,8 @@ export interface State {
   digests: ReadonlyMap<ThreadId, Digest>;
   /** The latest feed of each thread a screen subscribed to. */
   feeds: ReadonlyMap<ThreadId, ThreadFeed>;
+  /** The older pages each open Thread screen read, dropped when its screen leaves the stack. */
+  histories: ReadonlyMap<ThreadId, Earlier>;
   /** The effects the top screen wanted after the last update, by `effectKey`. See `ScreenModule.wants`. */
   issued: ReadonlyMap<string, Effect>;
   /** Each machine's own shell. `shell` is their merge, and nothing else writes it. */
@@ -322,6 +333,7 @@ export const initialState = (profile: Profile = G2, surface: SurfaceKind = "glas
   cursor: 0,
   digests: new Map(),
   feeds: new Map(),
+  histories: new Map(),
   issued: new Map(),
   machines: new Map(),
   nav: [{ kind: "home" }],

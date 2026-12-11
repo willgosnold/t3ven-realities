@@ -60,8 +60,8 @@ export function saveNav(state: State): string | null {
   return state.nav[0].kind === "home" ? JSON.stringify(state.nav.slice(1)) : null;
 }
 
-const scalar = (v: unknown) => typeof v === "string" || typeof v === "number" || typeof v === "boolean";
-/** A field of a stored screen: a scalar, a list of scalars, or a record of scalars such as Thread's `page`. */
+const scalar = (v: unknown) => v === null || typeof v === "string" || typeof v === "number" || typeof v === "boolean";
+/** A field of a stored screen: a scalar, a list of scalars, or a record of scalars such as Thread's `spot`. */
 const plain = (v: unknown) =>
   scalar(v) || (Array.isArray(v) ? v.every(scalar) : typeof v === "object" && v !== null && Object.values(v).every(scalar));
 
@@ -71,6 +71,8 @@ const plain = (v: unknown) =>
  */
 const AFTER_COLD_START: { [K in Screen["kind"]]?: (s: Extract<Screen, { kind: K }>) => Screen } = {
   question: (s) => ({ ...s, picked: [], full: false }),
+  // The reader's edge waits on a read that did not survive the restart.
+  thread: (s) => (s.spot?.kind === "edge" ? { kind: "thread", threadId: s.threadId } : s),
 };
 
 const restart = <S extends Screen>(s: S): Screen => (AFTER_COLD_START[s.kind] as ((s: S) => Screen) | undefined)?.(s) ?? s;

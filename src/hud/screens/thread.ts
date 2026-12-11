@@ -1,14 +1,17 @@
 // Thread: while the agent works, a ticker of what it is doing. When it stops, its reply, outcome
-// first, a page at a time. The body is one text container whose text changes, so every update
-// is an upgrade in place.
-import type { ActivityState, ThreadFeed, ThreadId, ThreadShell } from "../../t3/types.ts";
+// first, a page at a time. Swiping back reads the conversation before it, one entry at a time,
+// older pages read only as the reader nears them (./reader.ts). The body is one text container
+// whose text changes, so every update is an upgrade in place.
+import type { ActivityState, Said, ThreadFeed, ThreadId, ThreadShell } from "../../t3/types.ts";
+import { entries, held, type Held } from "../../t3/conversation.ts";
+import { depth, place, step, type Shelf } from "../reader.ts";
 import { digestLines } from "../../digest/digest.ts";
 import { factsLine } from "../facts.ts";
 import { grid, type Grid } from "../page.ts";
 import { attention, isWorking, machineTag, runStart, threadName, type Shell } from "../shell.ts";
 import { seeing, tapThread } from "../open.ts";
 import { replace, wantDigest, type Effect, type Screen, type ScreenModule, type State } from "../state.ts";
-import { foldLine, fitWidth, fold, outcomeFirst, paginate, stripMarkdown, wrap } from "../text.ts";
+import { ago, foldLine, fitWidth, fold, outcomeFirst, paginate, stripMarkdown, wrap } from "../text.ts";
 
 type Thread = Extract<Screen, { kind: "thread" }>;
 
@@ -56,16 +59,55 @@ export function replyText(t: ThreadShell, feed: ThreadFeed | undefined, brief: b
 }
 
 /** The reply in pages, the facts line first. */
-function replyPages(t: ThreadShell, feed: ThreadFeed | undefined, digest: readonly string[] | null, g: Grid): { replyId: string; pages: string[] } {
+function replyPages(t: ThreadShell, feed: ThreadFeed | undefined, digest: readonly string[] | null, g: Grid): string[] {
   const text = [factsLine(t, g.body.width), replyText(t, feed, false, g.glyphs, digest)].filter(Boolean).join("\n\n");
-  return { replyId: feed?.reply?.messageId ?? "", pages: paginate(text, g.body.width, g.body.lines, g.maxText) };
+  return paginate(text, g.body.width, g.body.lines, g.maxText);
 }
 
-function paging(state: State, s: Thread) {
+const LEAD: Record<Said["by"], string> = { you: "You: ", sent: "From agent: ", agent: "" };
+
+/** An older entry in pages: a reply outcome first, words sent to the agent led by who sent them. */
+function entryPages(e: Said, g: Grid): string[] {
+  const text = e.by === "agent" ? outcomeFirst(e.text, false) : LEAD[e.by] + e.text.trim();
+  return paginate(fold(text, g.glyphs), g.body.width, g.body.lines, g.maxText);
+}
+
+/** What the reader's edge says: the read under way, the read that failed, or that there is nothing before. */
+function edgeText(h: Held): string {
+  if (h.failed) return "Could not load earlier messages.\nSwipe back to try again.";
+  return h.older ? "Loading earlier..." : "Start of thread";
+}
+
+const NOTHING: Held = { said: [], older: null, failed: false };
+
+/** The thread's conversation as the reader steps through it: the entries before the latest, oldest first. */
+function shelved(state: State, s: Thread) {
   const t = state.shell.threads.get(s.threadId)!;
-  const { replyId, pages } = replyPages(t, state.feeds.get(s.threadId), digestLines(t, state.digests.get(t.id)), grid(state.profile));
-  const index = s.page?.replyId === replyId ? Math.min(s.page.index, pages.length - 1) : 0;
-  return { replyId, pages, index };
+  const feed = state.feeds.get(t.id);
+  const h = feed ? held(feed, state.histories.get(t.id)) : NOTHING;
+  const working = isWorking(t);
+  // The latest shows the newest reply once the run stops, so it is not an entry before it.
+  const replyId = working ? "" : (feed?.reply?.messageId ?? "");
+  const list = entries(h.said, feed?.activeRunId ?? null).filter((e) => working || e.id !== replyId);
+  return { t, feed, h, working, replyId, list };
+}
+
+/** Where the reader stands, with the pages of what it stands on, each laid out once. */
+function reading(state: State, s: Thread) {
+  const r = shelved(state, s);
+  const g = grid(state.profile);
+  const byId = new Map(r.list.map((e) => [e.id, e]));
+  const laid = new Map<string | null, string[]>();
+  const pagesOf = (id: string | null): string[] => {
+    let pages = laid.get(id);
+    if (!pages) {
+      pages = id !== null ? entryPages(byId.get(id)!, g) : r.working ? [""] : replyPages(r.t, r.feed, digestLines(r.t, state.digests.get(r.t.id)), g);
+      laid.set(id, pages);
+    }
+    return pages;
+  };
+  const shelf: Shelf = { ids: r.list.map((e) => e.id), replyId: r.replyId, pages: (id) => pagesOf(id).length };
+  return { ...r, g, byId, pagesOf, shelf, spot: place(s.spot, shelf) };
 }
 
 /** `4m`, `1h5m`, or nothing when the HUD did not see the run start. */
@@ -77,40 +119,55 @@ function elapsed(state: State, t: ThreadShell): string {
 }
 
 const aside = (...parts: string[]) => parts.map((p) => p.trim()).filter(Boolean).join(" ");
+const pageOf = (page: number, pages: number) => (pages > 1 ? `${page + 1}/${pages}` : "");
+
+/** How far from the oldest entry held the reader may come before the page before it is read. */
+const READ_AHEAD = 2;
 
 export const thread: ScreenModule<Thread> = {
   view(state, s) {
-    const t = state.shell.threads.get(s.threadId)!;
+    const r = reading(state, s);
+    const { t, spot } = r;
     const name = threadName(state.shell, t);
-    if (isWorking(t)) {
-      return {
-        strip: { text: name, aside: aside(attention(t).glyph, elapsed(state, t), machineTag(t)) },
-        body: { kind: "text", text: ticker(t, state.feeds.get(t.id), grid(state.profile)) },
-      };
+    const strip = (...where: string[]) => ({ text: name, aside: aside(attention(t).glyph, ...where, machineTag(t)) });
+    if (spot.kind === "edge") return { strip: strip(), body: { kind: "text", text: edgeText(r.h) } };
+    if (spot.kind === "entry") {
+      // An older entry says how old it is, so it is never taken for the latest.
+      const pages = r.pagesOf(spot.id);
+      const age = state.now ? ago(r.byId.get(spot.id)!.at, state.now) : "";
+      return { strip: strip(age, pageOf(spot.page, pages.length)), body: { kind: "text", text: pages[spot.page]! } };
     }
-    const { pages, index } = paging(state, s);
-    return {
-      strip: { text: name, aside: aside(attention(t).glyph, pages.length > 1 ? `${index + 1}/${pages.length}` : "", machineTag(t)) },
-      body: { kind: "text", text: pages[index]! },
-    };
+    if (r.working) return { strip: strip(elapsed(state, t)), body: { kind: "text", text: ticker(t, r.feed, r.g) } };
+    const pages = r.pagesOf(null);
+    return { strip: strip(pageOf(spot.page, pages.length)), body: { kind: "text", text: pages[spot.page]! } };
   },
 
   update(state, s, msg) {
     if (msg.type === "tap") return tapThread(state, s.threadId);
-    if (msg.type !== "scroll" || isWorking(state.shell.threads.get(s.threadId)!)) return;
-    const { replyId, pages, index } = paging(state, s);
-    const next = Math.max(0, Math.min(pages.length - 1, index + (msg.edge === "bottom" ? 1 : -1)));
-    return { state: replace(state, { ...s, page: { replyId, index: next } }), effects: [] };
+    if (msg.type !== "scroll") return;
+    const r = reading(state, s);
+    const dir = msg.edge === "bottom" ? "on" : "back";
+    // A swipe back after a read failed asks again.
+    const earlier = state.histories.get(s.threadId);
+    const histories = dir === "back" && r.h.failed && earlier ? new Map(state.histories).set(s.threadId, { ...earlier, failed: null }) : state.histories;
+    return { state: replace({ ...state, histories }, { ...s, spot: step(r.spot, dir, r.shelf) }), effects: [] };
   },
 
   alive: (state, s) => state.shell.threads.has(s.threadId),
 
   talksTo: (_state, s) => ({ kind: "thread", threadId: s.threadId }),
 
+  /**
+   * The feed always; the clock while it works or an older entry shows its age; the digest once it
+   * stops. The page before the oldest entry held only once the reader comes near it, never on opening.
+   */
   wants(state, s) {
-    const t = state.shell.threads.get(s.threadId)!;
+    const { t, h, list } = shelved(state, s);
     const watch: Effect = { type: "t3.subscribeThread", threadId: s.threadId };
-    return [watch, ...(isWorking(t) ? [{ type: "clock" } as const] : [wantDigest(t)]), ...seeing(t)];
+    const d = depth(s.spot, list.map((e) => e.id));
+    const earlier: Effect[] = d !== null && d <= READ_AHEAD && h.older && !h.failed ? [{ type: "t3.history", threadId: t.id, cursor: h.older }] : [];
+    const clock: Effect[] = isWorking(t) || d !== null ? [{ type: "clock" }] : [];
+    return [watch, ...clock, ...(isWorking(t) ? [] : [wantDigest(t)]), ...earlier, ...seeing(t)];
   },
 };
 

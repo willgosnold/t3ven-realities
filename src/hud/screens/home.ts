@@ -5,7 +5,7 @@ import type { ConnectionStatus, ThreadShell } from "../../t3/types.ts";
 import { grid, type Grid, type Page } from "../page.ts";
 import { attention, deck, stoppedAt, threadName, workingThreads } from "../shell.ts";
 import { push, replace, wantDigest, type Effect, type Screen, type ScreenModule, type State, type Step } from "../state.ts";
-import { asciiLine, foldLine, byteLength, fitWidth, paginate, SPACE_WIDTH, textWidth, wrap } from "../text.ts";
+import { ago, asciiLine, foldLine, byteLength, fitWidth, paginate, SPACE_WIDTH, textWidth, wrap } from "../text.ts";
 import { digestLines } from "../../digest/digest.ts";
 import { factsLine } from "../facts.ts";
 import { talkTo } from "../open.ts";
@@ -30,15 +30,6 @@ function shown(state: State, s: Home): { cards: ThreadShell[]; index: number } {
   const i = cards.findIndex((t) => t.id === s.at!.threadId);
   // A card that left hands its place to the one after it.
   return { cards, index: i >= 0 ? i : Math.min(s.at.index, cards.length) };
-}
-
-/** `now`, `12m`, `3h`, `2d`. */
-function ago(iso: string, now: number): string {
-  const m = Math.floor((now - Date.parse(iso)) / 60_000);
-  if (!now || !(m >= 1)) return "now";
-  if (m < 60) return `${m}m`;
-  if (m < 24 * 60) return `${Math.floor(m / 60)}h`;
-  return `${Math.floor(m / (24 * 60))}d`;
 }
 
 /** What the card leads with: what T-3PO's Undo took back, the question for a thread that asks, else the reply, outcome first. */
