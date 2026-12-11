@@ -147,9 +147,10 @@ export const thread: ScreenModule<Thread> = {
     if (msg.type !== "scroll") return;
     const r = reading(state, s);
     const dir = msg.edge === "bottom" ? "on" : "back";
-    // A swipe back after a read failed asks again.
+    // On the edge that says a read failed, a swipe back asks again.
     const earlier = state.histories.get(s.threadId);
-    const histories = dir === "back" && r.h.failed && earlier ? new Map(state.histories).set(s.threadId, { ...earlier, failed: null }) : state.histories;
+    const retry = dir === "back" && r.spot.kind === "edge" && r.h.failed && earlier;
+    const histories = retry ? new Map(state.histories).set(s.threadId, { ...earlier, failed: null }) : state.histories;
     return { state: replace({ ...state, histories }, { ...s, spot: step(r.spot, dir, r.shelf) }), effects: [] };
   },
 

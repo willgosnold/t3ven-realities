@@ -740,6 +740,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
       const was = tick;
       tick -= 7 * 60 * 60_000;
       const t = newThread("fake-history", "proj-api", "speed up the ledger export");
+      t.lastVisitedAt = now();
       for (const [i, [ask, answer]] of HISTORY_TURNS.entries()) {
         const by = i === 2 ? "agent" : "user";
         await startRun(t, ask, async (turn) => {
@@ -755,7 +756,6 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
       // The second page back fails once.
       const firstPage = t.items.slice(0, windowStart(t)).map((it, i) => ({ it, i })).filter((x) => MESSAGE_ITEMS.has(x.it.type as string)).slice(-HISTORY_PAGE);
       t.flaky = new Set([cursorAt(t, firstPage[0]!.i)]);
-      t.lastVisitedAt = now();
       shellChanged(t);
       const w = newThread("fake-history-work", "proj-web", "port the importer");
       for (const [ask, answer] of HISTORY_TURNS.slice(0, 2)) {

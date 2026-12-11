@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "What is unproven: 51 guesses, 4 more for Android",
+    "title": "What is unproven: 53 guesses, 4 more for Android",
     "output": "docs/map/unproven.html",
     "quality_profile": "showcase",
     "locale": "en",
@@ -50,7 +50,7 @@
         {
           "path": "docs/ASSUMPTIONS.md",
           "line": 19,
-          "end_line": 57
+          "end_line": 59
         }
       ]
     },
@@ -69,18 +69,18 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 30,
-          "end_line": 30
+          "line": 32,
+          "end_line": 32
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 46,
-          "end_line": 46
+          "line": 48,
+          "end_line": 48
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 65,
-          "end_line": 66
+          "line": 67,
+          "end_line": 68
         }
       ]
     },
@@ -99,8 +99,8 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 34,
-          "end_line": 63
+          "line": 36,
+          "end_line": 65
         }
       ]
     },
@@ -119,8 +119,8 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 31,
-          "end_line": 51
+          "line": 33,
+          "end_line": 53
         }
       ]
     },
@@ -159,15 +159,15 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 32,
-          "end_line": 69
+          "line": 34,
+          "end_line": 71
         }
       ]
     },
     {
       "id": "network",
       "type": "security",
-      "label": "Tailnet and network (12)",
+      "label": "Tailnet and network (14)",
       "sublabel": "Serve, origin, /digest",
       "row": 2,
       "col": 1,
@@ -180,7 +180,7 @@
         {
           "path": "docs/ASSUMPTIONS.md",
           "line": 22,
-          "end_line": 68
+          "end_line": 70
         }
       ]
     },
@@ -199,18 +199,18 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 45,
-          "end_line": 45
+          "line": 47,
+          "end_line": 47
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 48,
-          "end_line": 48
+          "line": 50,
+          "end_line": 50
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 53,
-          "end_line": 53
+          "line": 55,
+          "end_line": 55
         }
       ]
     },
@@ -229,18 +229,18 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 36,
-          "end_line": 36
-        },
-        {
-          "path": "docs/ASSUMPTIONS.md",
           "line": 38,
           "end_line": 38
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 49,
-          "end_line": 49
+          "line": 40,
+          "end_line": 40
+        },
+        {
+          "path": "docs/ASSUMPTIONS.md",
+          "line": 51,
+          "end_line": 51
         }
       ]
     },
@@ -260,18 +260,18 @@
       "sources": [
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 58,
-          "end_line": 58
-        },
-        {
-          "path": "docs/ASSUMPTIONS.md",
           "line": 60,
           "end_line": 60
         },
         {
           "path": "docs/ASSUMPTIONS.md",
-          "line": 67,
-          "end_line": 67
+          "line": 62,
+          "end_line": 62
+        },
+        {
+          "path": "docs/ASSUMPTIONS.md",
+          "line": 69,
+          "end_line": 69
         }
       ]
     },
@@ -430,7 +430,7 @@
     },
     {
       "dot": "cyan",
-      "title": "Tailnet and network: 12",
+      "title": "Tailnet and network: 14",
       "items": [
         "Digest service is reachable from the app. Else: Cards keep the reply's first lines",
         "Tailnet HTTPS origin is allowed in a packaged build. Else: Pocket in the phone browser",
@@ -443,7 +443,9 @@
         "T-3PO sees every machine through T3's link list. Else: Start on bob, then Move to the machine from its card",
         "The other machine links back for a move. Else: Move from bob's side; T3 Code's Move on the machine",
         "A service's session on a machine stays read-only. Else: Revoke it there; the credential it came from carried access:write",
-        "A moved thread lands under a new id with the copy marked departed. Else: Two cards until T3's marker arrives; settle the copy"
+        "A moved thread lands under a new id with the copy marked departed. Else: Two cards until T3's marker arrives; settle the copy",
+        "An older page reads quickly from the phone. Else: Held entries stay readable; the read gives up after 15 s",
+        "A turn's reply is its last assistant message with words. Else: T3 Code shows the whole turn"
       ]
     },
     {

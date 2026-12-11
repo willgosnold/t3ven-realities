@@ -56,8 +56,8 @@
       "id": "thread",
       "type": "active",
       "label": "Thread",
-      "sublabel": "ticker, then reply pages",
-      "explanation": "Wants the thread's feed, its digest and a visit that keeps T3 Code's unseen mark in step.",
+      "sublabel": "ticker or reply, then back through the conversation",
+      "explanation": "Wants the thread's feed, its digest and a visit that keeps T3 Code's unseen mark in step. Swiping back steps through earlier messages (reader.ts); it wants one older history page, read on the thread's own machine, only once the reader nears the oldest entry held.",
       "sources": [
         {
           "path": "src/hud/screens/thread.ts"
@@ -68,7 +68,7 @@
       "id": "actions",
       "type": "decision",
       "label": "Actions",
-      "sublabel": "Talk, Interrupt, Quick, Settle",
+      "sublabel": "Latest, Talk, Interrupt, Quick, Settle",
       "sources": [
         {
           "path": "src/hud/screens/actions.ts"

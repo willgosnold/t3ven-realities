@@ -360,3 +360,14 @@ describe("thread: reading back through the conversation", () => {
     expect(textOf(view(home))).toBe(textOf(view(state)));
   });
 });
+
+test("thread: a read that fails while the reader is still on entries waits for the edge to be retried", () => {
+  const HOUR = 3_600_000;
+  const said = (id: string, by: Said["by"], text: string): Said => ({ id, by, text, runId: `r-${id}`, at: new Date(Date.parse("2026-01-01T00:00:00Z") - HOUR).toISOString() });
+  const conversation = [said("u1", "you", "One."), said("a1", "agent", "Two."), said("u2", "you", "Three."), said("a2", "agent", "Four.")];
+  const { state } = opened(thread(), feed({ ...reply("Four.", "a2"), conversation, older: "c1" }));
+  const failed = run(state, top, { type: "t3.history", threadId: "a", cursor: "c1", page: null }).state;
+  const onward = run(failed, top);
+  expect(onward.effects.filter((e) => e.type === "t3.history")).toEqual([]);
+  expect(textOf(view(run(onward.state, top, top).state))).toBe("Could not load earlier messages.\nSwipe back to try again.");
+});
