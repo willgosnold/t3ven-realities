@@ -178,7 +178,7 @@ const ROWS: SheetState[] = [
     name: "thread-reply-2",
     label: "Thread: reply, page 2",
     state: () =>
-      over(msgs(full(), { type: "t3.thread", feed: readOf(seen, LONG_REPLY) }), { kind: "thread", threadId: seen.id, page: { replyId: "m-seen", index: 1 } }),
+      over(msgs(full(), { type: "t3.thread", feed: readOf(seen, LONG_REPLY) }), { kind: "thread", threadId: seen.id, spot: { kind: "latest", replyId: "m-seen", page: 1 } }),
   },
   { name: "thread-failed", label: "Thread: failed", state: () => over(full(), { kind: "thread", threadId: broke.id }) },
   { name: "thread-approval", label: "Thread: waits for OK", state: () => over(full(), { kind: "thread", threadId: allow.id }) },
