@@ -1,0 +1,90 @@
+journey history-pocket: pocket, feature thread, fake scenario history, ready in 4 s
+= /api: speed up the ledger/
+    1/1 done 1h ago                                                                  127.0.0.1
+    + api: speed up the ledger export
+    
+    Ledger export batched.
+    Staging export 2 min to 11 s.
+    PR 31 waits on review.
+    ____________________________________________________________
+> click
+> choose /^Open$/ (row 1 of 4)
+> click
+= /Ledger export batched\./
+    api: speed up the ledger export                                     127.0.0.1
+    Ledger export batched.
+    Staging export 2 min to 11 s.
+    PR 31 waits on review.
+    
+    The export now reads the ledger in batches of 500 rows
+    over an index on account_id.
+    ____________________________________________________________
+= server never logged /history page of speed up the ledger export/
+> drag 190 px
+= /You: Commit it\.|Committed as 4f2c1e0|You: Open a PR\./
+    api: speed up the ledger export                               2h 127.0.0.1
+    You: Open a PR.
+    ____________________________________________________________
+= server: [fake-t3] history page of speed up the ledger export: 6 messages
+# shot docs/shots/thread-history-pocket/01-pocket-drag-back.png
+    api: speed up the ledger export                               2h 127.0.0.1
+    You: Open a PR.
+    ____________________________________________________________
+> up
+> up
+> up
+> up
+> up
+> up
+> up
+> up
+> up
+= /Could not load earlier messages\./
+    api: speed up the ledger export                                     127.0.0.1
+    Could not load earlier messages.
+    Swipe back to try again.
+    ____________________________________________________________
+> up
+= /Staging export finished in 14 s/
+    api: speed up the ledger export                               5h 127.0.0.1
+    Staging export finished in 14 s. 41,212 rows, the same count
+    as before.
+    ____________________________________________________________
+# shot docs/shots/thread-history-pocket/02-pocket-landed.png
+    api: speed up the ledger export                               5h 127.0.0.1
+    Staging export finished in 14 s. 41,212 rows, the same count
+    as before.
+    ____________________________________________________________
+> wait 500 ms
+> up
+> up
+> up
+> up
+> up
+> up
+= /Start of thread/
+    api: speed up the ledger export                                     127.0.0.1
+    Start of thread
+    ____________________________________________________________
+> click
+> choose /^Latest$/ (row 1 of 4)
+> click
+= /Ledger export batched\./
+    api: speed up the ledger export                                     127.0.0.1
+    Ledger export batched.
+    Staging export 2 min to 11 s.
+    PR 31 waits on review.
+    
+    The export now reads the ledger in batches of 500 rows
+    over an index on account_id.
+    ____________________________________________________________
+# shot docs/shots/thread-history-pocket/03-pocket-latest.png
+    api: speed up the ledger export                                     127.0.0.1
+    Ledger export batched.
+    Staging export 2 min to 11 s.
+    PR 31 waits on review.
+    
+    The export now reads the ledger in batches of 500 rows
+    over an index on account_id.
+    ____________________________________________________________
+PASS
