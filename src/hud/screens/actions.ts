@@ -4,7 +4,7 @@ import { notify } from "../notice.ts";
 import { backToThread, putAway, talk } from "../open.ts";
 import type { Item } from "../page.ts";
 import { attention, threadName } from "../shell.ts";
-import { push, type Screen, type ScreenModule, type State, type Step, type Target } from "../state.ts";
+import { push, replace, type Screen, type ScreenModule, type State, type Step, type Target } from "../state.ts";
 
 type Actions = Extract<Screen, { kind: "actions" }>;
 type Action = Extract<Target, { kind: "action" }>["action"];
@@ -31,6 +31,10 @@ const ACTIONS: { action: Action; label: string; applies(t: ThreadShell): boolean
   },
 ];
 
+/** Whether the reader under this menu stands on an older entry, away from the thread's latest. */
+const awayFromLatest = (state: State, threadId: string) =>
+  state.nav.some((s) => s.kind === "thread" && s.threadId === threadId && s.spot !== undefined && s.spot.kind !== "latest");
+
 export const actions: ScreenModule<Actions> = {
   view(state, s) {
     const t = state.shell.threads.get(s.threadId)!;
@@ -39,9 +43,10 @@ export const actions: ScreenModule<Actions> = {
       target: { kind: "action", threadId: s.threadId, action: a.action },
     }));
     const talkRow: Item = { label: "Talk", target: { kind: "talk", to: { kind: "thread", threadId: s.threadId } } };
+    const home: Item[] = awayFromLatest(state, s.threadId) ? [{ label: "Latest", target: { kind: "latest", threadId: s.threadId } }] : [];
     return {
       strip: { text: threadName(state.shell, t), aside: attention(t).glyph.trim() },
-      body: { kind: "menu", items: [talkRow, ...rows] },
+      body: { kind: "menu", items: [...home, talkRow, ...rows] },
     };
   },
 
@@ -49,6 +54,7 @@ export const actions: ScreenModule<Actions> = {
     if (msg.type !== "tap") return;
     const target = msg.target;
     if (target?.kind === "talk") return talk(state, target.to);
+    if (target?.kind === "latest" && target.threadId === s.threadId) return { state: replace(backToThread(state, target.threadId), { kind: "thread", threadId: target.threadId }), effects: [] };
     if (target?.kind !== "action" || target.threadId !== s.threadId) return;
     return ACTIONS.find((a) => a.action === target.action)!.run(state, s);
   },

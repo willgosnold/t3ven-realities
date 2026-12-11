@@ -172,3 +172,12 @@ export function fitWidth(s: string, px: number): string {
   while (out && textWidth(out + "...") > px) out = out.slice(0, -1);
   return out.trimEnd() + "...";
 }
+
+/** `now`, `12m`, `3h`, `2d`. */
+export function ago(iso: string, now: number): string {
+  const m = Math.floor((now - Date.parse(iso)) / 60_000);
+  if (!now || !(m >= 1)) return "now";
+  if (m < 60) return `${m}m`;
+  if (m < 24 * 60) return `${Math.floor(m / 60)}h`;
+  return `${Math.floor(m / (24 * 60))}d`;
+}

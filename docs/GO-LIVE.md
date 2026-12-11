@@ -17,6 +17,13 @@ glasses arrive: Repeat swipes sends each swipe as three events with a scroll aft
 as other apps report of the glasses; with A long swipe moves further off, a swipe still moves one row. The pad takes tap, double tap, swipe and hold, and a swipe dragged on steps again every 80 px, back as well as on; a laptop's arrows, Enter, Escape and a held Space do the same. Words typed or
 dictated into the field (Wispr Flow works there) wait on the confirm page like spoken ones.
 
+**Read a thread back.** Open a card, then swipe back (down on the pad, or drag down): each swipe
+opens the message before, your own led by `You:`, each turn's final reply, its age in the strip.
+Swipe on to read forward and past the newest to come home, or tap and pick `Latest`. Older
+turns load as you near them; on a long thread you may see `Loading earlier...` for a moment.
+Tell us how long it shows on the Pixel: that is the row `An older page reads quickly from the
+phone` in [ASSUMPTIONS.md](ASSUMPTIONS.md).
+
 T-3PO for Android is the other way in before the glasses: notifications for every waiting card
 and a talk sheet on long-press power. Chrome on the Pixel downloads it from
 `https://bob.tail3b824a.ts.net/apk/t3po.apk`; install it ([ANDROID.md](ANDROID.md)) and tap Save:

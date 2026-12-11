@@ -19,6 +19,10 @@ live threads carry each fact.
 - `reply`: the latest assistant text. It grows while `streaming` is true.
 - `pending`: the oldest open request. A `question` carries each question with its options. An
   `approval` carries `id` and `requestKind`. `other` is a request the glasses cannot answer.
+- `conversation`: the messages the bounded window holds, oldest first, each `{ id, by, text,
+  runId, at }` with `by` `you`, `sent` (another agent's) or `agent`. It stays live through turn
+  items and text deltas, and a snapshot after a reconnect joins it rather than replacing it.
+- `older`: T3's opaque cursor for the history before `conversation`, or null at the first message.
 
 ```ts
 const stop = client.subscribeThread(id, (feed) => {
@@ -26,6 +30,23 @@ const stop = client.subscribeThread(id, (feed) => {
   else showTicker(feed.activity.slice(-4).map((a) => a.label)); // "Run: pnpm test", "You: also..."
 });
 ```
+
+## Read back through a thread
+
+`client.readHistory(threadId, cursor)` reads one page before `cursor` (a feed's `older`, then each
+page's own) from `GET /api/orchestration/threads/:id/history` with `view=conversation` and the
+compact options in `HISTORY_QUERY`, and gives `{ said, older }`. Read it on the thread's own
+machine. `conversation.ts` joins pages to the window (`held`, `withPage`) and picks what a reader
+shows (`entries`): every message sent, and each turn's last reply with words in it. The Thread
+screen asks for a page through the `t3.history` effect, never on opening.
+
+```ts
+const feed = await client.readThread(id);              // the window, and feed.older
+const page = await client.readHistory(id, feed.older!); // one older page, and page.older
+```
+
+`bun scripts/measure-history.ts` reads back through the busiest live threads, read-only, and
+prints counts and sizes only.
 
 ## Suggested next message
 
@@ -76,7 +97,10 @@ project, made if missing. A screen showing a thread calls `markVisited` through 
 commands. Scenarios: `question`, `finished`, `failure`, `streaming` (steer, queue, stop),
 `approval`, `working` (a long run that started 20 minutes ago), `suggestion`, `facts` (a green PR that
 `Merge it` merges, and one with failing checks), `next` (replies as agents write now, one with a
-suggestion), `digest` (a run that stops with a long reply), and `all`. It prints every message it
+suggestion), `digest` (a run that stops with a long reply), `history` (a nine-turn thread whose
+window holds three turns, its `/history` paged six messages at a time after 1.5 s with the
+second page failing once, and a working thread with two turns behind its ticker), and `all`
+(without `history`). It prints every message it
 receives to its log (`.sim/fake.log` under the simulator), as received. Its `/api/auth/session`
 answers the token `refused` with no session. Run `bun scripts/sim.ts up --fake streaming` for the simulator. In a
 test, `startFakeT3("question", { speed: 0.02 })` returns `{ origin, ready, stop }`.

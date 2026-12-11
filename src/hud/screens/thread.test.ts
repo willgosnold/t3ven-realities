@@ -1,13 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import { emptyFeed } from "../../t3/feed.ts";
-import type { Activity, ShellItem, ThreadFeed, ThreadShell } from "../../t3/types.ts";
+import type { Activity, Said, ShellItem, ThreadFeed, ThreadShell } from "../../t3/types.ts";
 import { update, view } from "../loop.ts";
 import { grid, layout, patch, type Page } from "../page.ts";
 
 const { body: BODY, maxText: MAX_TEXT_BYTES } = grid(G2);
 import { initialState, type Effect, type Msg, type State } from "../state.ts";
 import { wrap } from "../text.ts";
-import { openFromNow } from "./fixtures.ts";
+import { labels, openFromNow } from "./fixtures.ts";
 import { G2 } from "../../surface/profile.ts";
 
 const thread = (over: Partial<ThreadShell> = {}): ThreadShell => ({
@@ -209,7 +209,8 @@ describe("thread: paging", () => {
   test("scroll at the bottom shows the next page, at the top the previous, and stops at the ends", () => {
     const first = reading();
     expect(pageOf(first)).toMatch(/^1\/\d+$/);
-    expect(pageOf(run(first, top).state)).toMatch(/^1\//);
+    // Nothing before this reply, and T3 has no more: the reader's edge says so.
+    expect(textOf(view(run(first, top).state))).toBe("Start of thread");
     const second = run(first, bottom).state;
     expect(pageOf(second)).toMatch(/^2\//);
     expect(textOf(view(second))).not.toBe(textOf(view(first)));
@@ -228,4 +229,145 @@ describe("thread: paging", () => {
     const first = reading();
     expect(patch(layout(view(first), G2), layout(view(run(first, bottom).state), G2)).kind).toBe("upgrade");
   });
+});
+
+describe("thread: reading back through the conversation", () => {
+  const HOUR = 3_600_000;
+  const NOW = Date.parse("2026-01-01T12:00:00Z");
+  const at = (hoursAgo: number) => new Date(NOW - hoursAgo * HOUR).toISOString();
+  const said = (id: string, by: Said["by"], text: string, runId: string | null, hoursAgo: number): Said => ({ id, by, text, runId, at: at(hoursAgo) });
+  const CONVERSATION: Said[] = [
+    said("u1", "you", "Find why the export drops rows." + "", "r1", 5),
+    said("a1", "agent", "The export dropped rows with an empty region.", "r1", 4.9),
+    said("u2", "sent", "Add a test for it.", "r2", 3),
+    said("a2", "agent", "Test added.", "r2", 2.9),
+    said("u3", "you", "Ship it.", "r3", 2),
+    said("a3", "agent", "Shipped.", "r3", 1.9),
+  ];
+  const latest = reply("Shipped.", "a3");
+  const settled = (over: Partial<ThreadFeed> = {}) => feed({ ...latest, conversation: CONVERSATION, ...over });
+  const page = (s: Said[], older: string | null) => ({ said: s, older });
+  const history = (cursor: string, p: { said: Said[]; older: string | null } | null): Msg => ({ type: "t3.history", threadId: "a", cursor, page: p });
+  const reads = (effects: Effect[]) => effects.filter((e) => e.type === "t3.history");
+  const clock: Msg = { type: "clock", now: NOW };
+  const back = (n: number) => Array.from({ length: n }, () => top);
+  const on = (n: number) => Array.from({ length: n }, () => bottom);
+
+  test("opening reads no history, however much T3 says there is", () => {
+    const { state, effects } = opened(thread(), settled({ older: "c1" }), settled({ older: "c1", sequence: 2 }));
+    expect(reads(effects)).toEqual([]);
+    expect(textOf(view(state))).toContain("Shipped.");
+  });
+
+  test("back opens each entry before the reply on its first page, words sent led by who sent them", () => {
+    const { state } = opened(thread(), settled(), clock);
+    const texts = [1, 2, 3, 4, 5].map((n) => textOf(view(run(state, ...back(n)).state)));
+    expect(texts).toEqual(["You: Ship it.", "Test added.", "From agent: Add a test for it.", "The export dropped rows with an empty region.", "You: Find why the export drops rows."]);
+    expect(textOf(view(run(state, ...back(6)).state))).toBe("Start of thread");
+    expect(textOf(view(run(state, ...back(9)).state))).toBe("Start of thread");
+  });
+
+  test("on reads forward again, and past the newest entry returns to the reply", () => {
+    const { state } = opened(thread(), settled(), clock);
+    const back3 = run(state, ...back(3)).state;
+    expect(textOf(view(run(back3, ...on(2)).state))).toBe("You: Ship it.");
+    expect(textOf(view(run(back3, ...on(3)).state))).toBe(textOf(view(state)));
+  });
+
+  test("an older entry's strip says how old it is and which page, and still names the machine", () => {
+    const long = Array.from({ length: 30 }, (_, i) => `Line ${i + 1} of the long answer about the export.`).join("\n");
+    const conversation = [...CONVERSATION.slice(0, 3), said("a2", "agent", long, "r2", 2.9), ...CONVERSATION.slice(4)];
+    const onLaptop: Msg = { ...snapshot(10, [thread()]), machine: { id: "env-laptop", label: "laptop" } } as Msg;
+    const { state } = run(initialState(), onLaptop, open("a"), settled({ conversation }), clock);
+    const older = run(state, ...back(2)).state;
+    expect(view(older).strip?.aside).toMatch(/^2h 1\/\d+ laptop$/);
+    expect(view(run(older, bottom).state).strip?.aside).toMatch(/^2h 2\/\d+ laptop$/);
+    expect(view(state).strip?.aside).toBe("laptop");
+  });
+
+  test("near the oldest entry held it reads the page before it, once, and not before", () => {
+    const { state } = opened(thread(), settled({ older: "c1" }), clock);
+    expect(reads(run(state, ...back(2)).effects)).toEqual([]);
+    const near = run(state, ...back(3));
+    expect(reads(near.effects)).toEqual([{ type: "t3.history", threadId: "a", cursor: "c1" }]);
+    expect(reads(run(near.state, ...back(2)).effects)).toEqual([]);
+  });
+
+  test("outrunning the read, the edge says so, and the entry lands in place", () => {
+    const { state } = opened(thread(), settled({ older: "c1" }), clock);
+    const edge = run(state, ...back(6)).state;
+    expect(textOf(view(edge))).toBe("Loading earlier...");
+    const older = [said("u0", "you", "Look at the export.", "r0", 6.2), said("a0", "agent", "It is in export.ts.", "r0", 6.1)];
+    const landed = run(edge, history("c1", page(older, "c0")));
+    expect(textOf(view(landed.state))).toBe("It is in export.ts.");
+    expect(view(landed.state).strip?.aside).toBe("6h");
+    expect(textOf(view(run(landed.state, top).state))).toBe("You: Look at the export.");
+    expect(reads(landed.effects)).toEqual([{ type: "t3.history", threadId: "a", cursor: "c0" }]);
+  });
+
+  test("at the first message it says Start of thread, and reads no more", () => {
+    const { state } = opened(thread(), settled({ older: "c1" }), clock);
+    const edge = run(state, ...back(6), history("c1", page([], null))).state;
+    const more = run(edge, ...back(3));
+    expect(textOf(view(more.state))).toBe("Start of thread");
+    expect(reads(more.effects)).toEqual([]);
+  });
+
+  test("a failed read says so in plain words, and a swipe back asks again", () => {
+    const { state } = opened(thread(), settled({ older: "c1" }), clock);
+    const failed = run(state, ...back(6), history("c1", null));
+    expect(textOf(view(failed.state))).toBe("Could not load earlier messages.\nSwipe back to try again.");
+    const again = run(failed.state, top);
+    expect(reads(again.effects)).toEqual([{ type: "t3.history", threadId: "a", cursor: "c1" }]);
+    expect(textOf(view(again.state))).toBe("Loading earlier...");
+  });
+
+  test("the entry on screen stays while new turns land, a reply grows, and a snapshot brings the window again", () => {
+    const { state } = opened(thread(), settled({ older: "c1" }), clock);
+    const reading = run(state, ...back(4)).state;
+    const shown = textOf(view(reading));
+    const more = [...CONVERSATION, said("u4", "you", "One more thing.", "r4", 0.1), said("a4", "agent", "Done", "r4", 0)];
+    const grown = more.map((s) => (s.id === "a4" ? { ...s, text: "Done too." } : s));
+    const after = run(reading, feed({ ...reply("Done", "a4"), conversation: more }), feed({ ...reply("Done too.", "a4"), conversation: grown, older: "c1", sequence: 9 })).state;
+    expect(textOf(view(after))).toBe(shown);
+    expect(view(after).strip?.aside).toBe("4h");
+  });
+
+  test("while the thread works, back leaves the ticker for the newest entry behind it, and on returns to it", () => {
+    const working = thread({ status: "running" });
+    const conversation = [...CONVERSATION, said("u4", "you", "Now the import.", "r4", 0.1), said("a4", "agent", "Look", "r4", 0)];
+    const { state } = opened(working, feed({ status: "running", activeRunId: "r4", activity: [act("Read src/import.ts", "running")], ...reply("Look", "a4"), conversation }), clock);
+    const behind = run(state, top).state;
+    expect(textOf(view(behind))).toBe("You: Now the import.");
+    expect(textOf(view(run(behind, top).state))).toBe("Shipped.");
+    expect(textOf(view(run(behind, bottom).state))).toBe("> Read src/import.ts");
+  });
+
+  test("leaving the thread drops the pages it read", () => {
+    const { state } = opened(thread(), settled({ older: "c1" }), clock);
+    const landed = run(state, ...back(6), history("c1", page([said("u0", "you", "Look.", "r0", 6)], null))).state;
+    expect(landed.histories.size).toBe(1);
+    expect(run(landed, { type: "double" }).state.histories.size).toBe(0);
+  });
+
+  test("Actions lead with Latest on an older entry, which returns to the reply", () => {
+    const { state } = opened(thread(), settled(), clock);
+    expect(labels(view(run(state, { type: "tap", target: null }).state))[0]).toBe("Talk");
+    const menu = run(state, ...back(3), { type: "tap", target: null }).state;
+    expect(labels(view(menu))[0]).toBe("Latest");
+    const home = run(menu, { type: "tap", target: { kind: "latest", threadId: "a" } }).state;
+    expect(home.nav.at(-1)).toEqual({ kind: "thread", threadId: "a" });
+    expect(textOf(view(home))).toBe(textOf(view(state)));
+  });
+});
+
+test("thread: a read that fails while the reader is still on entries waits for the edge to be retried", () => {
+  const HOUR = 3_600_000;
+  const said = (id: string, by: Said["by"], text: string): Said => ({ id, by, text, runId: `r-${id}`, at: new Date(Date.parse("2026-01-01T00:00:00Z") - HOUR).toISOString() });
+  const conversation = [said("u1", "you", "One."), said("a1", "agent", "Two."), said("u2", "you", "Three."), said("a2", "agent", "Four.")];
+  const { state } = opened(thread(), feed({ ...reply("Four.", "a2"), conversation, older: "c1" }));
+  const failed = run(state, top, { type: "t3.history", threadId: "a", cursor: "c1", page: null }).state;
+  const onward = run(failed, top);
+  expect(onward.effects.filter((e) => e.type === "t3.history")).toEqual([]);
+  expect(textOf(view(run(onward.state, top, top).state))).toBe("Could not load earlier messages.\nSwipe back to try again.");
 });

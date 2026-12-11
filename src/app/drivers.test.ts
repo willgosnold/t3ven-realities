@@ -233,3 +233,38 @@ test("machines: an action on a machine that is away fails in the strip, and noth
   await new Promise((r) => setTimeout(r, 10));
   expect(msgs).toEqual([{ type: "away.undo", threadId: "l1" }, { type: "notice", text: "Settle failed" }]);
 });
+
+test("machines: the reader's history read goes to the thread's own machine, and a read that fails comes back as no page", async () => {
+  const reached: string[] = [];
+  const page = { said: [], older: null };
+  const clientOf = (name: string) =>
+    ({
+      async readHistory(threadId: string, cursor: string) {
+        reached.push(`${name} ${threadId} ${cursor}`);
+        if (cursor === "bad") throw new Error("T3 answered 500");
+        return page;
+      },
+    }) as unknown as T3Client;
+  const msgs: Msg[] = [];
+  const drivers = createDrivers({
+    digests: { watch: () => () => {}, reset() {} },
+    autoSend: false,
+    exit: () => {},
+    client: clientOf("bob"),
+    clientFor: (id) => clientOf(id.startsWith("l") ? "laptop" : "bob"),
+    dispatch: (m) => msgs.push(m),
+    log: () => {},
+    mic: async () => true,
+    streams: {} as Streams,
+    threads: () => [],
+    t3poName: "T-3PO",
+    ear: () => null,
+    transcriber: () => null,
+  });
+  run(drivers, { type: "t3.history", threadId: "l1", cursor: "c1" });
+  run(drivers, { type: "t3.history", threadId: "b1", cursor: "bad" });
+  await new Promise((r) => setTimeout(r, 10));
+  expect(reached.sort()).toEqual(["bob b1 bad", "laptop l1 c1"]);
+  expect(msgs).toContainEqual({ type: "t3.history", threadId: "l1", cursor: "c1", page });
+  expect(msgs).toContainEqual({ type: "t3.history", threadId: "b1", cursor: "bad", page: null });
+});

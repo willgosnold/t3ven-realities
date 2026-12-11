@@ -21,7 +21,9 @@
 // read at every request: a path under a mount goes to the address behind it, whole, before the fake
 // looks at it. A missing file mounts nothing. Its pairing takes FAKE-LINK as well as FAKE-PAIR.
 //
-// Scenarios: question, finished, failure, streaming, approval, working, suggestion, late, facts, phrases, next, demo, laptop, all (default).
+// Scenarios: question, finished, failure, streaming, approval, working, suggestion, late, facts, phrases, next, history, demo, laptop, all (default).
+// `history` holds a long thread whose bounded window keeps its last three turns: GET .../history
+// serves the rest six messages at a time, after 1.5 s at speed 1, and its second page fails once.
 // The token is not checked; pairing takes the code FAKE-PAIR. Commands from the client drive the
 // threads: answer the question, steer or queue a message, stop, approve, settle, snooze, archive,
 // visit, mark unread, launch. Each logs one `[fake-t3]` line, which scripts/verify.ts reads.
@@ -118,6 +120,10 @@ interface Thread {
   modelSelection: Json;
   /** T3's move of the thread to another machine, as the shell sends it (`handoff`). */
   handoff?: Json | null;
+  /** Its bounded window holds only its last `window` items; the rest comes back a page at a time from /history. */
+  window?: number;
+  /** History cursors whose next read fails, as a flaky link would. */
+  flaky?: Set<string>;
 }
 
 /** What a scripted turn does, one step at a time. */
@@ -158,6 +164,22 @@ const PROVIDERS = [
     { slug: "gpt-6.1-terra", name: "GPT-6.1 Terra", isCustom: false, capabilities: { optionDescriptors: [levels("reasoningEffort", "low", ["low", "medium", "high"])] } },
   ] },
   { instanceId: "cursor", driver: "cursor", displayName: "Cursor", enabled: false, installed: false, status: "disabled", models: [] },
+];
+
+/** The `history` scenario's turns, oldest first: what was asked, and the turn's final reply. */
+const HISTORY_TURNS: [string, string][] = [
+  ["Find why the ledger export takes minutes.", "The export runs one query per row, so 40k rows means 40k queries.\n\nEach query is fast on its own, about 3 ms, but the round trips add up to two minutes on staging."],
+  ["Batch the queries.", "Queries batched in pages of 500. The export now takes 9 s locally."],
+  ["Run the export against staging.", "Staging export finished in 14 s. 41,212 rows, the same count as before."],
+  [
+    "Why 14 s and not 9?",
+    Array.from({ length: 22 }, (_, i) => `${i + 1}. Staging sits a region away, so each of the 83 batches waits on the network before the next one starts.`).join("\n"),
+  ],
+  ["Add an index on ledger.account_id.", "Index added in migration 0051. The batched query now uses it, and staging takes 11 s."],
+  ["Write a test for the batching.", "Two tests added: one for a partial last page, one for an empty ledger. Both pass."],
+  ["Commit it.", "Committed as 4f2c1e0 on branch export-batching."],
+  ["Open a PR.", "PR 31 opened: Batch the ledger export queries. Checks are running."],
+  ["Summarize what changed for the changelog.", "HUD: Ledger export batched.\nStaging export 2 min to 11 s.\nPR 31 waits on review.\n\nThe export now reads the ledger in batches of 500 rows over an index on account_id."],
 ];
 
 class Stopped extends Error {}
@@ -230,16 +252,44 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
     };
   }
 
-  const projection = (t: Thread): Json => ({
+  const rows = (t: Thread, items: Json[]) => items.map((item, position) => ({ position, visibility: "local", sourceThreadId: t.id, sourceItemId: item.id, item }));
+  const projection = (t: Thread, from: number): Json => ({
     thread: { id: t.id, projectId: t.projectId, title: t.title },
     runs: t.runs,
     messages: t.messages,
     runtimeRequests: t.requests,
     turnItems: [],
-    visibleTurnItems: t.items.map((item) => ({ position: item.ordinal, visibility: "local", sourceThreadId: t.id, sourceItemId: item.id, item })),
+    visibleTurnItems: rows(t, t.items.slice(from)),
   });
 
-  const threadSnapshot = (t: Thread) => ({ snapshotSequence: seq, projection: projection(t), historyCursor: null, hasMoreHistory: false, latestLocalTurnOrdinal: null });
+  /** T3's history cursor is opaque to clients; the fake's names the first item a page ends before. */
+  const cursorAt = (t: Thread, index: number) => `fake-cursor.${t.id}.${index}`;
+  const indexOf = (t: Thread, cursor: string) => (cursor.startsWith(`fake-cursor.${t.id}.`) ? Number(cursor.split(".").at(-1)) : NaN);
+  /** Where the bounded window starts: its last `window` items, or all of them. */
+  const windowStart = (t: Thread) => (t.window === undefined ? 0 : Math.max(0, t.items.length - t.window));
+  const threadSnapshot = (t: Thread) => {
+    const from = windowStart(t);
+    return { snapshotSequence: seq, projection: projection(t, from), historyCursor: from > 0 ? cursorAt(t, from) : null, hasMoreHistory: from > 0, latestLocalTurnOrdinal: null };
+  };
+
+  const MESSAGE_ITEMS = new Set(["user_message", "assistant_message"]);
+  const HISTORY_PAGE = 6;
+  /** One page of the conversation view before `cursor`: its last few messages, after a pause, as a long read takes. */
+  async function historyPage(t: Thread, cursor: string): Promise<Response> {
+    const end = indexOf(t, cursor);
+    if (!(end >= 0 && end <= t.items.length)) return json({ _tag: "InvalidHistoryCursor" }, 400);
+    await sleep(1500);
+    if (t.flaky?.delete(cursor)) {
+      console.log(`[fake-t3] history read of ${t.title} failed`);
+      return json({ _tag: "OrchestrationThreadHistoryFailed" }, 500);
+    }
+    const before = t.items.slice(0, end).map((item, i) => ({ item, i })).filter((x) => MESSAGE_ITEMS.has(x.item.type as string));
+    const page = before.slice(-HISTORY_PAGE);
+    const start = page[0]?.i ?? 0;
+    const more = before.length > page.length;
+    console.log(`[fake-t3] history page of ${t.title}: ${page.length} message${page.length === 1 ? "" : "s"}${more ? "" : ", the first"}`);
+    return json({ snapshotSequence: seq, items: rows(t, page.map((x) => x.item)), nextCursor: more ? cursorAt(t, start) : null, hasMoreHistory: more });
+  }
 
   function shellChanged(t: Thread) {
     t.updatedAt = now();
@@ -274,7 +324,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
   // ---- Turns ----
 
   function userMessage(t: Thread, runId: string, messageId: string, text: string, inputIntent: string) {
-    putMessage(t, { id: messageId, threadId: t.id, runId, role: "user", text, streaming: false, createdAt: now(), updatedAt: now() });
+    putMessage(t, { id: messageId, threadId: t.id, runId, role: "user", text, streaming: false, createdBy: "user", createdAt: now(), updatedAt: now() });
     putItem(t, { ...item(t, runId, "user_message", { messageId, text, inputIntent, createdBy: "user" }), status: "completed" });
   }
 
@@ -304,6 +354,9 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
       const createdAt = now();
       const chunks = text.match(/[\s\S]{1,60}/g) ?? [""];
       putMessage(t, { id, threadId: t.id, runId, role: "assistant", text: chunks[0], streaming: chunks.length > 1, createdAt, updatedAt: createdAt });
+      // T3 keeps the reply as a turn item too, which the conversation and its history read show.
+      const said = item(t, runId, "assistant_message", { messageId: id, text: chunks[0], streaming: chunks.length > 1 });
+      putItem(t, said);
       let offset = chunks[0]!.length;
       for (const [i, chunk] of chunks.slice(1).entries()) {
         await sleep(120);
@@ -314,6 +367,7 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
         offset += chunk.length;
       }
       upsert(t.messages, { id, threadId: t.id, runId, role: "assistant", text, streaming: false, createdAt, updatedAt: now() });
+      putItem(t, { ...said, text, streaming: false, status: "completed", completedAt: now() });
     };
     const waitFor = (requestId: string) => new Promise<Json>((resolve) => t.replies.set(requestId, resolve));
     return {
@@ -676,6 +730,46 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
         await turn.tool(...run("make bench"), 0);
         await turn.say("The new kernel is 4% faster than the old one across the whole bench suite, and the scheduler test gained the most at 9%. No test regressed in the 212 that ran, and memory use stayed flat. The raw numbers are in bench/results.md if you want to compare the runs yourself.");
       });
+    },
+    /**
+     * A long finished thread whose window holds its last three turns, the rest read a page at a
+     * time, the second page failing once; and a working thread with two turns behind its ticker.
+     * Every turn's time is hours back, so the reader's strip shows an age.
+     */
+    async history() {
+      const was = tick;
+      tick -= 7 * 60 * 60_000;
+      const t = newThread("fake-history", "proj-api", "speed up the ledger export");
+      t.lastVisitedAt = now();
+      for (const [i, [ask, answer]] of HISTORY_TURNS.entries()) {
+        const by = i === 2 ? "agent" : "user";
+        await startRun(t, ask, async (turn) => {
+          await turn.tool(...run(`pnpm test ledger ${i + 1}`), 0);
+          if (i === 0) await turn.say("Reading the export code first.");
+          await turn.say(answer);
+        });
+        if (by === "agent") for (const it of t.items) if (it.type === "user_message" && it.text === ask) it.createdBy = "agent";
+        tick += 40 * 60_000;
+      }
+      const lastRuns = new Set(t.runs.slice(-3).map((r) => r.id));
+      t.window = t.items.filter((it) => lastRuns.has(it.runId as string)).length;
+      // The second page back fails once.
+      const firstPage = t.items.slice(0, windowStart(t)).map((it, i) => ({ it, i })).filter((x) => MESSAGE_ITEMS.has(x.it.type as string)).slice(-HISTORY_PAGE);
+      t.flaky = new Set([cursorAt(t, firstPage[0]!.i)]);
+      shellChanged(t);
+      const w = newThread("fake-history-work", "proj-web", "port the importer");
+      for (const [ask, answer] of HISTORY_TURNS.slice(0, 2)) {
+        await startRun(w, ask.replace("ledger export", "importer"), async (turn) => {
+          await turn.tool(...read("/fake/web/src/import.ts"), 0);
+          await turn.say(answer.replace("export", "import"));
+        });
+        tick += 40 * 60_000;
+      }
+      tick = Math.max(tick, was);
+      void startRun(w, "Now port the CSV parser too.", async (turn) => {
+        for (let i = 0; i < 240; i++) await turn.tool(...read(`/fake/web/src/import/${["csv", "rows", "parse", "map"][i % 4]}.ts`), 15_000);
+      });
+      await settle();
     },
     async working() {
       const t = newThread("fake-working", "proj-infra", "rotate staging certs");
@@ -1109,6 +1203,11 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
           it.type === "user_message" && t.launchedBy ? { ...it, senderThreadId: t.launchedBy } : it;
         return json({ items: t.items.map((it) => ({ item: stamp(it) })) });
       }
+      const h = /^\/api\/orchestration\/threads\/([^/]+)\/history$/.exec(url.pathname);
+      if (h) {
+        const t = threads.get(decodeURIComponent(h[1]!));
+        return t ? historyPage(t, url.searchParams.get("cursor") ?? "") : json({ error: "unknown thread" }, 404);
+      }
       const m = /^\/api\/orchestration\/threads\/([^/]+)\/bounded$/.exec(url.pathname);
       if (m) {
         const t = threads.get(decodeURIComponent(m[1]!));
@@ -1138,7 +1237,8 @@ export function startFakeT3(scenario = "all", opts: { port?: number; speed?: num
   });
 
   // `late` and `demo` run only by name: their cards land well after boot, which would move the other scenarios' cards. `laptop` is another machine's.
-  const names = scenario === "all" ? Object.keys(BOOT).filter((n) => n !== "late" && n !== "demo" && n !== "laptop") : [scenario];
+  // `history` runs only by name: its two cards and their hours-old turns would move the others.
+  const names = scenario === "all" ? Object.keys(BOOT).filter((n) => n !== "late" && n !== "demo" && n !== "laptop" && n !== "history") : [scenario];
   for (const n of names) if (!BOOT[n]) throw new Error(`unknown scenario "${n}"; one of ${Object.keys(BOOT).join(", ")}, all`);
   const ready = names.reduce((p, n) => p.then(() => BOOT[n]!()), Promise.resolve());
 

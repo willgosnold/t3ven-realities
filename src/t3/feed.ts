@@ -8,6 +8,7 @@ import type {
   PromptRecord,
   RequestRecord,
   RunRecord,
+  Said,
   ThreadFeed,
   ThreadId,
   ThreadItem,
@@ -35,6 +36,9 @@ export const THREAD_FEED_OPTIONS = {
 export const BOUNDED_QUERY =
   "deferWork=1&deferTurns=1&compactTurnItems=1&compactItemBodies=1&pruneOffWindowMessages=1";
 
+/** The history read's query: the conversation view, older work folded and bodies compact, as the bounded read asks. */
+export const HISTORY_QUERY = "view=conversation&deferWork=1&deferTurns=1&compactItemBodies=1";
+
 export function emptyFeed(threadId: ThreadId): ThreadFeed {
   return {
     threadId,
@@ -46,6 +50,8 @@ export function emptyFeed(threadId: ThreadId): ThreadFeed {
     activity: [],
     reply: null,
     pending: null,
+    conversation: [],
+    older: null,
     records: { runs: [], requests: [], prompts: [], tools: [] },
   };
 }
@@ -102,6 +108,24 @@ function withDelta(reply: FeedReply | null, d: Extract<ThreadItem, { kind: "delt
   return { ...reply, text: reply.text.slice(0, d.offset) + d.chunk, streaming: !d.done };
 }
 
+/** A message in place, unless it is a stale copy of what the feed holds: a text the held text continues. */
+function withSaid(conversation: Said[], next: Said): Said[] {
+  const held = conversation.find((s) => s.id === next.id);
+  if (held && held.text.length > next.text.length && held.text.startsWith(next.text)) return conversation;
+  return upsert(conversation, next);
+}
+
+/**
+ * A snapshot's window joined to the conversation held. When the window starts inside it, the held
+ * messages before the window stay, with their cursor, so a reconnect after new turns never drops
+ * the message the reader is on. Otherwise the window replaces it.
+ */
+function joinWindow(f: ThreadFeed, said: Said[], older: string | null): Pick<ThreadFeed, "conversation" | "older"> {
+  const start = said[0] ? f.conversation.findIndex((s) => s.id === said[0]!.id) : -1;
+  if (start > 0) return { conversation: [...f.conversation.slice(0, start), ...said], older: f.older };
+  return { conversation: said, older };
+}
+
 function apply(f: ThreadFeed, item: ThreadItem): ThreadFeed {
   switch (item.kind) {
     case "synchronized":
@@ -114,6 +138,7 @@ function apply(f: ThreadFeed, item: ThreadItem): ThreadFeed {
         sequence: item.sequence,
         synchronized: false,
         reply: latestAssistant(item.messages),
+        ...joinWindow(f, item.said, item.older),
         records: {
           runs: item.runs,
           requests: pending,
@@ -126,16 +151,21 @@ function apply(f: ThreadFeed, item: ThreadItem): ThreadFeed {
       return { ...f, sequence: item.sequence, records: { ...f.records, runs: upsert(f.records.runs, item.run) } };
     case "message":
       return { ...f, sequence: item.sequence, reply: withMessage(f.reply, item.message) };
-    case "delta":
-      return { ...f, sequence: item.sequence, reply: withDelta(f.reply, item) };
+    case "delta": {
+      const said = f.conversation.find((s) => s.id === item.messageId);
+      const grown = said && item.offset <= said.text.length ? { ...said, text: said.text.slice(0, item.offset) + item.chunk } : null;
+      return { ...f, sequence: item.sequence, reply: withDelta(f.reply, item), conversation: grown ? upsert(f.conversation, grown) : f.conversation };
+    }
     case "request":
       return { ...f, sequence: item.sequence, records: withRequest(f, item.request) };
     case "turn": {
       const t = item.turn;
       const r = f.records;
-      if (t.kind !== "tool") return { ...f, sequence: item.sequence, records: { ...r, prompts: withPrompt(r.prompts, t) } };
+      const next = { ...f, sequence: item.sequence, conversation: item.said ? withSaid(f.conversation, item.said) : f.conversation };
+      if (!t) return next;
+      if (t.kind !== "tool") return { ...next, records: { ...r, prompts: withPrompt(r.prompts, t) } };
       const { kind: _, ...tool } = t;
-      return { ...f, sequence: item.sequence, records: { ...r, tools: keepTools(upsert(r.tools, tool)) } };
+      return { ...next, records: { ...r, tools: keepTools(upsert(r.tools, tool)) } };
     }
     case "skip":
       return { ...f, sequence: item.sequence };

@@ -3,10 +3,12 @@ import type {
   ActivityState,
   Delivery,
   ApprovalDecision,
+  HistoryPage,
   MessageRecord,
   Question,
   RequestRecord,
   RunRecord,
+  Said,
   ThreadItem,
   ThreadStatus,
   TurnRecord,
@@ -160,6 +162,20 @@ export function decodeTurnItem(v: unknown): TurnRecord | null {
   };
 }
 
+/**
+ * A message turn item as the conversation keeps it, or null for any other item. The operator's
+ * own words lose an old `HUD:` suffix, as on the ticker.
+ */
+export function decodeSaid(v: unknown): Said | null {
+  if (!isObj(v) || (v.type !== "user_message" && v.type !== "assistant_message")) return null;
+  const id = strOrNull(v.messageId);
+  if (!id) return null;
+  const at = str(v.completedAt) || str(v.startedAt) || str(v.updatedAt) || str(v.createdAt);
+  const runId = strOrNull(v.runId);
+  if (v.type === "assistant_message") return { id, by: "agent", text: str(v.text), runId, at };
+  return { id, by: v.createdBy === "user" ? "you" : "sent", text: withoutHudSuffix(str(v.text)), runId, at };
+}
+
 const RUN_STATUSES: ReadonlySet<string> = new Set([
   "preparing", "queued", "starting", "running", "waiting", "completed", "interrupted", "failed", "cancelled", "rolled_back",
 ]);
@@ -189,9 +205,14 @@ function decodeRequest(v: unknown): RequestRecord | null {
 
 const list = <T>(v: unknown, decode: (x: unknown) => T | null): T[] => arr(v).flatMap((x) => decode(x) ?? []);
 
+const rowItems = (rows: unknown): unknown[] => arr(rows).map((row) => (isObj(row) ? row.item : null));
+
+/** T3's cursor for what comes before, while it says there is more. */
+const olderOf = (more: unknown, cursor: unknown): string | null => (more === true ? strOrNull(cursor) : null);
+
 /** Turn items of a snapshot projection: the visible rows plus the records the server kept apart. */
 function snapshotTurns(projection: Obj): TurnRecord[] {
-  const raw = [...arr(projection.turnItems), ...arr(projection.visibleTurnItems).map((row) => (isObj(row) ? row.item : null))];
+  const raw = [...arr(projection.turnItems), ...rowItems(projection.visibleTurnItems)];
   return list(raw, decodeTurnItem);
 }
 
@@ -200,7 +221,11 @@ const EVENT_DECODERS: Record<string, (payload: unknown, sequence: number) => Thr
   "run.updated": (p, sequence) => mapOr(decodeRun(p), (run) => ({ kind: "run", sequence, run })),
   "message.updated": (p, sequence) => mapOr(decodeMessage(p), (message) => ({ kind: "message", sequence, message })),
   "runtime-request.updated": (p, sequence) => mapOr(decodeRequest(p), (request) => ({ kind: "request", sequence, request })),
-  "turn-item.updated": (p, sequence) => mapOr(decodeTurnItem(p), (turn) => ({ kind: "turn", sequence, turn })),
+  "turn-item.updated": (p, sequence) => {
+    const turn = decodeTurnItem(p);
+    const said = decodeSaid(p);
+    return turn || said ? { kind: "turn", sequence, turn, said } : null;
+  },
 };
 
 const mapOr = <A>(a: A | null, f: (a: A) => ThreadItem): ThreadItem | null => (a === null ? null : f(a));
@@ -221,6 +246,8 @@ export function decodeThreadItem(v: unknown): ThreadItem | null {
         messages: list(p.messages, decodeMessage),
         requests: list(p.runtimeRequests, decodeRequest),
         turns: snapshotTurns(p),
+        said: list(rowItems(p.visibleTurnItems), decodeSaid),
+        older: olderOf(v.hasMoreHistory, v.historyCursor),
       };
     }
     case "event": {
@@ -240,4 +267,10 @@ export function decodeThreadItem(v: unknown): ThreadItem | null {
 /** The body of `GET /api/orchestration/threads/:id/bounded` is a snapshot without its `kind`. */
 export function decodeBoundedSnapshot(v: unknown): ThreadItem | null {
   return isObj(v) ? decodeThreadItem({ ...v, kind: "snapshot" }) : null;
+}
+
+/** The body of `GET /api/orchestration/threads/:id/history`: one older page of the conversation. */
+export function decodeHistoryPage(v: unknown): HistoryPage | null {
+  if (!isObj(v) || !Array.isArray(v.items)) return null;
+  return { said: list(rowItems(v.items), decodeSaid), older: olderOf(v.hasMoreHistory, v.nextCursor) };
 }

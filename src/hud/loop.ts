@@ -11,6 +11,7 @@ import { startCheck } from "./screens/check.ts";
 import { MIC_DOT } from "./text.ts";
 import { applyShellItems, emptyShell, mergeMachines, moves, stoppedAt, waits, type Machines } from "./shell.ts";
 import { HOME_MACHINE, type ThreadId } from "../t3/types.ts";
+import { withPage } from "../t3/conversation.ts";
 import { effectKey, INPUT_MSGS, pop, push, top, type Destination, type Effect, type Msg, type Nav, type Screen, type ScreenModule, type State, type Step } from "./state.ts";
 
 const moduleOf = <S extends Screen>(s: S) => screens[s.kind] as unknown as ScreenModule<S>;
@@ -174,6 +175,12 @@ function slices(state: State, msg: Msg): State {
       const own = applyShellItems(state.machines.get(machine.id)?.shell ?? emptyShell(), msg.items);
       return withMachines(state, new Map(state.machines).set(machine.id, { machine, shell: own }));
     }
+    case "t3.history": {
+      const feed = state.feeds.get(msg.threadId);
+      if (!feed || !reading(state, msg.threadId)) return state;
+      const earlier = withPage(state.histories.get(msg.threadId), feed, msg.cursor, msg.page);
+      return earlier ? { ...state, histories: new Map(state.histories).set(msg.threadId, earlier) } : state;
+    }
     case "t3.suggestion":
       return { ...state, suggestions: new Map(state.suggestions).set(msg.threadId, msg.suggestion) };
     case "t3.thread":
@@ -246,11 +253,18 @@ function fallback(state: State, msg: Msg): Step {
   return state.nav.length > 1 ? { state: pop(state), effects: [] } : { state, effects: [{ type: "app.exit" }] };
 }
 
-/** Pops dead screens off the top. A take lives only while its screen is on top, so a buried one never records again. */
+const reading = (state: State, threadId: ThreadId) => state.nav.some((s) => s.kind === "thread" && s.threadId === threadId);
+
+/**
+ * Pops dead screens off the top. A take lives only while its screen is on top, so a buried one
+ * never records again. A thread's older pages live only while its Thread screen is on the stack.
+ */
 function prune(state: State): State {
   let next = state;
   for (let s = top(next); next.nav.length > 1 && moduleOf(s).alive?.(next, s) === false; s = top(next)) next = pop(next);
-  return next.voice && top(next).kind !== "voice" ? { ...next, voice: null } : next;
+  if (next.voice && top(next).kind !== "voice") next = { ...next, voice: null };
+  const kept = [...next.histories].filter(([id]) => reading(next, id));
+  return kept.length === next.histories.size ? next : { ...next, histories: new Map(kept) };
 }
 
 /**

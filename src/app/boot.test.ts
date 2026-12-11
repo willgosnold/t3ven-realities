@@ -135,9 +135,16 @@ describe("the saved screen stack", () => {
     expect(readNav(saveNav(state))).toEqual(state.nav.slice(1));
   });
 
-  test("a reply read past its first page comes back on that page", () => {
-    const state: State = { ...initialState(), nav: [{ kind: "home" }, { kind: "thread", threadId: "a", page: { replyId: "m", index: 2 } }] };
-    expect(readNav(saveNav(state))).toEqual(state.nav.slice(1));
+  test("a reply read past its first page comes back on that page, and an older message on its own", () => {
+    const latest: State = { ...initialState(), nav: [{ kind: "home" }, { kind: "thread", threadId: "a", spot: { kind: "latest", replyId: "m", page: 2 } }] };
+    expect(readNav(saveNav(latest))).toEqual(latest.nav.slice(1));
+    const older: State = { ...initialState(), nav: [{ kind: "home" }, { kind: "thread", threadId: "a", spot: { kind: "entry", id: "m0", page: 1 } }] };
+    expect(readNav(saveNav(older))).toEqual(older.nav.slice(1));
+  });
+
+  test("the reader's edge comes back on the latest: the read it waited on is gone", () => {
+    const state: State = { ...initialState(), nav: [{ kind: "home" }, { kind: "thread", threadId: "a", spot: { kind: "edge", before: null } }] };
+    expect(readNav(saveNav(state))).toEqual([{ kind: "thread", threadId: "a" }]);
   });
 
   test("is not kept while the pairing prompt is up", () => {

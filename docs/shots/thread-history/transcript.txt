@@ -1,0 +1,236 @@
+journey history: simulator, feature thread, fake scenario history, ready in 36 s
+= /api: speed up the ledger/
+    1/1 done 1h ago                                                                  127.0.0.1
+    + api: speed up the ledger export
+    
+    Ledger export batched.
+    Staging export 2 min to 11 s.
+    PR 31 waits on review.
+    ____________________________________________________________
+> click
+> choose /^Open$/ (row 1 of the 4 shown, as text)
+> click
+= /Ledger export batched\./
+    api: speed up the ledger export                                  + 127.0.0.1
+    Ledger export batched.
+    Staging export 2 min to 11 s.
+    PR 31 waits on review.
+    
+    The export now reads the ledger in batches of 500 rows
+    over an index on account_id.
+    ____________________________________________________________
+# shot docs/shots/thread-history/01-latest.png
+    api: speed up the ledger export                                  + 127.0.0.1
+    Ledger export batched.
+    Staging export 2 min to 11 s.
+    PR 31 waits on review.
+    
+    The export now reads the ledger in batches of 500 rows
+    over an index on account_id.
+    ____________________________________________________________
+= server never logged /history page of speed up the ledger export/
+> up
+= / (\+ )?\d+h[^\n]*\n[\s\S]*You: Summarize what changed/
+    api: speed up the ledger export                                1h 127.0.0.1
+    You: Summarize what changed for the changelog.
+    ____________________________________________________________
+> up
+= / (\+ )?\d+h[^\n]*\n[\s\S]*PR 31 opened/
+    api: speed up the ledger export                               2h 127.0.0.1
+    PR 31 opened: Batch the ledger export queries. Checks are
+    running.
+    ____________________________________________________________
+= server never logged /history page of speed up the ledger export/
+# shot docs/shots/thread-history/02-older-reply-age.png
+    api: speed up the ledger export                               2h 127.0.0.1
+    PR 31 opened: Batch the ledger export queries. Checks are
+    running.
+    ____________________________________________________________
+> up
+= /You: Open a PR\./
+    api: speed up the ledger export                               2h 127.0.0.1
+    You: Open a PR.
+    ____________________________________________________________
+= server: [fake-t3] history page of speed up the ledger export: 6 messages
+# shot docs/shots/thread-history/03-your-message.png
+    api: speed up the ledger export                               2h 127.0.0.1
+    You: Open a PR.
+    ____________________________________________________________
+> up
+> up
+> up
+> up
+> up
+> up
+> up
+> up
+> up
+= /Could not load earlier messages\.\nSwipe back to try again\./
+    api: speed up the ledger export                                     127.0.0.1
+    Could not load earlier messages.
+    Swipe back to try again.
+    ____________________________________________________________
+# shot docs/shots/thread-history/04-read-failed.png
+    api: speed up the ledger export                                     127.0.0.1
+    Could not load earlier messages.
+    Swipe back to try again.
+    ____________________________________________________________
+> up
+= /Loading earlier\.\.\./
+    api: speed up the ledger export                                     127.0.0.1
+    Loading earlier...
+    ____________________________________________________________
+# shot docs/shots/thread-history/05-loading-earlier.png
+    api: speed up the ledger export                                     127.0.0.1
+    Loading earlier...
+    ____________________________________________________________
+= /Staging export finished in 14 s/
+    api: speed up the ledger export                               5h 127.0.0.1
+    Staging export finished in 14 s. 41,212 rows, the same count
+    as before.
+    ____________________________________________________________
+# shot docs/shots/thread-history/06-landed-in-place.png
+    api: speed up the ledger export                               5h 127.0.0.1
+    Staging export finished in 14 s. 41,212 rows, the same count
+    as before.
+    ____________________________________________________________
+> wait 500 ms
+> up
+= /From agent: Run the export against staging\./
+    api: speed up the ledger export                               5h 127.0.0.1
+    From agent: Run the export against staging.
+    ____________________________________________________________
+# shot docs/shots/thread-history/07-sent-by-agent.png
+    api: speed up the ledger export                               5h 127.0.0.1
+    From agent: Run the export against staging.
+    ____________________________________________________________
+> up
+> up
+> up
+> up
+> up
+= /Start of thread/
+    api: speed up the ledger export                                     127.0.0.1
+    Start of thread
+    ____________________________________________________________
+# shot docs/shots/thread-history/08-start-of-thread.png
+    api: speed up the ledger export                                     127.0.0.1
+    Start of thread
+    ____________________________________________________________
+> up
+= /Start of thread/
+    api: speed up the ledger export                                     127.0.0.1
+    Start of thread
+    ____________________________________________________________
+> click
+= /^Latest\nTalk\n/m
+    api: speed up the ledger export
+    Latest
+    Talk
+    Quick reply
+    Settle
+    ____________________________________________________________
+# shot docs/shots/thread-history/09-latest-row.png
+    api: speed up the ledger export
+    Latest
+    Talk
+    Quick reply
+    Settle
+    ____________________________________________________________
+> choose /^Latest$/ (row 1 of the 4 shown, as text)
+> click
+= /Ledger export batched\./
+    api: speed up the ledger export                                     127.0.0.1
+    Ledger export batched.
+    Staging export 2 min to 11 s.
+    PR 31 waits on review.
+    
+    The export now reads the ledger in batches of 500 rows
+    over an index on account_id.
+    ____________________________________________________________
+# shot docs/shots/thread-history/10-back-at-latest.png
+    api: speed up the ledger export                                     127.0.0.1
+    Ledger export batched.
+    Staging export 2 min to 11 s.
+    PR 31 waits on review.
+    
+    The export now reads the ledger in batches of 500 rows
+    over an index on account_id.
+    ____________________________________________________________
+> double_click
+> down
+> click
+> down
+> choose /^Working$/ (row 2 of the 2 shown, as text)
+> click
+> choose /port the importer/ (row 1 of the 1 shown, as text)
+> click
+= /web: port the importer +> [\s\S]*Read /
+    web: port the importer                                           > 0m 127.0.0.1
+    Read src/import.ts
+    You: Batch the queries.
+    Read src/import.ts
+    You: Now port the CSV parser too.
+    Read import/csv.ts
+    Read import/rows.ts
+    Read import/parse.ts
+    > Read import/map.ts
+    ____________________________________________________________
+# shot docs/shots/thread-history/11-ticker.png
+    web: port the importer                                           > 0m 127.0.0.1
+    Read src/import.ts
+    You: Batch the queries.
+    Read src/import.ts
+    You: Now port the CSV parser too.
+    Read import/csv.ts
+    Read import/rows.ts
+    Read import/parse.ts
+    > Read import/map.ts
+    ____________________________________________________________
+> wait 500 ms
+> up
+= /^[^\n]*\nYou: Now port the CSV parser too\.\n_/
+    web: port the importer                                         > now 127.0.0.1
+    You: Now port the CSV parser too.
+    ____________________________________________________________
+# shot docs/shots/thread-history/12-behind-the-ticker.png
+    web: port the importer                                         > now 127.0.0.1
+    You: Now port the CSV parser too.
+    ____________________________________________________________
+> up
+= /Queries batched in pages of 500\. The import now takes/
+    web: port the importer                                         > 15m 127.0.0.1
+    Queries batched in pages of 500. The import now takes 9 s
+    locally.
+    ____________________________________________________________
+> wait 500 ms
+> down
+= /^[^\n]*\nYou: Now port the CSV parser too\.\n_/
+    web: port the importer                                         > now 127.0.0.1
+    You: Now port the CSV parser too.
+    ____________________________________________________________
+> wait 500 ms
+> down
+= /web: port the importer +> [\s\S]*Read /
+    web: port the importer                                           > 0m 127.0.0.1
+    Read src/import.ts
+    You: Batch the queries.
+    Read src/import.ts
+    You: Now port the CSV parser too.
+    Read import/csv.ts
+    Read import/rows.ts
+    Read import/parse.ts
+    > Read import/map.ts
+    ____________________________________________________________
+# shot docs/shots/thread-history/13-ticker-again.png
+    web: port the importer                                           > 0m 127.0.0.1
+    Read src/import.ts
+    You: Batch the queries.
+    Read src/import.ts
+    You: Now port the CSV parser too.
+    Read import/csv.ts
+    Read import/rows.ts
+    Read import/parse.ts
+    > Read import/map.ts
+    ____________________________________________________________
+PASS

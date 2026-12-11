@@ -120,12 +120,34 @@ a time. Working threads are not here.
 - Not working: the facts line, then the reply, outcome first: the turn's digest once it came
   (else an old reply's `HUD:` block), a blank line, then the whole reply. An old reply's `NEXT:`
   lines never show. Scroll past the end to page through the full reply.
-- Strip: project and title, glyph, elapsed time. A long project is cut to its first word here as
-  on Now, and T-3PO reads `T-3PO`, without the "No project" it lives in.
+- Back through the conversation. The latest (the reply, or the ticker while it works) is the
+  newest of a list of entries: each message sent to the agent, `You: ` for the operator's own and
+  `From agent: ` for another agent's, and each turn's last reply with words in it. Tool lines and
+  earlier replies of a turn are not entries. Swipe back pages back through an entry, then opens
+  the entry before it on its first page; swipe on pages forward, then opens the next newer entry,
+  and past the newest returns to the latest. Going back costs a swipe per entry; going on reads.
+- Opening reads nothing more than before. The entries the thread's bounded window holds come
+  with it; T3's history read fetches one older page only when the reader comes within two entries
+  of the oldest held. Outrun it and the body says `Loading earlier...` until the entry lands in
+  place. At the first message it says `Start of thread`. A read that failed says `Could not load
+  earlier messages. Swipe back to try again.`, and a swipe back there asks again. The pages read
+  drop when the thread leaves the stack.
+- The entry on screen is held by its id: a reply that streams or lands, or a snapshot after a
+  reconnect, never moves it.
+
+      api: speed up the ledger export            2h 1/3 bob
+      ----------------------------------------------
+      PR 31 opened: Batch the ledger export queries.
+
+- Strip: project and title, glyph, elapsed time. On an older entry the time is its age and its
+  page, as `2h 1/3`, so it is never taken for the latest; the machine still shows. A long
+  project is cut to its first word here as on Now, and T-3PO reads `T-3PO`, without the "No
+  project" it lives in.
 - A run that ends while the thread is on screen counts as seen, here and in T3 Code, as T3
   Code's own client does for the thread on screen.
-- Tap: Decision if something is pending, otherwise Actions. Hold: talk to this thread, which
-  steers it if it is working. Double tap: back.
+- Tap: Decision if something is pending, otherwise Actions, which lead with `Latest` while the
+  reader is on an older entry: it returns to the reply or the ticker. Hold: talk to this thread,
+  which steers it if it is working. Double tap: back.
 
 ## Decision
 
@@ -155,7 +177,8 @@ a time. Working threads are not here.
       Quick reply
       Settle
 
-- Only rows that apply: `Interrupt` only while working. The strip's aside is the thread's glyph.
+- Only rows that apply: `Latest` first, only while the Thread screen under it reads an older
+  entry; `Interrupt` only while working. The strip's aside is the thread's glyph.
 - Quick reply opens at most five rows: T3 Code's suggested next message, in quotes, then what the
   facts call for, as on the card's menu, then the operator's own phrases, then Continue, Run
   the tests, Commit it, Explain briefly, Stop and summarize to fill. A tap sends it, and a reply

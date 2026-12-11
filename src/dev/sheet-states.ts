@@ -2,10 +2,11 @@
 // page `dev/sheet.html` paints one by name and `scripts/sheet.ts` shoots them all into one sheet.
 // A new screen or state is a new row. Rows paint on pocket's profile, the HUD the operator uses
 // today, with every answer true; `now-g2` shows the G2's own starting answers.
-import type { Question, ThreadFeed, ThreadShell } from "../t3/types.ts";
+import type { Question, Said, ThreadFeed, ThreadShell } from "../t3/types.ts";
 import { update } from "../hud/loop.ts";
 import type { CheckStep } from "../hud/check.ts";
 import { G2, POCKET, type Profile } from "../surface/profile.ts";
+import type { Spot } from "../hud/reader.ts";
 import { MIN, T0, approving, asking, failed, finished, iso, live, readOf, run, thread, working } from "../hud/screens/fixtures.ts";
 import { deck, stoppedAt } from "../hud/shell.ts";
 import { initialState, push, replace, top, type Destination, type Msg, type Screen, type State, type TakePhase } from "../hud/state.ts";
@@ -98,6 +99,20 @@ const ticker = feed(billing, {
 });
 
 const msgs = (state: State, ...m: Msg[]) => run(state, ...m).state;
+
+/** The conversation before `seen`'s reply, oldest first, which the reader steps back through. */
+const said = (id: string, by: Said["by"], text: string, hoursAgo: number): Said => ({ id, by, text, runId: `r-${id}`, at: iso(T0 - hoursAgo * 60 * MIN) });
+const EARLIER: Said[] = [
+  said("s1", "you", "Bump node to 24 everywhere: CI, the Dockerfile and the engines field. Keep the lockfile change separate so it is easy to review on its own.", 5),
+  said("s2", "agent", LONG_REPLY, 4.8),
+  said("s3", "sent", "Run the whole suite on node 24 before you stop.", 4),
+  said("s4", "agent", "All 312 tests pass on node 24.", 3.9),
+  said("s5", "you", "Ship it.", 3.2),
+];
+const conversed: Msg = { type: "t3.thread", feed: { ...readOf(seen, "HUD: Node 24 everywhere.\nCI is green."), conversation: [...EARLIER, said("m-seen", "agent", "HUD: Node 24 everywhere.\nCI is green.", 3)], older: "c1" } };
+/** The Thread screen on `seen`, its reader at `spot`, after `then`. */
+const reading = (spot: Spot, ...then: Msg[]) =>
+  msgs(over(msgs(full(), conversed), { kind: "thread", threadId: seen.id, spot }), ...then);
 const readMsg = (t: ThreadShell, reply: string): Msg => ({ type: "t3.read", threadId: t.id, stop: stoppedAt(t), feed: readOf(t, reply) });
 
 /** The whole deck, every reply read, questions loaded. */
@@ -178,7 +193,28 @@ const ROWS: SheetState[] = [
     name: "thread-reply-2",
     label: "Thread: reply, page 2",
     state: () =>
-      over(msgs(full(), { type: "t3.thread", feed: readOf(seen, LONG_REPLY) }), { kind: "thread", threadId: seen.id, page: { replyId: "m-seen", index: 1 } }),
+      over(msgs(full(), { type: "t3.thread", feed: readOf(seen, LONG_REPLY) }), { kind: "thread", threadId: seen.id, spot: { kind: "latest", replyId: "m-seen", page: 1 } }),
+  },
+  { name: "thread-older", label: "Thread: older reply, its age", state: () => reading({ kind: "entry", id: "s2", page: 0 }) },
+  { name: "thread-older-2", label: "Thread: older reply, page 2", state: () => reading({ kind: "entry", id: "s2", page: 1 }) },
+  { name: "thread-you", label: "Thread: your message", state: () => reading({ kind: "entry", id: "s1", page: 0 }) },
+  { name: "thread-sent", label: "Thread: sent by an agent", state: () => reading({ kind: "entry", id: "s3", page: 0 }) },
+  { name: "thread-loading", label: "Thread: loading earlier", state: () => reading({ kind: "edge", before: "s1" }) },
+  { name: "thread-read-failed", label: "Thread: earlier failed", state: () => reading({ kind: "edge", before: "s1" }, { type: "t3.history", threadId: seen.id, cursor: "c1", page: null }) },
+  { name: "thread-start", label: "Thread: start of thread", state: () => reading({ kind: "edge", before: "s1" }, { type: "t3.history", threadId: seen.id, cursor: "c1", page: { said: [], older: null } }) },
+  {
+    name: "actions-latest",
+    label: "Actions, on an older entry",
+    state: () => over(reading({ kind: "entry", id: "s4", page: 0 }), { kind: "actions", threadId: seen.id }),
+  },
+  {
+    name: "thread-ticker-back",
+    label: "Thread: behind the ticker",
+    state: () =>
+      over(
+        msgs(full(), { type: "t3.thread", feed: { ...ticker, activeRunId: "r-b2", conversation: [said("b1", "agent", "Tax rounding is per line today. I will move it to the invoice total.", 0.5), said("b2", "you", "Go ahead, and keep the CSV export as it is.", 0.2)] } }),
+        { kind: "thread", threadId: billing.id, spot: { kind: "entry", id: "b2", page: 0 } },
+      ),
   },
   { name: "thread-failed", label: "Thread: failed", state: () => over(full(), { kind: "thread", threadId: broke.id }) },
   { name: "thread-approval", label: "Thread: waits for OK", state: () => over(full(), { kind: "thread", threadId: allow.id }) },

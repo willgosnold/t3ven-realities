@@ -157,6 +157,16 @@ export function createDrivers(ctx: DriverContext): Drivers {
     },
     "t3.answer": (e) => void answer(e.threadId, e.requestId, e.answers),
     "t3.fetchQuestion": (e) => void fetchQuestion(e.threadId, e.requestId),
+    // The page goes to the reader, which drops one it no longer continues. A failure says so on the reader's edge.
+    "t3.history": (e) =>
+      void call(e.threadId, (c) => c.readHistory(e.threadId, e.cursor))
+        .then(
+          (page) => ctx.dispatch({ type: "t3.history", threadId: e.threadId, cursor: e.cursor, page }),
+          (err) => {
+            ctx.log(`history read failed: ${String(err)}`);
+            ctx.dispatch({ type: "t3.history", threadId: e.threadId, cursor: e.cursor, page: null });
+          },
+        ),
     "t3.interrupt": (e) => void call(e.threadId, (c) => c.run(interrupt(e.threadId))).catch(failed("Stop failed")),
     "t3.read": (e) =>
       void call(e.threadId, (c) => c.readThread(e.threadId))

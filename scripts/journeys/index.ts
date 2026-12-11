@@ -6,6 +6,7 @@ import { dayOne, dayOnePocket } from "./day-one.ts";
 import { decide } from "./decide.ts";
 import { demo } from "./demo.ts";
 import { digest, digestDown } from "./digest.ts";
+import { history, historyPocket } from "./history.ts";
 import { holdOffList, holdOffText } from "./hold-off.ts";
 import { machinesMovePocket, machinesMoveSim, machinesPocket, machinesSim } from "./machines.ts";
 import { machinesMoveRow } from "./machines-move-row.ts";
@@ -52,6 +53,8 @@ export const JOURNEYS: Record<string, Journey> = {
   demo,
   digest,
   "digest-down": digestDown,
+  history,
+  "history-pocket": historyPocket,
   "hold-off": holdOffText,
   "hold-off-list": holdOffList,
   machines: machinesSim,
