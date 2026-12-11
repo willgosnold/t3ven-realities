@@ -292,6 +292,27 @@ export type PromptRecord =
 
 export type TurnRecord = ({ kind: "tool" } & ToolRecord) | PromptRecord;
 
+/** One message of the conversation, as the Thread screen's reader keeps it. Not folded: the screen folds. */
+export interface Said {
+  /** The message id, which a reply's `messageId` and a text delta's `id` share. */
+  id: string;
+  /** `you`: the operator's own words. `sent`: words another agent sent the thread. `agent`: the agent's. */
+  by: "you" | "sent" | "agent";
+  text: string;
+  /** The run that wrote or answered it. Null: history a moved thread brought, which no run here wrote. */
+  runId: string | null;
+  /** When it was written, ISO. */
+  at: string;
+}
+
+/** One page of a thread's conversation older than what is held, from T3's history read. */
+export interface HistoryPage {
+  /** Oldest first. */
+  said: Said[];
+  /** T3's cursor for the page before this one. Null: this page reaches the first message. */
+  older: string | null;
+}
+
 export type ThreadItem =
   | { kind: "synchronized" }
   | {
@@ -301,11 +322,16 @@ export type ThreadItem =
       messages: MessageRecord[];
       requests: RequestRecord[];
       turns: TurnRecord[];
+      /** The conversation the bounded window holds, oldest first. */
+      said: Said[];
+      /** T3's cursor for the history before the window. Null: the window reaches the first message. */
+      older: string | null;
     }
   | { kind: "run"; sequence: number; run: RunRecord }
   | { kind: "message"; sequence: number; message: MessageRecord }
   | { kind: "request"; sequence: number; request: RequestRecord }
-  | { kind: "turn"; sequence: number; turn: TurnRecord }
+  /** A turn item: work for the ticker and the cards, a message of the conversation, or both. */
+  | { kind: "turn"; sequence: number; turn: TurnRecord | null; said: Said | null }
   | { kind: "delta"; sequence: number; messageId: string; offset: number; chunk: string; done: boolean }
   /** An event the feed does not use. It still advances the sequence. */
   | { kind: "skip"; sequence: number };
@@ -327,6 +353,13 @@ export interface ThreadFeed {
   reply: FeedReply | null;
   /** The oldest request waiting on the operator. */
   pending: PendingRequest | null;
+  /**
+   * The conversation the bounded window holds, oldest first, kept live. A snapshot after a
+   * reconnect joins it rather than replacing it, so the part older than the new window stays.
+   */
+  conversation: Said[];
+  /** T3's cursor for the history before `conversation`. Null: it reaches the first message. Opaque. */
+  older: string | null;
   /** What the reducer keeps between updates. Screens read the fields above. */
   records: {
     runs: RunRecord[];

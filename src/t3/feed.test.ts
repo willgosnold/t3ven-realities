@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { ACTIVITY_LIMIT, applyThreadItems, deliveryOf, emptyFeed, lastTurn } from "./feed.ts";
-import { decodeBoundedSnapshot, decodeThreadItem } from "./thread-decode.ts";
+import { decodeBoundedSnapshot, decodeHistoryPage, decodeThreadItem } from "./thread-decode.ts";
 import type { ThreadFeed } from "./types.ts";
 import { OLD_HUD_SUFFIXES } from "./old-hud.ts";
 
@@ -15,9 +15,10 @@ const tool = (id: string, ordinal: number, fields: object) =>
   ({ id, ordinal, status: "completed", title: null, nativeItemRef: { nativeId: `native-${id}` }, ...fields });
 const request = (id: string, kind: string, status: string, nativeId: string | null = null) =>
   ({ id, kind, status, nativeRequestRef: nativeId ? { nativeId } : null, createdAt: "2026-12-07T10:00:00Z" });
-const snapshot = (p: { runs?: object[]; messages?: object[]; requests?: object[]; items?: object[] }) => ({
+const snapshot = (p: { runs?: object[]; messages?: object[]; requests?: object[]; items?: object[]; cursor?: string }) => ({
   kind: "snapshot",
   snapshotSequence: 100,
+  ...(p.cursor ? { historyCursor: p.cursor, hasMoreHistory: true } : { historyCursor: null, hasMoreHistory: false }),
   projection: {
     runs: p.runs ?? [],
     messages: p.messages ?? [],
@@ -273,5 +274,58 @@ describe("lastTurn, what the digest service reads", () => {
     expect(t?.reply).toBeNull();
     expect(lastTurn(decodeThreadItem(snapshot({}))))
       .toBeNull();
+  });
+});
+
+describe("conversation", () => {
+  const asked = (n: number, runId: string, createdBy = "user", suffix = "") =>
+    ({ id: `iu${n}`, ordinal: n, runId, status: "completed", type: "user_message", messageId: `u${n}`, text: `ask ${n}${suffix}`, inputIntent: "turn_start", createdBy, startedAt: `2026-12-07T10:0${n}:00Z` });
+  const answered = (n: number, runId: string, text = `answer ${n}`, streaming = false) =>
+    ({ id: `ia${n}`, ordinal: n, runId, status: streaming ? "running" : "completed", type: "assistant_message", messageId: `a${n}`, text, streaming, startedAt: `2026-12-07T10:0${n}:00Z`, completedAt: streaming ? null : `2026-12-07T10:0${n}:30Z` });
+  const ids = (f: ThreadFeed) => f.conversation.map((s) => s.id);
+
+  test("the window's messages, oldest first, who sent each, and T3's cursor while it has more", () => {
+    const f = feedOf([snapshot({ items: [asked(1, "r1", "user", OLD_HUD_SUFFIXES[0]), tool("c1", 2, { type: "command_execution", input: "ls" }), answered(3, "r1"), asked(4, "r2", "agent")], cursor: "cur-1" })]);
+    expect(f.conversation).toEqual([
+      { id: "u1", by: "you", text: "ask 1", runId: "r1", at: "2026-12-07T10:01:00Z" },
+      { id: "a3", by: "agent", text: "answer 3", runId: "r1", at: "2026-12-07T10:03:30Z" },
+      { id: "u4", by: "sent", text: "ask 4", runId: "r2", at: "2026-12-07T10:04:00Z" },
+    ]);
+    expect(f.older).toBe("cur-1");
+    expect(feedOf([snapshot({ items: [asked(1, "r1")] })]).older).toBeNull();
+  });
+
+  test("new messages join live, a streaming reply grows with its deltas, and a stale copy never shrinks it", () => {
+    let f = feedOf([snapshot({ items: [asked(1, "r1"), answered(2, "r1")] })]);
+    f = feedOf([event("turn-item.updated", asked(3, "r2")), event("turn-item.updated", answered(4, "r2", "Hel", true))], f);
+    f = feedOf([{ kind: "text-delta", sequence: ++seq, target: "message", id: "a4", offset: 3, chunk: "lo", occurredAt: "", done: true }], f);
+    expect(ids(f)).toEqual(["u1", "a2", "u3", "a4"]);
+    expect(f.conversation.at(-1)?.text).toBe("Hello");
+    f = feedOf([event("turn-item.updated", answered(4, "r2", "Hel", true))], f);
+    expect(f.conversation.at(-1)?.text).toBe("Hello");
+    f = feedOf([event("turn-item.updated", answered(4, "r2", "Hello there"))], f);
+    expect(f.conversation.at(-1)?.text).toBe("Hello there");
+  });
+
+  test("a snapshot after a reconnect keeps the held messages older than its window, with their cursor", () => {
+    let f = feedOf([snapshot({ items: [asked(1, "r1"), answered(2, "r1"), asked(3, "r2"), answered(4, "r2")], cursor: "old" })]);
+    f = feedOf([snapshot({ items: [asked(3, "r2"), answered(4, "r2"), asked(5, "r3"), answered(6, "r3")], cursor: "new" })], f);
+    expect(ids(f)).toEqual(["u1", "a2", "u3", "a4", "u5", "a6"]);
+    expect(f.older).toBe("old");
+  });
+
+  test("a snapshot whose window starts after everything held replaces it, with its own cursor", () => {
+    let f = feedOf([snapshot({ items: [asked(1, "r1"), answered(2, "r1")], cursor: "old" })]);
+    f = feedOf([snapshot({ items: [asked(7, "r7"), answered(8, "r7")], cursor: "new" })], f);
+    expect(ids(f)).toEqual(["u7", "a8"]);
+    expect(f.older).toBe("new");
+  });
+
+  test("a history page decodes its messages, oldest first, and its cursor while there is more", () => {
+    const row = (item: object, position: number) => ({ position, visibility: "local", sourceThreadId: T, sourceItemId: "x", item });
+    const page = { snapshotSequence: 1, items: [row(asked(1, "r1"), 0), row(tool("c1", 2, { type: "command_execution", input: "ls" }), 1), row(answered(3, "r1"), 2)], nextCursor: "next", hasMoreHistory: true };
+    expect(decodeHistoryPage(page)).toEqual({ said: [expect.objectContaining({ id: "u1" }), expect.objectContaining({ id: "a3", by: "agent" })], older: "next" });
+    expect(decodeHistoryPage({ ...page, hasMoreHistory: false })?.older).toBeNull();
+    expect(decodeHistoryPage({ nope: true })).toBeNull();
   });
 });

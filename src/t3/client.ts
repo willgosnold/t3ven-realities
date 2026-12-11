@@ -1,11 +1,11 @@
 // The only module that touches fetch/WebSocket. Runs in the browser and under bun.
 import { sendMessage, type SendMessageInput, type T3Request } from "./commands.ts";
 import { decodeProject, decodeShellItem } from "./decode.ts";
-import { applyThreadItems, BOUNDED_QUERY, deliveryOf, emptyFeed, lastTurn, THREAD_FEED_OPTIONS } from "./feed.ts";
+import { applyThreadItems, BOUNDED_QUERY, deliveryOf, emptyFeed, HISTORY_QUERY, lastTurn, THREAD_FEED_OPTIONS } from "./feed.ts";
 import { decodeModelCatalog, MODEL_CATALOG_REQUEST, type ModelChoice } from "./models.ts";
 import { decodeSuggestion } from "./suggestion.ts";
-import { decodeBoundedSnapshot, decodeThreadItem } from "./thread-decode.ts";
-import type { ConnectionStatus, Delivery, LastTurn, ProjectId, ProjectShell, ShellItem, Suggestion, T3Health, T3Problem, ThreadFeed, ThreadId } from "./types.ts";
+import { decodeBoundedSnapshot, decodeHistoryPage, decodeThreadItem } from "./thread-decode.ts";
+import type { ConnectionStatus, Delivery, HistoryPage, LastTurn, ProjectId, ProjectShell, ShellItem, Suggestion, T3Health, T3Problem, ThreadFeed, ThreadId } from "./types.ts";
 
 /**
  * Where T3 is. A function is asked again before every connect, so a service on T3's machine
@@ -32,8 +32,8 @@ export interface T3Client {
    * with the same payload, after every reconnect. The returned function ends it.
    */
   subscribe(tag: string, payload: unknown, onItems: (values: unknown[]) => void): () => void;
-  /** GET on the T3 HTTP API with this client's token. */
-  get(path: string, headers?: Record<string, string>): Promise<unknown>;
+  /** GET on the T3 HTTP API with this client's token. `ms`: give up after that long. */
+  get(path: string, headers?: Record<string, string>, ms?: number): Promise<unknown>;
   /** One thread's live feed. `onFeed` gets the whole feed after every change. */
   subscribeThread(threadId: ThreadId, onFeed: (feed: ThreadFeed) => void): () => void;
   /**
@@ -43,6 +43,11 @@ export interface T3Client {
   subscribeSuggestion(threadId: ThreadId, onSuggestion: (suggestion: Suggestion | null) => void): () => void;
   /** The thread's feed from one bounded HTTP read, without a subscription. */
   readThread(threadId: ThreadId): Promise<ThreadFeed>;
+  /**
+   * One page of the thread's conversation before `cursor`, the opaque `older` of a feed or of the
+   * page after it. Rejects when T3 does not answer within a few seconds.
+   */
+  readHistory(threadId: ThreadId, cursor: string): Promise<HistoryPage>;
   /** The thread's latest run, its request and its reply, from one bounded HTTP read. */
   readLastTurn(threadId: ThreadId): Promise<LastTurn | null>;
   /** Sends a command built in commands.ts. */
@@ -76,6 +81,9 @@ const BACKOFF_MS = [500, 1000, 2000, 4000, 8000, 15_000];
 const DELIVERY_READS = 6;
 const DELIVERY_GAP_MS = 400;
 const MODELS_MS = 8000;
+/** A history page is one read of a few hundred rows; one that takes longer than this is lost. */
+const HISTORY_MS = 15_000;
+const PROTOCOL = { "x-t3-orchestration-protocol": "2" };
 const SHELL_PAYLOAD = { omitOlderSettled: true, omitIdleSubagents: true, requestCompletionMarker: true };
 
 type Pending = { resolve(v: unknown): void; reject(e: Error): void };
@@ -275,15 +283,15 @@ export function connectT3(opts: T3Options): T3Client {
     }, delay);
   }
 
-  async function get(path: string, headers: Record<string, string> = {}): Promise<unknown> {
-    const res = await fetch(`${originOf(opts.origin)}${path}`, { headers: { authorization: `Bearer ${opts.token}`, ...headers } });
+  async function get(path: string, headers: Record<string, string> = {}, ms?: number): Promise<unknown> {
+    const signal = ms === undefined ? undefined : AbortSignal.timeout(ms);
+    const res = await fetch(`${originOf(opts.origin)}${path}`, { headers: { authorization: `Bearer ${opts.token}`, ...headers }, signal });
     if (!res.ok) throw new Error(`GET ${path.split("?")[0]} failed: ${res.status}`);
     return res.json();
   }
 
-  const boundedPath = (threadId: ThreadId) => `/api/orchestration/threads/${encodeURIComponent(threadId)}/bounded?${BOUNDED_QUERY}`;
-  const readBounded = async (threadId: ThreadId) =>
-    decodeBoundedSnapshot(await get(boundedPath(threadId), { "x-t3-orchestration-protocol": "2" }));
+  const threadPath = (threadId: ThreadId) => `/api/orchestration/threads/${encodeURIComponent(threadId)}`;
+  const readBounded = async (threadId: ThreadId) => decodeBoundedSnapshot(await get(`${threadPath(threadId)}/bounded?${BOUNDED_QUERY}`, PROTOCOL));
 
   if (opts.onShellItems) {
     const onShellItems = opts.onShellItems;
@@ -315,6 +323,11 @@ export function connectT3(opts: T3Options): T3Client {
     async readThread(threadId) {
       const snapshot = await readBounded(threadId);
       return applyThreadItems(emptyFeed(threadId), snapshot ? [snapshot, { kind: "synchronized" }] : []);
+    },
+    async readHistory(threadId, cursor) {
+      const page = decodeHistoryPage(await get(`${threadPath(threadId)}/history?cursor=${encodeURIComponent(cursor)}&${HISTORY_QUERY}`, PROTOCOL, HISTORY_MS));
+      if (!page) throw new Error("T3 sent no history page");
+      return page;
     },
     readLastTurn: async (threadId) => lastTurn(await readBounded(threadId)),
     run: (req) => request(req.tag, req.payload),

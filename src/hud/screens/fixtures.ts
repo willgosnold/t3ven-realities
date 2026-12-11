@@ -71,6 +71,7 @@ export const tapLabel = (state: State, label: string, view: (s: State) => Page) 
 export const readOf = (t: ThreadShell, reply: string): ThreadFeed => ({
   threadId: t.id, sequence: 1, synchronized: true, status: t.status, activeRunId: null, queued: 0, activity: [],
   reply: { messageId: `m-${t.id}`, text: reply, streaming: false, createdAt: t.updatedAt }, pending: null,
+  conversation: [], older: null,
   records: { runs: [], requests: [], prompts: [], tools: [] },
 });
 
